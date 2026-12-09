@@ -1,0 +1,137 @@
+{
+  "tray": {
+    "notInstalled": "Chưa cài đặt",
+    "needsUpdate": "Cần cập nhật Gomfeed",
+    "needGomfeedLogin": "Cần đăng nhập Gomfeed",
+    "needNetworkLogin": "Cần đăng nhập mạng xã hội",
+    "running": "Đang chạy",
+    "paused": "Đã tạm dừng",
+    "unknown": "Không đọc được trạng thái",
+    "openProfile": "Mở Chrome của profile",
+    "pause": "Tạm dừng",
+    "resume": "Tiếp tục",
+    "writesOn": "Bật đăng bình luận",
+    "writesOff": "Tắt đăng bình luận",
+    "openHub": "Mở Gomfeed",
+    "openWizard": "Mở trình hướng dẫn",
+    "openLogs": "Xem nhật ký",
+    "quit": "Thoát (Gomfeed vẫn chạy nền)"
+  },
+  "app": {
+    "title": "Cài đặt Gomfeed",
+    "subtitle": "Vài bước để Gomfeed chạy trên máy tính này.",
+    "working": "Đang kiểm tra máy tính…",
+    "retry": "Thử lại",
+    "cancel": "Huỷ",
+    "continue": "Tiếp tục",
+    "close": "Đóng cửa sổ",
+    "openLogs": "Xem nhật ký",
+    "showLog": "Xem chi tiết",
+    "hideLog": "Ẩn chi tiết"
+  },
+  "sheet": {
+    "rows": [
+      "Google Chrome",
+      "Cài đặt Gomfeed",
+      "Đăng nhập Gomfeed",
+      "Đăng nhập mạng xã hội",
+      "Hoàn tất"
+    ],
+    "hints": [
+      "Gomfeed làm việc trong Chrome",
+      "Tải phần chạy nền, khoảng 60 MB",
+      "Nối máy tính này với tài khoản của bạn",
+      "Đăng nhập trong một cửa sổ Chrome riêng",
+      "Kiểm tra lần cuối rồi chạy nền"
+    ],
+    "left": "Còn {n} việc nữa",
+    "progress": "Đã xong {n} trên 5 việc để Gomfeed chạy trên máy tính này.",
+    "chromeFound": "Đã có trên máy",
+    "engineVersion": "Bản {version}",
+    "linked": "Đã nối tài khoản",
+    "done": "Xong",
+    "doing": "Đang làm",
+    "needsAction": "Cần xử lý",
+    "skipped": "Đã bỏ qua",
+    "running": "Đang chạy",
+    "missingAccounts": "Thiếu tài khoản",
+    "runningTitle": "Gomfeed đang chạy",
+    "runningBody": "Gomfeed chạy nền và nằm trên thanh menu, kể cả khi bạn đóng cửa sổ này.",
+    "skippedTitle": "Gomfeed đã cài xong",
+    "skippedBody": "Còn thiếu đăng nhập mạng xã hội. Mở menu Gomfeed trên thanh menu rồi chọn Mở Chrome của profile."
+  },
+  "move": {
+    "title": "Kéo Gomfeed vào thư mục Applications",
+    "body": "Gomfeed đang chạy từ file cài đặt. Hãy kéo biểu tượng Gomfeed vào thư mục Applications, đóng cửa sổ này rồi mở Gomfeed từ Applications."
+  },
+  "chrome": {
+    "title": "Cần Google Chrome",
+    "body": "Gomfeed làm việc trong một cửa sổ Chrome riêng trên máy này. Hãy cài Google Chrome rồi bấm Thử lại.",
+    "download": "Tải Google Chrome"
+  },
+  "install": {
+    "updateTitle": "Cập nhật Gomfeed",
+    "body": "Gomfeed tải phần chạy nền về máy tính này (khoảng 60 MB). Không cần quyền quản trị.",
+    "start": "Cài đặt",
+    "update": "Cập nhật",
+    "updateBody": "Phần chạy nền của Gomfeed trên máy này đã cũ. Bấm Cập nhật để dùng bản mới.",
+    "running": "Đang cài đặt… Đừng tắt máy tính.",
+    "done": "Đã cài đặt xong."
+  },
+  "login": {
+    "body": "Bấm Đăng nhập. Trình duyệt sẽ mở trang Gomfeed: đăng nhập nếu được hỏi, rồi bấm Cho phép.",
+    "start": "Đăng nhập",
+    "waiting": "Trình duyệt đã mở trang Gomfeed. Hãy bấm Cho phép.",
+    "reopen": "Mở lại trang"
+  },
+  "networks": {
+    "body": "Bấm Mở Chrome. Trong cửa sổ Chrome mới, đăng nhập các tài khoản bạn muốn Gomfeed dùng. Để cửa sổ Chrome mở cho đến khi thấy chữ Đã đăng nhập.",
+    "open": "Mở Chrome",
+    "seen": "Đã đăng nhập",
+    "notSeen": "Chưa thấy",
+    "unknown": "Không rõ",
+    "skip": "Bỏ qua, làm sau",
+    "skipWarning": "Gomfeed chưa làm được việc nào cho đến khi có ít nhất một tài khoản đăng nhập. Bạn có thể đăng nhập sau từ menu Gomfeed > Mở Chrome của profile.",
+    "waiting": "Đang chờ bạn đăng nhập trong cửa sổ Chrome…",
+    "closed": "Cửa sổ Chrome đang đóng nên Gomfeed chưa đọc được tài khoản nào.",
+    "confirmSkip": "Vẫn bỏ qua",
+    "back": "Quay lại"
+  },
+  "finish": {
+    "checking": "Đang kiểm tra lần cuối…",
+    "ok": "Gomfeed đang chạy nền. Bạn có thể đóng cửa sổ này.",
+    "failed": "Một bước kiểm tra chưa đạt, nên Gomfeed chưa chạy:",
+    "warn": "Lưu ý:"
+  },
+  "writes": {
+    "title": "Bật đăng bình luận từ máy này?",
+    "body": "Khi bật, máy này sẽ đăng những bình luận đã được duyệt trên Gomfeed, bằng các tài khoản đang đăng nhập trong Chrome của profile. Bạn có thể tắt bất cứ lúc nào trong menu Gomfeed trên thanh menu.",
+    "accept": "Bật đăng bình luận"
+  },
+  "errors": {
+    "needLogin": "Chưa đăng nhập xong, hoặc đã hết thời gian chờ. Hãy đăng nhập lại.",
+    "needSetup": "Phần chạy nền của Gomfeed chưa được thiết lập đầy đủ. Hãy cài đặt lại.",
+    "needChrome": "Không tìm thấy hoặc không mở được Google Chrome. Hãy cài Google Chrome.",
+    "upstreamBroken": "Máy chủ Gomfeed chưa trả lời được. Hãy thử lại sau ít phút.",
+    "timeout": "Hết thời gian chờ. Hãy thử lại.",
+    "cancelled": "Đã huỷ.",
+    "spawnFailed": "Không chạy được Gomfeed trên máy này. Hãy cài đặt lại.",
+    "engineMismatch": "Phần chạy nền của Gomfeed không khớp với ứng dụng. Hãy cài đặt lại.",
+    "notFound": "Không tìm thấy thứ Gomfeed cần. Hãy thử lại.",
+    "browserOffline": "Cửa sổ Chrome của Gomfeed chưa mở. Hãy thử lại.",
+    "versionTooOld": "Phiên bản Gomfeed này đã quá cũ để nhận việc. Hãy cập nhật.",
+    "internal": "Đã có lỗi không mong muốn. Xem nhật ký để biết chi tiết.",
+    "linkConflict": "Trên máy đã có một lệnh gomfeed khác không do Gomfeed cài. Hãy xoá nó (đường dẫn trong chi tiết bên dưới) rồi thử lại.",
+    "inUse": "Một cửa sổ khác của Gomfeed đang mở. Hãy đóng nó rồi thử lại.",
+    "download": "Không tải được Gomfeed. Kiểm tra kết nối mạng rồi thử lại.",
+    "installFailed": "Cài đặt chưa thành công. Xem chi tiết bên dưới.",
+    "busy": "Gomfeed vẫn đang làm nốt bước trước. Hãy đợi bước đó xong rồi thử lại."
+  },
+  "actions": {
+    "retry": "Thử lại",
+    "loginAgain": "Đăng nhập lại",
+    "installChrome": "Tải Google Chrome",
+    "reinstall": "Cài đặt lại",
+    "openLogs": "Xem nhật ký"
+  }
+}

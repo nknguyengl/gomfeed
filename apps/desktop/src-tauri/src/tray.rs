@@ -1,0 +1,351 @@
+//! The menu bar / tray icon: the agent's state on top, the everyday actions under it, refreshed every
+//! 30 seconds and right after each action.
+use crate::app::{self, App, Snapshot};
+use crate::cli::{AgentStatus, DaemonAction};
+use crate::state::TrayState;
+use std::sync::Arc;
+use std::sync::mpsc;
+use std::time::Duration;
+use tauri::image::Image;
+use tauri::menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu};
+use tauri::tray::TrayIconBuilder;
+use tauri::{AppHandle, Manager, Wry};
+
+const TRAY_ID: &str = "gomfeed";
+const POLL: Duration = Duration::from_secs(30);
+/// doctor reaches the hub and reads the profile windows: once every this many polls.
+const DOCTOR_EVERY: u32 = 10;
+
+fn state_key(state: TrayState) -> &'static str {
+    match state {
+        TrayState::NotInstalled => "tray.notInstalled",
+        TrayState::NeedsUpdate => "tray.needsUpdate",
+        TrayState::NeedGomfeedLogin => "tray.needGomfeedLogin",
+        TrayState::NeedNetworkLogin => "tray.needNetworkLogin",
+        TrayState::Running => "tray.running",
+        TrayState::Paused => "tray.paused",
+        TrayState::Unknown => "tray.unknown",
+    }
+}
+
+/// Whether the wizard should open by itself at start-up for this state.
+pub fn wants_wizard(state: TrayState) -> bool {
+    matches!(
+        state,
+        TrayState::NotInstalled | TrayState::NeedsUpdate | TrayState::NeedGomfeedLogin
+    )
+}
+
+fn build_menu(handle: &AppHandle, app: &App, snap: Option<&Snapshot>) -> tauri::Result<Menu<Wry>> {
+    let t = |k: &str| app.strings.get(k);
+    let tray_state = snap.map_or(TrayState::Unknown, |s| s.tray);
+    let status = snap.and_then(|s| s.status.as_ref());
+    let menu = Menu::new(handle)?;
+    menu.append(&MenuItem::with_id(
+        handle,
+        "status",
+        format!("Gomfeed: {}", t(state_key(tray_state))),
+        // Enabled so the OS draws the menu's only statement of Gomfeed's condition at full contrast; it
+        // opens the window where that condition is fixed.
+        true,
+        None::<&str>,
+    )?)?;
+    menu.append(&PredefinedMenuItem::separator(handle)?)?;
+
+    let profiles = status.map(|s| s.profiles.as_slice()).unwrap_or_default();
+    let open_profile = Submenu::new(handle, t("tray.openProfile"), !profiles.is_empty())?;
+    for (i, p) in profiles.iter().enumerate() {
+        open_profile.append(&MenuItem::with_id(
+            handle,
+            format!("profile:{i}"),
+            &p.name,
+            true,
+            None::<&str>,
+        )?)?;
+    }
+    menu.append(&open_profile)?;
+    let logged_in = status.is_some_and(|s| s.logged_in);
+    match tray_state {
+        TrayState::Paused => menu.append(&MenuItem::with_id(
+            handle,
+            "resume",
+            t("tray.resume"),
+            true,
+            None::<&str>,
+        )?)?,
+        _ => menu.append(&MenuItem::with_id(
+            handle,
+            "pause",
+            t("tray.pause"),
+            logged_in && status.is_some_and(|s| s.running),
+            None::<&str>,
+        )?)?,
+    }
+    // Posting comments: only once the agent is signed in, labelled with what a click does.
+    if let Some(key) = writes_key(status) {
+        menu.append(&MenuItem::with_id(
+            handle,
+            "writes",
+            t(key),
+            true,
+            None::<&str>,
+        )?)?;
+    }
+    menu.append(&MenuItem::with_id(
+        handle,
+        "hub",
+        t("tray.openHub"),
+        app.hub_url().is_some(),
+        None::<&str>,
+    )?)?;
+    menu.append(&MenuItem::with_id(
+        handle,
+        "wizard",
+        t("tray.openWizard"),
+        true,
+        None::<&str>,
+    )?)?;
+    menu.append(&MenuItem::with_id(
+        handle,
+        "logs",
+        t("tray.openLogs"),
+        true,
+        None::<&str>,
+    )?)?;
+    menu.append(&PredefinedMenuItem::separator(handle)?)?;
+    menu.append(&MenuItem::with_id(
+        handle,
+        "quit",
+        t("tray.quit"),
+        true,
+        None::<&str>,
+    )?)?;
+    Ok(menu)
+}
+
+/// The posting item's label: what clicking it does, or no item while the agent is not signed in.
+fn writes_key(status: Option<&AgentStatus>) -> Option<&'static str> {
+    let status = status.filter(|s| s.logged_in)?;
+    Some(if status.writes {
+        "tray.writesOff"
+    } else {
+        "tray.writesOn"
+    })
+}
+
+/// Turning posting off is done at once; turning it on opens the window, which asks first.
+fn on_writes(handle: &AppHandle, app: Arc<App>) {
+    let writes = app
+        .last()
+        .and_then(|s| s.status)
+        .is_some_and(|s| s.logged_in && s.writes);
+    if writes {
+        run_off_main(app, |app| {
+            if let Some(found) = app.last().and_then(|s| s.located) {
+                let _ = app.cli(&found).writes(false);
+            }
+        });
+    } else {
+        app.ask_writes_confirm();
+        show_wizard(handle);
+    }
+}
+
+fn apply(handle: &AppHandle, app: &App, snap: &Snapshot) {
+    let Some(tray) = handle.tray_by_id(TRAY_ID) else {
+        return;
+    };
+    if let Ok(menu) = build_menu(handle, app, Some(snap)) {
+        let _ = tray.set_menu(Some(menu));
+    }
+    let _ = tray.set_tooltip(Some(format!(
+        "Gomfeed: {}",
+        app.strings.get(state_key(snap.tray))
+    )));
+}
+
+pub fn create(handle: &AppHandle, app: &Arc<App>) -> tauri::Result<()> {
+    let builder = TrayIconBuilder::with_id(TRAY_ID);
+    // macOS draws a template icon in the menu bar's own colour; Windows shows the colour logo.
+    let builder = if cfg!(target_os = "macos") {
+        builder.icon_templated(Image::from_bytes(include_bytes!(
+            "../icons/tray-template.png"
+        ))?)
+    } else {
+        builder.icon(Image::from_bytes(include_bytes!("../icons/tray.png"))?)
+    };
+    builder
+        .tooltip("Gomfeed")
+        .menu(&build_menu(handle, app, None)?)
+        .show_menu_on_left_click(true)
+        .on_menu_event(on_menu)
+        .build(handle)?;
+    Ok(())
+}
+
+/// Starts the poll thread. The first look decides whether the wizard opens by itself.
+pub fn start_poll(
+    handle: AppHandle,
+    app: Arc<App>,
+    open_wizard_on: impl Fn(TrayState) -> bool + Send + 'static,
+) {
+    let (tx, rx) = mpsc::channel::<bool>();
+    app.set_refresh(tx);
+    std::thread::spawn(move || {
+        let snap = app.look(true);
+        apply(&handle, &app, &snap);
+        if open_wizard_on(snap.tray) {
+            show_wizard(&handle);
+        }
+        let mut polls = 0u32;
+        loop {
+            let with_doctor = match rx.recv_timeout(POLL) {
+                Ok(doctor) => doctor,
+                Err(mpsc::RecvTimeoutError::Timeout) => {
+                    polls += 1;
+                    polls.is_multiple_of(DOCTOR_EVERY)
+                }
+                Err(mpsc::RecvTimeoutError::Disconnected) => return,
+            };
+            let snap = app.look(with_doctor);
+            apply(&handle, &app, &snap);
+        }
+    });
+}
+
+pub fn show_wizard(handle: &AppHandle) {
+    if let Some(window) = handle.get_webview_window("main") {
+        let _ = window.show();
+        let _ = window.unminimize();
+        let _ = window.set_focus();
+        // The window re-reads the state each time it is shown.
+        let _ = tauri::Emitter::emit(&window, "wizard-shown", ());
+    }
+}
+
+fn on_menu(handle: &AppHandle, event: MenuEvent) {
+    let app = handle.state::<Arc<App>>().inner().clone();
+    let id = event.id().as_ref().to_string();
+    match id.as_str() {
+        "status" | "wizard" => show_wizard(handle),
+        "hub" => {
+            if let Some(url) = app.hub_url() {
+                app::open_url(&url);
+            }
+        }
+        "logs" => {
+            if let Some(dir) = app.logs_dir() {
+                app::open_folder(&dir);
+            }
+        }
+        // Only the tray quits; the background agent keeps running, as the menu item says.
+        "quit" => handle.exit(0),
+        "writes" => on_writes(handle, app),
+        "pause" | "resume" => run_off_main(app, move |app| {
+            let action = if id == "pause" {
+                DaemonAction::Stop
+            } else {
+                DaemonAction::Start
+            };
+            if let Some(found) = app.last().and_then(|s| s.located) {
+                let _ = app.cli(&found).daemon(action);
+            }
+        }),
+        other => {
+            let Some(index) = other
+                .strip_prefix("profile:")
+                .and_then(|i| i.parse::<usize>().ok())
+            else {
+                return;
+            };
+            run_off_main(app, move |app| {
+                let snap = app.last();
+                let (Some(found), Some(profile)) = (
+                    snap.as_ref().and_then(|s| s.located.clone()),
+                    snap.as_ref()
+                        .and_then(|s| s.status.as_ref())
+                        .and_then(|s| s.profiles.get(index))
+                        .map(|p| p.name.clone()),
+                ) else {
+                    return;
+                };
+                let _ = app.cli(&found).profile_open(&profile);
+            });
+        }
+    }
+}
+
+/// Menu actions run the CLI on a thread of their own, then refresh the menu.
+fn run_off_main(app: Arc<App>, work: impl FnOnce(&App) + Send + 'static) {
+    std::thread::spawn(move || {
+        work(&app);
+        app.request_refresh(false);
+    });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_wizard_opens_by_itself_only_when_the_member_must_act() {
+        assert!(wants_wizard(TrayState::NotInstalled));
+        assert!(wants_wizard(TrayState::NeedGomfeedLogin));
+        assert!(wants_wizard(TrayState::NeedsUpdate));
+        assert!(!wants_wizard(TrayState::Running));
+        assert!(!wants_wizard(TrayState::Paused));
+        assert!(!wants_wizard(TrayState::NeedNetworkLogin));
+    }
+
+    fn status(logged_in: bool, writes: bool) -> AgentStatus {
+        crate::cli::parse_json(&format!(
+            r#"{{"loggedIn":{logged_in},"version":"0.2.0","writes":{writes}}}"#
+        ))
+        .unwrap()
+    }
+
+    #[test]
+    fn the_posting_item_says_what_a_click_does_once_signed_in() {
+        assert_eq!(writes_key(None), None);
+        assert_eq!(writes_key(Some(&status(false, false))), None);
+        assert_eq!(
+            writes_key(Some(&status(true, false))),
+            Some("tray.writesOn")
+        );
+        assert_eq!(
+            writes_key(Some(&status(true, true))),
+            Some("tray.writesOff")
+        );
+    }
+
+    #[test]
+    fn the_posting_labels_exist_in_both_languages() {
+        use crate::i18n::{Lang, Strings};
+        for lang in [Lang::Vi, Lang::En] {
+            let s = Strings::load(lang);
+            for key in ["tray.writesOn", "tray.writesOff"] {
+                assert_ne!(s.get(key), key);
+            }
+        }
+    }
+
+    #[test]
+    fn every_state_has_a_label_in_both_languages() {
+        use crate::i18n::{Lang, Strings};
+        let states = [
+            TrayState::NotInstalled,
+            TrayState::NeedsUpdate,
+            TrayState::NeedGomfeedLogin,
+            TrayState::NeedNetworkLogin,
+            TrayState::Running,
+            TrayState::Paused,
+            TrayState::Unknown,
+        ];
+        for lang in [Lang::Vi, Lang::En] {
+            let s = Strings::load(lang);
+            for st in states {
+                assert_ne!(s.get(state_key(st)), state_key(st));
+            }
+        }
+    }
+}

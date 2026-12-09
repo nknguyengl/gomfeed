@@ -1,0 +1,137 @@
+{
+  "tray": {
+    "notInstalled": "Not installed",
+    "needsUpdate": "Gomfeed needs an update",
+    "needGomfeedLogin": "Sign in to Gomfeed needed",
+    "needNetworkLogin": "Social network sign-in needed",
+    "running": "Running",
+    "paused": "Paused",
+    "unknown": "Status unavailable",
+    "openProfile": "Open the profile's Chrome",
+    "pause": "Pause",
+    "resume": "Resume",
+    "writesOn": "Turn on posting comments",
+    "writesOff": "Turn off posting comments",
+    "openHub": "Open Gomfeed",
+    "openWizard": "Open setup",
+    "openLogs": "View logs",
+    "quit": "Quit (Gomfeed keeps running in the background)"
+  },
+  "app": {
+    "title": "Set up Gomfeed",
+    "subtitle": "A few steps to get Gomfeed running on this computer.",
+    "working": "Checking this computer…",
+    "retry": "Try again",
+    "cancel": "Cancel",
+    "continue": "Continue",
+    "close": "Close this window",
+    "openLogs": "View logs",
+    "showLog": "Show details",
+    "hideLog": "Hide details"
+  },
+  "sheet": {
+    "rows": [
+      "Google Chrome",
+      "Install Gomfeed",
+      "Sign in to Gomfeed",
+      "Sign in to social networks",
+      "Done"
+    ],
+    "hints": [
+      "Gomfeed works in Chrome",
+      "Downloads about 60 MB",
+      "Links this computer to your account",
+      "In a separate Chrome window",
+      "Last checks, then it runs"
+    ],
+    "left": "{n} left to do",
+    "progress": "{n} of 5 done to get Gomfeed running on this computer.",
+    "chromeFound": "On this computer",
+    "engineVersion": "Version {version}",
+    "linked": "Account linked",
+    "done": "Done",
+    "doing": "Working",
+    "needsAction": "Needs attention",
+    "skipped": "Skipped",
+    "running": "Running",
+    "missingAccounts": "No accounts",
+    "runningTitle": "Gomfeed is running",
+    "runningBody": "Gomfeed runs in the background and stays in the menu bar, even when you close this window.",
+    "skippedTitle": "Gomfeed is installed",
+    "skippedBody": "Social network sign-in is still missing. Open the Gomfeed menu in the menu bar, then choose Open the profile's Chrome."
+  },
+  "move": {
+    "title": "Drag Gomfeed into Applications",
+    "body": "Gomfeed is running from its installer. Drag the Gomfeed icon into the Applications folder, close this window, then open Gomfeed from Applications."
+  },
+  "chrome": {
+    "title": "Google Chrome is needed",
+    "body": "Gomfeed works in its own Chrome window on this computer. Install Google Chrome, then click Try again.",
+    "download": "Download Google Chrome"
+  },
+  "install": {
+    "updateTitle": "Update Gomfeed",
+    "body": "Gomfeed downloads its background part to this computer (about 60 MB). No administrator rights needed.",
+    "start": "Install",
+    "update": "Update",
+    "updateBody": "Gomfeed's background part on this computer is out of date. Click Update to use the new version.",
+    "running": "Installing… Keep the computer on.",
+    "done": "Installed."
+  },
+  "login": {
+    "body": "Click Sign in. Your browser opens the Gomfeed page: sign in if asked, then click Allow.",
+    "start": "Sign in",
+    "waiting": "Your browser opened the Gomfeed page. Click Allow there.",
+    "reopen": "Open the page again"
+  },
+  "networks": {
+    "body": "Click Open Chrome. In the new Chrome window, sign in to the accounts you want Gomfeed to use. Keep that window open until you see Signed in.",
+    "open": "Open Chrome",
+    "seen": "Signed in",
+    "notSeen": "Not yet",
+    "unknown": "Unknown",
+    "skip": "Skip, do it later",
+    "skipWarning": "Gomfeed cannot do any work until at least one account is signed in. You can sign in later from the Gomfeed menu > Open the profile's Chrome.",
+    "waiting": "Waiting for you to sign in in the Chrome window…",
+    "closed": "The Chrome window is closed, so Gomfeed cannot read any account yet.",
+    "confirmSkip": "Skip anyway",
+    "back": "Go back"
+  },
+  "finish": {
+    "checking": "Running the last checks…",
+    "ok": "Gomfeed is running in the background. You can close this window.",
+    "failed": "A check did not pass, so Gomfeed is not running yet:",
+    "warn": "Note:"
+  },
+  "writes": {
+    "title": "Post comments from this computer?",
+    "body": "Once on, this computer posts the comments approved in Gomfeed, as the accounts signed in to the profile’s Chrome. You can turn it off any time from the Gomfeed menu in the menu bar.",
+    "accept": "Turn on posting comments"
+  },
+  "errors": {
+    "needLogin": "Sign-in did not finish, or the wait ran out. Sign in again.",
+    "needSetup": "Gomfeed's background part is not fully set up. Reinstall it.",
+    "needChrome": "Google Chrome could not be found or opened. Install Google Chrome.",
+    "upstreamBroken": "The Gomfeed server did not answer. Try again in a few minutes.",
+    "timeout": "The wait ran out. Try again.",
+    "cancelled": "Cancelled.",
+    "spawnFailed": "Gomfeed could not run on this computer. Reinstall it.",
+    "engineMismatch": "Gomfeed's background part does not match the app. Reinstall it.",
+    "notFound": "Something Gomfeed needs was not found. Try again.",
+    "browserOffline": "Gomfeed's Chrome window is not open. Try again.",
+    "versionTooOld": "This Gomfeed version is too old to get work. Update it.",
+    "internal": "Something unexpected went wrong. The logs have the details.",
+    "linkConflict": "This computer already has another gomfeed command that Gomfeed did not install. Remove it (its path is in the details below), then try again.",
+    "inUse": "Another Gomfeed window is open. Close it, then try again.",
+    "download": "Gomfeed could not be downloaded. Check the internet connection, then try again.",
+    "installFailed": "The install did not finish. See the details below.",
+    "busy": "Gomfeed is still finishing the previous step. Wait for it, then try again."
+  },
+  "actions": {
+    "retry": "Try again",
+    "loginAgain": "Sign in again",
+    "installChrome": "Download Google Chrome",
+    "reinstall": "Reinstall",
+    "openLogs": "View logs"
+  }
+}

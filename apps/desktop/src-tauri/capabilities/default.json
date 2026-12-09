@@ -1,0 +1,23 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "The wizard window: the app's own commands and listening to its progress events, nothing else.",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "allow-wizard-state",
+    "allow-install-engine",
+    "allow-login",
+    "allow-reopen-login-page",
+    "allow-cancel",
+    "allow-open-profile",
+    "allow-profile-status",
+    "allow-finish",
+    "allow-answer-writes",
+    "allow-open-link",
+    "core:window:allow-close"
+  ]
+}

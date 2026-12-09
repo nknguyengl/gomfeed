@@ -1,0 +1,27 @@
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/jetbrains-mono";
+@import "./styles/theme.css";
+
+@source "./";
+
+/* The theme names its typefaces through the variables that next/font sets on the web; here the same
+   typefaces ship inside the app, so the window looks like the web and needs no network for them. */
+:root {
+  --font-geist-sans: "Geist Variable";
+  --font-jetbrains-mono: "JetBrains Mono Variable";
+}
+
+/* A desktop window, not a web page: no rubber-band scroll, no text selection outside what is meant
+   to be copied (the command and the log). */
+html,
+body {
+  overscroll-behavior: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+}
+.selectable {
+  user-select: text;
+  -webkit-user-select: text;
+  cursor: text;
+}

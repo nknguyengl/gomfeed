@@ -1,0 +1,281 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "./tokens.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * The shadcn/ReUI variables, valued from the design tokens. Components read only these names,
+ * so a token change reaches every installed component without touching its file.
+ * theme.test.ts keeps this file to one :root block and one .dark block, with no CLI colors.
+ */
+:root {
+  color-scheme: light;
+  --radius: 0.75rem;
+
+  --background: var(--bg);
+  --foreground: var(--text-primary);
+  --card: var(--surface);
+  --card-foreground: var(--text-primary);
+  --popover: var(--surface);
+  --popover-foreground: var(--text-primary);
+  --primary: var(--brand-strong);
+  --primary-foreground: var(--brand-on);
+  --secondary: color-mix(in srgb, var(--text-primary) 7%, var(--surface));
+  --secondary-foreground: var(--text-primary);
+  --muted: var(--surface-hover);
+  --muted-foreground: var(--text-muted);
+  --accent: var(--surface-hover);
+  --accent-foreground: var(--text-primary);
+  --border: var(--border-default);
+  --input: var(--border-default);
+  --ring: var(--brand);
+
+  /* #DC2626 on the 10% tint of the destructive button is only about 4.1:1. */
+  --destructive: var(--err);
+  --destructive-foreground: var(--err);
+  /* ReUI state colors: the base tints badge and alert backgrounds, the foreground carries text. */
+  --success: #16a34a;
+  --success-foreground: var(--ok);
+  --warning: #eab308;
+  --warning-foreground: var(--warn);
+  --info: #3b82f6;
+  --info-foreground: var(--tone-info);
+  --invert: var(--text-primary);
+  --invert-foreground: var(--bg);
+
+  --sidebar: var(--surface-raised);
+  --sidebar-foreground: var(--text-secondary);
+  --sidebar-primary: var(--brand-strong);
+  --sidebar-primary-foreground: var(--brand-on);
+  --sidebar-accent: var(--surface);
+  --sidebar-accent-foreground: var(--text-primary);
+  --sidebar-border: var(--border-default);
+  --sidebar-ring: var(--brand);
+
+  --chart-1: var(--brand);
+  --chart-2: var(--text-secondary);
+  --chart-3: var(--text-muted);
+  --chart-4: var(--text-subtle);
+  --chart-5: var(--border-hover);
+}
+
+.dark {
+  color-scheme: dark;
+  --success: #4ade80;
+  --warning: #facc15;
+  --info: #93c5fd;
+}
+
+@theme {
+  /* The 13px control text of the design system; the other built-in steps keep Tailwind's sizes. */
+  --text-sm: 0.8125rem;
+  --text-body: 0.875rem;
+  --text-body--line-height: 1.5;
+  --text-h2: 0.9375rem;
+  --text-h2--line-height: 1.4;
+  --text-h1: 1.5rem;
+  --text-h1--line-height: 1.2;
+  --text-display: 1.625rem;
+  --text-display--line-height: 1.15;
+
+  /* The design system's max-width breakpoints (640, 900, 1180px) include their bound. */
+  --breakpoint-sm: 40.0625rem;
+  --breakpoint-md: 56.3125rem;
+  --breakpoint-lg: 73.8125rem;
+  /* Where a list and its detail fit side by side (see detail-split.tsx). */
+  --breakpoint-xl: 90rem;
+}
+
+@theme inline {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, "SF Mono", Menlo, monospace;
+  --font-heading: var(--font-sans);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-invert: var(--invert);
+  --color-invert-foreground: var(--invert-foreground);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* House colors for code this app writes itself. */
+  --color-brand: var(--brand);
+  --color-link: var(--link);
+  --color-surface-raised: var(--surface-raised);
+  --color-border-hover: var(--border-hover);
+  /* Status tones: the DS foreground and its tint, for badges and alert icons. */
+  --color-ok: var(--ok);
+  --color-ok-bg: var(--ok-bg);
+  --color-warn: var(--warn);
+  --color-warn-bg: var(--warn-bg);
+  --color-err: var(--err);
+  --color-err-bg: var(--err-bg);
+  --color-tone-info: var(--tone-info);
+  --color-tone-info-bg: var(--tone-info-bg);
+  --color-off: var(--off);
+  --color-off-bg: var(--off-bg);
+  --color-hot: var(--hot);
+  --color-hot-bg: var(--hot-bg);
+
+  --radius-xs: calc(var(--radius) * 0.33);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/* Utilities whose names would clash in the color namespace (text-subtle vs border-subtle). */
+@utility text-subtle {
+  color: var(--text-subtle);
+}
+@utility border-subtle {
+  border-color: var(--border-subtle);
+}
+@utility shadow-subtle {
+  box-shadow: var(--shadow-subtle);
+}
+/* The DS mark of the selected row or card, together with a 7% brand tint. Composed like
+   Tailwind's own shadows, so a focus ring on the same element still shows. */
+@utility shadow-rail {
+  --tw-shadow: inset 2px 0 0 var(--brand);
+  box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+}
+/* The DS focus mark: a 2px brand outline 2px off the edge. Inputs turn their border brand instead.
+   The inset one is for rows that run edge to edge inside a clipped container. */
+@utility focus-mark {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+@utility focus-mark-inset {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+/* The card edge. Composed like Tailwind's own shadows, so a ring on the same card still shows. */
+@utility shadow-card {
+  --tw-shadow: var(--shadow-card);
+  box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+}
+@utility shadow-elevated {
+  box-shadow: var(--shadow-elevated);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+  }
+  body {
+    @apply bg-background text-body text-foreground antialiased;
+    letter-spacing: -0.011em;
+  }
+  html {
+    accent-color: var(--brand-strong);
+    caret-color: var(--brand-strong);
+    scrollbar-color: var(--border-hover) transparent;
+  }
+  ::selection {
+    background: var(--brand-ring);
+    color: var(--text-primary);
+  }
+  /* The brand is the text color, so a text link carries a faint underline that firms up on hover. */
+  a.text-link {
+    text-decoration-line: underline;
+    text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+    text-underline-offset: 3px;
+  }
+  a.text-link:hover {
+    text-decoration-color: currentColor;
+  }
+  /* Counts and times line up in columns. */
+  table,
+  [data-slot='badge'] {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* The DS toast slides in from the right in 200ms (sonner's own rises in 400ms) and leaves the same way.
+   Unlayered, with one more attribute than each sonner rule it replaces, because sonner injects its
+   styles after this file. */
+[data-sonner-toaster] [data-sonner-toast][data-y-position] {
+  /* A pill as wide as its text at the right edge, on a phone too (sonner stretches it there). */
+  right: 0;
+  left: auto;
+  width: fit-content;
+  max-width: calc(100vw - 2.5rem);
+  --y: translateX(1.5rem);
+  transition:
+    transform var(--dur-base) var(--ease),
+    opacity var(--dur-base) var(--ease);
+}
+/* Sonner's phone layout (to 600px) gives the list full width on top of its side offsets. */
+@media (width <= 37.5rem) {
+  [data-sonner-toaster][data-y-position] {
+    width: auto;
+  }
+}
+[data-sonner-toaster] [data-sonner-toast][data-y-position][data-mounted='true'] {
+  --y: translateX(0);
+}
+[data-sonner-toaster] [data-sonner-toast][data-y-position][data-mounted='true'][data-removed='true'] {
+  --y: translateX(1.5rem);
+  opacity: 0;
+}
+
+/* The DS motion rule: with reduced motion asked for, every animation and transition ends at once.
+   Unlayered so it wins over the duration utilities of installed components. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  /* A spinner still says "working", so it slows down instead of stopping. */
+  .animate-spin {
+    animation-duration: 2s !important;
+    animation-iteration-count: infinite !important;
+  }
+}
