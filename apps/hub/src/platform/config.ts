@@ -504,6 +504,45 @@ const migrateEnvSchema = z.object({
 /** `hub backup`: the same owner DSN and directory as `hub migrate` (pg_dump runs as hub_backup). */
 const backupEnvSchema = migrateEnvSchema;
 
+/** A login password `hub prestart` sets: printable ASCII, so it is stored as a SCRAM verifier unchanged by SASLprep. */
+const loginPassword = z.string().regex(/^[\x21-\x7e]{1,200}$/);
+
+/** A URL component decoded, or null when its percent-escapes are malformed. */
+function decodedPart(part: string): string | null {
+  try {
+    return decodeURIComponent(part);
+  } catch {
+    return null;
+  }
+}
+
+/** Server, socket folder and database of a Postgres URL, without the credentials. */
+function databaseOf(url: URL): string {
+  return `${url.hostname}:${url.port}${url.pathname}?host=${url.searchParams.get('host') ?? ''}`;
+}
+
+/**
+ * `hub prestart`: a superuser DSN for roles.sql, then everything `hub migrate` takes. hub_owner's
+ * password is the one in MIGRATION_DATABASE_URL, so the two cannot disagree; both URLs must name
+ * the same database, since roles.sql grants on the one it runs in.
+ */
+const prestartEnvSchema = migrateEnvSchema
+  .extend({
+    HUB_ADMIN_DATABASE_URL: postgresUrl,
+    HUB_APP_PASSWORD: loginPassword,
+    HUB_SYSTEM_PASSWORD: loginPassword,
+  })
+  .superRefine((env, ctx) => {
+    const owner = new URL(env.MIGRATION_DATABASE_URL);
+    if (decodedPart(owner.username) !== 'hub_owner' || !loginPassword.safeParse(decodedPart(owner.password)).success) {
+      ctx.addIssue({ code: 'custom', path: ['MIGRATION_DATABASE_URL'], message: 'hub_owner with a printable ASCII password' });
+    }
+    if (databaseOf(owner) !== databaseOf(new URL(env.HUB_ADMIN_DATABASE_URL))) {
+      ctx.addIssue({ code: 'custom', path: ['HUB_ADMIN_DATABASE_URL'], message: 'the same server and database as MIGRATION_DATABASE_URL' });
+    }
+  })
+  .transform((env) => ({ ...env, HUB_OWNER_PASSWORD: decodedPart(new URL(env.MIGRATION_DATABASE_URL).password)! }));
+
 /** `hub system check-secrets`: reads every secret across workspaces with the KEK (hub_system). */
 const checkSecretsEnvSchema = z.object({
   SYSTEM_DATABASE_URL: postgresUrl,
@@ -543,6 +582,7 @@ export type TenantCliConfig = z.infer<typeof tenantCliEnvSchema>;
 export type MigrateConfig = z.infer<typeof migrateEnvSchema>;
 export type SystemConfig = z.infer<typeof systemEnvSchema>;
 export type BackupConfig = z.infer<typeof backupEnvSchema>;
+export type PrestartConfig = z.infer<typeof prestartEnvSchema>;
 export type CheckSecretsConfig = z.infer<typeof checkSecretsEnvSchema>;
 export type Env = Record<string, string | undefined>;
 
@@ -624,6 +664,10 @@ export function loadMigrateConfig(env: Env = process.env): MigrateConfig {
 
 export function loadBackupConfig(env: Env = process.env): BackupConfig {
   return parseEnv(backupEnvSchema, env, 'Invalid `hub backup` environment');
+}
+
+export function loadPrestartConfig(env: Env = process.env): PrestartConfig {
+  return parseEnv(prestartEnvSchema, env, 'Invalid `hub prestart` environment');
 }
 
 export function loadCheckSecretsConfig(env: Env = process.env): CheckSecretsConfig {

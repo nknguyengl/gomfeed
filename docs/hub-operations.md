@@ -98,6 +98,29 @@ Check the route: `docker run --rm --network container:<project>-tailscale-1 curl
 
 While the exit node is offline, proxied reads fail with `UPSTREAM_BROKEN` on the sources page, and after three failed group probes in a row discovery pauses probing for six hours. They never fall back to the host's address, so the exit node must stay on and awake.
 
+## Running without Docker (`hub prestart`)
+
+Without Compose, one command does what the `db-init` and `migrate` services do. Run it before every start of the hub. It is safe to repeat:
+
+```sh
+node apps/hub/dist/cli.js prestart
+```
+
+It connects as a superuser and creates the database named in the URL if it does not exist yet. It then runs [`roles.sql`](../apps/hub/src/platform/db/roles.sql) and sets the passwords of `hub_owner`, `hub_app` and `hub_system`. Last, it runs `hub migrate`, which dumps the database first if any migration is pending. When no migration is pending, it takes no dump, sets the same passwords again and exits 0. The passwords are sent as SCRAM verifiers, so the server log and `pg_stat_activity` never hold them in clear text.
+
+| Variable | Value |
+|---|---|
+| `HUB_ADMIN_DATABASE_URL` | A superuser on the hub's database, for example `postgres` |
+| `MIGRATION_DATABASE_URL` | `hub_owner` with its password; prestart takes the owner password from here |
+| `HUB_APP_PASSWORD`, `HUB_SYSTEM_PASSWORD` | The passwords `DATABASE_URL` and `SYSTEM_DATABASE_URL` then use |
+| `HUB_BACKUP_DIR` | Where the dump taken before a migration goes |
+
+Both URLs must name the same server and database. The database is created as UTF-8, and prestart refuses an existing database in another encoding. Passwords must be printable ASCII without spaces, which keeps them the same in a URL, an env file and the stored verifier. `pg_dump` comes from `PATH`, so put the `bin` folder of the Postgres you run first in `PATH`. On Windows, `HUB_BACKUP_DIR` must be a path without accented letters, because `pg_dump` cannot open such a path.
+
+A Postgres that listens only on a unix socket takes the socket folder as the `host` parameter: `postgres://hub_app:<password>@localhost:5432/hub?host=/path/to/socket-dir`. The port picks the socket file (`.s.PGSQL.5432`). Every database URL of the hub accepts this form. A URL with an empty host (`postgres://u:p@/hub`) is refused.
+
+The web app can be the only front door, on loopback, with no Caddy. It forwards `/api` and `/agent` to the hub at the `HUB_URL` it was built with. `HUB_URL` is fixed at build time, so the hub must listen on that same address. The web app passes `X-Forwarded-For` on unchanged and adds no hop of its own. Set `HUB_TRUST_PROXY=loopback` and `HOST=127.0.0.1`: the hub then trusts only processes on this machine and takes the rightmost address that is not loopback. Session cookies follow the scheme of `BETTER_AUTH_URL`. An `http://` origin gets plain cookies, and an `https://` origin gets `Secure` cookies with the `__Secure-` prefix.
+
 ## Signing up
 
 Signup is open: anyone who reaches the app can create an account, with an email and a password or with Google or Facebook ([below](#signing-in-with-google-and-facebook)), and is signed in at once. There is no invite code and no verification email, with or without mail. To keep strangers out of a hub on a public address, put the whole site behind Cloudflare Access or keep it on a private network.

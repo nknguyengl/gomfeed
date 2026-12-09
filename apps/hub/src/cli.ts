@@ -36,6 +36,7 @@ import {
   loadHubLlmCliConfig,
   loadMigrateConfig,
   loadOrExit,
+  loadPrestartConfig,
   loadSystemConfig,
   loadTenantCliConfig,
   type Env,
@@ -44,6 +45,7 @@ import {
 import { DEFAULT_KEEP_DAYS, runBackup } from './platform/db/backup.ts';
 import { runBackfillOnPool, type Backfill } from './platform/db/migrate-data.ts';
 import { runMigrations } from './platform/db/migrate.ts';
+import { runPrestart } from './platform/db/prestart.ts';
 import { assertConnectionRole, createPool } from './platform/db/pool.ts';
 import { createTenantDb, type TenantDb } from './platform/db/with-tenant.ts';
 import { createOllamaClient } from './platform/llm/providers/index.ts';
@@ -133,6 +135,22 @@ const commands: Record<string, Command> = {
       const config = loadOrExit(loadMigrateConfig, cli.env);
       const result = await runMigrations({
         connectionString: config.MIGRATION_DATABASE_URL,
+        backupDir: config.HUB_BACKUP_DIR,
+        logger: cli.logger,
+      });
+      cli.logger.info(result, result.backupFile ? 'migration complete' : 'nothing to migrate');
+      return 0;
+    },
+  },
+  prestart: {
+    summary: 'Create the database and roles, set the login passwords (as a superuser), then back up and migrate (as hub_owner); safe to re-run',
+    async run(argv, cli) {
+      parseArgs({ args: argv, options: {}, strict: true, allowPositionals: false });
+      const config = loadOrExit(loadPrestartConfig, cli.env);
+      const result = await runPrestart({
+        adminUrl: config.HUB_ADMIN_DATABASE_URL,
+        ownerUrl: config.MIGRATION_DATABASE_URL,
+        passwords: { hub_owner: config.HUB_OWNER_PASSWORD, hub_app: config.HUB_APP_PASSWORD, hub_system: config.HUB_SYSTEM_PASSWORD },
         backupDir: config.HUB_BACKUP_DIR,
         logger: cli.logger,
       });

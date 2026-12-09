@@ -54,6 +54,13 @@ describe('HUB_TRUST_PROXY', () => {
     expect(await seenIp('loopback', undefined)).toBe('127.0.0.1');
   });
 
+  it('two loopback hops (a local share in front of the web server, which rewrites to the hub): the share\'s client', async () => {
+    expect(await seenIp('loopback', '203.0.113.7, 127.0.0.1')).toBe('203.0.113.7');
+    expect(await seenIp('loopback', '203.0.113.7, ::1')).toBe('203.0.113.7');
+    // Only the web server on this machine: no remote client, and nothing to spoof from outside.
+    expect(await seenIp('loopback', '127.0.0.1')).toBe('127.0.0.1');
+  });
+
   it('a peer not in the list: X-Forwarded-For is ignored', async () => {
     expect(await seenIp('10.0.0.1', '203.0.113.7')).toBe('127.0.0.1');
     expect(await seenIp('uniquelocal', '203.0.113.7')).toBe('127.0.0.1');

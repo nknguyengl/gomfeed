@@ -12,6 +12,7 @@ describe('hub CLI', () => {
     const stdout = out + stderr;
     expect(stdout).toContain('Usage: hub <command>');
     expect(stdout).toContain('migrate');
+    expect(stdout).toContain('prestart');
     expect(stdout).toContain('system restore-workspace');
     expect(stdout).toContain('eval leads');
     expect(stdout).toContain('--hub-llm');

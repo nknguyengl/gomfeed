@@ -9,6 +9,7 @@ import {
   loadEvalCliConfig,
   loadHubLlmCliConfig,
   loadOrExit,
+  loadPrestartConfig,
   loadRuntimeConfig,
   loadSystemConfig,
   type Env,
@@ -262,6 +263,53 @@ describe('migrate config', () => {
 
   it('names missing variables', () => {
     expect(() => loadMigrateConfig({})).toThrow(/MIGRATION_DATABASE_URL \(missing\).*HUB_BACKUP_DIR \(missing\)/);
+  });
+});
+
+describe('prestart config', () => {
+  const env: Env = {
+    HUB_ADMIN_DATABASE_URL: 'postgres://postgres:admin-pw@localhost:55432/hub?host=/tmp/gomfeed-run',
+    MIGRATION_DATABASE_URL: 'postgres://hub_owner:owner%2Fpw@localhost:55432/hub?host=/tmp/gomfeed-run',
+    HUB_APP_PASSWORD: 'app-pw',
+    HUB_SYSTEM_PASSWORD: 'system-pw',
+    HUB_BACKUP_DIR: '/tmp/backups',
+  };
+
+  it('takes hub_owner password from the owner DSN and accepts unix socket DSNs', () => {
+    const config = loadPrestartConfig(env);
+    expect(config.HUB_OWNER_PASSWORD).toBe('owner/pw');
+    expect(config.HUB_APP_PASSWORD).toBe('app-pw');
+    expect(config.HUB_ADMIN_DATABASE_URL).toBe(env.HUB_ADMIN_DATABASE_URL);
+  });
+
+  it('refuses an owner DSN for another role or without a password, and passwords outside printable ASCII', () => {
+    for (const url of ['postgres://hub_app:x@localhost/hub', 'postgres://hub_owner@localhost/hub', 'postgres://hub_owner:a%20b@localhost/hub']) {
+      expect(() => loadPrestartConfig({ ...env, MIGRATION_DATABASE_URL: url }), url).toThrow(/MIGRATION_DATABASE_URL \(invalid\)/);
+    }
+    expect(() => loadPrestartConfig({ ...env, MIGRATION_DATABASE_URL: 'postgres://hub_owner:a%zzb@localhost/hub' })).toThrow(
+      /MIGRATION_DATABASE_URL \(invalid\)/,
+    );
+    for (const password of ['two words', 'mật-khẩu']) {
+      expect(() => loadPrestartConfig({ ...env, HUB_APP_PASSWORD: password }), password).toThrow(/HUB_APP_PASSWORD \(invalid\)/);
+    }
+  });
+
+  it('names missing variables without echoing any value', () => {
+    expect(() => loadPrestartConfig({ MIGRATION_DATABASE_URL: env.MIGRATION_DATABASE_URL })).toThrow(
+      /HUB_BACKUP_DIR \(missing\).*HUB_ADMIN_DATABASE_URL \(missing\).*HUB_APP_PASSWORD \(missing\).*HUB_SYSTEM_PASSWORD \(missing\)/,
+    );
+    expect(() => loadPrestartConfig({ ...env, HUB_SYSTEM_PASSWORD: 'has space' })).toThrow(/^(?![\s\S]*(has space|owner%2Fpw))[\s\S]*HUB_SYSTEM_PASSWORD \(invalid\)/);
+  });
+
+  it('refuses an admin URL on another database, server or socket than the owner URL', () => {
+    for (const url of [
+      'postgres://postgres:admin-pw@localhost:55432/postgres?host=/tmp/gomfeed-run',
+      'postgres://postgres:admin-pw@localhost:5432/hub?host=/tmp/gomfeed-run',
+      'postgres://postgres:admin-pw@localhost:55432/hub?host=/tmp/other',
+      'postgres://postgres:admin-pw@db:55432/hub',
+    ]) {
+      expect(() => loadPrestartConfig({ ...env, HUB_ADMIN_DATABASE_URL: url }), url).toThrow(/HUB_ADMIN_DATABASE_URL \(invalid\)/);
+    }
   });
 });
 
