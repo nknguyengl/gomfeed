@@ -2,7 +2,6 @@
 //! server role. Like the wizard's, they take nothing, an enum, or a name checked here against what
 //! exists: what starts, what opens and what is deleted is decided here.
 use crate::app::{self, App, UiError};
-use crate::engine;
 use crate::i18n::Lang;
 use crate::server::backup::{self, Backup, Settings};
 use crate::server::remote::ShareStep;
@@ -57,11 +56,7 @@ pub async fn app_state(state: AppState<'_>) -> Result<WindowState, ()> {
     Ok(tauri::async_runtime::spawn_blocking(move || WindowState {
         lang: app.lang,
         app_version: app.app_version.clone(),
-        screen: state::screen(
-            app.role(),
-            app.in_applications,
-            engine::locate_here().is_some(),
-        ),
+        screen: state::screen(app.role(), app.in_applications),
     })
     .await
     .expect("app state task panicked"))

@@ -177,7 +177,7 @@
     "title": "How do you use this computer?",
     "body": "You choose once; Gomfeed remembers.",
     "serverTitle": "Run Gomfeed on this computer",
-    "serverBody": "All of Gomfeed is installed here and opens in the browser. The first time it downloads about 140 MB and needs about 1 GB free.",
+    "serverBody": "All of Gomfeed is installed here and opens in the browser. This computer can read social networks through Chrome for you as well. The first time it downloads about 140 MB and needs about 1 GB free.",
     "serverButton": "Run on this computer",
     "memberTitle": "Connect to an existing Gomfeed",
     "memberBody": "Your Gomfeed runs on another computer. This one only reads social networks through Chrome for you.",

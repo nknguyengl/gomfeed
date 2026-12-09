@@ -194,16 +194,15 @@ pub enum Screen {
     Server,
 }
 
-/// The screen the window opens on. A computer that already has the agent was set up as a member before
-/// the app could run the server, so it is not asked.
-pub fn screen(role: Option<Role>, in_applications: bool, agent_installed: bool) -> Screen {
+/// The screen the window opens on. A computer that already has the agent is asked too: the server's own
+/// computer can read social networks for it as well.
+pub fn screen(role: Option<Role>, in_applications: bool) -> Screen {
     if !in_applications {
         return Screen::Member;
     }
     match role {
         Some(Role::Server) => Screen::Server,
         Some(Role::Member) => Screen::Member,
-        None if agent_installed => Screen::Member,
         None => Screen::ChooseRole,
     }
 }
@@ -580,14 +579,13 @@ mod tests {
     }
 
     #[test]
-    fn a_new_computer_is_asked_its_role_and_a_set_up_member_is_not() {
-        assert_eq!(screen(None, true, false), Screen::ChooseRole);
-        assert_eq!(screen(None, true, true), Screen::Member);
-        assert_eq!(screen(Some(Role::Server), true, true), Screen::Server);
-        assert_eq!(screen(Some(Role::Member), true, false), Screen::Member);
+    fn a_computer_is_asked_its_role_once() {
+        assert_eq!(screen(None, true), Screen::ChooseRole);
+        assert_eq!(screen(Some(Role::Server), true), Screen::Server);
+        assert_eq!(screen(Some(Role::Member), true), Screen::Member);
         // The disk image only asks to be moved, whatever was chosen.
-        assert_eq!(screen(Some(Role::Server), false, false), Screen::Member);
-        assert_eq!(screen(None, false, false), Screen::Member);
+        assert_eq!(screen(Some(Role::Server), false), Screen::Member);
+        assert_eq!(screen(None, false), Screen::Member);
     }
 
     #[test]

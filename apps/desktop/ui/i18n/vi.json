@@ -177,7 +177,7 @@
     "title": "Bạn dùng máy tính này thế nào?",
     "body": "Chọn một lần, Gomfeed sẽ nhớ.",
     "serverTitle": "Chạy Gomfeed ngay trên máy này",
-    "serverBody": "Gomfeed cài trọn bộ lên máy này và mở trong trình duyệt. Lần đầu tải khoảng 140 MB và cần chừng 1 GB trống.",
+    "serverBody": "Gomfeed cài trọn bộ lên máy này và mở trong trình duyệt. Máy này cũng đọc được mạng xã hội qua Chrome cho bạn. Lần đầu tải khoảng 140 MB và cần chừng 1 GB trống.",
     "serverButton": "Chạy trên máy này",
     "memberTitle": "Kết nối với Gomfeed đã có",
     "memberBody": "Gomfeed của bạn chạy ở máy khác. Máy này chỉ đọc mạng xã hội qua Chrome cho bạn.",
