@@ -280,10 +280,23 @@ impl Cli {
             .map(|_| ())
     }
 
-    /// `gomfeed login` with the address built into the engine (GOMFEED_URL still overrides it). Calls
-    /// `on_url` with the approval page the agent opened, for "open the page again".
-    pub fn login(&self, mut on_url: impl FnMut(&str)) -> Result<(), CliError> {
-        self.run(&["login"], LOGIN, &[0], true, |stream, line| {
+    /// `gomfeed login` to `url`, or without one to the address built into the engine (GOMFEED_URL
+    /// still overrides it); `force` replaces the login there is. Calls `on_url` with the approval page
+    /// the agent opened, for "open the page again".
+    pub fn login(
+        &self,
+        url: Option<&str>,
+        force: bool,
+        mut on_url: impl FnMut(&str),
+    ) -> Result<(), CliError> {
+        let mut args = vec!["login"];
+        if let Some(url) = url {
+            args.extend(["--url", url]);
+        }
+        if force {
+            args.push("--force");
+        }
+        self.run(&args, LOGIN, &[0], true, |stream, line| {
             if stream == Stream::Out
                 && let Some(url) = approval_url(line)
             {
@@ -462,7 +475,9 @@ mod tests {
             false
         });
         let mut url = None;
-        let err = cli.login(|u| url = Some(u.to_string())).unwrap_err();
+        let err = cli
+            .login(None, false, |u| url = Some(u.to_string()))
+            .unwrap_err();
         assert!(canceller.join().unwrap());
         assert_eq!(err.code, "CANCELLED");
         let _ = url;

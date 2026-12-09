@@ -41,6 +41,10 @@ export interface WizardState {
   /** The tray asked to turn posting comments on: the window asks the member first. */
   confirmWrites: boolean;
   error: UiError | null;
+  /** The Gomfeed the agent is logged in to, or was last. */
+  hubUrl: string | null;
+  /** On the computer that runs Gomfeed, its address: the agent logs in to it and no address is asked. */
+  localHub: string | null;
 }
 
 export interface Check {
@@ -106,7 +110,8 @@ export const bridge = {
   onServerChanged: (cb: () => void): Promise<UnlistenFn> => listen('server-changed', () => cb()),
   wizardState: (networksSkipped: boolean) => invoke<WizardState>('wizard_state', { networksSkipped }),
   installEngine: () => invoke<void>('install_engine'),
-  login: () => invoke<void>('login'),
+  /** A member's login to the address typed (empty: the one built into the agent). */
+  login: (url: string | null) => invoke<void>('login', { url }),
   reopenLoginPage: () => invoke<boolean>('reopen_login_page'),
   cancel: () => invoke<boolean>('cancel'),
   openProfile: () => invoke<void>('open_profile'),

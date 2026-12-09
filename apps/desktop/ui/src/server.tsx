@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { type Action, type Bridge, type Health, type Lang, type ServerState, type ServerStep, asUiError, type UiError } from './lib/bridge';
 import { fill, STRINGS, StringsContext, type Strings } from './lib/i18n';
 import { Buttons, ErrorPanel, Frame, Pill, type Tone, Working } from './steps';
+import { Wizard } from './wizard';
 
 /** The window reads the server's state this often while it is open: health changes without an event. */
 export const SERVER_POLL_MS = 5000;
@@ -41,6 +42,8 @@ export function ServerView({ bridge, lang, version }: { bridge: Bridge; lang: La
   const [state, setState] = useState<ServerState | null>(null);
   const [step, setStep] = useState<ServerStep | null>(null);
   const [error, setError] = useState<UiError | null>(null);
+  // The agent's setup, opened from here: it collects on this computer for the Gomfeed it runs.
+  const [collecting, setCollecting] = useState(false);
   // One read at a time, so a slow answer never lands after a newer one; a read asked for meanwhile
   // runs once the current one ends.
   const loading = useRef(false);
@@ -102,6 +105,8 @@ export function ServerView({ bridge, lang, version }: { bridge: Bridge; lang: La
   };
   const [headline, subline] = headers[at];
 
+  if (collecting) return <Wizard bridge={bridge} onBack={() => setCollecting(false)} />;
+
   return (
     <StringsContext.Provider value={s}>
       <Frame headline={headline} subline={subline} loading={at === 'loading' && !error} version={version}>
@@ -137,6 +142,17 @@ export function ServerView({ bridge, lang, version }: { bridge: Bridge; lang: La
                 </div>
               )}
             </dl>
+            {at === 'running' && (
+              <div className="flex items-center gap-4 rounded-xl bg-card px-4 py-3.5 ring-1 ring-border ring-inset">
+                <div className="min-w-0 flex-1">
+                  <h2 className="text-h2 font-semibold tracking-tight">{s.server.collectTitle}</h2>
+                  <p className="mt-0.5 text-sm text-muted-foreground">{s.server.collectBody}</p>
+                </div>
+                <Button variant="outline" onClick={() => setCollecting(true)}>
+                  {s.server.collectButton}
+                </Button>
+              </div>
+            )}
             <Buttons>
               {at === 'running' && <Button onClick={() => void bridge.openLink('hub')}>{s.server.open}</Button>}
               {at === 'stopped' && <Button onClick={() => void startAgain()}>{s.server.start}</Button>}

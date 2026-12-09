@@ -25,6 +25,8 @@ function state(over: Partial<WizardState>): WizardState {
     running: false,
     confirmWrites: false,
     error: null,
+    hubUrl: null,
+    localHub: null,
     ...over,
   };
 }
@@ -146,6 +148,38 @@ describe('wizard', () => {
     fireEvent.click(await screen.findByRole('button', { name: en.login.start }));
     fireEvent.click(await screen.findByRole('button', { name: en.actions.loginAgain }));
     await waitFor(() => expect(bridge.login).toHaveBeenCalledTimes(2));
+  });
+
+  it('signs a member in to the address typed, starting from the one used last', async () => {
+    const { bridge } = fakeBridge([state({ step: 'login', verdict: 'current', hubUrl: 'https://old.ts.net' })]);
+    render(<Wizard bridge={bridge} />);
+    const field = await screen.findByRole('textbox', { name: en.login.address });
+    expect((field as HTMLInputElement).value).toBe('https://old.ts.net');
+    fireEvent.change(field, { target: { value: '  gomfeed.tail1234.ts.net ' } });
+    fireEvent.click(screen.getByRole('button', { name: en.login.start }));
+    await waitFor(() => expect(bridge.login).toHaveBeenCalledWith('gomfeed.tail1234.ts.net'));
+  });
+
+  it('leaves the address to the agent when the field is empty, and says when one is needed', async () => {
+    const { bridge } = fakeBridge([state({ step: 'login', verdict: 'current' })], {
+      login: vi.fn(async () => {
+        throw { code: 'BAD_INPUT', key: 'needAddress', action: 'retry', detail: 'no Gomfeed address is built into this agent' };
+      }),
+    });
+    render(<Wizard bridge={bridge} />);
+    fireEvent.click(await screen.findByRole('button', { name: en.login.start }));
+    await waitFor(() => expect(bridge.login).toHaveBeenCalledWith(null));
+    expect(await screen.findByText(en.errors.needAddress)).toBeTruthy();
+  });
+
+  it('asks no address on the computer that runs Gomfeed', async () => {
+    const { bridge } = fakeBridge([state({ step: 'login', verdict: 'current', localHub: 'http://127.0.0.1:51234' })]);
+    const back = vi.fn();
+    render(<Wizard bridge={bridge} onBack={back} />);
+    expect(await screen.findByText(en.login.serverBody)).toBeTruthy();
+    expect(screen.queryByRole('textbox')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: en.app.back }));
+    expect(back).toHaveBeenCalled();
   });
 
   it('lets the member reopen the approval page while the login waits', async () => {

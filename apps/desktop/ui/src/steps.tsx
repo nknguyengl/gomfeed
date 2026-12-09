@@ -1,6 +1,7 @@
 import { CheckIcon, ChevronDownIcon, CircleAlertIcon, FolderIcon, MoveRightIcon, TriangleAlertIcon } from 'lucide-react';
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
@@ -182,15 +183,45 @@ export function LoginStep(props: {
   waiting: boolean;
   blocked: boolean;
   cancelled: boolean;
+  /** The Gomfeed address field of a member; null on the computer that runs Gomfeed. */
+  address: string | null;
+  onAddress: (address: string) => void;
   onLogin: () => void;
   onReopen: () => void;
   onCancel: () => void;
 }) {
   const s = useStrings();
   const loggingIn = props.busy === 'login';
+  const asked = props.address !== null;
+  const id = useId();
   return (
     <>
-      <p>{s.login.body}</p>
+      <p>{asked ? s.login.body : s.login.serverBody}</p>
+      {asked && (
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={`${id}-address`} className="text-sm font-medium">
+            {s.login.address}
+          </label>
+          <Input
+            id={`${id}-address`}
+            aria-describedby={`${id}-hint`}
+            type="url"
+            inputMode="url"
+            autoComplete="url"
+            spellCheck={false}
+            placeholder="https://gomfeed.tail1234.ts.net"
+            value={props.address ?? ''}
+            disabled={props.busy !== null}
+            onChange={(e) => props.onAddress(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && props.busy === null) props.onLogin();
+            }}
+          />
+          <p id={`${id}-hint`} className="text-sm text-muted-foreground">
+            {s.login.addressHint}
+          </p>
+        </div>
+      )}
       {loggingIn ? (
         <>
           <Working text={props.waiting ? s.login.waiting : s.app.working} />

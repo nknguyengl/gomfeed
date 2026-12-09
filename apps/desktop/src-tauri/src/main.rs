@@ -3,6 +3,7 @@
 //! own `gomfeed` CLI; the server's by the supervisor in `server`.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod address;
 mod app;
 mod chrome;
 mod cli;

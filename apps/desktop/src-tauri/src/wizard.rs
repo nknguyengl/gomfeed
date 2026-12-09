@@ -1,5 +1,7 @@
-//! The commands the wizard window may call. Each takes nothing or an enum, never a command line, a
-//! path or a URL: what runs and what opens is decided here.
+//! The commands the wizard window may call. Each takes nothing or an enum, never a command line or a
+//! path: what runs and what opens is decided here. The one URL, the Gomfeed address a member types,
+//! is made an https (or this computer's) origin and checked to be a Gomfeed before the agent gets it.
+use crate::address;
 use crate::app::{self, App, UiError};
 use crate::cli::{Check, CliError, DaemonAction, ProfileLogin};
 use crate::engine::{self, InstallFailure, Source, Verdict};
@@ -35,6 +37,10 @@ pub struct WizardState {
     pub confirm_writes: bool,
     /// An installed engine that answered with an error.
     pub error: Option<UiError>,
+    /// The Gomfeed the agent is logged in to, or was last.
+    pub hub_url: Option<String>,
+    /// In the server role, the Gomfeed this computer runs: the agent logs in to it, no address asked.
+    pub local_hub: Option<String>,
 }
 
 /// Where the member is, derived from the engine every time. `networks_skipped` is the window's own
@@ -48,6 +54,7 @@ pub async fn wizard_state(
     Ok(blocking(move || {
         let snap = app.look(false);
         let profile_login = app.first_profile(&snap).ok().flatten();
+        let local_hub = local_hub(&app);
         let facts = Facts {
             in_applications: app.in_applications,
             chrome_found: app::chrome_found(),
@@ -55,6 +62,7 @@ pub async fn wizard_state(
             status: snap.status.as_ref(),
             first_profile: profile_login.as_ref(),
             networks_skipped,
+            local_hub: local_hub.as_deref(),
         };
         let step = state::next_step(&facts);
         WizardState {
@@ -78,6 +86,8 @@ pub async fn wizard_state(
                 .clone()
                 .filter(|_| matches!(snap.verdict, Verdict::Current | Verdict::Older))
                 .map(UiError::from),
+            hub_url: snap.status.as_ref().and_then(|s| s.hub_url.clone()),
+            local_hub,
         }
     })
     .await)
@@ -116,10 +126,20 @@ pub async fn install_engine(handle: AppHandle, state: AppState<'_>) -> Result<()
     result
 }
 
+/// The Gomfeed this computer runs, in the server role, once it answers.
+fn local_hub(app: &App) -> Option<String> {
+    if app.is_server() { app.hub_url() } else { None }
+}
+
 /// `gomfeed login`: the agent opens the approval page; its address is sent as `login-url` and kept for
-/// "open the page again".
+/// "open the page again". A member's agent logs in to the address typed (none: the one built into the
+/// agent); the server's to this computer's Gomfeed, replacing a login to another one.
 #[tauri::command]
-pub async fn login(handle: AppHandle, state: AppState<'_>) -> Result<(), UiError> {
+pub async fn login(
+    handle: AppHandle,
+    state: AppState<'_>,
+    url: Option<String>,
+) -> Result<(), UiError> {
     let app = state.inner().clone();
     let _busy = app.begin()?;
     let result = blocking(move || {
@@ -129,9 +149,31 @@ pub async fn login(handle: AppHandle, state: AppState<'_>) -> Result<(), UiError
                 "gomfeed is not installed",
             )));
         };
+        let (target, force) = if app.is_server() {
+            let Some(local) = local_hub(&app) else {
+                return Err(UiError::from(CliError::new(
+                    "UNREACHABLE",
+                    "Gomfeed is not running on this computer",
+                )));
+            };
+            let logged_in = app
+                .last()
+                .and_then(|s| s.status)
+                .is_some_and(|s| s.logged_in);
+            (Some(local), logged_in)
+        } else {
+            match url.as_deref().map(str::trim).filter(|u| !u.is_empty()) {
+                Some(typed) => {
+                    let origin = address::normalize(typed)?;
+                    address::probe(&origin)?;
+                    (Some(origin), false)
+                }
+                None => (None, false),
+            }
+        };
         app.set_login_url(None);
         let cli = app.cli(&found);
-        let res = cli.login(|url| {
+        let res = cli.login(target.as_deref(), force, |url| {
             app.set_login_url(Some(url.to_string()));
             let _ = handle.emit("login-url", ());
         });

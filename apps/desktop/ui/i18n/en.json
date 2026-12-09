@@ -31,6 +31,7 @@
     "cancel": "Cancel",
     "continue": "Continue",
     "close": "Close this window",
+    "back": "Back",
     "openLogs": "View logs",
     "showLog": "Show details",
     "hideLog": "Hide details"
@@ -86,6 +87,9 @@
   },
   "login": {
     "body": "Click Sign in. Your browser opens the Gomfeed page: sign in if asked, then click Allow.",
+    "serverBody": "Click Sign in. Your browser opens this computer's Gomfeed: sign in with your account, then click Allow.",
+    "address": "Gomfeed address",
+    "addressHint": "Paste the whole address your Gomfeed admin sent you.",
     "start": "Sign in",
     "waiting": "Your browser opened the Gomfeed page. Click Allow there.",
     "reopen": "Open the page again"
@@ -141,7 +145,10 @@
     "serverStart": "Gomfeed's server or website did not start. Try again.",
     "serverPath": "Gomfeed's data folder has characters Gomfeed cannot use. The logs have the details.",
     "serverTranslocated": "Drag Gomfeed into the Applications folder, then open it again.",
-    "serverFiles": "Gomfeed cannot write to its data folder. The logs have the details."
+    "serverFiles": "Gomfeed cannot write to its data folder. The logs have the details.",
+    "badAddress": "This is not a Gomfeed address. Copy the whole address your admin gave you, starting with https://.",
+    "serverUnreachable": "No Gomfeed answered at this address. Check the address, and that the computer running Gomfeed is on.",
+    "needAddress": "Enter the Gomfeed address your admin gave you, then sign in again."
   },
   "actions": {
     "retry": "Try again",
@@ -192,6 +199,9 @@
     "data": "Data on this computer",
     "open": "Open Gomfeed",
     "logs": "View logs",
-    "start": "Start"
+    "start": "Start",
+    "collectTitle": "Collect on this computer",
+    "collectBody": "Set up the agent here to read groups and pages with this computer's Chrome.",
+    "collectButton": "Set up"
   }
 }

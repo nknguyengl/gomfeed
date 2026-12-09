@@ -32,6 +32,8 @@ const WIZARD: WizardState = {
   running: false,
   confirmWrites: false,
   error: null,
+  hubUrl: null,
+  localHub: 'http://127.0.0.1:51234',
 };
 
 /** A bridge whose server_state answers come from a queue (the last one repeats) and whose events can be fired. */
@@ -121,6 +123,15 @@ describe('the server on this computer', () => {
     expect(screen.getByText('1.2 GB')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: en.server.open }));
     expect(bridge.openLink).toHaveBeenCalledWith('hub');
+  });
+
+  it('sets up collecting on this computer from the running server, and comes back', async () => {
+    const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING]);
+    render(<Root bridge={bridge} />);
+    fireEvent.click(await screen.findByRole('button', { name: en.server.collectButton }));
+    await waitFor(() => expect(bridge.wizardState).toHaveBeenCalled());
+    fireEvent.click(await screen.findByRole('button', { name: en.app.back }));
+    expect(await screen.findByText(en.server.runningTitle)).toBeTruthy();
   });
 
   it('turns a failure into one message whose button starts the server again', async () => {

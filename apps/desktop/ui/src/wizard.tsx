@@ -1,4 +1,4 @@
-import { CheckIcon, MinusIcon } from 'lucide-react';
+import { ArrowLeftIcon, CheckIcon, MinusIcon } from 'lucide-react';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -29,8 +29,13 @@ const FOLD_MS = 250;
 /** done: finished, folded to one line. ok: the last row once Gomfeed runs (open, but checked). */
 type RowState = 'todo' | 'open' | 'done' | 'skipped' | 'ok';
 
-export function Wizard({ bridge }: { bridge: Bridge }) {
+/** The agent's setup. `onBack` is set on the computer that runs Gomfeed, where it opens from the server's window. */
+export function Wizard({ bridge, onBack }: { bridge: Bridge; onBack?: () => void }) {
   const [state, setState] = useState<WizardState | null>(null);
+  // The address a member types; it starts as the one the agent used last.
+  const [address, setAddress] = useState<string | null>(null);
+  const addressRef = useRef(address);
+  addressRef.current = address;
   const [busy, setBusy] = useState<Busy>('checking');
   const [error, setError] = useState<UiError | null>(null);
   const [log, setLog] = useState<string[]>([]);
@@ -45,7 +50,9 @@ export function Wizard({ bridge }: { bridge: Bridge }) {
   const refresh = useCallback(async () => {
     setBusy((b) => b ?? 'checking');
     try {
-      setState(await bridge.wizardState(networksSkipped.current));
+      const next = await bridge.wizardState(networksSkipped.current);
+      setState(next);
+      setAddress((typed) => typed ?? next.hubUrl ?? '');
     } catch (err) {
       setError(asUiError(err));
     } finally {
@@ -84,7 +91,7 @@ export function Wizard({ bridge }: { bridge: Bridge }) {
       run('login', async () => {
         setLoginWaiting(false);
         try {
-          await bridge.login();
+          await bridge.login(addressRef.current?.trim() || null);
         } finally {
           setLoginWaiting(false);
         }
@@ -207,6 +214,8 @@ export function Wizard({ bridge }: { bridge: Bridge }) {
             waiting={loginWaiting}
             blocked={blocked}
             cancelled={cancelled}
+            address={state.localHub ? null : (address ?? '')}
+            onAddress={setAddress}
             onLogin={login}
             onReopen={() => void bridge.reopenLoginPage()}
             onCancel={() => void bridge.cancel()}
@@ -312,6 +321,14 @@ export function Wizard({ bridge }: { bridge: Bridge }) {
                 );
               })}
             </ol>
+          )}
+          {onBack && (
+            <div className="mt-4 flex">
+              <Button variant="outline" disabled={busy !== null && busy !== 'checking'} onClick={onBack}>
+                <ArrowLeftIcon aria-hidden />
+                {s.app.back}
+              </Button>
+            </div>
           )}
       </Frame>
     </StringsContext.Provider>

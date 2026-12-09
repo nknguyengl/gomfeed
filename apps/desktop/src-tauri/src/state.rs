@@ -1,6 +1,7 @@
 //! Pure decisions: what the tray shows, which screen and wizard step come next, and what to tell the
 //! member about an error. Everything is derived from the engine's answers, never from stored wizard state, so
 //! closing and reopening the app resumes where the member really is.
+use crate::address;
 use crate::cli::{AgentStatus, Doctor, ProfileLogin};
 use crate::engine::Verdict;
 use serde::{Deserialize, Serialize};
@@ -89,6 +90,22 @@ pub struct Facts<'a> {
     pub first_profile: Option<&'a ProfileLogin>,
     /// The member chose "skip, do it later" on the networks step in this window.
     pub networks_skipped: bool,
+    /// The Gomfeed this computer runs, in the server role: its agent must be logged in to it.
+    pub local_hub: Option<&'a str>,
+}
+
+/// Whether the agent must log in (again): it is not logged in, or, on the computer that runs Gomfeed,
+/// it is logged in to another one.
+pub fn needs_login(status: &AgentStatus, local_hub: Option<&str>) -> bool {
+    if !status.logged_in {
+        return true;
+    }
+    local_hub.is_some_and(|local| {
+        !status
+            .hub_url
+            .as_deref()
+            .is_some_and(|url| address::same_origin(url, local))
+    })
 }
 
 /// The first unfinished step, in `gomfeed setup`'s order: Chrome, engine, login, networks, checks.
@@ -106,7 +123,7 @@ pub fn next_step(f: &Facts) -> Step {
     let Some(status) = f.status else {
         return Step::Install;
     };
-    if !status.logged_in {
+    if needs_login(status, f.local_hub) {
         return Step::Login;
     }
     let profile_ready = status.profiles.first().is_some_and(|p| p.chrome_profile);
@@ -145,11 +162,16 @@ pub fn explain(code: &str, message: &str) -> (&'static str, Action) {
         "TIMEOUT" => ("timeout", Action::Retry),
         "CANCELLED" => ("cancelled", Action::Retry),
         "SPAWN_FAILED" => ("spawnFailed", Action::Reinstall),
+        // A login without an address, from an agent built without one.
+        "BAD_INPUT" if message.contains("no Gomfeed address") => ("needAddress", Action::Retry),
         // An engine without `--json` answers BAD_INPUT to the app's calls.
         "BAD_INPUT" | "BAD_OUTPUT" => ("engineMismatch", Action::Reinstall),
         "NOT_FOUND" => ("notFound", Action::Retry),
         "BROWSER_OFFLINE" => ("browserOffline", Action::Retry),
         "VERSION_TOO_OLD" => ("versionTooOld", Action::Reinstall),
+        // The address the member typed, checked by the app before the login.
+        "BAD_ADDRESS" => ("badAddress", Action::Retry),
+        "UNREACHABLE" => ("serverUnreachable", Action::Retry),
         _ => ("internal", Action::OpenLogs),
     }
 }
@@ -359,7 +381,42 @@ mod tests {
             status,
             first_profile: first,
             networks_skipped: false,
+            local_hub: None,
         }
+    }
+
+    #[test]
+    fn the_server_s_agent_logs_in_to_this_computer_s_gomfeed() {
+        let elsewhere = status(true, true, true);
+        let seen = login(Some(&["Facebook"]));
+        let mut f = facts(Verdict::Current, Some(&elsewhere), Some(&seen));
+        assert_eq!(next_step(&f), Step::Done);
+        f.local_hub = Some("http://127.0.0.1:51234");
+        assert_eq!(next_step(&f), Step::Login);
+        let mut here = status(true, true, true);
+        here.hub_url = Some("http://127.0.0.1:51234/".into());
+        f.status = Some(&here);
+        assert_eq!(next_step(&f), Step::Done);
+        // The web app moved to another port: the agent logs in again.
+        f.local_hub = Some("http://127.0.0.1:51300");
+        assert_eq!(next_step(&f), Step::Login);
+    }
+
+    #[test]
+    fn address_errors_say_what_to_fix() {
+        assert_eq!(
+            explain("BAD_INPUT", "no Gomfeed address is built into this agent"),
+            ("needAddress", Action::Retry)
+        );
+        assert_eq!(
+            explain("BAD_INPUT", "unknown option --json"),
+            ("engineMismatch", Action::Reinstall)
+        );
+        assert_eq!(explain("BAD_ADDRESS", "x"), ("badAddress", Action::Retry));
+        assert_eq!(
+            explain("UNREACHABLE", "x"),
+            ("serverUnreachable", Action::Retry)
+        );
     }
 
     #[test]
