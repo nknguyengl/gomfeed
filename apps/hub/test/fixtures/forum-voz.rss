@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:slash="http://purl.org/rss/1.0/modules/slash/">
+  <channel>
+    <language>vi-VN</language>
+    <title>Xe các loại</title>
+    <link>https://voz.vn/f/xe-cac-loai.77/?utm_source=rss&amp;utm_medium=rss</link>
+    <item>
+      <title>Cần tìm gara bảo dưỡng uy tín ở Thủ Đức</title>
+      <pubDate>Sun, 06 Dec 2026 14:01:28 +0000</pubDate>
+      <link>https://voz.vn/t/can-tim-gara-bao-duong-uy-tin-o-thu-duc.2000001/?utm_source=rss&amp;utm_medium=rss</link>
+      <guid isPermaLink="false">urn:xenforo:thread:2000001</guid>
+      <author>invalid@example.com (example_vozer)</author>
+      <category domain="https://voz.vn/f/xe-cac-loai.77/?utm_source=rss&amp;utm_medium=rss"><![CDATA[Xe các loại]]></category>
+      <dc:creator>example_vozer</dc:creator>
+      <content:encoded><![CDATA[<div class="bbWrapper">Xe em hay báo lỗi động cơ, các thím biết gara nào làm kỹ không?</div>]]></content:encoded>
+      <slash:comments>32</slash:comments>
+    </item>
+    <item>
+      <title>Hỏi giá thay lốp</title>
+      <pubDate>Sat, 05 Dec 2026 03:43:35 +0000</pubDate>
+      <link>https://voz.vn/t/hoi-gia-thay-lop/?utm_source=rss&amp;utm_medium=rss</link>
+      <guid isPermaLink="false">urn:xenforo:thread:2000002</guid>
+      <dc:creator>another_vozer</dc:creator>
+      <content:encoded><![CDATA[<div class="bbWrapper">Lốp 17 inch giờ thay hết bao nhiêu các thím?</div>]]></content:encoded>
+    </item>
+  </channel>
+</rss>

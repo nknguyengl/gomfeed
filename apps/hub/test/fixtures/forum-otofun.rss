@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:slash="http://purl.org/rss/1.0/modules/slash/">
+  <channel>
+    <title>Tư vấn Mua Bán Xe</title>
+    <link>https://www.otofun.net.vn/</link>
+    <atom:link rel="self" type="application/rss+xml" href="https://www.otofun.net.vn/forums/tu-van-mua-ban-xe.374/index.rss"/>
+    <item>
+      <title>Xin kinh nghiệm mua xe lần đầu</title>
+      <pubDate>Thu, 03 Dec 2026 04:23:09 +0000</pubDate>
+      <link>https://www.otofun.net.vn/threads/xin-kinh-nghiem-mua-xe-lan-dau.1000001/</link>
+      <guid>https://www.otofun.net.vn/threads/xin-kinh-nghiem-mua-xe-lan-dau.1000001/</guid>
+      <author>invalid@example.com (example_ofer)</author>
+      <dc:creator>example_ofer</dc:creator>
+      <content:encoded><![CDATA[<div class="bbWrapper">Nhà em cần mua xe 7 chỗ tầm 800 triệu<br />
+Các cụ tư vấn giúp em với</div>]]></content:encoded>
+      <slash:comments>6</slash:comments>
+    </item>
+    <item>
+      <title>Mazda CX-5 &amp; Tucson: chọn xe nào?</title>
+      <pubDate>Wed, 02 Dec 2026 10:00:00 +0000</pubDate>
+      <link>https://www.otofun.net.vn/threads/mazda-cx-5-tucson-chon-xe-nao.1000002/</link>
+      <guid>https://www.otofun.net.vn/threads/mazda-cx-5-tucson-chon-xe-nao.1000002/</guid>
+      <author>invalid@example.com (another_ofer)</author>
+      <dc:creator>another_ofer</dc:creator>
+      <content:encoded><![CDATA[<div class="bbWrapper">Đang phân vân giữa hai xe này, cụ nào đi rồi cho em xin ý kiến.</div>]]></content:encoded>
+      <slash:comments>2</slash:comments>
+    </item>
+    <item>
+      <title>Bài không có mã chủ đề</title>
+      <pubDate>Tue, 01 Dec 2026 10:00:00 +0000</pubDate>
+      <link>https://www.otofun.net.vn/forums/tu-van-mua-ban-xe/</link>
+      <guid>https://www.otofun.net.vn/forums/tu-van-mua-ban-xe/</guid>
+      <dc:creator>example_ofer</dc:creator>
+      <content:encoded><![CDATA[<div class="bbWrapper">x</div>]]></content:encoded>
+    </item>
+  </channel>
+</rss>

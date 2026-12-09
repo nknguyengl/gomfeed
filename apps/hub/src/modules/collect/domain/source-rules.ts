@@ -1,0 +1,136 @@
+// Source validation against the channel catalog, the run schedule (backoff, jitter, empty streak) and the edit rule.
+import { CHANNEL_CATALOG, SIGNAL_LABEL_MAX, type ActionSpec, type Backend, type Channel, type ErrorCode, type SourceParams } from '@gomfeed/contracts';
+import { rsshubPathOf } from './rsshub-routes.ts';
+
+export type SpecCheck = { ok: true; params: SourceParams } | { ok: false; message: string };
+
+/** True for a kind only the industry catalog may list (`ActionSpec.systemOnly`): a member never adds it. */
+export function isSystemOnly(channel: Channel, action: string): boolean {
+  const actions: Record<string, ActionSpec> = CHANNEL_CATALOG[channel];
+  return Object.hasOwn(actions, action) && actions[action]!.systemOnly === true;
+}
+
+/**
+ * The action must exist for the channel, allow the backend, and the params must match its spec.
+ * Returns the params normalized: trimmed, defaults filled in, empty optional ones dropped, so two
+ * spellings of the same read compare equal.
+ */
+export function checkSourceSpec(input: { channel: Channel; action: string; backend: Backend; params: SourceParams }): SpecCheck {
+  const actions: Record<string, ActionSpec> = CHANNEL_CATALOG[input.channel];
+  const action = Object.hasOwn(actions, input.action) ? actions[input.action] : undefined;
+  if (!action) return { ok: false, message: `${input.channel} has no action "${input.action}" (known: ${Object.keys(actions).join(', ')})` };
+  if (!action.backends.includes(input.backend)) {
+    return { ok: false, message: `${input.channel} ${input.action} cannot be a ${input.backend} source (allowed: ${action.backends.join(', ')})` };
+  }
+  const known = new Set(action.params.map((p) => p.name));
+  const unknown = Object.keys(input.params).filter((k) => !known.has(k));
+  if (unknown.length) return { ok: false, message: `Unknown params for ${input.channel} ${input.action}: ${unknown.join(', ')}` };
+  const params: SourceParams = {};
+  for (const spec of action.params) {
+    const value = (input.params[spec.name] ?? spec.default ?? '').trim();
+    if (!value) {
+      if (spec.required) return { ok: false, message: `Missing required param "${spec.name}" (${spec.label})` };
+      continue;
+    }
+    // Becomes a URL path segment, where `.` and `..` would name another route.
+    if (/^\.+$/.test(value)) return { ok: false, message: `Param "${spec.name}" cannot be only dots` };
+    if (spec.type === 'enum' && spec.options && !spec.options.includes(value)) {
+      return { ok: false, message: `Param "${spec.name}" must be one of ${spec.options.join(', ')}` };
+    }
+    params[spec.name] = value;
+  }
+  // A prefix the route drops (`@user`, `r/sub`) can still leave nothing usable behind.
+  if (input.backend === 'public' && rsshubPathOf(input.channel, input.action, params) === null) {
+    return { ok: false, message: `These params name nothing to read for ${input.channel} ${input.action}` };
+  }
+  return { ok: true, params };
+}
+
+/**
+ * A read's stored error as members see it: the stored text is the reader's own, for operators,
+ * and can name the tool that read. Members get the same text without that name.
+ */
+export const memberReadMessage = (message: string | null): string | null =>
+  message === null ? null : message.replace(/rss-?hub|open-?cli|camoufox|tiktok-reader/gi, 'the reader');
+
+/** Params with sorted keys, the form stored and compared by the unique index of sources. */
+export function canonicalParams(params: SourceParams): SourceParams {
+  return Object.fromEntries(Object.entries(params).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
+}
+
+/** Rows one OpenCLI read asks for: the plugins page through at most this many per channel. */
+const OPENCLI_LIMIT: Record<Channel, number> = { facebook: 50, threads: 50, instagram: 50, reddit: 100, x: 100, bluesky: 100, forum: 100, youtube: 100, tiktok: 100 };
+
+export const opencliLimit = (channel: Channel, maxItems: number): number => Math.min(maxItems, OPENCLI_LIMIT[channel]);
+
+const BACKOFF_CODES: readonly ErrorCode[] = ['UPSTREAM_BROKEN', 'TIMEOUT', 'NOT_FOUND'];
+const MAX_BACKOFF_MINUTES = 24 * 60;
+const JITTER = 0.2;
+export const EMPTY_STREAK_THRESHOLD = 3;
+export const EMPTY_STREAK_WARNING = 'EMPTY_STREAK';
+
+export interface SchedulePlan {
+  nextRunAt: Date;
+  failCount: number;
+  emptyCount: number;
+  emptyStreak: boolean;
+}
+
+/** Vietnam's offset from UTC; it keeps no daylight saving. */
+const VIETNAM_OFFSET_MS = 7 * 3_600_000;
+const DAY_MS = 86_400_000;
+
+/** One minute into the Vietnamese day after `now`'s: when a day's search budget is whole again. */
+export function nextVietnamDay(now: Date): Date {
+  const dayStart = Math.floor((now.getTime() + VIETNAM_OFFSET_MS) / DAY_MS) * DAY_MS - VIETNAM_OFFSET_MS;
+  return new Date(dayStart + DAY_MS + 60_000);
+}
+
+/**
+ * When a source runs next. A failed run that says when to try again (`retryAt`: a busy reader, a
+ * day's searches spent) comes back then, its counters untouched. Route failures back off
+ * exponentially (capped at a day); other runs come back after `everyMinutes` ± 20 % so sources do
+ * not fire in lockstep. Successful runs that fetch nothing count towards an empty streak, but only
+ * once the source has produced items: a source that never did is "nothing posted yet", not a broken route.
+ */
+export function planNextRun(
+  source: { everyMinutes: number; failCount: number; emptyCount: number },
+  run: { code: ErrorCode | null; fetched: number; hadItemsBefore: boolean; retryAt?: Date | null },
+  finishedAt: Date,
+  random: () => number = Math.random,
+): SchedulePlan {
+  const at = (minutes: number) => new Date(finishedAt.getTime() + minutes * 60_000);
+  const every = source.everyMinutes;
+  if (run.code && run.retryAt) return { nextRunAt: run.retryAt, failCount: source.failCount, emptyCount: source.emptyCount, emptyStreak: false };
+  if (run.code && BACKOFF_CODES.includes(run.code)) {
+    const failCount = source.failCount + 1;
+    return {
+      nextRunAt: at(Math.max(every, Math.min(every * 2 ** failCount, MAX_BACKOFF_MINUTES))),
+      failCount,
+      emptyCount: source.emptyCount,
+      emptyStreak: false,
+    };
+  }
+  const nextRunAt = at(every * (1 + (random() * 2 - 1) * JITTER));
+  if (run.code) return { nextRunAt, failCount: source.failCount, emptyCount: source.emptyCount, emptyStreak: false };
+  const emptyCount = run.fetched > 0 ? 0 : run.hadItemsBefore ? source.emptyCount + 1 : source.emptyCount;
+  return { nextRunAt, failCount: 0, emptyCount, emptyStreak: emptyCount >= EMPTY_STREAK_THRESHOLD };
+}
+
+export const emptyStreakWarning = (emptyCount: number): string =>
+  `${EMPTY_STREAK_WARNING}: ${emptyCount} empty runs in a row, the route or page layout may have changed`;
+
+/**
+ * Whether a re-read text is an edit worth a new rev. Partial reads do not count: an empty text, or
+ * one already contained in the stored text (Instagram thumbnail alt vs the opened caption, a
+ * truncated preview).
+ */
+export function isEdit(stored: string, incoming: string): boolean {
+  const next = incoming.trim();
+  return next !== stored.trim() && next !== '' && !stored.includes(next);
+}
+
+/** What the signal room shows for a pool feed: its action and parameter values, cut to the label limit. */
+export function poolFeedLabel(action: string, params: SourceParams): string {
+  return [action, ...Object.values(params)].join(' ').slice(0, SIGNAL_LABEL_MAX);
+}

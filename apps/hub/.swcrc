@@ -1,0 +1,12 @@
+{
+  "$schema": "https://swc.rs/schema.json",
+  "sourceMaps": true,
+  "jsc": {
+    "parser": { "syntax": "typescript", "decorators": true },
+    "target": "es2024",
+    "keepClassNames": true,
+    "rewriteRelativeImportExtensions": true,
+    "transform": { "legacyDecorator": true, "decoratorMetadata": true, "useDefineForClassFields": true }
+  },
+  "module": { "type": "es6" }
+}

@@ -1,0 +1,10 @@
+{
+  "ok": true,
+  "data": [
+    { "id": "1111111111111111", "url": "https://www.facebook.com/groups/1000000000000099/posts/1111111111111111/", "author": "Người dùng A", "text": "Cần tìm đơn vị thiết kế website bán hàng", "posted_at": "2026-11-23T05:00:00.000Z" },
+    { "id": "2222222222222222", "url": "https://www.facebook.com/groups/examplegroup/permalink/2222222222222222/", "author": "Người dùng B", "text": "Ai biết chỗ làm app mobile uy tín không?", "posted_at": null },
+    { "id": "3333333333333333", "url": "https://www.facebook.com/permalink.php?story_fbid=3333333333333333&id=100000000000001", "author": null, "text": "Bài viết dạng story_fbid", "posted_at": "not-a-date" },
+    { "id": "pfbid0AbCdEf123", "url": "https://www.facebook.com/someone/posts/pfbid0AbCdEf123", "author": "Người dùng C", "text": "Bài viết dạng pfbid", "posted_at": "2026-11-22T10:00:00.000Z" },
+    { "id": null, "url": "https://www.facebook.com/groups/examplegroup/", "author": "Người dùng D", "text": "Không có link bài viết", "posted_at": null }
+  ]
+}

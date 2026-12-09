@@ -1,0 +1,7 @@
+[
+  { "message": "Cannot read properties of undefined (reading 'to')", "code": "NOT_FOUND" },
+  { "message": "Facebook GraphQL failed: {\"data\":{\"node\":null},\"extensions\":{\"is_final\":true}}", "code": "NOT_FOUND" },
+  { "message": "Request failed with status code 429 Too Many Requests", "code": "RATE_LIMITED" },
+  { "message": "The operation was aborted due to timeout", "code": "TIMEOUT" },
+  { "message": "Some brand new upstream failure", "code": "UPSTREAM_BROKEN" }
+]

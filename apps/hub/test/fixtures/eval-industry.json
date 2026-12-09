@@ -1,0 +1,13 @@
+{
+  "nameVi": "Phát triển phần mềm theo yêu cầu",
+  "nameEn": "Custom software development",
+  "leadDefinition": "People or businesses looking for someone to build, fix or extend an app, a website or a system for them.",
+  "scoreCriteria": {
+    "realClient": "The author needs the software for themselves or their business, not to resell the work.",
+    "budgetOrDeadline": "A budget, a price range or a launch date.",
+    "serviceMatch": "An app, a website, a system or an integration.",
+    "detail": "Features, platform, users or scope."
+  },
+  "defaultKeywords": ["làm app", "thiết kế website"],
+  "defaultServiceProfile": { "services": ["mobile apps", "websites"], "tone": "Lịch sự, 2–4 câu.", "notes": "" }
+}
