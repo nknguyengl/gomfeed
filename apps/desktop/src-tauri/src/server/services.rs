@@ -155,6 +155,8 @@ pub fn web_env(web_port: u16) -> Env {
         ("NEXT_TELEMETRY_DISABLED", "1".into()),
         ("HOSTNAME", "127.0.0.1".into()),
         ("PORT", web_port.to_string().into()),
+        // The pages read it at run time; the build only bakes it into the `/api` rewrites.
+        ("HUB_URL", format!("http://127.0.0.1:{}", hub_port()).into()),
     ]));
     out
 }
@@ -322,6 +324,8 @@ mod tests {
 
         let web = web_env(4000);
         assert_eq!(lookup(&web, "HOSTNAME"), Some("127.0.0.1"));
+        let hub_url = format!("http://127.0.0.1:{}", hub_port());
+        assert_eq!(lookup(&web, "HUB_URL"), Some(hub_url.as_str()));
         for value in s.values() {
             assert!(!web.iter().any(|(_, v)| v.to_str() == Some(value)));
         }

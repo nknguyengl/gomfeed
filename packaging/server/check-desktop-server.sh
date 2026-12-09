@@ -7,8 +7,9 @@
 #
 # 1. `--server-check`: two starts and stops; in the first the hub is killed and the app must start it
 #    again. Nothing may be left running and no secret may reach a log.
-# 2. The app is killed hard (kill -9; taskkill /F on Windows) while the server runs: Postgres, the hub and
-#    the web app must end with it (the watchdog on macOS, the job object on Windows).
+# 2. While the server runs, the sign-in page must load through the web app. Then the app is killed
+#    hard (kill -9; taskkill /F on Windows): Postgres, the hub and the web app must end with it (the
+#    watchdog on macOS, the job object on Windows).
 # 3. `--server-check` again: the next start comes up on the same cluster and ports.
 # Needs Node on PATH to read the app's state file.
 set -euo pipefail
@@ -70,14 +71,18 @@ done
 cat "$out/held.log"
 app_pid="$(sed -n 's/.*(app pid \([0-9]*\)).*/\1/p' "$out/held.log" | tr -d '\r')"
 [ -n "$app_pid" ] || die "the app did not hold the server up"
-read -r hub_pid web_pid pg_pid < <(node -e '
+read -r hub_pid web_pid pg_pid web_port < <(node -e '
   const fs = require("fs"), path = require("path");
   const state = JSON.parse(fs.readFileSync(path.join(process.argv[1], "state.json"), "utf8"));
   const pg = fs.readFileSync(path.join(process.argv[1], "pgdata", "postmaster.pid"), "utf8").split("\n")[0];
-  console.log(state.hubPid, state.webPid, pg.trim());
+  console.log(state.hubPid, state.webPid, pg.trim(), state.webPort);
 ' "$data")
 echo "app $app_pid, postgres $pg_pid, hub $hub_pid, web $web_pid"
 for pid in "$app_pid" "$pg_pid" "$hub_pid" "$web_pid"; do alive "$pid" || die "pid $pid is not running before the kill"; done
+# The sign-in page asks the hub from the web's server side, apart from the `/api` rewrites.
+login="$(curl -s -m 30 -o /dev/null -w '%{http_code}' "http://127.0.0.1:$web_port/login")"
+[ "$login" = 200 ] || die "the sign-in page answered $login"
+echo "the sign-in page loads"
 hard_kill "$app_pid"
 wait "$held" 2>/dev/null || true
 held=''
