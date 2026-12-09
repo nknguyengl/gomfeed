@@ -6,7 +6,7 @@ import { sql } from 'drizzle-orm';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { BackfillError, runBackfill } from '../../src/platform/db/migrate-data.ts';
-import { DEFAULT_CUSTOM_FOLDER, runMigrations } from '../../src/platform/db/migrate.ts';
+import { DEFAULT_CUSTOM_FOLDER, NewerDatabaseError, runMigrations } from '../../src/platform/db/migrate.ts';
 import { createSystemDb } from '../../src/platform/db/with-system.ts';
 import {
   bootstrapRoles,
@@ -106,6 +106,26 @@ describe('hub migrate', () => {
       const applied = await owner.query(`select name from drizzle.hub_custom_sql where name = 'zz-extra.sql'`);
       expect(applied.rows).toEqual([]);
     } finally {
+      await owner.end();
+    }
+  });
+
+  it('refuses a database a newer server migrated, before any dump or change', async () => {
+    const ownerUrl = withCredentials(inject('superUrl'), 'hub_owner', TEST_PASSWORDS.hub_owner, RACE_DB);
+    const owner = new pg.Client({ connectionString: ownerUrl });
+    await owner.connect();
+    try {
+      await owner.query(
+        `insert into drizzle.__drizzle_migrations (hash, created_at)
+         select 'from-a-newer-server', max(created_at) + 1 from drizzle.__drizzle_migrations`,
+      );
+      const dumps: string[] = [];
+      await expect(
+        runMigrations({ connectionString: ownerUrl, backupDir: scratch, backup: containerBackup(inject('containerId'), dumps) }),
+      ).rejects.toBeInstanceOf(NewerDatabaseError);
+      expect(dumps).toEqual([]);
+    } finally {
+      await owner.query(`delete from drizzle.__drizzle_migrations where hash = 'from-a-newer-server'`);
       await owner.end();
     }
   });

@@ -111,6 +111,16 @@ async function readCustomFiles(folder: string): Promise<CustomFile[]> {
   );
 }
 
+/** The database holds migrations newer than every one this code ships. */
+export class NewerDatabaseError extends Error {
+  constructor(applied: number, known: number) {
+    super(
+      `the database was migrated by a newer server (migration ${applied}; this server knows up to ${known}): run that server version or a newer one`,
+    );
+    this.name = 'NewerDatabaseError';
+  }
+}
+
 function dumpFileName(now: Date): string {
   return `hub-${now.toISOString().replace(/[:.]/g, '-')}.dump`;
 }
@@ -153,6 +163,10 @@ export async function runMigrations(options: MigrateOptions): Promise<MigrateRes
       );
       lastApplied = rows[0]?.last == null ? -1 : Number(rows[0].last);
     }
+    // A database a newer server migrated (a backup of it restored, or a server moved back to an
+    // older version) has a schema this code does not know: running on it would break in odd places.
+    const newestKnown = Math.max(-1, ...migrations.map((m) => m.folderMillis));
+    if (lastApplied > newestKnown) throw new NewerDatabaseError(lastApplied, newestKnown);
     const pendingMigrations = migrations.filter((m) => m.folderMillis > lastApplied);
 
     const { rows: customRows } = await client.query<{ name: string; sha256: string }>(

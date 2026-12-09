@@ -53,7 +53,7 @@ The drill script is the tested sequence; a real restore follows the same steps o
 
    The roles must exist already, which they do on an existing stack. On a new host, create them first: `docker compose up --detach --wait postgres`, then `docker compose up --no-deps db-init`.
 3. Make sure the hub gets the KEK that was in use when the dump was taken.
-4. Start the stack: `docker compose up -d`. `migrate` first dumps the restored database, then applies only migrations newer than the dump.
+4. Start the stack: `docker compose up -d`. `migrate` first dumps the restored database, then applies only migrations newer than the dump. A dump from a newer hub than the one you run is refused: `migrate` stops with "the database was migrated by a newer server" and changes nothing. Run that hub version or a newer one.
 5. Check that the secrets decrypt:
 
    ```sh
