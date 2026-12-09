@@ -1,0 +1,25 @@
+{
+  "name": "tiktok-reader",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "Finds new TikTok videos for a keyword and reads their top-level comments, for the hub's tiktok.search source",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "start": "node src/server.ts",
+    "test": "node --test --test-reporter=dot \"test/**/*.test.ts\"",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "camoufox-js": "0.14.0",
+    "impit": "0.14.9",
+    "playwright-core": "1.62.1"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.6",
+    "typescript": "7.0.2"
+  }
+}

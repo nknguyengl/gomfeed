@@ -1,0 +1,53 @@
+# TikTok reader: searches TikTok by keyword and reads the comments of recent videos, for the hub's
+# system-only TikTok sources. Needs compose.tailscale.yaml: every TikTok request leaves through the
+# exit node, and the reader's network has no other way out.
+#   docker compose -f compose.yaml -f compose.tailscale.yaml -f compose.tiktok.yaml up -d
+# plus compose.proxy.yaml and compose.tunnel.yaml when you use them; every command takes the same files.
+# The reading account's Cookie header sits in the file TIKTOK_COOKIE_FILE names (mode 600, never in git
+# or .env); `up` refuses to start without it, and the reader answers NEED_LOGIN while it holds no session.
+services:
+  tiktok-reader:
+    build: apps/tiktok-reader
+    image: social-collector-tiktok-reader:local
+    init: true
+    restart: unless-stopped
+    depends_on:
+      tailscale:
+        condition: service_healthy
+    environment:
+      TIKTOK_PROXY: socks5h://tailscale:1055
+      TIKTOK_COOKIE_FILE: /run/secrets/tiktok_cookie
+      TIKTOK_PROFILE_DIR: /profile
+    secrets:
+      - tiktok_cookie
+    volumes:
+      # The browser profile, its launch options and the day's read count survive restarts.
+      - tiktok_profile:/profile
+    networks:
+      - tiktok
+    mem_limit: 2g
+    # No published port: only the hub reaches it, on the tiktok network.
+
+  tailscale:
+    networks:
+      default:
+      tiktok:
+
+  hub:
+    environment:
+      HUB_TIKTOK_READER_URL: http://tiktok-reader:8080
+    networks:
+      default:
+      tiktok:
+
+networks:
+  # Internal: the reader reaches the hub and the tailscale SOCKS server, never the Internet directly.
+  tiktok:
+    internal: true
+
+secrets:
+  tiktok_cookie:
+    file: ${TIKTOK_COOKIE_FILE:?set TIKTOK_COOKIE_FILE, the path of the reading account's cookie file}
+
+volumes:
+  tiktok_profile:
