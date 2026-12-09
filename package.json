@@ -1,0 +1,33 @@
+{
+  "name": "social-collector-workspace",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": "^26.13.0"
+  },
+  "packageManager": "pnpm@10.33.0",
+  "scripts": {
+    "test": "pnpm -r --if-present test",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "build": "pnpm -r --if-present build",
+    "boundaries": "depcruise apps packages --config .dependency-cruiser.cjs --output-type err",
+    "boundaries:check": "node scripts/boundary-check.ts",
+    "check:rsshub-unpatched": "node scripts/check-rsshub-unpatched.ts",
+    "lint:promises": "oxlint --type-aware -A all -D typescript/no-floating-promises --tsconfig apps/hub/tsconfig.json apps/hub packages/contracts && oxlint --type-aware -A all -D typescript/no-floating-promises --tsconfig apps/agent/tsconfig.json apps/agent"
+  },
+  "devDependencies": {
+    "dependency-cruiser": "18.9.0",
+    "oxlint": "1.95.0",
+    "oxlint-tsgolint": "7.0.2008"
+  },
+  "pnpm": {
+    "packageExtensions": {
+      "dependency-cruiser": {
+        "dependencies": {
+          "typescript": "6.0.3"
+        }
+      }
+    }
+  }
+}

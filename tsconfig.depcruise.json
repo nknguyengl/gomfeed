@@ -1,0 +1,8 @@
+{
+  // Resolution for `pnpm boundaries` only: the base settings plus the new web app's `@/` alias
+  // (apps/web/tsconfig.json), which its shadcn/ReUI components import through.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "paths": { "@/*": ["./apps/web/src/*"] }
+  }
+}

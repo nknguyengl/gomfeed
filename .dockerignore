@@ -1,0 +1,23 @@
+**/node_modules
+**/dist
+**/build-check
+**/coverage
+**/test-results
+**/playwright-report
+**/.vite
+**/.next
+.git
+.github
+**/.claude
+**/.impeccable
+**/*.tsbuildinfo
+**/.env
+**/.env.*
+!**/.env.example
+plans
+docs
+spikes
+data
+*.log
+# A TikTok session exported on a dev machine; it never goes into an image.
+tt-cookie.txt

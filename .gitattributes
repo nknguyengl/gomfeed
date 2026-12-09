@@ -1,0 +1,2 @@
+# Same bytes on every checkout: release fixtures are hashed and DOM fixtures are matched line by line.
+* text=auto eol=lf
