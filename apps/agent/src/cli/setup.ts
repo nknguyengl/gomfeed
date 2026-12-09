@@ -47,6 +47,6 @@ export async function runSetup(req: LoginRequest, paths: Pick<AgentPaths, 'confi
 export function parseSetup(argv: string[]): LoginRequest {
   const { values, positionals } = args(argv, LOGIN_OPTIONS);
   if (positionals.length) throw new AgentError('BAD_INPUT', `unexpected argument "${positionals[0]}"`, USAGE);
-  return { url: values.url, profiles: values.profile, token: values.token, force: values.force };
+  return { url: values.url, webUrl: values['web-url'], profiles: values.profile, token: values.token, force: values.force };
 }
 

@@ -103,6 +103,21 @@ describe('login through the browser', () => {
     expect(enrolled).toMatchObject({ path: '/enroll', body: { token: TOKEN, profiles: ['Work 1'] } });
   });
 
+  it('approves at the address people open while trading the code with the hub the agent uses', async () => {
+    const { hub, paths } = await setup();
+    const { deps, seen } = browser((page) => [callback(page, `code=${CODE}`)]);
+    await login({ url: hub.url, webUrl: `${WEB}/some/page` }, { paths, browser: deps });
+    expect(seen.page!.origin).toBe(WEB);
+    expect(hub.requests.map((r) => r.path)).toEqual(['/cli-exchange', '/enroll']);
+    expect(loadConfig(paths.configFile).hubUrl).toBe(hub.url);
+  });
+
+  it('refuses a web address that is not one', async () => {
+    const { hub, paths } = await setup();
+    await expect(login({ url: hub.url, webUrl: 'not a url' }, { paths })).rejects.toMatchObject({ code: 'BAD_INPUT', message: expect.stringContaining('--web-url') });
+    expect(hub.requests).toEqual([]);
+  });
+
   it('says to run login again when the hub refuses the code', async () => {
     const { hub, paths } = await setup(err(401, 'NEED_LOGIN', 'used'));
     const { deps } = browser((page) => [callback(page, `code=${CODE}`)]);

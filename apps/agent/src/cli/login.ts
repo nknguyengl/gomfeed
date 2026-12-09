@@ -18,6 +18,7 @@ export const DEFAULT_PROFILE = 'Default';
 
 export const LOGIN_OPTIONS = {
   url: { type: 'string' },
+  'web-url': { type: 'string' },
   profile: { type: 'string', multiple: true },
   token: { type: 'boolean' },
   force: { type: 'boolean' },
@@ -25,6 +26,8 @@ export const LOGIN_OPTIONS = {
 
 export interface LoginRequest {
   url?: string;
+  /** Where the browser approves this computer, when people open Gomfeed at another address than the agent's. */
+  webUrl?: string;
   profiles?: string[];
   token?: boolean;
   force?: boolean;
@@ -56,20 +59,26 @@ export async function login(req: LoginRequest, deps: LoginDeps): Promise<AgentCo
     }
     throw new AgentError('BAD_INPUT', `this machine is already logged in as ${who}`, 'pass --force to log in again (the old agent stays on the hub until it is revoked in the web app)');
   }
-  const token = req.token ? await (deps.readToken ?? (() => readSecret('enrollment token (enr_..., from the Agents page): ')))() : await tokenFromBrowser(hubUrl, deps);
+  const token = req.token ? await (deps.readToken ?? (() => readSecret('enrollment token (enr_..., from the Agents page): ')))() : await tokenFromBrowser(hubUrl, req.webUrl?.trim() || hubUrl, deps);
   if (!token) throw new AgentError('BAD_INPUT', 'no token given');
   return enroll({ hubUrl, token, profiles, force: req.force }, { paths: deps.paths, version: AGENT_VERSION, fetch: deps.fetch });
 }
 
-/** The browser approves this computer; its one-time code and this run's verifier buy an enrollment token. */
-async function tokenFromBrowser(url: string, deps: LoginDeps): Promise<string> {
-  let origin: string;
+function originOf(url: string, flag: string): string {
   try {
-    origin = new URL(url).origin;
+    return new URL(url).origin;
   } catch {
-    throw new AgentError('BAD_INPUT', `invalid --url "${url}"`);
+    throw new AgentError('BAD_INPUT', `invalid ${flag} "${url}"`);
   }
-  const { code, verifier } = await browserLogin(origin, deps.browser);
+}
+
+/**
+ * The browser approves this computer at `webUrl`, where its sign-in lives; the one-time code and this run's
+ * verifier buy an enrollment token from the hub at `url`.
+ */
+async function tokenFromBrowser(url: string, webUrl: string, deps: LoginDeps): Promise<string> {
+  const origin = originOf(url, '--url');
+  const { code, verifier } = await browserLogin(originOf(webUrl, '--web-url'), deps.browser);
   try {
     return (await createHubClient({ hubUrl: origin, fetch: deps.fetch }).cliExchange({ code, verifier })).token;
   } catch (err) {
@@ -82,7 +91,7 @@ async function tokenFromBrowser(url: string, deps: LoginDeps): Promise<string> {
 export async function cmdLogin(argv: string[], paths: AgentPaths): Promise<void> {
   const { values, positionals } = args(argv, LOGIN_OPTIONS);
   if (positionals.length) throw new AgentError('BAD_INPUT', `unexpected argument "${positionals[0]}"`, USAGE);
-  const config = await login({ url: values.url, profiles: values.profile, token: values.token, force: values.force }, { paths });
+  const config = await login({ url: values.url, webUrl: values['web-url'], profiles: values.profile, token: values.token, force: values.force }, { paths });
   printLoggedIn(config);
   if (lockHolder(paths.lockFile) !== null) console.log('the running agent still uses the previous login: run `gomfeed daemon restart`');
   else console.log(`next: \`gomfeed profile open ${quoteName(config.profiles[0]!)}\` and log in to the networks, then \`gomfeed daemon start\` (or run \`gomfeed setup\`)`);

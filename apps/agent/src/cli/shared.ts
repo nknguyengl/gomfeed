@@ -4,10 +4,11 @@ import { AgentError, errorMessage } from '../agent-error.ts';
 
 export const USAGE = `usage: gomfeed <command>
 
-  setup [--url <url>] [--profile <name>]... [--token] [--force]
+  setup [--url <url>] [--web-url <url>] [--profile <name>]... [--token] [--force]
                                log in, open the profile's Chrome to log in to the networks, check, start the daemon
-  login [--url <url>] [--profile <name>]... [--token] [--force]
-                               log in through the browser; --token asks for an enr_ token from the web instead
+  login [--url <url>] [--web-url <url>] [--profile <name>]... [--token] [--force]
+                               log in through the browser; --token asks for an enr_ token from the web instead;
+                               --web-url opens the approval page at another address than --url
   auth status [--json]|logout  show or remove this machine's login
   daemon start [--foreground]|stop|restart|status|remove
   daemon logs [-f] [--lines <n>]
