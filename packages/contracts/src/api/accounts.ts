@@ -32,6 +32,13 @@ const Hour = z.number().int().min(0).max(23);
 export const MAX_DAILY_RUN_CAP = 500;
 /** The hub's defaults for a new account: 30 reads a day, at any hour. */
 export const DEFAULT_READ_LIMITS = { dailyRunCap: 30, activeHours: null } as const;
+/** TikTok's default: each read opens several videos, so fewer reads a day. */
+export const TIKTOK_READ_LIMITS = { dailyRunCap: 10, activeHours: null } as const;
+
+/** The defaults for a new account of `platform`. */
+export function defaultReadLimitsOf(platform: SocialPlatform): { dailyRunCap: number; activeHours: null } {
+  return platform === 'tiktok' ? TIKTOK_READ_LIMITS : DEFAULT_READ_LIMITS;
+}
 
 /**
  * How the collector may read with an account, in the workspace time zone: at most `dailyRunCap`

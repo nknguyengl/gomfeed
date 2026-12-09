@@ -184,18 +184,12 @@ export const SUGGESTED_SOURCE_KINDS = ['threads.search', 'reddit.search', 'reddi
 
 /**
  * The public sources the industry catalog may list: the suggested kinds, and the ones only an
- * operator adds (forum boards, YouTube channels and searches, TikTok searches), which no suggestion proposes.
+ * operator adds (forum boards, YouTube channels and searches), which no suggestion proposes.
  */
-export const CATALOG_SOURCE_KINDS = [...SUGGESTED_SOURCE_KINDS, 'forum.board', 'youtube.channel', 'youtube.search', 'tiktok.search'] as const;
+export const CATALOG_SOURCE_KINDS = [...SUGGESTED_SOURCE_KINDS, 'forum.board', 'youtube.channel', 'youtube.search'] as const;
 
 /** Enabled `youtube.search` sources the whole catalog lists at most: each spends one of the day's searches. */
 export const YOUTUBE_SEARCH_SOURCES_MAX = 60;
-
-/**
- * Enabled `tiktok.search` sources the whole catalog lists at most: each spends one of the day's
- * searches, and the day allows a few more searches than this so a feed's jittered schedule fits.
- */
-export const TIKTOK_SEARCH_SOURCES_MAX = 40;
 
 /** A public source worth following, as `CreateSourceInput` fields with the `public` backend. */
 export const SourceSuggestion = z.strictObject({

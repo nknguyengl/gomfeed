@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { SocialPlatform } from '../agent-protocol.ts';
+import { WritePlatform } from '../agent-protocol.ts';
 import { SocialAccountId } from '../ids.ts';
 
 /** Longest comment a member may save or approve. */
@@ -80,7 +80,7 @@ export type DecideAction = DecideInput['action'];
  */
 export const PostAccount = z.strictObject({
   id: SocialAccountId,
-  platform: SocialPlatform,
+  platform: WritePlatform,
   handle: z.string(),
   label: z.string().nullable(),
   via: z.enum(['own', 'grant', 'admin']),

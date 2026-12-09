@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { SocialPlatform } from '../agent-protocol.ts';
+import { WritePlatform } from '../agent-protocol.ts';
 import { ErrorCode } from '../errors.ts';
 import { ArtifactId, JobId, LeadId, MemberId, SocialAccountId } from '../ids.ts';
 import { Timestamp } from './common.ts';
@@ -33,7 +33,7 @@ export type WriteLimits = z.infer<typeof WriteLimits>;
  * Defaults per platform. `perGroupPerDay`: comments a day in one Facebook group or one subreddit,
  * across the whole workspace (null: no such limit).
  */
-export const DEFAULT_WRITE_LIMITS: Record<SocialPlatform, WriteLimits & { perGroupPerDay: number | null }> = {
+export const DEFAULT_WRITE_LIMITS: Record<WritePlatform, WriteLimits & { perGroupPerDay: number | null }> = {
   facebook: { perHour: 2, perDay: 8, minGapMinutes: 15, jitterMinutes: 10, perGroupPerDay: 2 },
   threads: { perHour: 3, perDay: 12, minGapMinutes: 10, jitterMinutes: 5, perGroupPerDay: null },
   instagram: { perHour: 3, perDay: 12, minGapMinutes: 10, jitterMinutes: 5, perGroupPerDay: null },
@@ -80,7 +80,7 @@ export const OutreachPost = z.strictObject({
   attempt: z.number().int().min(1),
   accountId: SocialAccountId.nullable(),
   accountHandle: z.string().nullable(),
-  platform: SocialPlatform,
+  platform: WritePlatform,
   postUrl: z.string(),
   text: z.string(),
   state: OutreachPostState,
@@ -117,7 +117,7 @@ export type AutoPostBlock = z.infer<typeof AutoPostBlock>;
 /** Budget of one account now, in the workspace time zone. */
 export const OutreachBudget = z.strictObject({
   accountId: SocialAccountId,
-  platform: SocialPlatform,
+  platform: WritePlatform,
   handle: z.string(),
   /** The limits in force (custom or platform defaults), before the ramp-up halving. */
   limits: WriteLimits,
@@ -149,7 +149,7 @@ export const OUTREACH_BUDGET_SORT_FIELDS = ['handle', 'usedToday', 'nextSlotAt']
  * sorted; a `nextSlotAt` sort puts accounts with no slot ahead last. One row per social account.
  */
 export const OutreachBudgetQuery = listQuery(OUTREACH_BUDGET_SORT_FIELDS).extend({
-  platform: csvOf(SocialPlatform).optional(),
+  platform: csvOf(WritePlatform).optional(),
 });
 export type OutreachBudgetQuery = z.infer<typeof OutreachBudgetQuery>;
 

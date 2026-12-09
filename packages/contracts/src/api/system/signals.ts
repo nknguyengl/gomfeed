@@ -129,23 +129,6 @@ function signalKinds<E extends z.ZodRawShape>(extra: E) {
 export const SignalAlertFacts = z.record(z.string().max(40), z.union([z.number(), z.string().max(SIGNAL_LABEL_MAX)]));
 export type SignalAlertFacts = z.infer<typeof SignalAlertFacts>;
 
-/**
- * The TikTok reader's cookie no longer logs in: the last TikTok read that reached the reader asked
- * for setup. Open until a TikTok read succeeds.
- */
-export const TIKTOK_COOKIE_ALERT_KEY = 'tiktok:cookie';
-/**
- * TikTok gave nothing for `TIKTOK_SILENT_HOURS`, whatever the reason, while a TikTok feed older than
- * that is read. Open until a TikTok read succeeds.
- */
-export const TIKTOK_SILENT_ALERT_KEY = 'tiktok:silent';
-export const TIKTOK_SILENT_HOURS = 36;
-
-/** Facts of `tiktok:cookie`: minutes since the read that asked for setup. */
-export type TiktokCookieAlertFacts = { minutes: number };
-/** Facts of `tiktok:silent`: the TikTok feeds read, and hours since the last good read (absent: none kept). */
-export type TiktokSilentAlertFacts = { feeds: number; hours?: number };
-
 export const SignalAlertLevel = z.enum(['warn', 'bad']);
 export type SignalAlertLevel = z.infer<typeof SignalAlertLevel>;
 

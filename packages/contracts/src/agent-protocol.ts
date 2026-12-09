@@ -31,10 +31,23 @@ export type ProfileName = z.infer<typeof ProfileName>;
 export const AgentOs = z.enum(['darwin', 'win32', 'linux']);
 export type AgentOs = z.infer<typeof AgentOs>;
 
-/** Platforms the agent can act on through a logged-in profile. */
-export const SOCIAL_PLATFORMS = ['facebook', 'threads', 'reddit', 'x', 'instagram'] as const;
+/** Platforms the agent reads (and maybe posts on) through a logged-in profile. */
+export const SOCIAL_PLATFORMS = ['facebook', 'threads', 'reddit', 'x', 'instagram', 'tiktok'] as const;
 export const SocialPlatform = z.enum(SOCIAL_PLATFORMS);
 export type SocialPlatform = z.infer<typeof SocialPlatform>;
+
+/** Account platforms the agent posts on; TikTok is read only, its leads are answered by hand. */
+export const WRITE_PLATFORMS = ['facebook', 'threads', 'reddit', 'x', 'instagram'] as const satisfies readonly SocialPlatform[];
+export const WritePlatform = z.enum(WRITE_PLATFORMS);
+export type WritePlatform = z.infer<typeof WritePlatform>;
+
+/** Whether `platform` is one the agent posts on. */
+export function isWritePlatform(platform: string): platform is WritePlatform {
+  return (WRITE_PLATFORMS as readonly string[]).includes(platform);
+}
+
+/** Longest TikTok search query a `tiktok.search` feed takes. */
+export const TIKTOK_QUERY_MAX = 100;
 
 // ---------------------------------------------------------------------------------------------
 // Enrollment
@@ -111,6 +124,10 @@ export const FeedSource = z.discriminatedUnion('source', [
   z.strictObject({ source: z.literal('reddit.feed') }),
   z.strictObject({ source: z.literal('instagram.explore') }),
   z.strictObject({ source: z.literal('x.feed'), type: z.enum(['for-you', 'following']).default('for-you') }),
+  z.strictObject({
+    source: z.literal('tiktok.search'),
+    q: z.string().trim().min(1).max(TIKTOK_QUERY_MAX).regex(/^[^\u0000-\u001f\u007f]+$/),
+  }),
 ]);
 export type FeedSource = z.infer<typeof FeedSource>;
 export type FeedSourceName = FeedSource['source'];
@@ -135,7 +152,7 @@ const PostUrl = z.url({ protocol: /^https$/ }).max(2000);
 
 /** Posting a comment. Executed by agents from the outreach release on; earlier agents refuse it. */
 export const WriteCommentInput = z.strictObject({
-  platform: SocialPlatform,
+  platform: WritePlatform,
   url: PostUrl,
   text: z.string().min(1).max(8000),
   /** Stable across retries of the same draft; the agent journals it to never post twice. */
@@ -149,7 +166,7 @@ export const WriteCommentOutput = z.strictObject({ commentUrl: PostUrl.nullable(
 
 /** Checks on the page whether a comment of an `unknown` write exists. */
 export const VerifyCommentInput = z.strictObject({
-  platform: SocialPlatform,
+  platform: WritePlatform,
   url: PostUrl,
   text: z.string().min(1).max(8000),
   idempotencyKey: z.uuid(),

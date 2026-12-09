@@ -1,13 +1,13 @@
 import { z } from 'zod';
-import type { FeedSource } from '../agent-protocol.ts';
+import { FeedSource } from '../agent-protocol.ts';
 import { ErrorCode } from '../errors.ts';
 import { JobId, RunId, SocialAccountId, SourceId } from '../ids.ts';
 import { Timestamp } from './common.ts';
 import { BooleanParam, csvOf, listQuery, SearchText, withPage } from './paging.ts';
 
 /**
- * Every channel the collector reads; a superset of the agent's social platforms (bluesky, forum,
- * youtube and tiktok are read-only, public).
+ * Every channel the collector reads; a superset of the agent's social platforms (bluesky, forum
+ * and youtube are read-only, public).
  */
 export const CHANNELS = ['facebook', 'threads', 'reddit', 'x', 'instagram', 'bluesky', 'forum', 'youtube', 'tiktok'] as const;
 export const Channel = z.enum(CHANNELS);
@@ -97,7 +97,7 @@ export const CHANNEL_CATALOG = {
     search: { backends: ['public'], systemOnly: true, params: [{ name: 'q', label: 'Keyword', type: 'string', required: true }] },
   },
   tiktok: {
-    search: { backends: ['public'], systemOnly: true, params: [{ name: 'q', label: 'Keyword', type: 'string', required: true }] },
+    search: { backends: ['account'], params: [{ name: 'q', label: 'Keyword', type: 'string', required: true }] },
   },
 } as const satisfies Record<Channel, Record<string, ActionSpec>>;
 
@@ -243,8 +243,16 @@ export type RunStarted = z.infer<typeof RunStarted>;
 export const SourceRunList = z.strictObject({ items: z.array(SourceRun) });
 export type SourceRunList = z.infer<typeof SourceRunList>;
 
-/** The `read.feed` input of an `account` source; null when the catalog has no agent read for it. */
+/**
+ * The `read.feed` input of an `account` source; null when the catalog has no agent read for it, or
+ * its params are not ones the agent takes (a TikTok keyword over 100 characters, a control character).
+ */
 export function feedOfSource(channel: Channel, action: string, params: SourceParams): FeedSource | null {
+  const feed = FeedSource.safeParse(feedCandidate(channel, action, params));
+  return feed.success ? feed.data : null;
+}
+
+function feedCandidate(channel: Channel, action: string, params: SourceParams): unknown {
   switch (`${channel}.${action}`) {
     case 'facebook.group':
       return params.group ? { source: 'facebook.group', group: params.group } : null;
@@ -258,6 +266,8 @@ export function feedOfSource(channel: Channel, action: string, params: SourcePar
       return { source: 'instagram.explore' };
     case 'x.feed':
       return { source: 'x.feed', type: params.type === 'following' ? 'following' : 'for-you' };
+    case 'tiktok.search':
+      return params.q ? { source: 'tiktok.search', q: params.q } : null;
     default:
       return null;
   }
