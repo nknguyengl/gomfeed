@@ -7,6 +7,7 @@ import {
   DRAFT_MAX_LENGTH,
   type DraftEditInput,
   EXCLUDE_KEYWORD_MIN_WORDS,
+  isWritePlatform,
   type Lead,
   type PostAccount,
 } from '@gomfeed/contracts';
@@ -103,7 +104,8 @@ export interface LeadDecisionProps {
  * that changes under unsaved text asks what to do with it, never overwrites it.
  *
  * Posting by hand (copy the draft, open the post, mark it posted) takes the place of Approve when
- * the member has no account on the lead's channel, and sits in a secondary menu when they do.
+ * the member has no account on the lead's channel, or Gom Feed never posts on it (TikTok), and sits
+ * in a secondary menu when they do.
  */
 export function LeadDecision({ ws, lead, me, members }: LeadDecisionProps) {
   const t = useTranslations('leads.decision');
@@ -133,8 +135,10 @@ export function LeadDecision({ ws, lead, me, members }: LeadDecisionProps) {
   // The text last put on the clipboard: typing after copying asks for a fresh copy.
   const [copiedText, setCopiedText] = useState<string | null>(null);
 
-  const accounts = useQuery({ ...postAccountsQuery(fetcher, ws), enabled: canApprove });
-  const usable = (accounts.data?.items ?? []).filter((a) => a.platform === lead.item.channel);
+  // A channel Gom Feed only reads is answered by hand: no account can post on it.
+  const handOnly = !isWritePlatform(lead.item.channel);
+  const accounts = useQuery({ ...postAccountsQuery(fetcher, ws), enabled: canApprove && !handOnly });
+  const usable = handOnly ? [] : (accounts.data?.items ?? []).filter((a) => a.platform === lead.item.channel);
   const selected = usable.find((a) => a.id === accountId) ?? usable[0];
   const author = lead.item.author ?? tCommon('anonymous');
   const draftLabel = t('label', { author });
@@ -257,7 +261,7 @@ export function LeadDecision({ ws, lead, me, members }: LeadDecisionProps) {
   const mayAct = !heldByOther && !draft.stale && !pending;
   const trimmed = editor.text.trim();
   const tooLong = editor.text.length > DRAFT_MAX_LENGTH;
-  const manualFirst = accounts.isSuccess && usable.length === 0;
+  const manualFirst = handOnly || (accounts.isSuccess && usable.length === 0);
   const copied = copiedText !== null && copiedText === editor.text;
   const postUrl = isWebUrl(lead.item.url) ? lead.item.url : null;
   const mayMarkPosted = mayAct && POSTABLE_BY_HAND_STATUSES.has(lead.status) && trimmed !== '' && !tooLong;
@@ -323,7 +327,11 @@ export function LeadDecision({ ws, lead, me, members }: LeadDecisionProps) {
       {canApprove ? (
         <FormField label={t('postAs')}>
           {(control) =>
-            accounts.isError ? (
+            handOnly ? (
+              <span id={control.id} className="text-muted-foreground text-xs">
+                {t('handOnly', { channel: lead.item.channel })}
+              </span>
+            ) : accounts.isError ? (
               <span id={control.id} className="text-destructive text-xs" role="alert">
                 {t('accountsFailed', { error: describe(accounts.error) })}
               </span>

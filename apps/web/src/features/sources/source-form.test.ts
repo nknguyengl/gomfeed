@@ -37,6 +37,9 @@ describe('catalog-driven fields', () => {
     expect(memberActionsOf('youtube')).toEqual([]);
     expect(memberActionsOf('forum')).toEqual([]);
     expect(memberActionsOf('threads')).toEqual(['search', 'user', 'feed']);
+    // TikTok is searched by the member's own agent, with their TikTok account.
+    expect(memberActionsOf('tiktok')).toEqual(['search']);
+    expect(backendsOf('tiktok', 'search')).toEqual(['account']);
     expect(backendsOf('facebook', 'group')).toEqual(['public', 'account']);
     expect(paramsOf('threads', 'search').map((p) => p.name)).toEqual(['q', 'type']);
     expect(paramsOf('instagram', 'explore')).toEqual([]);
@@ -86,6 +89,17 @@ describe('validateDraft', () => {
     expect(validateDraft({ ...base, socialAccountId: ACCOUNT_ID.facebookSales }, ACCOUNTS).ok).toBe(false);
     const ok = validateDraft({ ...base, socialAccountId: X_ACCOUNT }, ACCOUNTS);
     expect(ok.ok && ok.input).toMatchObject({ backend: 'account', socialAccountId: X_ACCOUNT, params: { type: 'for-you' } });
+  });
+
+  it('refuses a TikTok keyword the agent would refuse: over 100 characters, or with a control character', () => {
+    const tiktok = draftFor('tiktok', 'search');
+    const errorsOf = (q: string) => {
+      const result = validateDraft({ ...tiktok, params: { q } }, ACCOUNTS);
+      return result.ok ? {} : result.errors;
+    };
+    expect(errorsOf('x'.repeat(101))['param.q']).toEqual({ key: 'tooLong', values: { n: 100 } });
+    expect(errorsOf('sơn\tnhà')['param.q']).toEqual({ key: 'invalid' });
+    expect(errorsOf('x'.repeat(100))['param.q']).toBeUndefined();
   });
 
   it('refuses a backend the action does not offer', () => {

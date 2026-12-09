@@ -28,6 +28,7 @@ const FEEDS = {
   'reddit.feed': { platform: 'reddit', label: 'redditFeed' },
   'instagram.explore': { platform: 'instagram', label: 'instagramExplore' },
   'x.feed': { platform: 'x', label: 'xFeed' },
+  'tiktok.search': { platform: 'tiktok', label: 'tiktokSearch' },
 } as const satisfies Record<FeedSourceName, { platform: SocialPlatform; label: string }>;
 
 type Timeline = 'for-you' | 'following';
@@ -54,6 +55,7 @@ export function TestReadDialog({ ws, account, onClose }: TestReadDialogProps) {
   const feeds = feedsOf(account.platform);
   const [source, setSource] = useState<FeedSourceName | undefined>(feeds[0]);
   const [group, setGroup] = useState('');
+  const [query, setQuery] = useState('');
   const [timeline, setTimeline] = useState<Timeline>('for-you');
   const [rows, setRows] = useState(ROWS_DEFAULT);
   const testRead = useMutation({
@@ -61,11 +63,20 @@ export function TestReadDialog({ ws, account, onClose }: TestReadDialogProps) {
     onSuccess: () => void qc.invalidateQueries({ queryKey: wsKey(ws, 'agent-jobs') }, { cancelRefetch: false }),
   });
 
-  const feed = FeedSource.safeParse(source === 'facebook.group' ? { source, group: group.trim() } : source === 'x.feed' ? { source, type: timeline } : { source });
+  const feed = FeedSource.safeParse(
+    source === 'facebook.group'
+      ? { source, group: group.trim() }
+      : source === 'x.feed'
+        ? { source, type: timeline }
+        : source === 'tiktok.search'
+          ? { source, q: query.trim() }
+          : { source },
+  );
   const limit = /^\d+$/.test(rows.trim()) ? Number(rows) : Number.NaN;
   const input = feed.success ? TestReadInput.safeParse({ feed: feed.data, limit }) : null;
   const jobId = testRead.data?.jobId;
   const groupInvalid = source === 'facebook.group' && group !== '' && !feed.success;
+  const queryInvalid = source === 'tiktok.search' && query !== '' && !feed.success;
   const rowsInvalid = feed.success && input !== null && !input.success;
 
   const submit = (e: FormEvent) => {
@@ -104,6 +115,13 @@ export function TestReadDialog({ ws, account, onClose }: TestReadDialogProps) {
               <FormField label={t('group')}>
                 {(control) => (
                   <Input {...control} aria-invalid={groupInvalid ? true : undefined} value={group} autoComplete="off" disabled={jobId !== undefined} onChange={(e) => setGroup(e.target.value)} />
+                )}
+              </FormField>
+            ) : null}
+            {source === 'tiktok.search' ? (
+              <FormField label={t('query')}>
+                {(control) => (
+                  <Input {...control} aria-invalid={queryInvalid ? true : undefined} value={query} autoComplete="off" disabled={jobId !== undefined} onChange={(e) => setQuery(e.target.value)} />
                 )}
               </FormField>
             ) : null}

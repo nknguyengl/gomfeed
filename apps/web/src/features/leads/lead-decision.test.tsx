@@ -472,6 +472,34 @@ describe('LeadDecision', () => {
       writeText.mockRestore();
     });
 
+    it('on a channel Gom Feed only reads: no account, no approval, only posting by hand', async () => {
+      // The free lead, as if it were found on TikTok: every lead the hub returns carries that channel.
+      const fake = createFakeFetcher();
+      const onTiktok = (value: unknown): unknown => {
+        if (Array.isArray(value)) return value.map(onTiktok);
+        if (value === null || typeof value !== 'object') return value;
+        const entries = Object.entries(value).map(([key, inner]) => [key, onTiktok(inner)]);
+        const object = Object.fromEntries(entries) as Record<string, unknown>;
+        return object.id === FREE.item.id && 'channel' in object ? { ...object, channel: 'tiktok' } : object;
+      };
+      const fetcher = vi.fn<HubFetcher>(async (path, init) => {
+        const response = await fake(path, init);
+        if (!path.includes('/leads') || !response.ok) return response;
+        return Response.json(onTiktok(await response.json()), { status: response.status });
+      });
+      const user = userEvent.setup();
+      renderWithApp(<LeadsScreen ws={WS} />, { fetcher, searchParams: `?lead=${FREE.id}` });
+      await detail().findByText(/Hệ thống không đăng lên tiktok/);
+      expect(detail().queryByRole('button', { name: 'Duyệt' })).toBeNull();
+      expect(detail().queryByRole('button', { name: 'Đăng tay' })).toBeNull();
+      expect(detail().getByRole('link', { name: 'Mở bài viết' }).getAttribute('href')).toBe(FREE.item.url);
+      expect(fetcher.mock.calls.some(([path]) => path.endsWith('/post-accounts'))).toBe(false);
+
+      await user.click(button('Đánh dấu đã đăng'));
+      await waitFor(() => expect(toast).toHaveBeenCalledWith(`Đã đánh dấu đã đăng trả lời cho ${FREE.item.author}`));
+      expect(bodyOf(fetcher, '/decide')).toEqual({ action: 'posted_manually', version: FREE.version });
+    });
+
     it('says so when the clipboard refuses', async () => {
       const user = await openWithTyping(withoutAccounts(), FREE);
       const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('denied'));

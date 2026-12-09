@@ -769,6 +769,7 @@
       "accountsFailed": "Could not load your accounts: {error}",
       "noAccount": "You have no {channel} account to post with.",
       "noAccountManual": "You have no {channel} account for Gom Feed to post with. Copy the draft, post it on the post yourself, then mark it posted.",
+      "handOnly": "Gom Feed does not post on {channel}. Copy the draft, comment on the post yourself, then mark it posted.",
       "via": {
         "own": "your agent",
         "grant": "shared with you",
@@ -1679,6 +1680,7 @@
       "description": "Queues one feed read on the account's profile. The job shows in the job table of the Agents page.",
       "feed": "Feed",
       "group": "Group id or slug",
+      "query": "Search keywords",
       "timeline": "Timeline",
       "forYou": "For you",
       "following": "Following",
@@ -1694,7 +1696,8 @@
         "threadsFeed": "Threads home feed",
         "redditFeed": "Reddit home feed",
         "instagramExplore": "Instagram explore",
-        "xFeed": "X timeline"
+        "xFeed": "X timeline",
+        "tiktokSearch": "TikTok search"
       }
     },
     "bulk": {
@@ -2717,7 +2720,7 @@
         "items": {
           "residents": "Thu Duc residents",
           "reviews": "Home appliance reviews",
-          "tiktok": "TikTok: water filters",
+          "forum": "Forum: water filter advice",
           "threads": "Threads: filter cartridges",
           "youtube": "YouTube: filter reviews"
         }
@@ -2834,7 +2837,7 @@
         },
         "sources": {
           "q": "Where does Gom Feed find posts?",
-          "a": "On Facebook, TikTok, Threads, YouTube and more, depending on what this server has turned on. You add sources of your own as you like, with no limit on how many."
+          "a": "On Facebook, Threads, YouTube and more, depending on what this server has turned on, and on TikTok with an account of your own. You add sources of your own as you like, with no limit on how many."
         }
       }
     },
@@ -3371,10 +3374,6 @@
         "llmErrorsDetail": "{rate} of calls failed in the last 60 minutes",
         "poolNoClassify": "The pool is on but the hub has no classify model",
         "poolNoClassifyDetail": "The pool labels nothing, so no post reaches any workspace",
-        "tiktokCookie": "The system's TikTok session needs renewing",
-        "tiktokCookieDetail": "The last TikTok read needed setup {minutes} minutes ago: TikTok asked to log in, or the hub has no reader address. Replace the cookie or set HUB_TIKTOK_READER_URL as the operations guide says",
-        "tiktokSilent": "{hours, select, none {No TikTok read has succeeded yet} other {No TikTok read succeeded in {hours} hours}}",
-        "tiktokSilentDetail": "{feeds} TikTok feeds are read; check the reader log and the reading account",
         "catalogEmpty": "{industry}: empty catalog, {workspaces} workspaces use it",
         "catalogEmptyDetail": "These workspaces only get posts from their own sources",
         "other": "Alert {key}",

@@ -8,9 +8,11 @@ import {
   type Channel,
   CHANNELS,
   CreateSourceInput,
+  feedOfSource,
   type ParamSpec,
   type SocialAccount,
   type Source,
+  TIKTOK_QUERY_MAX,
   type UpdateSourceInput,
 } from '@gomfeed/contracts';
 
@@ -112,6 +114,13 @@ export function validateDraft(draft: SourceDraft, accounts: readonly SocialAccou
     if (value.length > PARAM_MAX) errors[`param.${p.name}`] = { key: 'tooLong', values: { n: PARAM_MAX } };
     else if (p.type === 'enum' && !(p.options ?? []).includes(value)) errors[`param.${p.name}`] = { key: 'oneOf', values: { options: (p.options ?? []).join(', ') } };
     else params[p.name] = value;
+  }
+  // An account source is read by the agent, which takes fewer params than a source stores.
+  if (draft.backend === 'account' && Object.keys(errors).length === 0 && feedOfSource(draft.channel, draft.action, params) === null) {
+    const first = spec.params[0];
+    const field: DraftField = first ? `param.${first.name}` : 'action';
+    errors[field] =
+      draft.channel === 'tiktok' && (params.q ?? '').length > TIKTOK_QUERY_MAX ? { key: 'tooLong', values: { n: TIKTOK_QUERY_MAX } } : { key: 'invalid' };
   }
 
   let socialAccountId: string | undefined;

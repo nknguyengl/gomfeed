@@ -45,7 +45,7 @@ function IndustrySearch() {
   );
 }
 
-const SOURCE_ITEMS = ['residents', 'reviews', 'tiktok', 'threads', 'youtube'] as const;
+const SOURCE_ITEMS = ['residents', 'reviews', 'forum', 'threads', 'youtube'] as const;
 const SOURCES_DONE = 3;
 
 /** The sources assigned for the industry, ticked off one by one. */

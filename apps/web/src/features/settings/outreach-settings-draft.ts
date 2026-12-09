@@ -1,4 +1,4 @@
-import { type OutreachSettings, OutreachSettingsInput, SOCIAL_PLATFORMS, type SocialAccount, type SocialPlatform } from '@gomfeed/contracts';
+import { isWritePlatform, type OutreachSettings, OutreachSettingsInput, type SocialAccount, WRITE_PLATFORMS, type WritePlatform } from '@gomfeed/contracts';
 import type { z } from 'zod';
 
 /** The outreach settings as edited: the threshold is text until checked, accounts are picked per platform. */
@@ -7,8 +7,8 @@ export interface OutreachSettingsDraft {
   end: number;
   autoPost: boolean;
   threshold: string;
-  /** Account id picked for auto-post on each platform; '' or missing: none. */
-  accounts: Partial<Record<SocialPlatform, string>>;
+  /** Account id picked for auto-post on each platform that posts; '' or missing: none. */
+  accounts: Partial<Record<WritePlatform, string>>;
   /** The member ticked the ToS risk box in this form. */
   acceptTos: boolean;
 }
@@ -19,10 +19,10 @@ export type OutreachSettingsErrors = Partial<Record<'activeHours' | 'threshold' 
 export type OutreachSettingsResult = { ok: true; value: OutreachSettingsInput } | { ok: false; errors: OutreachSettingsErrors };
 
 export function outreachSettingsDraftOf(settings: OutreachSettings, accounts: readonly SocialAccount[]): OutreachSettingsDraft {
-  const picked: Partial<Record<SocialPlatform, string>> = {};
+  const picked: Partial<Record<WritePlatform, string>> = {};
   for (const id of settings.autoPost.accounts) {
     const account = accounts.find((a) => a.id === id);
-    if (account) picked[account.platform] = account.id;
+    if (account && isWritePlatform(account.platform)) picked[account.platform] = account.id;
   }
   return {
     start: settings.activeHours[0],
@@ -37,7 +37,7 @@ export function outreachSettingsDraftOf(settings: OutreachSettings, accounts: re
 /** Whether two drafts would save the same settings: an account set to '' counts as none picked. */
 export function sameOutreachSettingsDraft(a: OutreachSettingsDraft, b: OutreachSettingsDraft): boolean {
   const canon = ({ accounts, ...rest }: OutreachSettingsDraft) =>
-    JSON.stringify([rest, SOCIAL_PLATFORMS.map((platform) => accounts[platform] || '')]);
+    JSON.stringify([rest, WRITE_PLATFORMS.map((platform) => accounts[platform] || '')]);
   return canon(a) === canon(b);
 }
 
@@ -51,7 +51,7 @@ export function parseOutreachSettings(draft: OutreachSettingsDraft, tosAccepted:
   if (draft.autoPost && !tosAccepted && !draft.acceptTos) errors.autoPost = { code: 'tosRequired' };
   if (Object.keys(errors).length > 0) return { ok: false, errors };
 
-  const accounts = SOCIAL_PLATFORMS.map((p) => draft.accounts[p]).filter((id): id is string => !!id);
+  const accounts = WRITE_PLATFORMS.map((p) => draft.accounts[p]).filter((id): id is string => !!id);
   const parsed = OutreachSettingsInput.safeParse(
     {
       activeHours: [draft.start, draft.end],

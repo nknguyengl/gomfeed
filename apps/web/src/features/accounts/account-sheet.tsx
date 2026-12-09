@@ -1,6 +1,6 @@
 'use client';
 
-import { type AccountAssignment, type CreateSocialAccountInput, SOCIAL_PLATFORMS, type SocialAccount, type SocialPlatform } from '@gomfeed/contracts';
+import { type AccountAssignment, type CreateSocialAccountInput, defaultReadLimitsOf, SOCIAL_PLATFORMS, type SocialAccount, type SocialPlatform } from '@gomfeed/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { XIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -105,6 +105,13 @@ function useTextIssue() {
   return (issue: 'required' | 'tooLong' | undefined) => (issue === 'tooLong' ? t('tooLong', { max: TEXT_MAX }) : issue ? t(issue) : undefined);
 }
 
+/** Switching platform moves an untouched daily cap to the new platform's default (TikTok reads fewer times a day). */
+function withPlatform(draft: CreateDraft, platform: SocialPlatform): CreateDraft {
+  const untouched = draft.limits.dailyRunCap === String(defaultReadLimitsOf(draft.platform).dailyRunCap);
+  const dailyRunCap = String(defaultReadLimitsOf(platform).dailyRunCap);
+  return { ...draft, platform, limits: untouched ? { ...draft.limits, dailyRunCap } : draft.limits };
+}
+
 function CreateAccountForm({ ws, onDone }: { ws: string; onDone: () => void }) {
   const t = useTranslations('accounts');
   const fetcher = useHubFetcher();
@@ -137,7 +144,7 @@ function CreateAccountForm({ ws, onDone }: { ws: string; onDone: () => void }) {
       pending={create.isPending}
     >
       <FormField label={t('form.platform')}>
-        {(control) => <OptionSelect id={control.id} className="w-full" value={draft.platform} onValueChange={(platform) => set({ platform })} options={PLATFORM_OPTIONS} />}
+        {(control) => <OptionSelect id={control.id} className="w-full" value={draft.platform} onValueChange={(platform) => setDraft((d) => withPlatform(d, platform))} options={PLATFORM_OPTIONS} />}
       </FormField>
       <FormField label={t('form.handle')} error={issue(errors.handle)}>
         {(control) => <Input {...control} value={draft.handle} onChange={(e) => set({ handle: e.target.value })} autoComplete="off" />}

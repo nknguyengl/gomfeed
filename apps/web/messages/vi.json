@@ -769,6 +769,7 @@
       "accountsFailed": "Không tải được tài khoản: {error}",
       "noAccount": "Bạn chưa có tài khoản {channel} nào để đăng.",
       "noAccountManual": "Bạn chưa có tài khoản {channel} nào để hệ thống đăng. Chép bản nháp, tự đăng lên bài viết rồi đánh dấu đã đăng.",
+      "handOnly": "Hệ thống không đăng lên {channel}. Chép bản nháp, tự bình luận trên bài viết rồi đánh dấu đã đăng.",
       "via": {
         "own": "agent của bạn",
         "grant": "được chia sẻ",
@@ -1679,6 +1680,7 @@
       "description": "Xếp một lượt đọc feed lên hồ sơ trình duyệt của tài khoản. Lượt đọc hiện ở mục Việc gần đây của trang Agent.",
       "feed": "Feed",
       "group": "ID hoặc slug của nhóm",
+      "query": "Từ khoá tìm kiếm",
       "timeline": "Dòng thời gian",
       "forYou": "Dành cho bạn",
       "following": "Đang theo dõi",
@@ -1694,7 +1696,8 @@
         "threadsFeed": "Bảng tin Threads",
         "redditFeed": "Bảng tin Reddit",
         "instagramExplore": "Khám phá Instagram",
-        "xFeed": "Dòng thời gian X"
+        "xFeed": "Dòng thời gian X",
+        "tiktokSearch": "Tìm kiếm TikTok"
       }
     },
     "bulk": {
@@ -2717,7 +2720,7 @@
         "items": {
           "residents": "Cư dân Thủ Đức",
           "reviews": "Hội review đồ gia dụng",
-          "tiktok": "TikTok: máy lọc nước",
+          "forum": "Diễn đàn: tư vấn máy lọc nước",
           "threads": "Threads: lõi lọc",
           "youtube": "YouTube: review máy lọc"
         }
@@ -2834,7 +2837,7 @@
         },
         "sources": {
           "q": "Gom Feed lấy bài đăng từ đâu?",
-          "a": "Từ Facebook, TikTok, Threads, YouTube và nhiều nguồn khác, tuỳ những nguồn máy chủ này bật. Bạn thêm nguồn riêng tuỳ ý, không giới hạn số lượng."
+          "a": "Từ Facebook, Threads, YouTube và nhiều nguồn khác, tuỳ những nguồn máy chủ này bật, và từ TikTok bằng tài khoản của chính bạn. Bạn thêm nguồn riêng tuỳ ý, không giới hạn số lượng."
         }
       }
     },
@@ -3371,10 +3374,6 @@
         "llmErrorsDetail": "{rate} lời gọi lỗi trong 60 phút qua",
         "poolNoClassify": "Pool đang bật nhưng hub chưa có model phân loại",
         "poolNoClassifyDetail": "Pool không gắn nhãn được nên không phát bài nào cho workspace",
-        "tiktokCookie": "Phiên đăng nhập TikTok của hệ thống cần làm mới",
-        "tiktokCookieDetail": "Lượt đọc TikTok gần nhất cần cài đặt lại {minutes} phút trước: TikTok đòi đăng nhập, hoặc hub chưa có địa chỉ bộ đọc. Thay cookie hoặc đặt HUB_TIKTOK_READER_URL theo hướng dẫn vận hành",
-        "tiktokSilent": "{hours, select, none {Chưa có lượt đọc TikTok nào thành công} other {Không có lượt đọc TikTok nào thành công trong {hours} giờ}}",
-        "tiktokSilentDetail": "{feeds} nguồn TikTok đang được đọc; xem log bộ đọc và tài khoản đọc",
         "catalogEmpty": "Ngành {industry}: catalog trống, {workspaces} workspace đang dùng",
         "catalogEmptyDetail": "Các workspace này chỉ nhận bài từ nguồn riêng của họ",
         "other": "Cảnh báo {key}",

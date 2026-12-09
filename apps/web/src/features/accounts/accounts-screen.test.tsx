@@ -105,6 +105,22 @@ describe('AccountsScreen', () => {
     expect(bodyOf(fetcher, 'POST', '/accounts')).toEqual({ platform: 'reddit', handle: 'new_scout', readLimits: { dailyRunCap: 12, activeHours: null } });
   });
 
+  it('moves an untouched daily cap to the default of the platform chosen, never a typed one', async () => {
+    const user = userEvent.setup();
+    renderWithApp(<Screen />);
+    await user.click(await screen.findByRole('button', { name: 'Thêm tài khoản' }));
+    const sheet = within(await screen.findByRole('dialog'));
+    const cap = () => (sheet.getByRole('textbox', { name: 'Lượt đọc mỗi ngày' }) as HTMLInputElement).value;
+    await chooseOption(user, 'Nền tảng', 'tiktok');
+    expect(cap()).toBe('10');
+    await chooseOption(user, 'Nền tảng', 'reddit');
+    expect(cap()).toBe('30');
+    await user.clear(sheet.getByRole('textbox', { name: 'Lượt đọc mỗi ngày' }));
+    await user.type(sheet.getByRole('textbox', { name: 'Lượt đọc mỗi ngày' }), '12');
+    await chooseOption(user, 'Nền tảng', 'tiktok');
+    expect(cap()).toBe('12');
+  });
+
   it('refuses a handle left empty and a run cap out of range before sending', async () => {
     const user = userEvent.setup();
     const fetcher = recording();

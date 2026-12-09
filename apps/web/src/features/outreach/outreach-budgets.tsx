@@ -1,6 +1,6 @@
 'use client';
 
-import { DEFAULT_WRITE_LIMITS, type OutreachBudget, RAMP_UP_DAYS, SOCIAL_PLATFORMS, type WriteLimits, type WriteLimitsInput } from '@gomfeed/contracts';
+import { DEFAULT_WRITE_LIMITS, type OutreachBudget, RAMP_UP_DAYS, type WriteLimits, type WriteLimitsInput, WRITE_PLATFORMS } from '@gomfeed/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { GaugeIcon, PencilIcon } from 'lucide-react';
@@ -46,7 +46,7 @@ import {
 } from './write-limits';
 
 const NO_BUDGETS: OutreachBudget[] = [];
-const PLATFORM_OPTIONS = SOCIAL_PLATFORMS.map((value) => ({ value, label: value }));
+const PLATFORM_OPTIONS = WRITE_PLATFORMS.map((value) => ({ value, label: value }));
 
 const isFuture = (at: string | null, now: number) => at !== null && Date.parse(at) > now;
 

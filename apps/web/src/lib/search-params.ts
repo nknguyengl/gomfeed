@@ -31,6 +31,7 @@ import {
   WORKSPACE_STATES,
   SOCIAL_ACCOUNT_SORT_FIELDS,
   SOCIAL_PLATFORMS,
+  WRITE_PLATFORMS,
   SOURCE_SORT_FIELDS,
   TOPIC_KEYS,
   WORKSPACE_ROLES,
@@ -343,7 +344,7 @@ export const OUTREACH_BUDGETS_TABLE = {
   extras: {},
   map: {
     sortFields: OUTREACH_BUDGET_SORT_FIELDS,
-    filters: { platform: { kind: 'csv', values: SOCIAL_PLATFORMS } },
+    filters: { platform: { kind: 'csv', values: WRITE_PLATFORMS } },
   },
 } satisfies HubTable;
 

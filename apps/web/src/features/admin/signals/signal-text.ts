@@ -1,6 +1,6 @@
 'use client';
 
-import { LlmTask, SIGNAL_HOT_SCORE, type SignalRecent, type SignalSnapshot, TIKTOK_COOKIE_ALERT_KEY, TIKTOK_SILENT_ALERT_KEY } from '@gomfeed/contracts';
+import { LlmTask, SIGNAL_HOT_SCORE, type SignalRecent, type SignalSnapshot } from '@gomfeed/contracts';
 import { useFormatter, useTranslations } from 'next-intl';
 
 import { formatCount } from '@/lib/format';
@@ -55,8 +55,6 @@ export function useSignalText() {
   function alertTitle({ key, facts }: Pick<Alert, 'key' | 'facts'>): string {
     if (key === 'reads:silent') return t('alerts.silent', { minutes: facts.minutes === undefined ? 'none' : n(asNumber(facts.minutes)) });
     if (key === 'pool:no-classify') return t('alerts.poolNoClassify');
-    if (key === TIKTOK_COOKIE_ALERT_KEY) return t('alerts.tiktokCookie');
-    if (key === TIKTOK_SILENT_ALERT_KEY) return t('alerts.tiktokSilent', { hours: facts.hours === undefined ? 'none' : n(asNumber(facts.hours)) });
     if (key.startsWith('catalog:empty:')) return t('alerts.catalogEmpty', { industry: asText(facts.industry), workspaces: n(asNumber(facts.workspaces)) });
     if (key.startsWith('catalog:retired:')) return t('alerts.catalogRetired', { industry: asText(facts.industry), workspaces: n(asNumber(facts.workspaces)) });
     if (key.startsWith('reads:')) return t('alerts.readFailures', { channel: asText(facts.channel), failed: n(asNumber(facts.failed)), reads: n(asNumber(facts.reads)) });
@@ -72,8 +70,6 @@ export function useSignalText() {
   function alertDetail({ key, facts }: Pick<Alert, 'key' | 'facts'>): string | null {
     if (key === 'reads:silent') return t('alerts.silentDetail');
     if (key === 'pool:no-classify') return t('alerts.poolNoClassifyDetail');
-    if (key === TIKTOK_COOKIE_ALERT_KEY) return t('alerts.tiktokCookieDetail', { minutes: n(asNumber(facts.minutes)) });
-    if (key === TIKTOK_SILENT_ALERT_KEY) return t('alerts.tiktokSilentDetail', { feeds: n(asNumber(facts.feeds)) });
     if (key.startsWith('catalog:empty:')) return t('alerts.catalogEmptyDetail');
     if (key.startsWith('catalog:retired:')) return t('alerts.catalogRetiredDetail');
     if (key.startsWith('reads:')) return t('alerts.readFailuresDetail', { rate: percent(asNumber(facts.rate)) });

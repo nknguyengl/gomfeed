@@ -1,6 +1,6 @@
 'use client';
 
-import { type OutreachSettings, type OutreachSettingsInput, SOCIAL_PLATFORMS, type SocialAccount } from '@gomfeed/contracts';
+import { type OutreachSettings, type OutreachSettingsInput, type SocialAccount, WRITE_PLATFORMS } from '@gomfeed/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { TriangleAlertIcon } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
@@ -107,7 +107,8 @@ function OutreachSettingsFields({ ws, settings, accounts }: { ws: string; settin
     setErrors(checked.ok ? {} : checked.errors);
     if (checked.ok) save.mutate({ ws, input: checked.value });
   };
-  const platforms = SOCIAL_PLATFORMS.filter((p) => accounts.some((a) => a.platform === p));
+  // A TikTok account reads only: auto-post never offers it.
+  const platforms = WRITE_PLATFORMS.filter((p) => accounts.some((a) => a.platform === p));
 
   return (
     <Card>
