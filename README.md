@@ -18,8 +18,7 @@ The software ships with no privacy policy, no terms of use and no hosted service
 
 - **`apps/hub/`** is the server: NestJS on Postgres 18. It owns every workspace's data, schedules every job, reads public sources through [RSSHub](https://github.com/DIYgod/RSSHub) without any cookie, and runs the LLM tasks. Workspaces are isolated with row-level security, and sign-in goes through better-auth.
 - **`apps/web/`** is the web app on Next.js 16: a front page at `/`, the workspace pages, the user guides at `/docs` and the back office at `/admin`. It runs next to the hub behind Caddy and reaches it through a same-origin `/api` rewrite ([docs/web-app.md](docs/web-app.md)).
-- **`apps/agent/`** (the `gomfeed` command) and **`apps/desktop/`** (the Gomfeed app for macOS and Windows) run on each member's own machine. The agent reads private Facebook groups and logged-in home feeds, and posts approved replies, in a Chrome profile it manages and the member logs in to once. It opens every connection to the hub itself, so it works behind NAT.
-- **`apps/tiktok-reader/`** is an optional service that searches TikTok with one reading account's cookie, for the hub's TikTok sources.
+- **`apps/agent/`** (the `gomfeed` command) and **`apps/desktop/`** (the Gomfeed app for macOS and Windows) run on each member's own machine. The agent reads private Facebook groups, logged-in home feeds and TikTok searches, and posts approved replies, in a Chrome profile it manages and the member logs in to once. It opens every connection to the hub itself, so it works behind NAT.
 - **`packages/contracts/`** holds the zod schemas the hub, the web app and the agent share; **`packages/browser-commands/`** holds the agent's browser commands.
 
 What it does, why it is built this way and where each capability lives: [docs/hub-overview.md](docs/hub-overview.md).
@@ -38,7 +37,7 @@ For the hub and the web app on one HTTPS origin, add [`compose.proxy.yaml`](comp
 docker compose -f compose.yaml -f compose.proxy.yaml up --detach --wait
 ```
 
-Then create your account at `https://<HUB_DOMAIN>/sign-up`. Signup is open: anyone who reaches the server can create an account and is signed in at once, with no code and no verification email. To open the back office (`/admin`) for yourself, put your account's id, from `system users list`, in `HUB_SYSTEM_ADMINS`. Optional overlays put the stack behind a Cloudflare Tunnel ([`compose.tunnel.yaml`](compose.tunnel.yaml)), send public reads out through a Tailscale exit node ([`compose.tailscale.yaml`](compose.tailscale.yaml)), and add the TikTok reader ([`compose.tiktok.yaml`](compose.tiktok.yaml)). Running it on a server, with every overlay and the host's hardening: [docs/hub-operations.md](docs/hub-operations.md#running-on-a-server).
+Then create your account at `https://<HUB_DOMAIN>/sign-up`. Signup is open: anyone who reaches the server can create an account and is signed in at once, with no code and no verification email. To open the back office (`/admin`) for yourself, put your account's id, from `system users list`, in `HUB_SYSTEM_ADMINS`. Optional overlays put the stack behind a Cloudflare Tunnel ([`compose.tunnel.yaml`](compose.tunnel.yaml)), and send public reads out through a Tailscale exit node ([`compose.tailscale.yaml`](compose.tailscale.yaml)). Running it on a server, with every overlay and the host's hardening: [docs/hub-operations.md](docs/hub-operations.md#running-on-a-server).
 
 Without the proxy, run the web app against the hub yourself: build `apps/web` with `HUB_URL` set to the hub's address, then `pnpm --filter web start` ([docs/web-app.md](docs/web-app.md)). Add the web app's origin to `HUB_TRUSTED_ORIGINS`, next to the `BETTER_AUTH_URL` origin, or the hub refuses its sign-ins with `FORBIDDEN`.
 
@@ -82,9 +81,9 @@ HUB_LLM_MODEL_SUGGEST_INDUSTRY=<stronger model>
 
 `HUB_LLM_KIND` may also be `anthropic` or `ollama`. `HUB_WORKSPACE_LLM=on` lets each workspace add its own providers in its settings. Choosing and measuring models: [docs/hub-operations.md](docs/hub-operations.md#llm-provider).
 
-## Your own TikTok account
+## TikTok
 
-TikTok is read by [`compose.tiktok.yaml`](compose.tiktok.yaml), which needs [`compose.tailscale.yaml`](compose.tailscale.yaml): every TikTok request leaves through your Tailscale exit node. Sign in to TikTok in a browser with an account kept for reading, copy that request's `Cookie` header into a file on the server (one line, mode 600, readable by uid 1000), and set `TIKTOK_COOKIE_FILE` to its path. The cookie stays out of `.env`, git and the images. Renewing it, the reader's limits and how to stop it: [docs/hub-operations.md](docs/hub-operations.md#tiktok).
+The server never reads TikTok. A member adds a TikTok account in the web app, logs in to TikTok once in the agent's Chrome profile, and adds TikTok search sources read with that account: their own agent searches the keyword and reads the comments under the recent videos, like a Facebook group read with an account. Gom Feed only reads TikTok: a TikTok lead is answered by hand on the video, then marked posted. Upgrading a server that ran the old TikTok reader: [docs/hub-operations.md](docs/hub-operations.md#upgrading-from-the-server-tiktok-reader).
 
 ## Agent (`apps/agent`)
 

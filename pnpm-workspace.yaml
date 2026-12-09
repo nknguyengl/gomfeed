@@ -1,6 +1,3 @@
 packages:
   - apps/*
   - packages/*
-  # The TikTok reader installs from its own npm lockfile: its browser dependencies must never enter
-  # the root lockfile, which CI and the release signing jobs install.
-  - '!apps/tiktok-reader'

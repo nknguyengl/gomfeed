@@ -13,9 +13,6 @@ packages/browser-commands/node_modules/
 apps/agent-launcher/target/
 /agent-releases/
 
-# Local TikTok session cookie for reader probes: a secret, never commit.
-/tt-cookie.txt
-
 # Local tool output, never part of the tree.
 apps/hub/.vitest/
 /.impeccable/

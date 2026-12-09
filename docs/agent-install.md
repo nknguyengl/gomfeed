@@ -97,7 +97,7 @@ It asks for the token at a prompt, so the token does not end up in the shell his
 The agent keeps a separate Chrome profile for each agent profile, in `browsers/<profile>` ([Where things are](#where-things-are)). It never uses your own Chrome profiles, and it adds no extension.
 
 1. Run `gomfeed profile open <name>`. A Chrome window opens on Facebook, with the agent's profile.
-2. In that window, log in to each network the profile collects from: Facebook, Instagram, Threads, X and Reddit, as needed. Some networks ask for a check (a code or a confirmation) on the first login from a new profile.
+2. In that window, log in to each network the profile collects from: Facebook, Instagram, Threads, X, Reddit and TikTok, as needed. TikTok is only read, never posted to: the agent searches a keyword with the account logged in there and reads the comments under the recent videos. Some networks ask for a check (a code or a confirmation) on the first login from a new profile.
 3. Close the window or leave it open. A job reuses an open window and leaves it open; otherwise it opens Chrome and closes it when done.
 4. With the window open, run `gomfeed doctor`. The `profile <name> login` check lists the networks the profile is logged in to. With the window closed it cannot tell, and says so.
 

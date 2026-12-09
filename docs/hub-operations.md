@@ -52,19 +52,18 @@ A public hub runs `compose.yaml` with `compose.proxy.yaml`, plus the optional ov
 | [`compose.proxy.yaml`](../compose.proxy.yaml) | Caddy and the web app ([above](#behind-caddy-https)) | `HUB_DOMAIN` |
 | [`compose.tunnel.yaml`](../compose.tunnel.yaml) | A Cloudflare Tunnel in front of Caddy ([above](#behind-a-cloudflare-tunnel)) | `HUB_TUNNEL_TOKEN` |
 | [`compose.tailscale.yaml`](../compose.tailscale.yaml) | Public reads through a Tailscale exit node ([below](#reading-sources-through-an-exit-node)) | `TS_AUTHKEY`, `TS_EXIT_NODE` |
-| [`compose.tiktok.yaml`](../compose.tiktok.yaml) | The TikTok reader ([below](#running-the-tiktok-reader)) | `compose.tailscale.yaml`, `TIKTOK_COOKIE_FILE` |
 
 Every compose command must take the same files, so define a shorthand with the ones you use, for example:
 
 ```sh
-dc() { docker compose -f compose.yaml -f compose.proxy.yaml -f compose.tailscale.yaml -f compose.tiktok.yaml "$@"; }
+dc() { docker compose -f compose.yaml -f compose.proxy.yaml -f compose.tailscale.yaml "$@"; }
 ```
 
-The rest of this page writes `docker compose`; read it as your `dc`. A command left without an overlay changes the stack: without `compose.tiktok.yaml` the hub loses `HUB_TIKTOK_READER_URL` and every TikTok source ends `NEED_SETUP`, and an `up` without it stops treating the reader as part of the project. Do not run `docker compose config` without `--quiet` on the server: it prints the secrets of `.env`.
+The rest of this page writes `docker compose`; read it as your `dc`. A command left without an overlay changes the stack: an `up` without `compose.tailscale.yaml` sends public reads from the host's own address. Do not run `docker compose config` without `--quiet` on the server: it prints the secrets of `.env`.
 
 ### The host
 
-The stack runs on any Linux host with Docker Engine and the compose plugin. With every overlay up it uses about 1.4 GB of memory, plus up to 2 GB for the TikTok reader while it reads. A few habits keep it safe:
+The stack runs on any Linux host with Docker Engine and the compose plugin. With every overlay up it uses about 1.4 GB of memory. A few habits keep it safe:
 
 - **SSH keys only**: `PasswordAuthentication no` and `KbdInteractiveAuthentication no` in the SSH server's configuration.
 - **A firewall that allows SSH**, and ports 80 and 443 unless a tunnel carries the web traffic. Docker writes its own iptables rules, and a published port bypasses `ufw`: after every upgrade, check with `sudo ss -ltnp` that only the ports you meant listen on a public address.
@@ -296,7 +295,7 @@ An industry's catalog is a system asset: the system reads it once for every work
 Every catalog source is served to every workspace on the industry.
 
 - `system industry-sources list <industry-id>` prints the sources with their ids;
-- `system industry-sources add <industry-id> --channel C --action A --param k=v ... --reason R [--note N]` adds one, for example `--channel reddit --action subreddit --param sub=forhire` (a TikTok search: [below](#tiktok)). It refuses a kind that needs an account and a source the industry already has;
+- `system industry-sources add <industry-id> --channel C --action A --param k=v ... --reason R [--note N]` adds one, for example `--channel reddit --action subreddit --param sub=forhire`. It refuses a kind that needs an account and a source the industry already has;
 - `system industry-sources set <id> --enabled true|false --reason R` switches one off without losing it;
 - `system industry-sources remove <id> --reason R`;
 - `system industry-sources sync <industry-id> --reason R` changes nothing: it prints how many workspaces the catalog serves (`workspaces`, those subscribed to the industry's pool). Every catalog edit reaches them by delivery, so there is nothing to sync, and since it writes nothing it leaves no audit row.
@@ -342,50 +341,15 @@ The forums and Google are read from the host's own address when `PROXY_URL_REGEX
 
 ### TikTok
 
-`tiktok.search` is a catalog kind like the YouTube ones (`systemOnly`, never proposed by the industry-suggestion model): the hub asks the TikTok reader ([below](#running-the-tiktok-reader)) for the results of a keyword, and the reader returns the first page of comments under each video of the last 7 days among them, 8 videos at most. TikTok's first results page is often all older videos, so the reader scrolls the search page for up to 7 more pages (12 videos each) and stops early once it has 8 recent videos, the results end, or 55 seconds of the read are spent (the rest is kept for the comments); its log line counts the `pages` it loaded. It reads with a TikTok account of the operator's own, through the exit node. Members see the comments like other catalog posts, never the keyword, the account or how they are read; the post links to the video.
+The catalog holds no TikTok source: TikTok is read only by members' agents, with the TikTok account each member logged in to in the agent's Chrome profile ([agent-install.md](agent-install.md)). `industry-sources add --channel tiktok` is refused, as a kind that needs an account.
 
-Add a keyword with `system industry-sources add <industry-id> --channel tiktok --action search --param q=<keyword> --reason R`. Add five keywords at most at a time and wait until they were read once before the next ones: a new feed is due at once, and a batch added together reads at about the same hour every day after.
+#### Upgrading from the server TikTok reader
 
-The limits, all about the one account:
+Hubs before this version searched TikTok in a `tiktok-reader` container (`compose.tiktok.yaml`) with one account's cookie. After upgrading such a hub:
 
-- a TikTok feed is read once a day, 100 posts at most ([`system-sources.ts`](../apps/hub/src/modules/collect/app/system-sources.ts));
-- the catalog holds at most 40 enabled `tiktok.search` sources across all industries (`TIKTOK_SEARCH_SOURCES_MAX`); `industry-sources add` refuses the 41st;
-- the hub asks for at most 48 searches a Vietnamese day, counted in `tiktok_search_days` (`TIKTOK_SEARCH_PER_DAY` in [`youtube-search-budget.ts`](../apps/hub/src/modules/collect/app/youtube-search-budget.ts)). A read the reader refused before it searched (busy, its own day spent, a refused keyword, no answer) gives its count back. `select * from tiktok_search_days order by day desc limit 7` shows the last week;
-- the hub reads one TikTok feed at a time; the reader runs one read at a time, stops a read at 90 seconds (the hub waits 105), and refuses more than 60 reads a Vietnamese day on its own count.
-
-A failed read's error, in `system pool feeds` and the signal room:
-
-| Error | Meaning | What to do |
-|---|---|---|
-| `NEED_SETUP` | The reader is signed out (TikTok asked for a login, or the cookie file is missing), or the hub has no `HUB_TIKTOK_READER_URL` (compose run without `compose.tiktok.yaml`) | Renew the cookie as below, or run compose with `compose.tiktok.yaml` |
-| `RATE_LIMITED` | The reader was busy (tried again 15 minutes later) or a day's searches are used up (tried again the next Vietnamese day) | Nothing |
-| `UPSTREAM_BROKEN` | TikTok answered nothing or an error, or the reader could not be reached | Several in a row: TikTok may be blocking the account; check `docker compose logs tiktok-reader` and the account in a browser |
-| `TIMEOUT` | The read ran past the reader's 90-second deadline; the reader answers at once and stops the browser in the background | Nothing, unless it repeats |
-
-Two alerts in the signal room watch the account, both closed by the next successful TikTok read:
-
-- `tiktok:cookie`: the last read that reached the reader ended `NEED_SETUP`. Reads that never reached TikTok (busy, a spent day) leave it open.
-- `tiktok:silent`: TikTok feeds are read, the oldest is over 36 hours old, and no TikTok read succeeded in 36 hours, whatever the failures were.
-
-**A new cookie.** Sign in to the reading account in your own browser and copy the `Cookie` request header of a `tiktok.com` page (developer tools, Network) into a file on your machine; never paste it into a chat or a command line. Copy it to the server at the path `TIKTOK_COOKIE_FILE` names (mode 600, readable by uid 1000, the reader's user), replacing the old one, then `docker compose up --detach --force-recreate tiktok-reader`. The reader loads the new cookie into its profile at its next read. `system pool feeds due --channel tiktok --reason R` makes every TikTok feed due on the next pool tick instead of its next daily turn, so the cookie alert closes within minutes; `system pool feeds due <feed-id> --reason R` does it for one feed.
-
-#### Running the TikTok reader
-
-[`compose.tiktok.yaml`](../compose.tiktok.yaml) adds `tiktok-reader` ([`apps/tiktok-reader`](../apps/tiktok-reader)), which answers the hub's `GET /search?q=` as described above. It needs [`compose.tailscale.yaml`](../compose.tailscale.yaml): every TikTok request leaves through the [exit node](#reading-sources-through-an-exit-node).
-
-- **Network.** The reader is only on `tiktok`, an `internal: true` network shared with the hub and tailscale: it reaches the hub and the SOCKS server `tailscale:1055`, never the Internet, postgres or the other services. It publishes no port. Its browser and its HTTP client both go through `socks5h://tailscale:1055`, and it refuses to start without `TIKTOK_PROXY`. So a TikTok request leaves through the exit node or not at all, and the tailnet policy (step 5 of the exit node setup) keeps that route from reaching other devices of the tailnet.
-- **The cookie** is the account's `Cookie` header on one line, in the file `TIKTOK_COOKIE_FILE` names, mode 600, readable by uid 1000. Compose mounts it as the secret `tiktok_cookie`; it is in no environment variable, no image, no log and no table, and the reader puts it in no error. Without the file, or with `TIKTOK_COOKIE_FILE` unset, `up` refuses to start the stack: put the file in place first. An empty or expired cookie makes the reader answer `NEED_LOGIN`, and the hub's TikTok sources `NEED_SETUP`.
-- **The profile volume** `tiktok_profile` keeps the browser's profile and fixed fingerprint, a device id and the day's read count across restarts. Keep it: a new profile looks like a new device to TikTok. Remove it only with the account.
-- **Building.** `docker compose build tiktok-reader` when `apps/tiktok-reader` changed; the image is `social-collector-tiktok-reader:local`. The build downloads Camoufox and checks it against the checksums in its [Dockerfile](../apps/tiktok-reader/Dockerfile).
-- **Memory.** A read peaks at about 1.4 GB; the container is capped at 2 GB and runs one read at a time.
-
-Check it after an upgrade: `docker compose ps tiktok-reader` is healthy; `docker compose port tiktok-reader 8080` prints nothing; `docker compose exec tiktok-reader node -e "fetch('https://example.com').then(()=>console.log('LEAK'),()=>console.log('blocked'))"` prints `blocked`, and so does the same fetch of `http://postgres:5432`. Through the proxy too: `docker compose exec tiktok-reader node -e "import('impit').then(async({Impit})=>{const h=new Impit({proxyUrl:'socks5h://tailscale:1055'});try{await h.fetch('http://postgres:5432',{timeout:5000});console.log('LEAK')}catch{console.log('blocked')}})"` prints `blocked`. Tailscale must keep its exit node selected: `docker compose exec tailscale tailscale status --json` shows `ExitNodeStatus` with `Online: true`; without it the proxy could reach TikTok from the server's own address. When a read's browser survives the kill at its deadline, the reader logs `STUCK` and exits, and compose starts it again (`restart: unless-stopped`); compose does not restart a container for being unhealthy.
-
-**Stopping TikTok**, lightest first; the order matters:
-
-1. Switch off every `tiktok.search` entry in the catalog (`system industry-sources set <id> --enabled false --reason R`). Posts already delivered stay. This is the way to stop TikTok in every ordinary case; the hub keeps running as it is.
-2. Only after step 1, remove the reader: `docker compose rm -sf tiktok-reader`, then run compose without `compose.tiktok.yaml` and with `--remove-orphans`, so no container holds the cookie. `docker ps` confirms. Any TikTok source still on ends `NEED_SETUP`.
-3. If TikTok locks the account, switch the sources off as in step 1 before anything else.
+1. As soon as the new hub is up, run once `docker compose exec hub node apps/hub/dist/cli.js system backfill remove-server-tiktok --actor <name>`. It deletes the TikTok catalog sources, pool feeds, pool posts and opt-outs, the posts and leads delivered from them, the TikTok pool signals and the `tiktok:*` alerts, in one transaction, and prints the rows it deleted. Until it runs, the pool no longer reads TikTok but still hands the TikTok posts it holds to workspaces, and those go too. A TikTok post a member's own TikTok source also read is kept. A second run deletes nothing.
+2. Remove the reader: `docker compose rm -sf tiktok-reader`, then `up` with your usual files and `--remove-orphans`. `docker ps` shows no `tiktok-reader`.
+3. Remove the browser profile volume (`docker volume ls | grep tiktok_profile`, then `docker volume rm` it) and delete the cookie file `TIKTOK_COOKIE_FILE` named; drop that line and `HUB_TIKTOK_READER_URL` from `.env`. Sign the old reading account out of TikTok.
 
 ### Facebook group discovery
 

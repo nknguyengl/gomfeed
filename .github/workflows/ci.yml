@@ -121,9 +121,6 @@ jobs:
           node-version: 26
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # The TikTok reader installs from its own npm lockfile; without it its imports do not resolve.
-      # No install scripts: the rules need the packages' files, not the browser they download.
-      - run: npm ci --ignore-scripts --prefix apps/tiktok-reader
       - name: dependency-cruiser rules
         run: pnpm boundaries
       - name: every rule still catches a violation
