@@ -59,8 +59,11 @@ describe('server-release', () => {
     const out = join(dir, 'out');
     expect(await extractServerArchive(join(dir, 'a.tar.zst'), out)).toEqual({ files: 3 });
     expect(readFileSync(join(out, LONG), 'utf8')).toBe('export {};\n');
-    expect(statSync(join(out, 'node', 'node')).mode & 0o111).not.toBe(0);
-    expect(statSync(join(out, 'VERSION')).mode & 0o111).toBe(0);
+    // Windows keeps no execute bit, so a file's mode says nothing there.
+    if (process.platform !== 'win32') {
+      expect(statSync(join(out, 'node', 'node')).mode & 0o111).not.toBe(0);
+      expect(statSync(join(out, 'VERSION')).mode & 0o111).toBe(0);
+    }
 
     // A path longer than ustar holds goes in a PAX header, which the system tar reads too.
     const tarFile = join(dir, 'a.tar');

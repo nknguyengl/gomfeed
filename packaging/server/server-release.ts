@@ -3,7 +3,7 @@
 // agent's release mechanism: the same deterministic tar, the same signed index.json, the same pinned keys.
 // Only the archive differs: zstd instead of gzip, and the tree may be large, so it is streamed.
 import { closeSync, createReadStream, createWriteStream, existsSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, rmSync, writeFileSync, writeSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, resolve, sep } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { parseArgs } from 'node:util';
@@ -208,7 +208,7 @@ export function pruneDependencies(app: string): { kept: number; removed: string[
   for (const dir of installedPackages(root)) {
     if (kept.has(dir) || !existsSync(dir)) continue;
     rmSync(dir, { recursive: true });
-    removed.push(dir.slice(root.length + 1));
+    removed.push(dir.slice(root.length + 1).split(sep).join('/'));
   }
   return { kept: kept.size, removed };
 }
