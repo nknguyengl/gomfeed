@@ -1,0 +1,19 @@
+{
+  "name": "@gomfeed/browser-commands",
+  "version": "0.3.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "description": "Browser commands the agent runs in a member's Chrome: facebook group-feed/home-feed, reddit home-feed, instagram explore-feed, threads home-feed; facebook/threads/instagram post-comment and find-comment; facebook/threads comment-replies; twitter timeline/profile/thread/reply; reddit whoami/read/user-comments/comment",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js"
+  },
+  "scripts": {
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "jsdom": "31.0.1",
+    "vitest": "^5.1.1"
+  }
+}

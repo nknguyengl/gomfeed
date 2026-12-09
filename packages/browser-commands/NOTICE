@@ -1,0 +1,11 @@
+Gomfeed browser commands
+
+The twitter-*.js and reddit-*.js command files of this package are ported
+from OpenCLI 2.0.3 (https://github.com/jackwener/opencli), Copyright
+jackwener and the OpenCLI contributors, licensed under the Apache License,
+Version 2.0. Its license text is in LICENSE-OPENCLI. Each ported file names
+its source file and says what was changed.
+
+errors.js and registry.js are written for this package but keep the
+interface of OpenCLI's (the error classes and codes, throwIfLoginWall,
+cli() and Strategy), so the ported files run with few changes.
