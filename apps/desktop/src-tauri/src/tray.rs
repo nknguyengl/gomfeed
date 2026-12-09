@@ -1,7 +1,8 @@
 //! The menu bar / tray icon: the agent's state on top, the everyday actions under it, refreshed every
-//! 30 seconds and right after each action.
+//! 30 seconds and right after each action. In the server role it shows the server's state instead.
 use crate::app::{self, App, Snapshot};
 use crate::cli::{AgentStatus, DaemonAction};
+use crate::server::Phase;
 use crate::state::TrayState;
 use std::sync::Arc;
 use std::sync::mpsc;
@@ -25,6 +26,15 @@ fn state_key(state: TrayState) -> &'static str {
         TrayState::Running => "tray.running",
         TrayState::Paused => "tray.paused",
         TrayState::Unknown => "tray.unknown",
+    }
+}
+
+fn server_state_key(phase: Phase) -> &'static str {
+    match phase {
+        Phase::Starting => "tray.serverStarting",
+        Phase::Running => "tray.serverRunning",
+        Phase::Failed => "tray.serverFailed",
+        Phase::Stopped | Phase::Stopping => "tray.serverStopped",
     }
 }
 
@@ -123,6 +133,60 @@ fn build_menu(handle: &AppHandle, app: &App, snap: Option<&Snapshot>) -> tauri::
     Ok(menu)
 }
 
+/// The server role's menu: its state, opening Gomfeed in the browser, the window, the logs, and a quit
+/// that says the server stops with the app.
+fn build_server_menu(handle: &AppHandle, app: &App, phase: Phase) -> tauri::Result<Menu<Wry>> {
+    let t = |k: &str| app.strings.get(k);
+    let menu = Menu::new(handle)?;
+    menu.append(&MenuItem::with_id(
+        handle,
+        "status",
+        format!("Gomfeed: {}", t(server_state_key(phase))),
+        true,
+        None::<&str>,
+    )?)?;
+    menu.append(&PredefinedMenuItem::separator(handle)?)?;
+    for (id, key, enabled) in [
+        ("hub", "tray.openHub", app.hub_url().is_some()),
+        ("wizard", "tray.serverWindow", true),
+        ("logs", "tray.openLogs", true),
+    ] {
+        menu.append(&MenuItem::with_id(
+            handle,
+            id,
+            t(key),
+            enabled,
+            None::<&str>,
+        )?)?;
+    }
+    menu.append(&PredefinedMenuItem::separator(handle)?)?;
+    menu.append(&MenuItem::with_id(
+        handle,
+        "quit",
+        t("tray.serverQuit"),
+        true,
+        None::<&str>,
+    )?)?;
+    Ok(menu)
+}
+
+fn apply_server(handle: &AppHandle, app: &App) -> Phase {
+    let phase = app
+        .server
+        .as_ref()
+        .map_or(Phase::Stopped, |s| s.status().phase);
+    if let Some(tray) = handle.tray_by_id(TRAY_ID) {
+        if let Ok(menu) = build_server_menu(handle, app, phase) {
+            let _ = tray.set_menu(Some(menu));
+        }
+        let _ = tray.set_tooltip(Some(format!(
+            "Gomfeed: {}",
+            app.strings.get(server_state_key(phase))
+        )));
+    }
+    phase
+}
+
 /// The posting item's label: what clicking it does, or no item while the agent is not signed in.
 fn writes_key(status: Option<&AgentStatus>) -> Option<&'static str> {
     let status = status.filter(|s| s.logged_in)?;
@@ -183,18 +247,26 @@ pub fn create(handle: &AppHandle, app: &Arc<App>) -> tauri::Result<()> {
     Ok(())
 }
 
-/// Starts the poll thread. The first look decides whether the wizard opens by itself.
-pub fn start_poll(
-    handle: AppHandle,
-    app: Arc<App>,
-    open_wizard_on: impl Fn(TrayState) -> bool + Send + 'static,
-) {
+/// Shows the state now: the server's in the server role, the agent's otherwise. Returns the agent's
+/// state, or None in the server role.
+fn refresh(handle: &AppHandle, app: &App, with_doctor: bool) -> Option<TrayState> {
+    if app.is_server() {
+        apply_server(handle, app);
+        return None;
+    }
+    let snap = app.look(with_doctor);
+    apply(handle, app, &snap);
+    Some(snap.tray)
+}
+
+/// Starts the poll thread. The first look decides whether the window opens by itself: always when the
+/// member opened the app, and at login only when the agent needs the member.
+pub fn start_poll(handle: AppHandle, app: Arc<App>, started_for_tray: bool) {
     let (tx, rx) = mpsc::channel::<bool>();
     app.set_refresh(tx);
     std::thread::spawn(move || {
-        let snap = app.look(true);
-        apply(&handle, &app, &snap);
-        if open_wizard_on(snap.tray) {
+        let first = refresh(&handle, &app, true);
+        if !started_for_tray || first.is_some_and(wants_wizard) {
             show_wizard(&handle);
         }
         let mut polls = 0u32;
@@ -207,8 +279,7 @@ pub fn start_poll(
                 }
                 Err(mpsc::RecvTimeoutError::Disconnected) => return,
             };
-            let snap = app.look(with_doctor);
-            apply(&handle, &app, &snap);
+            refresh(&handle, &app, with_doctor);
         }
     });
 }
@@ -238,7 +309,8 @@ fn on_menu(handle: &AppHandle, event: MenuEvent) {
                 app::open_folder(&dir);
             }
         }
-        // Only the tray quits; the background agent keeps running, as the menu item says.
+        // Only the tray quits. The background agent keeps running; a server on this computer stops with
+        // the app. Each menu says which.
         "quit" => handle.exit(0),
         "writes" => on_writes(handle, app),
         "pause" | "resume" => run_off_main(app, move |app| {
@@ -324,6 +396,28 @@ mod tests {
         for lang in [Lang::Vi, Lang::En] {
             let s = Strings::load(lang);
             for key in ["tray.writesOn", "tray.writesOff"] {
+                assert_ne!(s.get(key), key);
+            }
+        }
+    }
+
+    #[test]
+    fn every_server_phase_and_item_has_a_label_in_both_languages() {
+        use crate::i18n::{Lang, Strings};
+        let phases = [
+            Phase::Stopped,
+            Phase::Starting,
+            Phase::Running,
+            Phase::Stopping,
+            Phase::Failed,
+        ];
+        for lang in [Lang::Vi, Lang::En] {
+            let s = Strings::load(lang);
+            for key in phases
+                .map(server_state_key)
+                .into_iter()
+                .chain(["tray.serverWindow", "tray.serverQuit"])
+            {
                 assert_ne!(s.get(key), key);
             }
         }

@@ -15,7 +15,7 @@ Out of scope: billing and plans (every workspace gets every feature), a single-u
 | `apps/hub/` | NestJS server on Postgres. It owns every workspace's data and schedules every job. |
 | `apps/web/` | Web app on Next.js 16, with the user guides (`/docs`) and the back office. It runs as its own server and reaches the hub through a same-origin `/api` rewrite; see [web-app.md](web-app.md). Running it on a server: [hub-operations.md](hub-operations.md#running-on-a-server). |
 | `apps/agent/` | Runs on each member's machine and runs the browser commands in a Chrome profile it manages for each agent profile, which the member logs in to once. |
-| `apps/desktop/` | The Gomfeed app (Tauri) for members who never open a terminal: installs the agent, walks through setup and stays in the menu bar or tray ([agent-install.md](agent-install.md)). |
+| `apps/desktop/` | The Gomfeed app (Tauri) for people who never open a terminal: installs the agent and walks through its setup, or runs the whole Gomfeed server on the computer, and stays in the menu bar or tray ([agent-install.md](agent-install.md#install-the-app)). |
 | `apps/agent-launcher/` | Native launcher that checks the agent's signed release tree, supervises it and rolls back a crashing update. |
 | `packages/contracts/` | zod schemas shared by the hub, the web app and the agent, including the agent protocol. |
 | `packages/browser-commands/` | Browser commands the agent runs in the member's Chrome: read feeds and replies, post comments. |

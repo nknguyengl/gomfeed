@@ -15,7 +15,13 @@
     "openHub": "Open Gomfeed",
     "openWizard": "Open setup",
     "openLogs": "View logs",
-    "quit": "Quit (Gomfeed keeps running in the background)"
+    "quit": "Quit (Gomfeed keeps running in the background)",
+    "serverStarting": "Starting",
+    "serverRunning": "Running",
+    "serverFailed": "Not running",
+    "serverStopped": "Stopped",
+    "serverWindow": "Open the status window",
+    "serverQuit": "Quit (Gomfeed on this computer stops too)"
   },
   "app": {
     "title": "Set up Gomfeed",
@@ -125,7 +131,17 @@
     "inUse": "Another Gomfeed window is open. Close it, then try again.",
     "download": "Gomfeed could not be downloaded. Check the internet connection, then try again.",
     "installFailed": "The install did not finish. See the details below.",
-    "busy": "Gomfeed is still finishing the previous step. Wait for it, then try again."
+    "busy": "Gomfeed is still finishing the previous step. Wait for it, then try again.",
+    "serverDownload": "Gomfeed could not be downloaded. Check the internet connection, then try again; what was downloaded is kept.",
+    "serverBadPayload": "The Gomfeed download is damaged or not signed correctly. Download it again.",
+    "serverNoPayload": "There is no Gomfeed for this computer. The logs have the details.",
+    "serverPortInUse": "Another program uses a port Gomfeed needs. Close that program, then try again.",
+    "serverDatabase": "The database did not start. Try again.",
+    "serverPrepare": "The database was not set up. Try again.",
+    "serverStart": "Gomfeed's server or website did not start. Try again.",
+    "serverPath": "Gomfeed's data folder has characters Gomfeed cannot use. The logs have the details.",
+    "serverTranslocated": "Drag Gomfeed into the Applications folder, then open it again.",
+    "serverFiles": "Gomfeed cannot write to its data folder. The logs have the details."
   },
   "actions": {
     "retry": "Try again",
@@ -133,5 +149,49 @@
     "installChrome": "Download Google Chrome",
     "reinstall": "Reinstall",
     "openLogs": "View logs"
+  },
+  "role": {
+    "title": "How do you use this computer?",
+    "body": "You choose once; Gomfeed remembers.",
+    "serverTitle": "Run Gomfeed on this computer",
+    "serverBody": "All of Gomfeed is installed here and opens in the browser. The first time it downloads about 140 MB and needs about 1 GB free.",
+    "serverButton": "Run on this computer",
+    "memberTitle": "Connect to an existing Gomfeed",
+    "memberBody": "Your Gomfeed runs on another computer. This one only reads social networks through Chrome for you.",
+    "memberButton": "Connect"
+  },
+  "server": {
+    "startingTitle": "Getting Gomfeed ready…",
+    "startingBody": "The first time it downloads and sets up, which takes a few minutes. Keep this window open.",
+    "runningTitle": "Gomfeed is running on this computer",
+    "runningBody": "Gomfeed runs while the app is open and stops when you quit the app.",
+    "failedTitle": "Gomfeed is not running",
+    "failedBody": "Follow the step below, then try again.",
+    "stoppedTitle": "Gomfeed has stopped",
+    "stoppedBody": "Press Start to run Gomfeed on this computer again.",
+    "steps": {
+      "download": "Downloading Gomfeed… {got} / {total} MB",
+      "unpack": "Unpacking…",
+      "database": "Preparing the database…",
+      "migrate": "Updating the database…",
+      "hub": "Starting the server…",
+      "web": "Starting the website…"
+    },
+    "services": {
+      "postgres": "Database",
+      "hub": "Server",
+      "web": "Website"
+    },
+    "health": {
+      "up": "Running",
+      "starting": "Starting",
+      "down": "Not answering",
+      "stopped": "Stopped"
+    },
+    "address": "Address",
+    "data": "Data on this computer",
+    "open": "Open Gomfeed",
+    "logs": "View logs",
+    "start": "Start"
   }
 }

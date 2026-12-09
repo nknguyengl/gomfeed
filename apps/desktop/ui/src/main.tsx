@@ -1,7 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { bridge } from './lib/bridge';
-import { Wizard } from './wizard';
+import { Root } from './root';
 import './app.css';
 
 // The window follows the system's light or dark appearance.
@@ -14,4 +14,4 @@ dark.addEventListener('change', applyTheme);
 if (import.meta.env.PROD) window.addEventListener('contextmenu', (e) => e.preventDefault());
 
 const root = document.getElementById('root');
-if (root) createRoot(root).render(<StrictMode><Wizard bridge={bridge} /></StrictMode>);
+if (root) createRoot(root).render(<StrictMode><Root bridge={bridge} /></StrictMode>);

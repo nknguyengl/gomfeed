@@ -1,9 +1,9 @@
-//! Pure decisions: what the tray shows, which wizard step comes next, and what to tell the member about
-//! an error. Everything is derived from the engine's answers, never from stored wizard state, so
+//! Pure decisions: what the tray shows, which screen and wizard step come next, and what to tell the
+//! member about an error. Everything is derived from the engine's answers, never from stored wizard state, so
 //! closing and reopening the app resumes where the member really is.
 use crate::cli::{AgentStatus, Doctor, ProfileLogin};
 use crate::engine::Verdict;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -153,6 +153,77 @@ pub fn explain(code: &str, message: &str) -> (&'static str, Action) {
         _ => ("internal", Action::OpenLogs),
     }
 }
+
+/// What this computer is for: a member's agent that connects to a Gomfeed run elsewhere, or the whole
+/// Gomfeed server.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Role {
+    Member,
+    Server,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Screen {
+    ChooseRole,
+    /// The member wizard; it also asks to be moved to Applications first.
+    Member,
+    Server,
+}
+
+/// The screen the window opens on. A computer that already has the agent was set up as a member before
+/// the app could run the server, so it is not asked.
+pub fn screen(role: Option<Role>, in_applications: bool, agent_installed: bool) -> Screen {
+    if !in_applications {
+        return Screen::Member;
+    }
+    match role {
+        Some(Role::Server) => Screen::Server,
+        Some(Role::Member) => Screen::Member,
+        None if agent_installed => Screen::Member,
+        None => Screen::ChooseRole,
+    }
+}
+
+/// The message key and the one action for an error of the server on this computer.
+pub fn explain_server(code: &str) -> (&'static str, Action) {
+    match code {
+        "DOWNLOAD" => ("serverDownload", Action::Retry),
+        "BAD_ARCHIVE" | "BAD_INDEX" | "BAD_SIGNATURE" => ("serverBadPayload", Action::Retry),
+        "NO_PAYLOAD" => ("serverNoPayload", Action::OpenLogs),
+        "PORT_IN_USE" => ("serverPortInUse", Action::Retry),
+        "POSTGRES_INIT" | "POSTGRES_START" => ("serverDatabase", Action::Retry),
+        "PRESTART" => ("serverPrepare", Action::Retry),
+        "HUB_START" | "WEB_START" => ("serverStart", Action::Retry),
+        "PATH_NOT_ASCII" => ("serverPath", Action::OpenLogs),
+        "TRANSLOCATED" => ("serverTranslocated", Action::OpenLogs),
+        "DATA_DIR" | "SECRETS" | "IO" => ("serverFiles", Action::OpenLogs),
+        "BUSY" => ("busy", Action::Retry),
+        _ => ("internal", Action::OpenLogs),
+    }
+}
+
+/// Every code the server's start can fail with, for the test that each one has its words.
+#[cfg(test)]
+pub const SERVER_CODES: &[&str] = &[
+    "DOWNLOAD",
+    "BAD_ARCHIVE",
+    "BAD_INDEX",
+    "BAD_SIGNATURE",
+    "NO_PAYLOAD",
+    "PORT_IN_USE",
+    "POSTGRES_INIT",
+    "POSTGRES_START",
+    "PRESTART",
+    "HUB_START",
+    "WEB_START",
+    "PATH_NOT_ASCII",
+    "TRANSLOCATED",
+    "DATA_DIR",
+    "SECRETS",
+    "IO",
+];
 
 #[cfg(test)]
 mod tests {
@@ -419,5 +490,34 @@ mod tests {
                 assert!(v["errors"][key].is_string(), "errors.{key} missing");
             }
         }
+    }
+
+    #[test]
+    fn a_new_computer_is_asked_its_role_and_a_set_up_member_is_not() {
+        assert_eq!(screen(None, true, false), Screen::ChooseRole);
+        assert_eq!(screen(None, true, true), Screen::Member);
+        assert_eq!(screen(Some(Role::Server), true, true), Screen::Server);
+        assert_eq!(screen(Some(Role::Member), true, false), Screen::Member);
+        // The disk image only asks to be moved, whatever was chosen.
+        assert_eq!(screen(Some(Role::Server), false, false), Screen::Member);
+        assert_eq!(screen(None, false, false), Screen::Member);
+    }
+
+    #[test]
+    fn every_server_error_has_its_own_words_in_both_languages() {
+        use crate::i18n::{Lang, Strings};
+        for lang in [Lang::Vi, Lang::En] {
+            let s = Strings::load(lang);
+            for code in SERVER_CODES {
+                let (key, _) = explain_server(code);
+                assert_ne!(key, "internal", "{code}");
+                let path = format!("errors.{key}");
+                assert_ne!(s.get(&path), path, "{code} in {lang:?}");
+            }
+        }
+        assert_eq!(
+            explain_server("SOMETHING_NEW"),
+            ("internal", Action::OpenLogs)
+        );
     }
 }

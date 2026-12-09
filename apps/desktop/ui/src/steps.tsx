@@ -24,8 +24,29 @@ export function Working({ text }: { text: string }) {
   );
 }
 
-function Buttons({ children }: { children: ReactNode }) {
+export function Buttons({ children }: { children: ReactNode }) {
   return <div className="flex flex-wrap items-center gap-2">{children}</div>;
+}
+
+/** The window's page: a headline and the line under it, the content, and the app's version at the foot. */
+export function Frame(props: { headline: string; subline: string; loading: boolean; version: string | null; children?: ReactNode }) {
+  return (
+    <main className="flex h-svh flex-col overflow-hidden bg-background">
+      <div className="flex min-h-0 flex-1 flex-col px-7 pt-5">
+        <header className="min-h-[58px] flex-none" aria-live="polite">
+          <h1 className="flex items-center gap-2.5 text-h1 font-semibold tracking-tight text-balance tabular-nums">
+            {props.loading && <Spinner className="size-5" aria-hidden />}
+            {props.headline}
+          </h1>
+          <p className="mt-1 max-w-[68ch] text-muted-foreground tabular-nums">{props.subline}</p>
+        </header>
+        {props.children}
+      </div>
+      <footer className="flex h-6 flex-none items-center justify-end px-7 text-xs text-muted-foreground tabular-nums">
+        {props.version && `Gomfeed ${props.version}`}
+      </footer>
+    </main>
+  );
 }
 
 export type Tone = 'ok' | 'warn' | 'err' | 'info' | 'off';
@@ -404,7 +425,7 @@ export function WritesConfirm({ busy, blocked, onAnswer }: { busy: Busy; blocked
 }
 
 /** One message, its recovery as the one primary button, and the agent's own words folded under "details". */
-export function ErrorPanel({ error, busy, onAction }: { error: UiError; busy: Busy; onAction: (a: Action) => void }) {
+export function ErrorPanel({ error, disabled, onAction }: { error: UiError; disabled: boolean; onAction: (a: Action) => void }) {
   const s = useStrings();
   const [open, setOpen] = useState(false);
   return (
@@ -414,7 +435,7 @@ export function ErrorPanel({ error, busy, onAction }: { error: UiError; busy: Bu
         {errorText(s, error.key)}
       </p>
       <Buttons>
-        <Button disabled={busy !== null && busy !== 'checking'} onClick={() => onAction(error.action)}>
+        <Button disabled={disabled} onClick={() => onAction(error.action)}>
           {s.actions[error.action]}
         </Button>
         {error.detail && (

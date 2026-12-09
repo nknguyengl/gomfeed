@@ -1,6 +1,6 @@
 /**
  * The window's only way to the app: the commands the Rust side declares, each taking nothing or an
- * enum, and the events it sends. Names and shapes mirror src-tauri/src/wizard.rs.
+ * enum, and the events it sends. Names and shapes mirror src-tauri/src/wizard.rs and host.rs.
  */
 import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
@@ -54,6 +54,42 @@ export interface FinishResult {
   started: boolean;
 }
 
+/** What this computer is for: a member's agent, or the whole Gomfeed server. */
+export type Role = 'member' | 'server';
+export type Screen = 'chooseRole' | 'member' | 'server';
+
+export interface WindowState {
+  lang: Lang;
+  appVersion: string;
+  screen: Screen;
+}
+
+export type Phase = 'stopped' | 'starting' | 'running' | 'stopping' | 'failed';
+export type Health = 'stopped' | 'starting' | 'up' | 'down';
+
+export interface ServerStatus {
+  phase: Phase;
+  postgres: Health;
+  hub: Health;
+  web: Health;
+  /** The web app's address on this computer, while it runs. */
+  url: string | null;
+  awake: boolean;
+}
+
+/** A step of a server start; a download counts bytes. */
+export type ServerStep = { step: 'download'; got: number; total: number } | { step: 'unpack' | 'database' | 'migrate' | 'hub' | 'web' };
+
+export interface ServerState {
+  status: ServerStatus;
+  /** A start runs, from before its first step until it ends. */
+  starting: boolean;
+  step: ServerStep | null;
+  error: UiError | null;
+  /** What the server keeps on this computer, in bytes. */
+  dataBytes: number | null;
+}
+
 /** A rejected command always carries a UiError; anything else becomes the generic one. */
 export function asUiError(err: unknown): UiError {
   if (err && typeof err === 'object' && 'key' in err && 'action' in err) return err as UiError;
@@ -61,6 +97,13 @@ export function asUiError(err: unknown): UiError {
 }
 
 export const bridge = {
+  appState: () => invoke<WindowState>('app_state'),
+  /** Kept for the next runs; the server role starts the server at once. */
+  chooseRole: (role: Role) => invoke<void>('choose_role', { role }),
+  serverState: () => invoke<ServerState>('server_state'),
+  startServerAgain: () => invoke<void>('start_server_again'),
+  onServerProgress: (cb: (step: ServerStep) => void): Promise<UnlistenFn> => listen<ServerStep>('server-progress', (e) => cb(e.payload)),
+  onServerChanged: (cb: () => void): Promise<UnlistenFn> => listen('server-changed', () => cb()),
   wizardState: (networksSkipped: boolean) => invoke<WizardState>('wizard_state', { networksSkipped }),
   installEngine: () => invoke<void>('install_engine'),
   login: () => invoke<void>('login'),

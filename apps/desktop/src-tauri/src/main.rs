@@ -1,13 +1,16 @@
-//! Gomfeed for the desktop: sets up the agent for members who never open a terminal, then stays in
-//! the menu bar / tray. All the work is done by the agent's own `gomfeed` CLI.
+//! Gomfeed for the desktop: sets up the agent for members who never open a terminal, or runs the whole
+//! Gomfeed server on this computer, then stays in the menu bar / tray. The agent's work is done by its
+//! own `gomfeed` CLI; the server's by the supervisor in `server`.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod app;
 mod chrome;
 mod cli;
 mod engine;
+mod host;
 mod i18n;
 mod process;
+mod server;
 mod state;
 mod tray;
 mod version;
@@ -24,6 +27,13 @@ const TRAY_ARG: &str = "--tray";
 const VERSION_ARG: &str = "--version";
 
 fn main() {
+    // Windowless modes of the bundled server, before anything of Tauri starts.
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    match args.first().map(String::as_str) {
+        Some(server::watchdog::ARG) => std::process::exit(server::watchdog::run(&args[1..])),
+        Some(server::check::ARG) => std::process::exit(server::check::run(&args[1..])),
+        _ => {}
+    }
     let context = tauri::generate_context!();
     if std::env::args().any(|a| a == VERSION_ARG) {
         println!("{}", context.package_info().version);
@@ -50,6 +60,10 @@ fn main() {
             wizard::finish,
             wizard::answer_writes,
             wizard::open_link,
+            host::app_state,
+            host::choose_role,
+            host::server_state,
+            host::start_server_again,
         ])
         .setup(move |tauri_app| {
             #[cfg(target_os = "macos")]
@@ -57,11 +71,13 @@ fn main() {
             let handle = tauri_app.handle().clone();
             let install_dir = handle.path().resource_dir()?.join("install");
             let version = handle.package_info().version.to_string();
-            let app = Arc::new(App::new(
-                version,
-                install_dir,
-                chrome::in_applications_here(),
-            ));
+            let supervisor = server::paths::default_root()
+                .and_then(|root| server::Supervisor::new(server::Paths::new(root), true))
+                .map(Arc::new);
+            let app = Arc::new(
+                App::new(version, install_dir, chrome::in_applications_here())
+                    .with_settings(handle.path().app_config_dir()?, supervisor),
+            );
             handle.manage(app.clone());
 
             if !app.in_applications {
@@ -74,9 +90,10 @@ fn main() {
                 let _ = autostart.enable();
             }
             tray::create(&handle, &app)?;
-            tray::start_poll(handle, app, move |state| {
-                !started_for_tray || tray::wants_wizard(state)
-            });
+            if app.is_server() {
+                host::start_server(&handle, &app);
+            }
+            tray::start_poll(handle, app, started_for_tray);
             Ok(())
         })
         .on_window_event(|window, event| {
@@ -93,14 +110,29 @@ fn main() {
         })
         .build(context)
         .expect("Gomfeed could not start")
-        .run(|handle, event| {
+        .run(|handle, event| match event {
             // The last window closing must not end the tray; only "Quit" (exit with a code) does.
-            if let RunEvent::ExitRequested {
+            RunEvent::ExitRequested {
                 code: None, api, ..
-            } = event
-                && handle.state::<Arc<App>>().in_applications
-            {
-                api.prevent_exit();
+            } if handle.state::<Arc<App>>().in_applications => api.prevent_exit(),
+            // The server stops with the app: web, hub, then Postgres.
+            RunEvent::Exit => {
+                let app = handle.state::<Arc<App>>();
+                if let Some(server) = app.server.as_ref().filter(|_| app.is_server()) {
+                    server.stop();
+                    // A start in progress sees the stop and takes down what it started; one that
+                    // finished just before it is stopped by the second call.
+                    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
+                    while app
+                        .server_starting
+                        .load(std::sync::atomic::Ordering::Acquire)
+                        && std::time::Instant::now() < deadline
+                    {
+                        std::thread::sleep(std::time::Duration::from_millis(100));
+                    }
+                    server.stop();
+                }
             }
+            _ => {}
         });
 }

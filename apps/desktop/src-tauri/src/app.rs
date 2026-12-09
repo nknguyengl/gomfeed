@@ -1,11 +1,12 @@
-//! What the tray and the wizard share: the engine as last seen, the one long call a cancel stops, and
-//! the approval page of a login in progress.
+//! What the tray and the window share: the engine as last seen, the one long call a cancel stops, the
+//! approval page of a login in progress, the computer's role and the server it may run.
 use crate::chrome;
 use crate::cli::{self as agent_cli, AgentStatus, Cli, CliError, Doctor, ProfileLogin};
 use crate::engine::{self, Located, Verdict};
 use crate::i18n::{Lang, Strings};
 use crate::process::{self, Slot};
-use crate::state::{self, Action, TrayState};
+use crate::server::{self, Supervisor};
+use crate::state::{self, Action, Role, TrayState};
 use serde::Serialize;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -70,6 +71,19 @@ pub struct App {
     busy: AtomicBool,
     /// Asks the tray poll for a look now; `true` runs doctor too.
     refresh: Mutex<Option<Sender<bool>>>,
+    /// The app's own settings folder: the chosen role lives there.
+    pub config_dir: Option<PathBuf>,
+    role: Mutex<Option<Role>>,
+    /// The server this computer runs in the server role (none where the app cannot run it).
+    pub server: Option<Arc<Supervisor>>,
+    /// Why there is no server here, for the window to say.
+    pub server_unavailable: Option<server::ServerError>,
+    /// The last measure of the server's data and when it was taken: walking the folders is not free.
+    pub server_size: Mutex<Option<(std::time::Instant, u64)>>,
+    /// The step of a server start in progress, for a window opened meanwhile.
+    pub server_step: Mutex<Option<server::Step>>,
+    /// Set while the server starts; a second start waits for the first instead.
+    pub server_starting: AtomicBool,
 }
 
 impl App {
@@ -88,7 +102,61 @@ impl App {
             writes_confirm: AtomicBool::new(false),
             busy: AtomicBool::new(false),
             refresh: Mutex::new(None),
+            config_dir: None,
+            role: Mutex::new(None),
+            server: None,
+            server_unavailable: None,
+            server_size: Mutex::new(None),
+            server_step: Mutex::new(None),
+            server_starting: AtomicBool::new(false),
         }
+    }
+
+    /// Reads the role chosen on an earlier run from `config_dir`; `server` is the supervisor, or why
+    /// this computer cannot have one.
+    pub fn with_settings(
+        mut self,
+        config_dir: PathBuf,
+        server: Result<Arc<Supervisor>, server::ServerError>,
+    ) -> Self {
+        *self.role.get_mut().unwrap() = read_role(&config_dir.join(ROLE_FILE));
+        self.config_dir = Some(config_dir);
+        match server {
+            Ok(sup) => self.server = Some(sup),
+            Err(e) => self.server_unavailable = Some(e),
+        }
+        self
+    }
+
+    pub fn role(&self) -> Option<Role> {
+        *self.role.lock().unwrap()
+    }
+
+    pub fn is_server(&self) -> bool {
+        self.role() == Some(Role::Server)
+    }
+
+    /// Keeps the member's choice for the next runs.
+    pub fn set_role(&self, role: Role) -> std::io::Result<()> {
+        if let Some(dir) = &self.config_dir {
+            std::fs::create_dir_all(dir)?;
+            let text = serde_json::to_string(&role).map_err(std::io::Error::other)?;
+            std::fs::write(dir.join(ROLE_FILE), text)?;
+        }
+        *self.role.lock().unwrap() = Some(role);
+        Ok(())
+    }
+
+    /// True once: the first time the server is up, the browser opens its sign-up page.
+    pub fn first_server_start(&self) -> bool {
+        let Some(dir) = &self.config_dir else {
+            return false;
+        };
+        let mark = dir.join(SIGNUP_OPENED_FILE);
+        if mark.exists() {
+            return false;
+        }
+        std::fs::write(&mark, b"").is_ok()
     }
 
     pub fn set_refresh(&self, tx: Sender<bool>) {
@@ -197,6 +265,9 @@ impl App {
     }
 
     pub fn logs_dir(&self) -> Option<PathBuf> {
+        if self.is_server() {
+            return self.server.as_ref().map(|s| s.paths().logs());
+        }
         self.last()
             .and_then(|s| s.status)
             .and_then(|s| s.logs_dir)
@@ -205,6 +276,9 @@ impl App {
     }
 
     pub fn hub_url(&self) -> Option<String> {
+        if self.is_server() {
+            return self.server.as_ref().and_then(|s| s.status().url);
+        }
         self.last()
             .and_then(|s| s.status)
             .and_then(|s| s.hub_url)
@@ -225,6 +299,14 @@ impl App {
         }
         Ok(Busy(self.clone()))
     }
+}
+
+const ROLE_FILE: &str = "role.json";
+const SIGNUP_OPENED_FILE: &str = "signup-opened";
+
+/// The saved role; a missing or unreadable file means none was chosen.
+fn read_role(file: &Path) -> Option<Role> {
+    serde_json::from_slice(&std::fs::read(file).ok()?).ok()
 }
 
 /// The claim `App::begin` hands out; dropping it frees the long step.
@@ -342,6 +424,32 @@ mod tests {
         assert_eq!(e.key, "needLogin");
         assert_eq!(e.action, Action::LoginAgain);
         assert_eq!(e.detail, "no answer\nhint text");
+    }
+
+    #[test]
+    fn the_role_is_kept_for_the_next_run_and_sign_up_opens_once() {
+        let dir = server::test_dir("role");
+        let app = App::new("0.2.0".into(), PathBuf::new(), true).with_settings(
+            dir.clone(),
+            Err(server::ServerError::new("IO", "none in tests")),
+        );
+        assert_eq!(app.role(), None);
+        app.set_role(Role::Server).unwrap();
+        assert!(app.is_server());
+        let again = App::new("0.2.0".into(), PathBuf::new(), true).with_settings(
+            dir.clone(),
+            Err(server::ServerError::new("IO", "none in tests")),
+        );
+        assert_eq!(again.role(), Some(Role::Server));
+        assert!(again.first_server_start());
+        assert!(!again.first_server_start());
+        std::fs::write(dir.join(ROLE_FILE), "garbage").unwrap();
+        let broken = App::new("0.2.0".into(), PathBuf::new(), true).with_settings(
+            dir.clone(),
+            Err(server::ServerError::new("IO", "none in tests")),
+        );
+        assert_eq!(broken.role(), None);
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

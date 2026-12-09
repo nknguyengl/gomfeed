@@ -1,0 +1,773 @@
+//! The Gomfeed server bundled in the app: Postgres, the hub and the web app, started in that order,
+//! watched, restarted when they fail, and stopped with the app.
+pub mod check;
+pub mod health;
+pub mod log;
+pub mod paths;
+pub mod payload;
+pub mod postgres;
+pub mod secrets;
+pub mod services;
+pub mod watchdog;
+
+pub use paths::Paths;
+
+use crate::process::{self, Job};
+use health::{Awake, Backoff};
+use postgres::Postgres;
+use secrets::Secrets;
+use serde::{Deserialize, Serialize};
+use services::{Layout, Service};
+use std::ffi::OsString;
+use std::fmt;
+use std::fs::{File, OpenOptions};
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+use std::thread;
+use std::time::{Duration, Instant, SystemTime};
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ServerError {
+    pub code: String,
+    pub message: String,
+}
+
+impl ServerError {
+    pub fn new(code: &str, message: &str) -> Self {
+        Self {
+            code: code.into(),
+            message: message.into(),
+        }
+    }
+
+    pub fn io(what: &str, e: std::io::Error) -> Self {
+        Self::new("IO", &format!("{what}: {e}"))
+    }
+}
+
+impl fmt::Display for ServerError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}: {}", self.code, self.message)
+    }
+}
+
+/// Variables a child inherits from the app; everything else is dropped, so a `DATABASE_URL` or `PG*`
+/// in the member's own environment never reaches the server. `pg_bin` goes first on `PATH`.
+const PASSED_ENV: &[&str] = &[
+    "HOME",
+    "USER",
+    "LOGNAME",
+    "TMPDIR",
+    "LANG",
+    "SystemRoot",
+    "SystemDrive",
+    "windir",
+    "TEMP",
+    "TMP",
+    "USERPROFILE",
+    "USERNAME",
+    "APPDATA",
+    "LOCALAPPDATA",
+    "ProgramData",
+    "PATHEXT",
+    "COMSPEC",
+    "NUMBER_OF_PROCESSORS",
+    "PROCESSOR_ARCHITECTURE",
+    "HTTP_PROXY",
+    "HTTPS_PROXY",
+    "NO_PROXY",
+];
+
+pub fn base_env(pg_bin: Option<&Path>) -> Vec<(OsString, OsString)> {
+    let mut out: Vec<(OsString, OsString)> = PASSED_ENV
+        .iter()
+        .filter_map(|k| std::env::var_os(k).map(|v| (OsString::from(k), v)))
+        .collect();
+    let mut path: Vec<PathBuf> = pg_bin.map(Path::to_path_buf).into_iter().collect();
+    if let Some(system) = std::env::var_os("PATH") {
+        path.extend(std::env::split_paths(&system));
+    }
+    if let Ok(joined) = std::env::join_paths(path) {
+        out.push(("PATH".into(), joined));
+    }
+    out
+}
+
+/// Runs `cmd` to its end with its output appended to `log` (never a pipe), inside `job` when given.
+/// Returns the exit code, or None when it was killed at the deadline.
+pub fn run_logged(
+    mut cmd: Command,
+    job: Option<&Job>,
+    log: &Path,
+    timeout: Duration,
+) -> std::io::Result<Option<i32>> {
+    if std::fs::metadata(log).is_ok_and(|m| m.len() > log::MAX_BYTES) {
+        let mut old = log.as_os_str().to_owned();
+        old.push(".1");
+        let _ = std::fs::rename(log, old);
+    }
+    let out: File = OpenOptions::new().create(true).append(true).open(log)?;
+    cmd.stdin(Stdio::null())
+        .stdout(out.try_clone()?)
+        .stderr(out);
+    let mut child = match job {
+        Some(job) => job.spawn(&mut cmd)?,
+        None => cmd.spawn()?,
+    };
+    let deadline = Instant::now() + timeout;
+    loop {
+        if let Some(status) = child.try_wait()? {
+            return Ok(status.code());
+        }
+        if Instant::now() >= deadline {
+            process::kill_tree(child.id());
+            let _ = child.kill();
+            let _ = child.wait();
+            return Ok(None);
+        }
+        thread::sleep(Duration::from_millis(100));
+    }
+}
+
+pub fn port_free(port: u16) -> bool {
+    std::net::TcpListener::bind(("127.0.0.1", port)).is_ok()
+}
+
+pub fn pick_port() -> Result<u16, ServerError> {
+    std::net::TcpListener::bind(("127.0.0.1", 0))
+        .and_then(|l| l.local_addr())
+        .map(|a| a.port())
+        .map_err(|e| ServerError::io("find a free port", e))
+}
+
+/// What the app remembers between runs: the ports (reused, so addresses stay put), the payload
+/// version in use, and the pids a watchdog or the next start has to stop.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Saved {
+    pub version: Option<String>,
+    pub pg_port: Option<u16>,
+    pub web_port: Option<u16>,
+    pub hub_pid: Option<u32>,
+    pub web_pid: Option<u32>,
+}
+
+impl Saved {
+    pub fn load(paths: &Paths) -> Self {
+        std::fs::read(paths.state())
+            .ok()
+            .and_then(|b| serde_json::from_slice(&b).ok())
+            .unwrap_or_default()
+    }
+
+    pub fn save(&self, paths: &Paths) {
+        let json = serde_json::to_vec_pretty(self).expect("state serializes");
+        let _ = secrets::write_private(&paths.state(), &json);
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Phase {
+    Stopped,
+    Starting,
+    Running,
+    Stopping,
+    Failed,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Health {
+    Stopped,
+    Starting,
+    Up,
+    Down,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Status {
+    pub phase: Phase,
+    pub postgres: Health,
+    pub hub: Health,
+    pub web: Health,
+    /// The web app's address on this computer, while it runs.
+    pub url: Option<String>,
+    pub error: Option<ServerError>,
+    /// The computer is kept awake for a running job.
+    pub awake: bool,
+}
+
+impl Default for Status {
+    fn default() -> Self {
+        Self {
+            phase: Phase::Stopped,
+            postgres: Health::Stopped,
+            hub: Health::Stopped,
+            web: Health::Stopped,
+            url: None,
+            error: None,
+            awake: false,
+        }
+    }
+}
+
+/// A step of a start, for a progress line.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase", tag = "step")]
+pub enum Step {
+    Download { got: u64, total: u64 },
+    Unpack,
+    Database,
+    Migrate,
+    Hub,
+    Web,
+}
+
+/// Where the payload comes from.
+pub enum Source {
+    /// The release of the version this app was built for.
+    Download,
+    /// A release folder on disk (`index.json`, `index.json.sig`, the archive), checked against `keys`.
+    Release { dir: PathBuf, keys: Vec<[u8; 32]> },
+}
+
+struct Running {
+    layout: Layout,
+    pg: Postgres,
+    secrets: Secrets,
+    pg_port: u16,
+    web_port: u16,
+    hub: Option<Service>,
+    web: Option<Service>,
+    watchdog: Option<std::process::Child>,
+}
+
+impl Running {
+    fn origin(&self) -> String {
+        format!("http://127.0.0.1:{}", self.web_port)
+    }
+}
+
+pub struct Supervisor {
+    paths: Paths,
+    job: Job,
+    /// Start the watchdog that stops the server if the app is killed (macOS; the job object does
+    /// that on Windows). Off in unit tests, whose binary is not the app.
+    watchdog: bool,
+    status: Mutex<Status>,
+    running: Mutex<Option<Running>>,
+    stop: AtomicBool,
+    monitor: Mutex<Option<thread::JoinHandle<()>>>,
+}
+
+/// How often the monitor looks.
+const TICK: Duration = Duration::from_secs(5);
+/// Failed health checks in a row before a running service is restarted.
+const FAILURES_BEFORE_RESTART: u32 = 3;
+
+impl Supervisor {
+    pub fn new(paths: Paths, watchdog: bool) -> Result<Self, ServerError> {
+        Ok(Self {
+            paths,
+            job: Job::new().map_err(|e| ServerError::io("create the job object", e))?,
+            watchdog,
+            status: Mutex::new(Status::default()),
+            running: Mutex::new(None),
+            stop: AtomicBool::new(false),
+            monitor: Mutex::new(None),
+        })
+    }
+
+    pub fn status(&self) -> Status {
+        self.status.lock().unwrap().clone()
+    }
+
+    pub fn paths(&self) -> &Paths {
+        &self.paths
+    }
+
+    fn set_status(&self, f: impl FnOnce(&mut Status)) {
+        f(&mut self.status.lock().unwrap());
+    }
+
+    /// The pids of Postgres, the hub and the web app while they run.
+    pub fn pids(&self) -> Vec<(&'static str, u32)> {
+        let guard = self.running.lock().unwrap();
+        let Some(run) = guard.as_ref() else {
+            return Vec::new();
+        };
+        let mut out = Vec::new();
+        if let Some(pid) = run.pg.postmaster_pid() {
+            out.push(("postgres", pid));
+        }
+        for (name, svc) in [("hub", &run.hub), ("web", &run.web)] {
+            if let Some(svc) = svc {
+                out.push((name, svc.pid()));
+            }
+        }
+        out
+    }
+
+    /// Installs what is missing and starts Postgres, `hub prestart`, the hub and the web app, each
+    /// once the one before is ready. Blocks until the web app answers or a step fails.
+    pub fn start(
+        self: &Arc<Self>,
+        source: Source,
+        progress: &dyn Fn(Step),
+    ) -> Result<(), ServerError> {
+        if self.running.lock().unwrap().is_some() {
+            return Ok(());
+        }
+        self.stop.store(false, Ordering::SeqCst);
+        self.set_status(|s| {
+            *s = Status {
+                phase: Phase::Starting,
+                postgres: Health::Starting,
+                hub: Health::Starting,
+                web: Health::Starting,
+                ..Status::default()
+            }
+        });
+        match self.bring_up(source, progress) {
+            Ok(run) => {
+                let url = run.origin();
+                *self.running.lock().unwrap() = Some(run);
+                self.set_status(|s| {
+                    s.phase = Phase::Running;
+                    s.postgres = Health::Up;
+                    s.hub = Health::Up;
+                    s.web = Health::Up;
+                    s.url = Some(url);
+                });
+                let me = Arc::clone(self);
+                *self.monitor.lock().unwrap() = Some(thread::spawn(move || me.monitor()));
+                Ok(())
+            }
+            Err(e) => {
+                self.set_status(|s| {
+                    *s = Status {
+                        phase: Phase::Failed,
+                        error: Some(e.clone()),
+                        ..Status::default()
+                    }
+                });
+                Err(e)
+            }
+        }
+    }
+
+    fn bring_up(&self, source: Source, progress: &dyn Fn(Step)) -> Result<Running, ServerError> {
+        if let Ok(exe) = std::env::current_exe() {
+            paths::check_not_translocated(&exe)?;
+        }
+        self.paths.prepare()?;
+        let payload = match source {
+            Source::Download => {
+                payload::ensure(&self.paths, payload::SERVER_VERSION, &|got, total| {
+                    progress(Step::Download { got, total })
+                })?
+            }
+            Source::Release { dir, keys } => {
+                progress(Step::Unpack);
+                payload::install_release_dir(&self.paths, &dir, &keys)?
+            }
+        };
+        let version = std::fs::read_to_string(payload.join("VERSION"))
+            .map(|v| v.trim().to_string())
+            .map_err(|e| ServerError::io("read the payload version", e))?;
+        let secrets = secrets::load_or_create(&self.paths.secrets())?;
+        let mut saved = Saved::load(&self.paths);
+        watchdog::stop_children(&self.paths, &saved);
+
+        progress(Step::Database);
+        let pg = Postgres::new(&payload, &self.paths);
+        pg.clear_stale()?;
+        if !pg.initialized() {
+            pg.init(&secrets.postgres)?;
+        }
+        let pg_port = match saved.pg_port.filter(|p| port_free(*p)) {
+            Some(port) => port,
+            None => pick_port()?,
+        };
+        pg.configure(pg_port)?;
+        pg.start(&self.job)?;
+        saved.version = Some(version);
+        saved.pg_port = Some(pg_port);
+        saved.hub_pid = None;
+        saved.web_pid = None;
+        saved.save(&self.paths);
+
+        let mut run = Running {
+            layout: Layout::new(&payload),
+            pg,
+            secrets,
+            pg_port,
+            web_port: 0,
+            hub: None,
+            web: None,
+            watchdog: None,
+        };
+        // From here on a failure stops what has started.
+        if let Err(e) = self.bring_up_services(&mut run, &mut saved, progress) {
+            self.shut_down(run);
+            return Err(e);
+        }
+        Ok(run)
+    }
+
+    fn bring_up_services(
+        &self,
+        run: &mut Running,
+        saved: &mut Saved,
+        progress: &dyn Fn(Step),
+    ) -> Result<(), ServerError> {
+        if self.watchdog {
+            run.watchdog = watchdog::spawn(&self.paths)?;
+        }
+        progress(Step::Migrate);
+        let log = self.paths.logs().join("prestart.log");
+        let env = services::prestart_env(&run.layout, &self.paths, &run.secrets, run.pg_port);
+        let cmd = services::prestart_command(&run.layout, env);
+        match run_logged(cmd, Some(&self.job), &log, Duration::from_secs(15 * 60)) {
+            Ok(Some(0)) => {}
+            Ok(_) => {
+                return Err(ServerError::new(
+                    "PRESTART",
+                    &format!("preparing the database failed:\n{}", log::tail(&log, 15)),
+                ));
+            }
+            Err(e) => return Err(ServerError::io("run hub prestart", e)),
+        }
+
+        progress(Step::Hub);
+        let hub_port = services::hub_port();
+        if !port_free(hub_port) {
+            return Err(ServerError::new(
+                "PORT_IN_USE",
+                &format!("port {hub_port} on this computer is used by another program"),
+            ));
+        }
+        run.web_port = match saved.web_port.filter(|p| port_free(*p)) {
+            Some(port) => port,
+            None => pick_port()?,
+        };
+        // Each pid is kept as soon as it runs: if the app ends during the start, the watchdog and the
+        // next start find it.
+        self.spawn_hub(run)?;
+        saved.hub_pid = run.hub.as_ref().map(Service::pid);
+        saved.save(&self.paths);
+        self.wait_ready(run, "hub")?;
+
+        progress(Step::Web);
+        self.spawn_web(run)?;
+        saved.web_port = Some(run.web_port);
+        saved.web_pid = run.web.as_ref().map(Service::pid);
+        saved.save(&self.paths);
+        self.wait_ready(run, "web")?;
+        Ok(())
+    }
+
+    fn spawn_hub(&self, run: &mut Running) -> Result<(), ServerError> {
+        let env = services::hub_env(
+            &run.layout,
+            &self.paths,
+            &run.secrets,
+            run.pg_port,
+            &run.origin(),
+        );
+        let cmd = services::hub_command(&run.layout, env);
+        run.hub = Some(Service::spawn("hub", cmd, &self.job, &self.paths.logs())?);
+        Ok(())
+    }
+
+    fn spawn_web(&self, run: &mut Running) -> Result<(), ServerError> {
+        let cmd = services::web_command(&run.layout, services::web_env(run.web_port));
+        run.web = Some(Service::spawn("web", cmd, &self.job, &self.paths.logs())?);
+        Ok(())
+    }
+
+    fn health_url(run: &Running, name: &str) -> String {
+        if name == "hub" {
+            format!("http://127.0.0.1:{}/healthz", services::hub_port())
+        } else {
+            format!("http://127.0.0.1:{}/icon.svg", run.web_port)
+        }
+    }
+
+    fn wait_ready(&self, run: &mut Running, name: &'static str) -> Result<(), ServerError> {
+        let url = Self::health_url(run, name);
+        let svc = if name == "hub" {
+            &mut run.hub
+        } else {
+            &mut run.web
+        };
+        let up = health::wait_for(&url, Duration::from_secs(120), &self.stop, || {
+            svc.as_mut().is_some_and(|s| s.exited().is_none())
+        });
+        if up {
+            return Ok(());
+        }
+        let log = svc
+            .as_ref()
+            .map(|s| log::tail(&s.log, 15))
+            .unwrap_or_default();
+        Err(ServerError::new(
+            if name == "hub" {
+                "HUB_START"
+            } else {
+                "WEB_START"
+            },
+            &format!("the {name} did not start:\n{log}"),
+        ))
+    }
+
+    /// Stops the web app, the hub, then Postgres. Safe to call when nothing runs.
+    pub fn stop(&self) {
+        self.stop.store(true, Ordering::SeqCst);
+        if let Some(handle) = self.monitor.lock().unwrap().take() {
+            let _ = handle.join();
+        }
+        let run = self.running.lock().unwrap().take();
+        if let Some(run) = run {
+            self.set_status(|s| s.phase = Phase::Stopping);
+            self.shut_down(run);
+        }
+        self.set_status(|s| *s = Status::default());
+    }
+
+    fn shut_down(&self, mut run: Running) {
+        if let Some(web) = run.web.take() {
+            web.stop(Duration::from_secs(5));
+        }
+        if let Some(hub) = run.hub.take() {
+            hub.stop(Duration::from_secs(10));
+        }
+        run.pg.stop();
+        if let Some(mut dog) = run.watchdog.take() {
+            process::kill_tree(dog.id());
+            let _ = dog.kill();
+            let _ = dog.wait();
+        }
+        let mut saved = Saved::load(&self.paths);
+        saved.hub_pid = None;
+        saved.web_pid = None;
+        saved.save(&self.paths);
+    }
+
+    fn sleep_tick(&self) -> bool {
+        let until = Instant::now() + TICK;
+        while Instant::now() < until {
+            if self.stop.load(Ordering::SeqCst) {
+                return false;
+            }
+            thread::sleep(Duration::from_millis(200));
+        }
+        !self.stop.load(Ordering::SeqCst)
+    }
+
+    /// Watches the services until `stop`: restarts one that ended or stopped answering, with backoff,
+    /// looks again right after the computer wakes, and holds a wake lock while the hub runs a job.
+    fn monitor(self: Arc<Self>) {
+        let mut last_wall = SystemTime::now();
+        let mut failures = [0u32; 2];
+        let mut backoff = [Backoff::default(), Backoff::default(), Backoff::default()];
+        let mut awake = Awake::default();
+        let mut pass = 0u64;
+        let events = log::shared(self.paths.logs().join("supervisor.log"));
+        while self.sleep_tick() {
+            pass += 1;
+            let now_wall = SystemTime::now();
+            if health::woke(last_wall, now_wall, TICK) {
+                events
+                    .lock()
+                    .unwrap()
+                    .line("the computer woke up: checking every service now");
+                failures = [0; 2];
+                backoff.iter_mut().for_each(Backoff::reset);
+            }
+            last_wall = now_wall;
+            let mut guard = self.running.lock().unwrap();
+            let Some(run) = guard.as_mut() else { break };
+            let now = Instant::now();
+            for (i, name) in ["hub", "web"].into_iter().enumerate() {
+                let url = Self::health_url(run, name);
+                let svc = if i == 0 { &mut run.hub } else { &mut run.web };
+                let ended = svc.as_mut().is_none_or(|s| s.exited().is_some());
+                if !ended && health::ok(&url, Duration::from_secs(3)) {
+                    failures[i] = 0;
+                    backoff[i].healthy(now);
+                    self.set_status(|s| {
+                        if i == 0 {
+                            s.hub = Health::Up
+                        } else {
+                            s.web = Health::Up
+                        }
+                    });
+                    continue;
+                }
+                failures[i] += 1;
+                self.set_status(|s| {
+                    if i == 0 {
+                        s.hub = Health::Down
+                    } else {
+                        s.web = Health::Down
+                    }
+                });
+                if !ended && failures[i] < FAILURES_BEFORE_RESTART {
+                    continue;
+                }
+                // A hub that cannot reach its database is fixed by restarting Postgres, not the hub.
+                if i == 0 && !run.pg.running() {
+                    self.set_status(|s| s.postgres = Health::Down);
+                    if backoff[2].try_restart(now) {
+                        events
+                            .lock()
+                            .unwrap()
+                            .line("Postgres is not running: starting it again");
+                        let started = run.pg.clear_stale().and_then(|_| run.pg.start(&self.job));
+                        if let Err(e) = started {
+                            events
+                                .lock()
+                                .unwrap()
+                                .line(&format!("Postgres did not start: {e}"));
+                        }
+                    }
+                    if !ended {
+                        continue;
+                    }
+                }
+                if !backoff[i].try_restart(now) {
+                    continue;
+                }
+                events.lock().unwrap().line(&format!(
+                    "the {name} {}: restarting it",
+                    if ended { "ended" } else { "stopped answering" }
+                ));
+                if let Some(old) = svc.take() {
+                    old.stop(Duration::from_secs(5));
+                }
+                let spawned = if i == 0 {
+                    self.spawn_hub(run)
+                } else {
+                    self.spawn_web(run)
+                };
+                if let Err(e) = spawned {
+                    events
+                        .lock()
+                        .unwrap()
+                        .line(&format!("the {name} did not start: {e}"));
+                }
+                failures[i] = 0;
+                let mut saved = Saved::load(&self.paths);
+                saved.hub_pid = run.hub.as_ref().map(Service::pid);
+                saved.web_pid = run.web.as_ref().map(Service::pid);
+                saved.save(&self.paths);
+            }
+            if failures[0] == 0 {
+                self.set_status(|s| s.postgres = Health::Up);
+            }
+            // Every third pass: hold the wake lock while pg-boss has a job running.
+            if pass % 3 == 1 {
+                let busy =
+                    health::active_jobs(&run.pg.tool("psql"), run.pg_port, &run.secrets.postgres)
+                        .is_some_and(|n| n > 0);
+                awake.set(busy);
+                self.set_status(|s| s.awake = busy);
+            }
+        }
+        awake.set(false);
+    }
+}
+
+/// A fresh folder for a test, under the system's temporary folder.
+#[cfg(test)]
+pub fn test_dir(name: &str) -> PathBuf {
+    use std::sync::atomic::AtomicU32;
+    static N: AtomicU32 = AtomicU32::new(0);
+    let dir = std::env::temp_dir().join(format!(
+        "gomfeed-desktop-{name}-{}-{}",
+        std::process::id(),
+        N.fetch_add(1, Ordering::SeqCst)
+    ));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_child_environment_drops_what_is_not_listed() {
+        // SAFETY: tests that read the environment do not run concurrently with this variable.
+        unsafe { std::env::set_var("DATABASE_URL", "postgres://elsewhere") };
+        let env = base_env(Some(Path::new("/payload/postgres/bin")));
+        assert!(!env.iter().any(|(k, _)| k == "DATABASE_URL"));
+        let path = env.iter().find(|(k, _)| k == "PATH").unwrap();
+        let first = std::env::split_paths(&path.1).next().unwrap();
+        assert_eq!(first, Path::new("/payload/postgres/bin"));
+    }
+
+    #[test]
+    fn saved_state_round_trips_and_tolerates_a_bad_file() {
+        let tmp = test_dir("saved");
+        let paths = Paths::new(&tmp);
+        assert_eq!(Saved::load(&paths), Saved::default());
+        let saved = Saved {
+            version: Some("0.1.0".into()),
+            pg_port: Some(5555),
+            web_port: Some(4000),
+            hub_pid: Some(1),
+            web_pid: None,
+        };
+        saved.save(&paths);
+        assert_eq!(Saved::load(&paths), saved);
+        std::fs::write(paths.state(), b"nope").unwrap();
+        assert_eq!(Saved::load(&paths), Saved::default());
+        std::fs::remove_dir_all(tmp).unwrap();
+    }
+
+    #[test]
+    fn a_port_in_use_is_not_free() {
+        let held = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = held.local_addr().unwrap().port();
+        assert!(!port_free(port));
+        drop(held);
+        assert!(port_free(pick_port().unwrap()));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn run_logged_writes_output_to_the_file_and_honours_the_deadline() {
+        let tmp = test_dir("run-logged");
+        let log = tmp.join("x.log");
+        let mut cmd = Command::new("/bin/sh");
+        cmd.args(["-c", "echo out; echo err >&2; exit 4"]);
+        assert_eq!(
+            run_logged(cmd, None, &log, Duration::from_secs(10)).unwrap(),
+            Some(4)
+        );
+        assert_eq!(std::fs::read_to_string(&log).unwrap(), "out\nerr\n");
+        // A child that leaves a grandchild holding the output does not hold up the call.
+        let mut cmd = Command::new("/bin/sh");
+        cmd.args(["-c", "sleep 30 & exit 0"]);
+        let started = Instant::now();
+        assert_eq!(
+            run_logged(cmd, None, &log, Duration::from_secs(10)).unwrap(),
+            Some(0)
+        );
+        assert!(started.elapsed() < Duration::from_secs(5));
+        let mut cmd = Command::new("/bin/sh");
+        cmd.args(["-c", "sleep 30"]);
+        assert_eq!(
+            run_logged(cmd, None, &log, Duration::from_millis(300)).unwrap(),
+            None
+        );
+        std::fs::remove_dir_all(tmp).unwrap();
+    }
+}

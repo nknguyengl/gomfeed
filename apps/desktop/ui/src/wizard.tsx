@@ -1,7 +1,6 @@
 import { CheckIcon, MinusIcon } from 'lucide-react';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
 import { type Action, asUiError, type Bridge, type FinishResult, type Step, type UiError, type WizardState } from './lib/bridge';
 import { fill, guessLang, STRINGS, StringsContext, type Strings } from './lib/i18n';
@@ -11,6 +10,7 @@ import {
   DoneStep,
   ErrorPanel,
   FinishStep,
+  Frame,
   InstallStep,
   LoginStep,
   MovePicture,
@@ -240,7 +240,7 @@ export function Wizard({ bridge }: { bridge: Bridge }) {
     }
   };
 
-  const errorPanel = panelError && <ErrorPanel error={panelError} busy={busy} onAction={act} />;
+  const errorPanel = panelError && <ErrorPanel error={panelError} disabled={busy !== null && busy !== 'checking'} onAction={act} />;
   const confirmWrites = !!state?.confirmWrites;
   const [headline, subline] = confirmWrites ? [s.writes.title, s.writes.body] : header(s, { loading: !state, step, current, allDone, skipped });
 
@@ -273,15 +273,7 @@ export function Wizard({ bridge }: { bridge: Bridge }) {
 
   return (
     <StringsContext.Provider value={s}>
-      <main className="flex h-svh flex-col overflow-hidden bg-background">
-        <div className="flex min-h-0 flex-1 flex-col px-7 pt-5">
-          <header className="min-h-[58px] flex-none" aria-live="polite">
-            <h1 className="flex items-center gap-2.5 text-h1 font-semibold tracking-tight text-balance tabular-nums">
-              {!state && !shownError && <Spinner className="size-5" aria-hidden />}
-              {headline}
-            </h1>
-            <p className="mt-1 max-w-[68ch] text-muted-foreground tabular-nums">{subline}</p>
-          </header>
+      <Frame headline={headline} subline={subline} loading={!state && !shownError} version={state?.appVersion ?? null}>
           {step === 'moveToApplications' ? (
             <div className="mt-4 flex flex-col gap-4">
               <MovePicture />
@@ -321,11 +313,7 @@ export function Wizard({ bridge }: { bridge: Bridge }) {
               })}
             </ol>
           )}
-        </div>
-        <footer className="flex h-6 flex-none items-center justify-end px-7 text-xs text-muted-foreground tabular-nums">
-          {state && `Gomfeed ${state.appVersion}`}
-        </footer>
-      </main>
+      </Frame>
     </StringsContext.Provider>
   );
 }

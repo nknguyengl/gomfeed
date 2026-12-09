@@ -15,7 +15,13 @@
     "openHub": "Mở Gomfeed",
     "openWizard": "Mở trình hướng dẫn",
     "openLogs": "Xem nhật ký",
-    "quit": "Thoát (Gomfeed vẫn chạy nền)"
+    "quit": "Thoát (Gomfeed vẫn chạy nền)",
+    "serverStarting": "Đang khởi động",
+    "serverRunning": "Đang chạy",
+    "serverFailed": "Chưa chạy được",
+    "serverStopped": "Đã dừng",
+    "serverWindow": "Mở cửa sổ trạng thái",
+    "serverQuit": "Thoát (Gomfeed trên máy này dừng theo)"
   },
   "app": {
     "title": "Cài đặt Gomfeed",
@@ -125,7 +131,17 @@
     "inUse": "Một cửa sổ khác của Gomfeed đang mở. Hãy đóng nó rồi thử lại.",
     "download": "Không tải được Gomfeed. Kiểm tra kết nối mạng rồi thử lại.",
     "installFailed": "Cài đặt chưa thành công. Xem chi tiết bên dưới.",
-    "busy": "Gomfeed vẫn đang làm nốt bước trước. Hãy đợi bước đó xong rồi thử lại."
+    "busy": "Gomfeed vẫn đang làm nốt bước trước. Hãy đợi bước đó xong rồi thử lại.",
+    "serverDownload": "Không tải được Gomfeed. Kiểm tra kết nối mạng rồi thử lại; phần đã tải sẽ được giữ.",
+    "serverBadPayload": "Bản Gomfeed vừa tải bị hỏng hoặc không đúng chữ ký. Hãy thử tải lại.",
+    "serverNoPayload": "Không có bản Gomfeed cho máy tính này. Xem nhật ký để biết chi tiết.",
+    "serverPortInUse": "Một chương trình khác đang dùng cổng mà Gomfeed cần. Hãy tắt chương trình đó rồi thử lại.",
+    "serverDatabase": "Cơ sở dữ liệu chưa khởi động được. Hãy thử lại.",
+    "serverPrepare": "Chưa chuẩn bị xong cơ sở dữ liệu. Hãy thử lại.",
+    "serverStart": "Máy chủ hoặc trang web của Gomfeed chưa khởi động được. Hãy thử lại.",
+    "serverPath": "Thư mục dữ liệu của Gomfeed có ký tự Gomfeed không dùng được. Xem nhật ký để biết chi tiết.",
+    "serverTranslocated": "Hãy kéo Gomfeed vào thư mục Applications rồi mở lại.",
+    "serverFiles": "Gomfeed không ghi được vào thư mục dữ liệu của mình. Xem nhật ký để biết chi tiết."
   },
   "actions": {
     "retry": "Thử lại",
@@ -133,5 +149,49 @@
     "installChrome": "Tải Google Chrome",
     "reinstall": "Cài đặt lại",
     "openLogs": "Xem nhật ký"
+  },
+  "role": {
+    "title": "Bạn dùng máy tính này thế nào?",
+    "body": "Chọn một lần, Gomfeed sẽ nhớ.",
+    "serverTitle": "Chạy Gomfeed ngay trên máy này",
+    "serverBody": "Gomfeed cài trọn bộ lên máy này và mở trong trình duyệt. Lần đầu tải khoảng 140 MB và cần chừng 1 GB trống.",
+    "serverButton": "Chạy trên máy này",
+    "memberTitle": "Kết nối với Gomfeed đã có",
+    "memberBody": "Gomfeed của bạn chạy ở máy khác. Máy này chỉ đọc mạng xã hội qua Chrome cho bạn.",
+    "memberButton": "Kết nối"
+  },
+  "server": {
+    "startingTitle": "Đang chuẩn bị Gomfeed…",
+    "startingBody": "Lần đầu cần tải về và chuẩn bị, mất vài phút. Bạn cứ để cửa sổ này mở.",
+    "runningTitle": "Gomfeed đang chạy trên máy này",
+    "runningBody": "Gomfeed chạy khi ứng dụng mở và dừng khi bạn thoát ứng dụng.",
+    "failedTitle": "Gomfeed chưa chạy được",
+    "failedBody": "Làm theo hướng dẫn bên dưới rồi thử lại.",
+    "stoppedTitle": "Gomfeed đã dừng",
+    "stoppedBody": "Bấm Khởi động để chạy lại Gomfeed trên máy này.",
+    "steps": {
+      "download": "Đang tải Gomfeed… {got} / {total} MB",
+      "unpack": "Đang giải nén…",
+      "database": "Đang chuẩn bị cơ sở dữ liệu…",
+      "migrate": "Đang cập nhật cơ sở dữ liệu…",
+      "hub": "Đang khởi động máy chủ…",
+      "web": "Đang khởi động trang web…"
+    },
+    "services": {
+      "postgres": "Cơ sở dữ liệu",
+      "hub": "Máy chủ",
+      "web": "Trang web"
+    },
+    "health": {
+      "up": "Đang chạy",
+      "starting": "Đang khởi động",
+      "down": "Không phản hồi",
+      "stopped": "Đã dừng"
+    },
+    "address": "Địa chỉ",
+    "data": "Dữ liệu trên máy",
+    "open": "Mở Gomfeed",
+    "logs": "Xem nhật ký",
+    "start": "Khởi động"
   }
 }

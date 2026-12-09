@@ -1,0 +1,255 @@
+//! The hub and the web app: their environment, start, and stop. Both listen on loopback only; the
+//! web app is the front door and forwards `/api` to the hub on the fixed port its build names.
+use super::{Paths, ServerError, base_env, log};
+use crate::process::{self, Job};
+use crate::server::secrets::Secrets;
+use std::ffi::OsString;
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command, ExitStatus, Stdio};
+use std::thread;
+use std::time::{Duration, Instant};
+
+const EXE: &str = std::env::consts::EXE_SUFFIX;
+/// The hub's port, written into the web build's `HUB_URL`: the hub must listen there and nowhere else.
+const HUB_PORT_FILE: &str = include_str!("../../../../../packaging/server/hub-port.txt");
+
+pub fn hub_port() -> u16 {
+    HUB_PORT_FILE
+        .trim()
+        .parse()
+        .expect("packaging/server/hub-port.txt holds a port")
+}
+
+/// The programs of an unpacked payload.
+#[derive(Debug, Clone)]
+pub struct Layout {
+    pub node: PathBuf,
+    pub hub: PathBuf,
+    pub web: PathBuf,
+    pub pg_bin: PathBuf,
+}
+
+impl Layout {
+    pub fn new(payload: &Path) -> Self {
+        Self {
+            node: payload.join("node").join(format!("node{EXE}")),
+            hub: payload.join("hub"),
+            web: payload.join("web"),
+            pg_bin: payload.join("postgres").join("bin"),
+        }
+    }
+}
+
+fn db_url(user: &str, password: &str, port: u16) -> String {
+    format!("postgres://{user}:{password}@127.0.0.1:{port}/hub")
+}
+
+fn native(path: &Path) -> OsString {
+    path.as_os_str().to_owned()
+}
+
+type Env = Vec<(OsString, OsString)>;
+
+fn env(pairs: &[(&str, OsString)]) -> Env {
+    pairs
+        .iter()
+        .map(|(k, v)| (OsString::from(k), v.clone()))
+        .collect()
+}
+
+/// `hub prestart`: creates the database and roles, sets the role passwords, runs the migrations.
+pub fn prestart_env(layout: &Layout, paths: &Paths, s: &Secrets, pg_port: u16) -> Env {
+    let mut out = base_env(Some(&layout.pg_bin));
+    out.extend(env(&[
+        (
+            "HUB_ADMIN_DATABASE_URL",
+            db_url("postgres", &s.postgres, pg_port).into(),
+        ),
+        (
+            "MIGRATION_DATABASE_URL",
+            db_url("hub_owner", &s.hub_owner, pg_port).into(),
+        ),
+        ("HUB_APP_PASSWORD", s.hub_app.clone().into()),
+        ("HUB_SYSTEM_PASSWORD", s.hub_system.clone().into()),
+        ("HUB_BACKUP_DIR", native(&paths.backups())),
+    ]));
+    out
+}
+
+pub fn hub_env(layout: &Layout, paths: &Paths, s: &Secrets, pg_port: u16, origin: &str) -> Env {
+    let mut out = base_env(Some(&layout.pg_bin));
+    out.extend(env(&[
+        (
+            "DATABASE_URL",
+            db_url("hub_app", &s.hub_app, pg_port).into(),
+        ),
+        (
+            "SYSTEM_DATABASE_URL",
+            db_url("hub_system", &s.hub_system, pg_port).into(),
+        ),
+        ("HUB_KEK", s.hub_kek.clone().into()),
+        ("BETTER_AUTH_SECRET", s.auth_secret.clone().into()),
+        ("BETTER_AUTH_URL", origin.into()),
+        ("HUB_ARTIFACT_DIR", native(&paths.artifacts())),
+        ("HUB_TRUST_PROXY", "loopback".into()),
+        ("HUB_WORKSPACE_LLM", "on".into()),
+        ("HOST", "127.0.0.1".into()),
+        ("PORT", hub_port().to_string().into()),
+        ("NODE_ENV", "production".into()),
+    ]));
+    out
+}
+
+pub fn web_env(web_port: u16) -> Env {
+    let mut out = base_env(None);
+    out.extend(env(&[
+        ("NODE_ENV", "production".into()),
+        ("NEXT_TELEMETRY_DISABLED", "1".into()),
+        ("HOSTNAME", "127.0.0.1".into()),
+        ("PORT", web_port.to_string().into()),
+    ]));
+    out
+}
+
+pub fn prestart_command(layout: &Layout, env: Env) -> Command {
+    let mut cmd = process::command(&layout.node);
+    cmd.arg("dist/cli.js")
+        .arg("prestart")
+        .current_dir(&layout.hub)
+        .env_clear()
+        .envs(env);
+    cmd
+}
+
+pub fn hub_command(layout: &Layout, env: Env) -> Command {
+    let mut cmd = process::command(&layout.node);
+    cmd.arg("dist/main.js")
+        .current_dir(&layout.hub)
+        .env_clear()
+        .envs(env);
+    cmd
+}
+
+pub fn web_command(layout: &Layout, env: Env) -> Command {
+    let mut cmd = process::command(&layout.node);
+    cmd.arg(Path::new("apps").join("web").join("server.js"))
+        .current_dir(&layout.web)
+        .env_clear()
+        .envs(env);
+    cmd
+}
+
+/// A long-running child whose output goes to its own rotating log.
+pub struct Service {
+    child: Child,
+    pub log: PathBuf,
+}
+
+impl Service {
+    pub fn spawn(
+        name: &'static str,
+        mut cmd: Command,
+        job: &Job,
+        logs: &Path,
+    ) -> Result<Self, ServerError> {
+        let path = logs.join(format!("{name}.log"));
+        cmd.stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped());
+        let mut child = job
+            .spawn(&mut cmd)
+            .map_err(|e| ServerError::io(&format!("start the {name}"), e))?;
+        let shared = log::shared(&path);
+        if let Some(out) = child.stdout.take() {
+            log::pump(out, shared.clone());
+        }
+        if let Some(err) = child.stderr.take() {
+            log::pump(err, shared);
+        }
+        Ok(Self { child, log: path })
+    }
+
+    pub fn pid(&self) -> u32 {
+        self.child.id()
+    }
+
+    /// The exit status, once the child has ended.
+    pub fn exited(&mut self) -> Option<ExitStatus> {
+        self.child.try_wait().ok().flatten()
+    }
+
+    /// Asks the child to end (SIGTERM to its group on Unix, which lets the hub drain), waits up to
+    /// `grace`, then kills what is left.
+    pub fn stop(mut self, grace: Duration) {
+        #[cfg(unix)]
+        unsafe {
+            libc::kill(-(self.child.id() as libc::pid_t), libc::SIGTERM);
+        }
+        let deadline = Instant::now() + grace;
+        while cfg!(unix) && Instant::now() < deadline {
+            if self.exited().is_some() {
+                break;
+            }
+            thread::sleep(Duration::from_millis(100));
+        }
+        process::kill_tree(self.child.id());
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn secrets() -> Secrets {
+        Secrets::generate().unwrap()
+    }
+
+    fn lookup<'a>(env: &'a Env, key: &str) -> Option<&'a str> {
+        env.iter()
+            .rev()
+            .find(|(k, _)| k == key)
+            .and_then(|(_, v)| v.to_str())
+    }
+
+    #[test]
+    fn the_hub_port_is_the_one_the_web_build_names() {
+        assert_eq!(hub_port(), 47821);
+    }
+
+    #[test]
+    fn each_program_gets_only_its_own_credentials() {
+        let layout = Layout::new(Path::new("/p"));
+        let paths = Paths::new("/data");
+        let s = secrets();
+        let pre = prestart_env(&layout, &paths, &s, 5555);
+        assert_eq!(
+            lookup(&pre, "HUB_ADMIN_DATABASE_URL"),
+            Some(format!("postgres://postgres:{}@127.0.0.1:5555/hub", s.postgres).as_str())
+        );
+        assert_eq!(lookup(&pre, "HUB_KEK"), None);
+
+        let hub = hub_env(&layout, &paths, &s, 5555, "http://127.0.0.1:4000");
+        assert_eq!(lookup(&hub, "HOST"), Some("127.0.0.1"));
+        assert_eq!(lookup(&hub, "PORT"), Some("47821"));
+        assert_eq!(lookup(&hub, "HUB_TRUST_PROXY"), Some("loopback"));
+        assert_eq!(
+            lookup(&hub, "BETTER_AUTH_URL"),
+            Some("http://127.0.0.1:4000")
+        );
+        assert_eq!(lookup(&hub, "HUB_ADMIN_DATABASE_URL"), None);
+        assert!(
+            !hub.iter()
+                .any(|(_, v)| v.to_str() == Some(s.postgres.as_str()))
+        );
+        let path = lookup(&hub, "PATH").unwrap();
+        assert!(path.starts_with(&*layout.pg_bin.to_string_lossy()));
+
+        let web = web_env(4000);
+        assert_eq!(lookup(&web, "HOSTNAME"), Some("127.0.0.1"));
+        for value in s.values() {
+            assert!(!web.iter().any(|(_, v)| v.to_str() == Some(value)));
+        }
+    }
+}

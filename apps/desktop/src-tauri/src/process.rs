@@ -58,6 +58,186 @@ pub fn kill_tree(pid: u32) {
     }
 }
 
+/// Long-lived children that must not outlive the app. On Windows they run in a job object that the
+/// system closes, killing every process in it, when the app ends however it ends. On Unix each child
+/// leads its own process group, which `kill_tree` and the server's watchdog stop.
+pub struct Job {
+    #[cfg(windows)]
+    handle: windows_sys::Win32::Foundation::HANDLE,
+}
+
+// The job handle is only passed to thread-safe kernel calls.
+#[cfg(windows)]
+unsafe impl Send for Job {}
+#[cfg(windows)]
+unsafe impl Sync for Job {}
+
+impl Job {
+    #[cfg(unix)]
+    pub fn new() -> std::io::Result<Self> {
+        Ok(Self {})
+    }
+
+    #[cfg(windows)]
+    pub fn new() -> std::io::Result<Self> {
+        use windows_sys::Win32::System::JobObjects::{
+            CreateJobObjectW, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
+            JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JobObjectExtendedLimitInformation,
+            SetInformationJobObject,
+        };
+        unsafe {
+            let handle = CreateJobObjectW(std::ptr::null(), std::ptr::null());
+            if handle.is_null() {
+                return Err(std::io::Error::last_os_error());
+            }
+            let job = Self { handle };
+            let mut info: JOBOBJECT_EXTENDED_LIMIT_INFORMATION = std::mem::zeroed();
+            info.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+            let ok = SetInformationJobObject(
+                job.handle,
+                JobObjectExtendedLimitInformation,
+                &info as *const _ as *const std::ffi::c_void,
+                std::mem::size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32,
+            );
+            if ok == 0 {
+                return Err(std::io::Error::last_os_error());
+            }
+            Ok(job)
+        }
+    }
+
+    /// Starts `cmd` inside the job. On Windows the child starts suspended and runs only once it is in
+    /// the job, so nothing it starts can escape.
+    pub fn spawn(&self, cmd: &mut Command) -> std::io::Result<Child> {
+        #[cfg(unix)]
+        {
+            own_group(cmd);
+            cmd.spawn()
+        }
+        #[cfg(windows)]
+        {
+            use std::os::windows::io::AsRawHandle;
+            use std::os::windows::process::CommandExt;
+            use windows_sys::Win32::System::JobObjects::AssignProcessToJobObject;
+            use windows_sys::Win32::System::Threading::CREATE_SUSPENDED;
+            cmd.creation_flags(CREATE_NO_WINDOW | CREATE_SUSPENDED);
+            let mut child = cmd.spawn()?;
+            let assigned = unsafe { AssignProcessToJobObject(self.handle, child.as_raw_handle()) };
+            if assigned == 0 {
+                let err = std::io::Error::last_os_error();
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(err);
+            }
+            resume_threads(child.id());
+            Ok(child)
+        }
+    }
+}
+
+#[cfg(windows)]
+impl Drop for Job {
+    fn drop(&mut self) {
+        unsafe { windows_sys::Win32::Foundation::CloseHandle(self.handle) };
+    }
+}
+
+/// Resumes every thread of a process started with CREATE_SUSPENDED.
+#[cfg(windows)]
+fn resume_threads(pid: u32) {
+    use windows_sys::Win32::Foundation::{CloseHandle, INVALID_HANDLE_VALUE};
+    use windows_sys::Win32::System::Diagnostics::ToolHelp::{
+        CreateToolhelp32Snapshot, TH32CS_SNAPTHREAD, THREADENTRY32, Thread32First, Thread32Next,
+    };
+    use windows_sys::Win32::System::Threading::{OpenThread, ResumeThread, THREAD_SUSPEND_RESUME};
+    unsafe {
+        let snap = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0);
+        if snap == INVALID_HANDLE_VALUE {
+            return;
+        }
+        let mut entry: THREADENTRY32 = std::mem::zeroed();
+        entry.dwSize = std::mem::size_of::<THREADENTRY32>() as u32;
+        let mut more = Thread32First(snap, &mut entry) != 0;
+        while more {
+            if entry.th32OwnerProcessID == pid {
+                let thread = OpenThread(THREAD_SUSPEND_RESUME, 0, entry.th32ThreadID);
+                if !thread.is_null() {
+                    ResumeThread(thread);
+                    CloseHandle(thread);
+                }
+            }
+            more = Thread32Next(snap, &mut entry) != 0;
+        }
+        CloseHandle(snap);
+    }
+}
+
+/// The program file process `pid` runs; None when no such process runs or it cannot be read.
+pub fn exe_path(pid: u32) -> Option<std::path::PathBuf> {
+    #[cfg(target_os = "macos")]
+    {
+        let mut buf = vec![0u8; libc::PROC_PIDPATHINFO_MAXSIZE as usize];
+        let len =
+            unsafe { libc::proc_pidpath(pid as i32, buf.as_mut_ptr().cast(), buf.len() as u32) };
+        if len <= 0 {
+            return None;
+        }
+        buf.truncate(len as usize);
+        use std::os::unix::ffi::OsStringExt;
+        Some(std::ffi::OsString::from_vec(buf).into())
+    }
+    #[cfg(target_os = "linux")]
+    {
+        std::fs::read_link(format!("/proc/{pid}/exe")).ok()
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::ffi::OsStringExt;
+        use windows_sys::Win32::Foundation::CloseHandle;
+        use windows_sys::Win32::System::Threading::{
+            OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
+            QueryFullProcessImageNameW,
+        };
+        unsafe {
+            let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+            if handle.is_null() {
+                return None;
+            }
+            let mut buf = vec![0u16; 32_768];
+            let mut len = buf.len() as u32;
+            let ok =
+                QueryFullProcessImageNameW(handle, PROCESS_NAME_WIN32, buf.as_mut_ptr(), &mut len);
+            CloseHandle(handle);
+            (ok != 0).then(|| std::ffi::OsString::from_wide(&buf[..len as usize]).into())
+        }
+    }
+}
+
+/// Whether process `pid` runs a program stored under `dir`. This tells a process this app started
+/// from an unrelated one that got its pid later. A program can change its title (the web app calls
+/// itself `next-server`), not the file it runs.
+pub fn runs_under(pid: u32, dir: &std::path::Path) -> bool {
+    let Some(exe) = exe_path(pid) else {
+        return false;
+    };
+    let dir = std::fs::canonicalize(dir).unwrap_or_else(|_| dir.to_path_buf());
+    comparable(&exe).starts_with(comparable(&dir))
+}
+
+/// Windows paths compare without case and without the `\\?\` prefix `canonicalize` adds.
+fn comparable(path: &std::path::Path) -> std::path::PathBuf {
+    #[cfg(windows)]
+    {
+        let text = path.to_string_lossy();
+        text.strip_prefix(r"\\?\")
+            .unwrap_or(&text)
+            .to_lowercase()
+            .into()
+    }
+    #[cfg(not(windows))]
+    path.to_path_buf()
+}
+
 /// The pid of the one long call (install or login) a cancel stops; empty when none runs or after a cancel.
 pub type Slot = std::sync::Arc<std::sync::Mutex<Option<u32>>>;
 
@@ -241,5 +421,24 @@ mod tests {
         assert_eq!(out.code, Some(0));
         assert_eq!(out.stdout, "done\n");
         assert!(started.elapsed() < DRAIN_GRACE + Duration::from_secs(3));
+    }
+
+    #[test]
+    fn a_process_is_known_by_its_program_file_not_its_title() {
+        // Started under another name, as the web app renames itself.
+        let mut child = command("/bin/bash")
+            .args(["-c", "exec -a next-server /bin/sleep 30"])
+            .spawn()
+            .unwrap();
+        let pid = child.id();
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while exe_path(pid).is_none_or(|p| !p.ends_with("sleep")) && Instant::now() < deadline {
+            thread::sleep(Duration::from_millis(20));
+        }
+        assert!(runs_under(pid, std::path::Path::new("/bin")));
+        assert!(!runs_under(pid, std::path::Path::new("/usr/local")));
+        child.kill().unwrap();
+        child.wait().unwrap();
+        assert!(!runs_under(pid, std::path::Path::new("/bin")));
     }
 }

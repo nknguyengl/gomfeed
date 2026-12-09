@@ -3,7 +3,9 @@
 # Windows x64), built on that target by packaging/server/build-server-payload.sh. Signs every macOS Mach-O
 # file with the hardened runtime, archives each payload as server-<version>-<platform>.tar.zst, and writes
 # index.json signed with ed25519 by the agent's release mechanism and keys. Each archive is then unpacked on
-# its own runner and run by packaging/server/smoke-server-payload.sh, and a changed byte must be refused.
+# its own runner and run by packaging/server/smoke-server-payload.sh; the desktop app built from this commit
+# installs and runs the signed release (packaging/server/check-desktop-server.sh); and a changed byte must be
+# refused.
 #
 # Modes (decided by the prepare job):
 #   release  a `server-v*` tag push whose version is apps/hub/package.json's. The agent's pinned keys file
@@ -338,7 +340,7 @@ jobs:
           - platform: win32-x64
             os: windows-latest
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 60
     defaults:
       run:
         shell: bash
@@ -356,11 +358,18 @@ jobs:
         with:
           node-version: 26
           package-manager-cache: false
-      - run: pnpm install --frozen-lockfile --ignore-scripts --filter 'agent...'
+      - run: pnpm install --frozen-lockfile --ignore-scripts --filter 'agent...' --filter 'desktop...'
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: server-release${{ needs.prepare.outputs.suffix }}
           path: ${{ runner.temp }}/release
+      - name: rust toolchain
+        run: rustup toolchain install stable --profile minimal && rustup default stable
+      - name: build the desktop app
+        run: |
+          set -euo pipefail
+          pnpm --filter desktop build
+          cargo build --manifest-path apps/desktop/src-tauri/Cargo.toml --locked
       - name: verify the signed index, run the payload, refuse a changed byte
         run: |
           set -euo pipefail
@@ -372,6 +381,10 @@ jobs:
           node packaging/server/server-release.ts verify --release "$RUNNER_TEMP/release" --keys "$keys"
           archive="$RUNNER_TEMP/release/$VERSION/server-$VERSION-$PLATFORM.tar.zst"
           packaging/server/smoke-server-payload.sh --archive "$archive"
+          exe=''
+          [ "$RUNNER_OS" != Windows ] || exe=.exe
+          packaging/server/check-desktop-server.sh --release "$RUNNER_TEMP/release" --keys "$keys" \
+            --app "apps/desktop/src-tauri/target/debug/gomfeed-desktop$exe"
 
           printf 'x' | dd of="$archive" bs=1 seek=1000000 conv=notrunc 2>/dev/null
           if node packaging/server/server-release.ts verify --release "$RUNNER_TEMP/release" --keys "$keys"; then
