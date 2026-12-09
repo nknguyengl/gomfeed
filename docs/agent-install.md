@@ -1,0 +1,186 @@
+# Installing the agent on a member's machine
+
+The agent's command is `gomfeed`. It runs on macOS (arm64 and x64) and Windows (x64), installs per user without sudo or administrator rights, and bundles its own Node, the command host (with playwright-core) and the browser commands, so the machine needs only Google Chrome. On Linux there is no package: run the agent from the repo as described in the README's [Agent section](../README.md#agent-appsagent).
+
+Each release is signed with the project's own ed25519 key, and the agent refuses files that do not match it (see [agent-release-signing.md](agent-release-signing.md)). The macOS binaries also carry an Apple signature; the Windows files have no Authenticode signature.
+
+Releases are published on the [Releases page](https://github.com/nknguyengl/gomfeed/releases) of this repository. Everything below downloads from there unless `GOMFEED_DOWNLOAD_URL` names another release host with the same layout (`<url>/latest/download/<file>` and `<url>/download/v<version>/<file>`), for example the Releases page of a fork that builds its own signed releases. The examples use `https://gomfeed.example.com` for your hub: replace it with the address you open Gomfeed at.
+
+## Install the app
+
+Members who do not use a terminal install the Gomfeed app. The web app's "Add a computer" page (`/w/<workspace>/agents/enroll`) offers it for the system the browser runs on, explains how to open it the first time, and keeps the command lines below under "Advanced". Its download buttons go to `/download/mac`, `/download/windows` and `/download/checksums`, which redirect to `Gomfeed-universal.dmg`, `Gomfeed-Setup-x64.exe` and `SHA256SUMS.txt` of the latest release (`GOMFEED_DOWNLOAD_URL` in the web server's environment names another release host, as for the scripts). The app can also be downloaded straight from the Releases page.
+
+- **macOS 13 or later** (Apple silicon and Intel, one universal app): drag Gomfeed from the `.dmg` to Applications. Opened from the `.dmg` or from a copy macOS moved aside, it only asks to be dragged to Applications, because its start-at-login entry would point at a path gone after a reboot. The app is signed with the project's own certificate and not notarized, so the first open needs System Settings → Privacy & Security → Open Anyway and an administrator's password (on macOS 14 and older, right-click → Open also works).
+- **Windows 10 and 11 (x64)**: the installer puts the app in `%LOCALAPPDATA%\Gomfeed` for this user, without administrator rights, and brings WebView2 when it is missing. It has no Authenticode signature: SmartScreen shows "Windows protected your PC" until the member clicks More info → Run anyway, and Smart App Control, when on, blocks it with no override.
+
+On first open the app shows a setup window that does what `gomfeed setup` does, one step at a time: it installs the agent by running its bundled copy of the install script for its own version (or uses the agent already there), logs this computer in through the browser, opens the agent's Chrome profile for the networks and watches until they are logged in, then runs the checks and starts the background agent. The app then lives in the menu bar or tray: it shows whether the agent is running, paused or needs a login, and offers the profile's Chrome window, pause and resume, your Gomfeed hub, the setup window again and the logs. Quitting the app leaves the background agent running. The app starts at login.
+
+The app never replaces the agent's own updates: the agent keeps updating itself ([Updates and rollback](#updates-and-rollback)). A newer app is a new download. Removing the app (drag it to the Trash, or Apps → Installed apps on Windows) leaves the agent; remove the agent as in [Uninstall](#uninstall).
+
+## Install from the command line
+
+Run the install script, then `gomfeed setup` ([Set up](#set-up)).
+
+```sh
+curl -fsSL https://gomfeed.example.com/install.sh | sh    # macOS
+```
+
+```powershell
+irm https://gomfeed.example.com/install.ps1 | iex         # Windows PowerShell
+```
+
+Your hub's web app serves both scripts from [`packaging/install/`](../packaging/install/), and the Agents page shows these commands with your hub's address. Without a hub at hand, download `install.sh` or `install.ps1` from the repository and run it the same way. The comment at the top of each script is the reference for what it does. In short:
+
+- It downloads the archive for this machine and `SHA256SUMS.txt` from the Releases page (or `GOMFEED_DOWNLOAD_URL`), and refuses an archive whose SHA-256 does not match.
+- It unpacks the archive into the install root ([Where things are](#where-things-are)) and puts `gomfeed` on the PATH: a link in `~/.local/bin` on macOS, with a line marked `# Added by Gomfeed installer` in each of `~/.zshrc`, `~/.bash_profile` and `~/.profile` that exists (only `~/.zshrc` when none does) when that folder is not on the PATH yet; the install root itself in the user PATH on Windows. Open a new terminal afterwards.
+- Run again, it upgrades in place. A running background agent finishes its current job, stops, and is started again on the new version; if the swap fails, it is started again on the version left in place.
+
+Environment variables the scripts read:
+
+| Variable | Effect |
+|---|---|
+| `GOMFEED_VERSION` | install this version instead of the latest release |
+| `GOMFEED_DOWNLOAD_URL` | where the releases are, default `https://github.com/nknguyengl/gomfeed/releases` |
+| `GOMFEED_BIN_DIR` | macOS only: where to link `gomfeed`, default `~/.local/bin` |
+
+For example `curl -fsSL https://gomfeed.example.com/install.sh | GOMFEED_VERSION=<version> sh`, or `curl -fsSL https://gomfeed.example.com/install.sh | GOMFEED_DOWNLOAD_URL=https://github.com/<owner>/<fork>/releases sh` for a fork's releases. A fork's releases must be signed with a key its own builds pin: the archives carry their own launcher, which trusts only the keys built into it.
+
+### Check a download by hand
+
+The scripts check the SHA-256 for you. To check an archive yourself, download it from the [Releases page](https://github.com/nknguyengl/gomfeed/releases) with `SHA256SUMS.txt`. The archives are `gomfeed-<version>-darwin-arm64.tar.gz` (Apple silicon), `gomfeed-<version>-darwin-x64.tar.gz` (Intel) and `gomfeed-<version>-win32-x64.zip`.
+
+- `shasum -a 256 -c SHA256SUMS.txt --ignore-missing` on macOS; on Windows compare `Get-FileHash <file>` with its line in `SHA256SUMS.txt`.
+- `gh attestation verify <file> --repo nknguyengl/gomfeed --signer-workflow nknguyengl/gomfeed/.github/workflows/release-agent.yml --source-ref refs/tags/v<version>` proves the file was built by this repository's release workflow from the release tag. Leave out `--signer-workflow` or `--source-ref` and a test build also passes. Releases from before this repository existed carry attestations of the project's earlier agent repository and do not pass this check.
+
+A name ending in `-test` comes from a test run of the release workflow. It trusts only that run's throwaway key, so it never accepts a real release. Use it only to try the install.
+
+## Set up
+
+```sh
+gomfeed setup
+```
+
+It runs four steps and says what each one did:
+
+1. **Login.** It opens the browser on your hub's approval page. Sign in, pick the workspace and approve this computer; you need the right to manage agents in that workspace. The browser returns a one-time code to the terminal on `127.0.0.1`, which the agent exchanges, with a secret only this run knows (PKCE), for its own credentials. The approval page waits 5 minutes. If no browser opens, the terminal prints the address to open by hand. A machine that is already logged in skips this step; `--force` logs it in again.
+2. **Chrome profile.** It opens the Chrome window of the agent's first profile. Log in there to the networks ([Log in once per profile](#log-in-once-per-profile)), then press Enter in the terminal.
+3. **Checks.** It runs `gomfeed doctor`. If a check fails, it stops here and starts nothing: fix it and run `gomfeed setup` again.
+4. **Daemon.** It starts the background agent ([Background agent](#background-agent)). The first start also turns on its start at login.
+
+Options, shared with `gomfeed login`:
+
+- `--url <url>`: the address you open Gomfeed at. Without it the agent uses `GOMFEED_URL` if set, else the address built into the release.
+- `--profile <name>`, repeatable: the agent profiles this machine runs, default `Default`. The agent keeps a separate Chrome profile for each. `setup` opens only the first; run `gomfeed profile open <name>` for the others.
+- `--token`: log in with an enrollment token instead of the browser ([below](#machines-without-a-browser)).
+- `--force`: replace this machine's current login. The old agent stays listed in the workspace until it is revoked on the Agents page.
+
+`gomfeed login` does only the first step. `gomfeed auth status` shows the login, and `gomfeed auth logout` removes it: it first stops the background agent after its current job and removes its service, and keeps the journal, logs and Chrome profiles.
+
+### Machines without a browser
+
+Browser login works on macOS and Windows. On Linux, or on a machine where nobody can approve in a browser, an admin copies a one-time `enr_` token in the web app: Agents, **Add a computer**, then **Computer without a browser**. The token expires after an hour. Then:
+
+```sh
+gomfeed login --url <url> --token
+```
+
+It asks for the token at a prompt, so the token does not end up in the shell history. `gomfeed setup --token` does the same inside setup.
+
+## Log in once per profile
+
+The agent keeps a separate Chrome profile for each agent profile, in `browsers/<profile>` ([Where things are](#where-things-are)). It never uses your own Chrome profiles, and it adds no extension.
+
+1. Run `gomfeed profile open <name>`. A Chrome window opens on Facebook, with the agent's profile.
+2. In that window, log in to each network the profile collects from: Facebook, Instagram, Threads, X and Reddit, as needed. Some networks ask for a check (a code or a confirmation) on the first login from a new profile.
+3. Close the window or leave it open. A job reuses an open window and leaves it open; otherwise it opens Chrome and closes it when done.
+4. With the window open, run `gomfeed doctor`. The `profile <name> login` check lists the networks the profile is logged in to. With the window closed it cannot tell, and says so.
+
+A profile nobody has logged in to yet reports `NEED_LOGIN` for its jobs, and `gomfeed doctor` shows the `gomfeed profile open` hint. A job that reports `BUSY` found another job using the same profile at that moment.
+
+## Background agent
+
+The daemon is a LaunchAgent (`com.gomfeed.agent`) on macOS and a Scheduled Task (`GomfeedAgent`) on Windows, both running as the member. It needs a login first.
+
+- `gomfeed daemon start`, `stop`, `restart`: `stop` and `restart` let the running agent finish its current job first. `start` keeps the start-at-login setting; the very first start turns it on.
+- `gomfeed daemon status`: whether it runs, whether it starts at login, the version and where the logs are.
+- `gomfeed daemon logs`: the last 100 lines of the service logs; `--lines <n>` for more or fewer, `-f` to follow.
+- `gomfeed daemon autostart enable|disable|status`: start at login, or only with `gomfeed daemon start`.
+- `gomfeed daemon remove`: stop it and remove the service.
+- `gomfeed daemon start --foreground`: run the agent in this terminal instead. This is the only way on Linux, which has no service.
+
+On Windows the daemon refuses to start while `GOMFEED_AGENT_HOME` is set, because the task cannot pass it on.
+
+## Where things are
+
+| | macOS | Windows |
+|---|---|---|
+| Install root (launcher, `gomfeed`, the installed version) | `~/Library/Application Support/gomfeed-agent/app/` | `%LOCALAPPDATA%\gomfeed-agent\app\` |
+| `gomfeed` command | `~/.local/bin/gomfeed`, a link into the install root | the install root, on the user PATH |
+| Data: login, journal, logs | `~/Library/Application Support/gomfeed-agent/` | `%APPDATA%\gomfeed-agent\` |
+| Downloaded updates and the agent's Chrome profiles | `updates/` and `browsers/` in the data directory | `updates\` and `browsers\` in `%LOCALAPPDATA%\gomfeed-agent\` (not roaming: one version is large) |
+| Service logs | `logs/service.out.log` and `logs/service.err.log` in the data directory | same, under `%APPDATA%` |
+
+`GOMFEED_AGENT_HOME` moves the data, updates and the agent's Chrome profiles into one directory ([`apps/agent/src/paths.ts`](../apps/agent/src/paths.ts) owns these rules). It does not move the install root.
+
+## Updates and rollback
+
+**When the agent updates itself.** Only when its version is below the hub's `HUB_MIN_AGENT_VERSION`. The hub sends such an agent no jobs, so nothing is interrupted. The agent then fetches the signed release index from the release URL built into the package (a plain https host the release's maintainer fills, [deploy/agent-releases/README.md](../deploy/agent-releases/README.md)). It downloads the newest version only if that version is at least the hub's minimum, and verifies it completely. Then it exits so the launcher can switch to it. If there is nothing usable yet, it waits and checks again later. The hub admin decides when agents move by raising `HUB_MIN_AGENT_VERSION` ([hub-operations.md](hub-operations.md#rolling-out-a-new-agent-version)).
+
+**Updating now.** `gomfeed update` downloads and verifies the newest release the same way, without waiting for the hub, and restarts a running daemon into it. Running the install script again also upgrades ([Install from the command line](#install-from-the-command-line)).
+
+Self-update is off in a build without a release URL. `gomfeed doctor` then shows `self-update` as a warning, and installing again is the only way to upgrade. A build without a pinned release key does not run at all ([Troubleshooting](#troubleshooting)).
+
+**Versions only go up.** The agent never accepts an older version from the index. The launcher never runs a version older than the one in the install root. A bad release is fixed by publishing a higher version. Lowering `HUB_MIN_AGENT_VERSION` does not bring an agent back down.
+
+**Rollback.** The launcher starts the agent and checks the whole version folder against its signed manifest before every start. If a new version crashes 3 times within 2 minutes of starting, or fails its own integrity check, the launcher marks it bad and goes back to the previous version, or to the install root's version. The agent never downloads a version marked bad again; it waits for a newer one.
+
+To see why a rollback happened:
+
+- `gomfeed doctor`: the `self-update` line shows `rolled back from <a> to <b> at <time> (<reason>)` until the hub has been told, and lists the versions marked bad;
+- on the hub, the workspace audit log gets an `agent.update_rolled_back` entry with the failed version and the reason;
+- `updates/launcher-state.json` (location in the table above) keeps the last rollback;
+- `gomfeed daemon logs`: launcher lines start with `[launcher]`.
+
+**What the signatures protect, and what they do not.** The agent runs as the member, and everything it runs from is in the member's own folders: the install root and the update area. Another program running as the same user can change those files, including the install root's version, so the installed version is no longer a rollback floor such a program cannot lower. It could also change files between the launcher's check and Node loading them. The signature check of the whole version before every start still applies: a changed, added or removed file stops that version. Such a program could already read the agent's credentials and the Chrome profiles, so this adds little risk.
+
+## Uninstall
+
+- macOS: `curl -fsSL https://gomfeed.example.com/install.sh | sh -s -- --uninstall`.
+- Windows: `$env:GOMFEED_UNINSTALL=1; irm https://gomfeed.example.com/install.ps1 | iex`, or download `install.ps1` and run `powershell -ExecutionPolicy Bypass -File install.ps1 -Uninstall`.
+
+The scripts remove the background service (after the current job), the install root and the PATH entry they added. Both keep the login, journal, logs, Chrome profiles and downloaded updates and print where; delete those folders yourself ([Where things are](#where-things-are)) to remove everything.
+
+Revoke the agent on the hub as well (**Agents**), so its accounts are unassigned.
+
+## Commands
+
+`gomfeed --help` lists them with their options ([`apps/agent/src/main.ts`](../apps/agent/src/main.ts)).
+
+| Command | What it is for |
+|---|---|
+| `gomfeed setup` | log in, log the profile in to the networks, check, start the daemon |
+| `gomfeed login`, `gomfeed auth status\|logout` | this machine's login |
+| `gomfeed daemon ...` | the background agent, its logs and its start at login |
+| `gomfeed profile open <name>` | the profile's Chrome window, to log in to the networks |
+| `gomfeed profile status [<name>]` | which networks the profiles' open Chrome windows are logged in to |
+| `gomfeed writes on\|off\|status` | posting hub-approved comments from this machine, off by default |
+| `gomfeed doctor` | check the hub, the login, Chrome, the profiles' logins and the install |
+| `gomfeed status` | this agent's login and state |
+| `gomfeed update` | install the newest signed release now |
+| `gomfeed --version` | the running version |
+
+A packaged agent's `gomfeed doctor` adds two checks at the top: `install` (which version runs, from where, and whether every file matches the signed manifest) and `self-update` (whether the agent can update itself, versions it skips, and the last rollback).
+
+## Troubleshooting
+
+- The daemon stops right away and its log says `no pinned release key: this build cannot run`: the build was made without a release key. Install a signed build ([agent-release-signing.md](agent-release-signing.md)).
+- The launcher starts Node without `NODE_OPTIONS`, `NODE_PATH` and `NODE_REPL_EXTERNAL_MODULE`, because they could load code the manifest does not cover. Setting them has no effect on the daemon. `NODE_EXTRA_CA_CERTS` is kept, for proxies with their own certificate authority.
+- `gomfeed` is not found right after installing: open a new terminal, so it reads the PATH the script set.
+- Chrome is not in the usual place: set `GOMFEED_CHROME_PATH`.
+
+## Not verified yet
+
+- The Windows install script, launcher and daemon have never run on a real Windows machine. `install.ps1` is checked by PSScriptAnalyzer and its tests run on Windows CI; the release workflow's Windows smoke job runs the archive and the launcher on a runner and passes. Whether SmartScreen or Defender warns about the unsigned files after `irm | iex` is unknown.
+- No release has been published from this repository yet; the releases so far (up to v0.1.6) came from the project's earlier agent repository, so `GOMFEED_DOWNLOAD_URL` must point at a release host that has one until the first release here.
+- v0.1.3 is the first release that carries the desktop app. Its Windows installer was installed and removed again on a CI runner; beyond that, the app has not run on a clean machine of any kind: the live matrix of the plan that added it (macOS 14, 15 and 26, Windows 10 and 11, Smart App Control, a machine without WebView2) is still to run. Until that run, the web guide shows drawn stand-ins of the unblock screens in `apps/web/public/agents/`; its screenshots replace them under the same file names.
+- Nobody has timed a full install and setup on a clean machine.
