@@ -25,13 +25,6 @@ export const SYSTEM_SOURCE_MAX_ITEMS = 20;
 export const YOUTUBE_SEARCH_EVERY_MINUTES = 24 * 60;
 export const YOUTUBE_SEARCH_MAX_ITEMS = 100;
 
-/**
- * A TikTok search also spends one of the day's counted searches, and one read takes the reader
- * 15–35 seconds: read once a day, and keep all it brings.
- */
-export const TIKTOK_SEARCH_EVERY_MINUTES = 24 * 60;
-export const TIKTOK_SEARCH_MAX_ITEMS = 100;
-
 export interface ReadSchedule {
   everyMinutes: number;
   maxItems: number;
@@ -40,7 +33,6 @@ export interface ReadSchedule {
 /** How often the system reads one of its sources (a pool feed), and how much of it; a suggested source starts with it too. */
 export function systemReadSchedule(read: { channel: string; action: string }): ReadSchedule {
   if (read.action === 'search' && read.channel === 'youtube') return { everyMinutes: YOUTUBE_SEARCH_EVERY_MINUTES, maxItems: YOUTUBE_SEARCH_MAX_ITEMS };
-  if (read.action === 'search' && read.channel === 'tiktok') return { everyMinutes: TIKTOK_SEARCH_EVERY_MINUTES, maxItems: TIKTOK_SEARCH_MAX_ITEMS };
   return { everyMinutes: SYSTEM_SOURCE_EVERY_MINUTES, maxItems: SYSTEM_SOURCE_MAX_ITEMS };
 }
 

@@ -8,13 +8,7 @@ import { POOL_DB, type PoolDb } from '../../../platform/db/with-pool.ts';
  */
 export const YOUTUBE_SEARCH_PER_DAY = 60;
 
-/**
- * TikTok searches the hub asks the reader for in one Vietnamese day at most. Above the catalog's
- * 40 TikTok sources: a feed's schedule moves by ±20 %, so one day can hold two of its reads.
- */
-export const TIKTOK_SEARCH_PER_DAY = 48;
-
-/** Gates the reads that spend a counted search; `readPublic` asks it before a YouTube or TikTok search. */
+/** Gates the reads that spend a counted search; `readPublic` asks it before a YouTube search. */
 export interface SearchBudget {
   /** Searches the day allows. */
   readonly perDay: number;
@@ -33,7 +27,7 @@ class DailySearchCount implements SearchBudget {
 
   constructor(
     private readonly db: PoolDb,
-    table: 'youtube_search_days' | 'tiktok_search_days',
+    table: 'youtube_search_days',
     readonly perDay: number,
     private readonly zone: string,
   ) {
@@ -67,13 +61,5 @@ class DailySearchCount implements SearchBudget {
 export class YoutubeSearchBudget extends DailySearchCount {
   constructor(@Inject(POOL_DB) db: PoolDb) {
     super(db, 'youtube_search_days', YOUTUBE_SEARCH_PER_DAY, 'America/Los_Angeles');
-  }
-}
-
-/** The day's TikTok searches, in `tiktok_search_days`, counted by the Vietnamese day. */
-@Injectable()
-export class TiktokSearchBudget extends DailySearchCount {
-  constructor(@Inject(POOL_DB) db: PoolDb) {
-    super(db, 'tiktok_search_days', TIKTOK_SEARCH_PER_DAY, 'Asia/Ho_Chi_Minh');
   }
 }

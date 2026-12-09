@@ -8,7 +8,7 @@ import { createLogger } from '../../src/platform/logger.ts';
 
 const logger = createLogger({ name: 'pool-test', level: 'fatal' });
 // The collector reaches the gates only once it reads, which these tests never get to.
-const searches = { budgets: {}, exclusive: (_read: unknown, fn: () => Promise<unknown>) => fn() } as unknown as PublicReadGates;
+const searches = { budgets: {} } as unknown as PublicReadGates;
 const rsshub: RsshubFetcher = { fetch: () => Promise.resolve({ items: [] }), close: () => Promise.resolve() };
 
 describe('the pool collector', () => {
@@ -20,25 +20,10 @@ describe('the pool collector', () => {
 
     const on = new PoolCollector({ POOL: true }, logger, rsshub, new RsshubSlots(), store, searches);
     await on.tick();
-    expect(claimDue).toHaveBeenCalledOnce();
+    expect(claimDue.mock.calls).toEqual([[4]]);
     on.stop();
     await on.tick();
     expect(claimDue).toHaveBeenCalledOnce();
-  });
-
-  it('claims no second TikTok feed while one is in flight', async () => {
-    const tiktokRead = { feedId: 'f1', channel: 'tiktok' as const, action: 'search', params: { q: 'x' }, claimedAt: '' };
-    const claimDue = vi.fn<PoolStore['claimDue']>().mockResolvedValueOnce([tiktokRead]).mockResolvedValue([]);
-    const store = { claimDue } as unknown as PoolStore;
-    // The TikTok read waits in its queue for the whole test.
-    const queued = { budgets: {}, exclusive: () => new Promise(() => {}) } as unknown as PublicReadGates;
-    const collector = new PoolCollector({ POOL: true }, logger, rsshub, new RsshubSlots(), store, queued);
-    await collector.tick();
-    await collector.tick();
-    expect(claimDue.mock.calls).toEqual([
-      [4, 1],
-      [3, 0],
-    ]);
   });
 });
 

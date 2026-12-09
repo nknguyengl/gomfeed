@@ -1,12 +1,4 @@
-import {
-  TIKTOK_COOKIE_ALERT_KEY,
-  TIKTOK_SILENT_ALERT_KEY,
-  TIKTOK_SILENT_HOURS,
-  type SignalAlertFacts,
-  type SignalAlertLevel,
-  type TiktokCookieAlertFacts,
-  type TiktokSilentAlertFacts,
-} from '@gomfeed/contracts';
+import type { SignalAlertFacts, SignalAlertLevel } from '@gomfeed/contracts';
 
 /** Reads of a channel in this many minutes decide its alert (and its state on the signal room). */
 export const READ_ALERT_WINDOW_MIN = 60;
@@ -71,22 +63,6 @@ export interface AlertInputs {
    * enabled source, or retired (only an approved industry's catalog is delivered).
    */
   emptyCatalogs: readonly EmptyCatalog[];
-  tiktok: TiktokReads;
-}
-
-/** What the TikTok rules read: the reader's last answers and the TikTok feeds read. */
-export interface TiktokReads {
-  /**
-   * The last TikTok read that reached the reader and says whether it is logged in: a success, or a
-   * `NEED_SETUP` failure. Other failures (busy, a spent day, an interrupted read, TikTok blocking)
-   * say nothing about the cookie and are skipped. Null: none kept.
-   */
-  lastReached: { ok: boolean; at: Date } | null;
-  /** The last successful TikTok read. */
-  lastOkAt: Date | null;
-  /** TikTok feeds a live catalog lists (those the pool reads), and when the oldest of them was added. */
-  liveFeeds: number;
-  oldestFeedAt: Date | null;
 }
 
 export interface EmptyCatalog {
@@ -152,32 +128,6 @@ export function poolAlerts(poolWithoutClassify: boolean, emptyCatalogs: readonly
   return alerts;
 }
 
-/**
- * The two TikTok alerts, both `bad` and both closed only by a successful TikTok read. The cookie one
- * stays open through reads that never reached TikTok (busy, a spent day). The silent one opens when
- * no TikTok read succeeded for `TIKTOK_SILENT_HOURS` while a feed older than that is read, whatever
- * the failures were (TikTok blocking, a reader down, no reader at all).
- */
-export function tiktokAlerts(tiktok: TiktokReads, now: Date): OpenAlert[] {
-  const alerts: OpenAlert[] = [];
-  const minutesSince = (at: Date) => Math.max(0, Math.floor((now.getTime() - at.getTime()) / 60_000));
-  if (tiktok.lastReached && !tiktok.lastReached.ok) {
-    const facts: TiktokCookieAlertFacts = { minutes: minutesSince(tiktok.lastReached.at) };
-    alerts.push({ key: TIKTOK_COOKIE_ALERT_KEY, level: 'bad', facts });
-  }
-  const silentFrom = now.getTime() - TIKTOK_SILENT_HOURS * 3_600_000;
-  const feedOldEnough = tiktok.liveFeeds > 0 && tiktok.oldestFeedAt !== null && tiktok.oldestFeedAt.getTime() <= silentFrom;
-  const readLately = tiktok.lastOkAt !== null && tiktok.lastOkAt.getTime() > silentFrom;
-  if (feedOldEnough && !readLately) {
-    const facts: TiktokSilentAlertFacts = {
-      feeds: tiktok.liveFeeds,
-      ...(tiktok.lastOkAt ? { hours: Math.floor(minutesSince(tiktok.lastOkAt) / 60) } : {}),
-    };
-    alerts.push({ key: TIKTOK_SILENT_ALERT_KEY, level: 'bad', facts });
-  }
-  return alerts;
-}
-
 /** Every alert the inputs call for. */
 export function alertsOf(inputs: AlertInputs): OpenAlert[] {
   return [
@@ -186,6 +136,5 @@ export function alertsOf(inputs: AlertInputs): OpenAlert[] {
     ...llmAlerts(inputs.llm),
     ...silentHubAlerts(inputs.lastReadAt, inputs.activeSources, inputs.now),
     ...poolAlerts(inputs.poolWithoutClassify, inputs.emptyCatalogs),
-    ...tiktokAlerts(inputs.tiktok, inputs.now),
   ];
 }

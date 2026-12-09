@@ -4,7 +4,7 @@ import {
   JobState,
   OutreachPost,
   OutreachPostState,
-  SocialPlatform,
+  WritePlatform,
   VerifyCommentOutput,
   type JobError,
   type OutreachPage,
@@ -94,7 +94,7 @@ const UNKNOWN_LIST_LIMIT = 200;
  * The job's input names a platform, as `toPost` needs: a job whose input the hub did not write is
  * left out of the list (and its total) rather than failing it.
  */
-const hasPlatform = inArray(sql`${agentJobs.input}->>'platform'`, SocialPlatform.options);
+const hasPlatform = inArray(sql`${agentJobs.input}->>'platform'`, WritePlatform.options);
 
 const outreachSort = { createdAt: budgetReservations.createdAt, notBefore: agentJobs.notBefore, finishedAt: agentJobs.finishedAt };
 

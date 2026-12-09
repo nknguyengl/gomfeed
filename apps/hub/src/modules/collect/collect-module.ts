@@ -10,7 +10,7 @@ import { createRsshubSupervisor } from './adapters/rsshub-supervisor.ts';
 import { CollectRunner, RSSHUB_FETCHER } from './app/collect-runner.ts';
 import { ItemStore } from './app/item-store.ts';
 import { PublicReadGates } from './app/public-read.ts';
-import { TiktokSearchBudget, YoutubeSearchBudget } from './app/youtube-search-budget.ts';
+import { YoutubeSearchBudget } from './app/youtube-search-budget.ts';
 import { PoolCollector } from './app/pool-collector.ts';
 import { PoolDelivery } from './app/pool-delivery.ts';
 import { PoolStore } from './app/pool-store.ts';
@@ -66,7 +66,6 @@ export class CollectModule {
         PoolDelivery,
         PoolCollector,
         YoutubeSearchBudget,
-        TiktokSearchBudget,
         PublicReadGates,
         CollectLifecycle,
         options.rsshub ? { provide: RSSHUB_FETCHER, useValue: options.rsshub } : { provide: RSSHUB_FETCHER, useFactory: () => createRsshubSupervisor() },

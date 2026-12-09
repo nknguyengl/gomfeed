@@ -337,12 +337,6 @@ const runtimeEnvSchema = z
      */
     HUB_YOUTUBE_API_KEY: z.string().regex(/^AIza[0-9A-Za-z_-]{35}$/).optional(),
     /**
-     * Address of the TikTok reader on the private network (e.g. `http://tiktok-reader:8080`): with
-     * it, the read worker reads `tiktok.search` sources by asking the reader, directly and never
-     * through the worker's proxy. Unset: TikTok sources fail with a notice for the operator.
-     */
-    HUB_TIKTOK_READER_URL: httpUrl.optional(),
-    /**
      * Resend API key (secret, never logged) and the sender on a domain verified in Resend: both set,
      * the hub mails password resets and invitations. Neither: no mail at all. One without the other is refused. The key's shape
      * (`re_…`) is checked so the logger's pattern for it covers every key the hub accepts.

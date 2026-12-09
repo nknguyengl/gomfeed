@@ -86,6 +86,13 @@ describe('decisions', () => {
     expect(planDecision(lead({ channel: 'bluesky' }), ME, approve())).toMatchObject({ kind: 'bad_input' });
   });
 
+  it('never approves or auto-posts a TikTok lead, and lets it be marked posted by hand', () => {
+    const hand = { kind: 'bad_input', message: expect.stringContaining('answered by hand') };
+    expect(planDecision(lead({ channel: 'tiktok' }), ME, approve())).toMatchObject(hand);
+    expect(planAutoApproval(lead({ channel: 'tiktok' }), 'tiktok')).toMatchObject(hand);
+    expect(planDecision(lead({ channel: 'tiktok' }), ME, { action: 'posted_manually', version: 3 })).toMatchObject({ kind: 'apply', status: 'posted' });
+  });
+
   it('refuses a line break on Facebook and Threads, where Enter sends the comment', () => {
     const paragraph = { kind: 'bad_input', message: expect.stringContaining('single paragraph') };
     expect(planDecision(lead({ draftText: 'Chào\nbạn' }), ME, approve())).toMatchObject(paragraph);

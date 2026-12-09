@@ -13,8 +13,7 @@ const DEFAULT_WORKER = (() => {
 
 /**
  * Variables the worker may see: what a network client needs, never the hub's DSNs or keys, but for
- * the one key of a read the hub's own routes make (`HUB_YOUTUBE_API_KEY`) and the address of the
- * TikTok reader (`HUB_TIKTOK_READER_URL`).
+ * the one key of a read the hub's own routes make (`HUB_YOUTUBE_API_KEY`).
  * RSSHub ignores HTTP(S)_PROXY and reads its own `PROXY_URI` (http, https or socks5), `PROXY_URL_REGEX`
  * (which URLs go through it) and `PROXY_STRATEGY` (`all` or `on_retry`).
  */
@@ -34,7 +33,6 @@ const PASSED_ENV = [
   'PROXY_URL_REGEX',
   'PROXY_STRATEGY',
   'HUB_YOUTUBE_API_KEY',
-  'HUB_TIKTOK_READER_URL',
 ];
 
 export function workerEnv(source: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {

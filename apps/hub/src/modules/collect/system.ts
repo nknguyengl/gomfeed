@@ -7,3 +7,5 @@ export { lockPoolRevs } from './app/pool-revs.ts';
 export { addSuggestedSources, checkSystemSource, industryCatalogSources, type SystemSourceSpec } from './app/system-sources.ts';
 export { lockItemRevs } from './app/item-revs.ts';
 export { storableText, storableDeep } from './domain/item-mapping.ts';
+// Data migrations of the collect module (`hub system backfill <name>`).
+export { removeServerTiktok } from './backfills/remove-server-tiktok.ts';

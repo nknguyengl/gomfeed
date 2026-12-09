@@ -153,6 +153,19 @@ describe('opencli feed rows', () => {
     expect(res.items).toEqual([expect.objectContaining({ channel: 'threads', nativeId: 'DgExample01', author: 'someone', postedAt: '2026-11-23T09:11:03.000Z' })]);
   });
 
+  it('tiktok search: the comment id, linked to its video; the server never reads TikTok', () => {
+    expect(opencliLimit('tiktok', 500)).toBe(100);
+    const video = 'https://www.tiktok.com/@shop/video/7400000000000000001';
+    const res = mapFeedRows('tiktok', [
+      { url: video, author: 'nguoi_a', text: 'Video: Sơn nhà\n\nBáo giá giúp mình', posted_at: '2026-12-08T03:00:00.000Z', comment_id: '7400000000000000101' },
+      { url: video, author: 'nguoi_b', text: 'x', comment_id: 'not-a-number' },
+      { url: video, text: 'x' },
+    ]);
+    expect(res.items).toEqual([expect.objectContaining({ channel: 'tiktok', nativeId: '7400000000000000101', url: video, author: 'nguoi_a', postedAt: '2026-12-08T03:00:00.000Z' })]);
+    expect(res.warnings).toHaveLength(2);
+    expect(mapRsshubItems('tiktok', [{ guid: 'tiktok:1', link: video, description: 'x' }]).items).toEqual([]);
+  });
+
   it('reddit feed: keeps the t3_ fullname like the Atom route', () => {
     const res = mapFeedRows('reddit', [
       { id: 't3_1abc234', url: 'https://www.reddit.com/r/vozforums/comments/1abc234/x/', author: 'someone', text: 'Tiêu đề\nnội dung', posted_at: '2026-11-23T07:42:26.327Z' },

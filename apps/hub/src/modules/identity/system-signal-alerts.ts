@@ -57,25 +57,6 @@ async function readInputs(tx: Tx, poolWithoutClassify: boolean): Promise<AlertIn
     where i.status = 'retired'
       or (i.status = 'approved' and not exists (select 1 from industry_sources s where s.industry_id = i.id and s.enabled))
     group by i.id, i.name_vi, i.status`);
-  const tiktok = await tx.execute<{ reached_at: Date | null; reached_ok: boolean | null; last_ok: Date | null; feeds: string; oldest_feed: Date | null }>(sql`
-    with reached as (
-      select at, (payload->>'ok')::boolean as ok from signal_events
-      where kind = 'read' and channel = 'tiktok' and ((payload->>'ok')::boolean or payload->>'errorCode' = 'NEED_SETUP')
-      order by at desc limit 1),
-    live as (
-      -- The TikTok feeds the pool reads: listed by an enabled source of an approved industry that is
-      -- a priority one or has a live workspace (the rule of lookup.pool_catalog, which this role cannot call).
-      select f.created_at from pool_feeds f
-      where f.channel = 'tiktok' and exists (
-        select 1 from industry_sources s join industries i on i.id = s.industry_id and i.status = 'approved'
-        where s.enabled and s.channel = f.channel and s.action = f.action and s.params = f.params
-          and (i.priority or exists (
-            select 1 from lead_settings ls join organization o on o.id = ls.workspace_id and o.deleted_at is null
-            where ls.industry_id = i.id))))
-    select (select at from reached) as reached_at, (select ok from reached) as reached_ok,
-      (select max(at) from signal_events where kind = 'read' and channel = 'tiktok' and (payload->>'ok')::boolean) as last_ok,
-      (select count(*) from live) as feeds, (select min(created_at) from live) as oldest_feed`);
-  const tt = tiktok.rows[0];
   return {
     now: new Date(head.rows[0]!.now),
     lastReadAt: head.rows[0]!.last_read ? new Date(head.rows[0]!.last_read) : null,
@@ -90,12 +71,6 @@ async function readInputs(tx: Tx, poolWithoutClassify: boolean): Promise<AlertIn
     activeSources: int(sources.rows[0]?.n),
     poolWithoutClassify,
     emptyCatalogs: empty.rows.map((r) => ({ industryId: r.id, industry: r.name_vi.slice(0, SIGNAL_LABEL_MAX), workspaces: int(r.workspaces), retired: r.retired })),
-    tiktok: {
-      lastReached: tt?.reached_at ? { ok: tt.reached_ok === true, at: new Date(tt.reached_at) } : null,
-      lastOkAt: tt?.last_ok ? new Date(tt.last_ok) : null,
-      liveFeeds: int(tt?.feeds),
-      oldestFeedAt: tt?.oldest_feed ? new Date(tt.oldest_feed) : null,
-    },
   };
 }
 

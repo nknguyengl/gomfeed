@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { Channel, type SourceParams } from '@gomfeed/contracts';
-import { and, eq, isNotNull, type SQL, sql } from 'drizzle-orm';
+import { CATALOG_SOURCE_KINDS, Channel, type SourceParams } from '@gomfeed/contracts';
+import { and, eq, isNotNull, sql } from 'drizzle-orm';
 import { POOL_DB, type PoolDb } from '../../../platform/db/with-pool.ts';
 import type { Tx } from '../../../platform/db/with-tenant.ts';
 import { signal } from '../../../platform/signals.ts';
@@ -38,15 +38,17 @@ export interface FinishedPoolRead extends UpsertCounts {
   warning: string | null;
 }
 
-/** Claims up to `limit` due feeds that a live catalog lists and that match `channel` (a SQL condition on `d`). */
-async function claimDueFeeds(tx: Tx, limit: number, channel: SQL): Promise<PoolRead[]> {
+/** Claims up to `limit` due feeds that a live catalog lists. */
+async function claimDueFeeds(tx: Tx, limit: number): Promise<PoolRead[]> {
   if (limit <= 0) return [];
   const { rows } = await tx.execute<{ id: string; channel: string; action: string; params: SourceParams; claimed_at: string }>(sql`
     update pool_feeds f
     set last_run_at = now(), next_run_at = now() + make_interval(mins => ${POOL_READ_LEASE_MINUTES})
     where f.id in (
       select d.id from pool_feeds d
-      where d.next_run_at <= now() ${channel}
+      where d.next_run_at <= now()
+        -- Only kinds the catalog takes: a feed of another kind left from before is never read.
+        and d.channel || '.' || d.action = any(${sql.param([...CATALOG_SOURCE_KINDS])}::text[])
         and exists (
           select 1 from lookup.pool_catalog() c
           where c.channel = d.channel and c.action = d.action and c.params = d.params)
@@ -76,19 +78,15 @@ export class PoolStore {
    * industries listing one key share it), then claims up to `limit` of the live feeds that are due:
    * their next run moves one lease ahead, so neither this process nor another starts them again
    * meanwhile. Feeds no live catalog lists any more keep their rows (and posts) but are not read.
-   * At most `tiktokLimit` of them are TikTok feeds, claimed first: TikTok reads run one at a time,
-   * so more claimed TikTok feeds would only wait in the queue holding the pool's in-flight places.
    */
-  claimDue(limit: number, tiktokLimit: number): Promise<PoolRead[]> {
+  claimDue(limit: number): Promise<PoolRead[]> {
     if (limit <= 0) return Promise.resolve([]);
     return this.db.withPool(async (tx) => {
       await tx.execute(sql`
         insert into pool_feeds (channel, action, params)
         select distinct c.channel, c.action, c.params from lookup.pool_catalog() c
         on conflict (channel, action, params) do nothing`);
-      const tiktok = Math.min(limit, Math.max(0, tiktokLimit));
-      const claimed = tiktok > 0 ? await claimDueFeeds(tx, tiktok, sql`and d.channel = 'tiktok'`) : [];
-      return [...claimed, ...(await claimDueFeeds(tx, limit - claimed.length, sql`and d.channel <> 'tiktok'`))];
+      return claimDueFeeds(tx, limit);
     });
   }
 

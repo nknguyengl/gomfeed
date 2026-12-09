@@ -1,4 +1,4 @@
-import { IndustryId, IndustryProfile, type IndustryProfileUpdate, type IndustryStatus, type SourceParams, TIKTOK_SEARCH_SOURCES_MAX, WorkspaceId, YOUTUBE_SEARCH_SOURCES_MAX } from '@gomfeed/contracts';
+import { IndustryId, IndustryProfile, type IndustryProfileUpdate, type IndustryStatus, type SourceParams, WorkspaceId, YOUTUBE_SEARCH_SOURCES_MAX } from '@gomfeed/contracts';
 import { and, asc, desc, eq, exists, gte, inArray, isNotNull, isNull, ne, sql } from 'drizzle-orm';
 import type pg from 'pg';
 import { recordAudit } from '../../platform/audit.ts';
@@ -262,22 +262,6 @@ export interface GroupReport {
   searches: GroupReportSearch[];
 }
 
-/** The pool feeds to make due now: all of a channel's, or one by id; exactly one of the two. */
-export interface PoolFeedsDueInput {
-  channel?: string;
-  feedId?: string;
-  reason: string;
-  actor: string;
-}
-
-export interface PoolFeedsDueResult {
-  /** The feeds made due, by id. */
-  feedIds: string[];
-}
-
-/** The channels whose pool feeds an operator may make due at once. */
-export const DUE_POOL_CHANNELS: readonly string[] = ['tiktok'];
-
 /** One pool feed with its read state, for the operator (read-only). */
 export interface PoolFeedListing {
   id: string;
@@ -313,7 +297,6 @@ export interface AddIndustrySourceInput {
  */
 const SEARCH_CAPS = [
   { channel: 'youtube', name: 'YouTube', max: YOUTUBE_SEARCH_SOURCES_MAX, lock: 'youtube-search-sources' },
-  { channel: 'tiktok', name: 'TikTok', max: TIKTOK_SEARCH_SOURCES_MAX, lock: 'tiktok-search-sources' },
 ] as const;
 
 /**
@@ -391,12 +374,6 @@ export interface SystemAdmin {
   syncIndustrySources(input: { industryId: string; reason: string; actor: string }): Promise<SyncIndustrySourcesResult>;
   /** Every pool feed with its read state and post count, soonest due first (read-only, not audited). */
   listPoolFeeds(): Promise<PoolFeedListing[]>;
-  /**
-   * Makes pool feeds due now, so the next pool tick reads them: every TikTok feed (`channel`), or
-   * the one TikTok feed `feedId`. Only TikTok feeds, which wait a day between reads. Audited
-   * (`system.write`) with the reason when a feed moved. Answers the feeds moved.
-   */
-  markPoolFeedsDue(input: PoolFeedsDueInput): Promise<PoolFeedsDueResult>;
   /**
    * Asks for the industry's Facebook group search on the next discovery run; audited (`system.write`)
    * with the reason. `now`: the caller starts the run itself, and the audit says so.
@@ -1083,44 +1060,6 @@ export function createSystemAdmin(systemPool: pg.Pool, options: SystemAdminOptio
           lastErrorCode: r.last_error_code,
         }));
       });
-    },
-
-    markPoolFeedsDue(input) {
-      const reason = requireReason(input.reason);
-      const { channel, feedId } = input;
-      if ((channel === undefined) === (feedId === undefined)) throw new IndustrySourceError('name either a channel or one feed id');
-      const target = feedId !== undefined ? eq(poolFeeds.id, feedId) : eq(poolFeeds.channel, channel ?? '');
-      if (channel !== undefined && !DUE_POOL_CHANNELS.includes(channel)) {
-        throw new IndustrySourceError(`only the pool feeds of ${DUE_POOL_CHANNELS.join(', ')} can be made due`);
-      }
-      // Same shape as an industry id: a uuid.
-      if (feedId !== undefined && !IndustryId.safeParse(feedId).success) throw new IndustrySourceError(`pool feed not found: ${feedId}`, 'not_found');
-      return system.withSystem(
-        `make pool feeds due: ${reason}`,
-        async (tx) => {
-          if (feedId !== undefined) {
-            const [feed] = await tx.select({ channel: poolFeeds.channel }).from(poolFeeds).where(eq(poolFeeds.id, feedId));
-            if (!feed) throw new IndustrySourceError(`pool feed not found: ${feedId}`, 'not_found');
-            if (!DUE_POOL_CHANNELS.includes(feed.channel)) {
-              throw new IndustrySourceError(`only the pool feeds of ${DUE_POOL_CHANNELS.join(', ')} can be made due`);
-            }
-          }
-          const rows = await tx
-            .update(poolFeeds)
-            .set({ nextRunAt: sql`now()` })
-            .where(
-              and(
-                target,
-                // A feed due already keeps its place in the queue.
-                sql`${poolFeeds.nextRunAt} > now()`,
-              ),
-            )
-            .returning({ id: poolFeeds.id });
-          const result: PoolFeedsDueResult = { feedIds: rows.map((r) => r.id).sort() };
-          return result;
-        },
-        { actor: input.actor },
-      );
     },
 
     async listIndustrySources(industryId) {

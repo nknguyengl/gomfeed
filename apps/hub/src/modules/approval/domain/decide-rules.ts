@@ -66,6 +66,9 @@ export function planDraftEdit(lead: ApprovalLead, approver: Approver, version: n
 /** Platforms where typing Enter in the comment box sends the comment: the text must be one paragraph. */
 const SINGLE_PARAGRAPH: readonly SocialPlatform[] = ['facebook', 'threads'];
 
+/** TikTok is read-only: its leads are answered by hand, then marked posted. */
+const HAND_ONLY: Refusal = { kind: 'bad_input', message: 'TikTok leads are answered by hand: mark the lead posted once you have commented' };
+
 function lineBreakRefusal(platform: SocialPlatform, text: string): Refusal | null {
   if (!SINGLE_PARAGRAPH.includes(platform) || !/[\r\n]/.test(text)) return null;
   return { kind: 'bad_input', message: 'Facebook and Threads comments must be a single paragraph, without line breaks' };
@@ -101,6 +104,7 @@ function planManualPost(lead: ApprovalLead, claim: boolean, requested: string | 
 }
 
 function planApproval(lead: ApprovalLead, claim: boolean, request: Extract<DecisionRequest, { action: 'approve' }>): DecisionPlan {
+  if (lead.channel === 'tiktok') return HAND_ONLY;
   if (!APPROVABLE.includes(lead.status)) return { kind: 'bad_input', message: `A ${lead.status} lead cannot be approved` };
   const text = request.text ?? lead.draftText;
   if (text === null || text.trim() === '') return { kind: 'bad_input', message: 'The lead has no comment to post' };
@@ -120,6 +124,7 @@ export type AutoApprovalPlan = { kind: 'apply'; text: string } | Refusal;
  * (a member working on it decides), with a comment, on the account's platform.
  */
 export function planAutoApproval(lead: ApprovalLead, accountPlatform: SocialPlatform): AutoApprovalPlan {
+  if (lead.channel === 'tiktok') return HAND_ONLY;
   if (lead.status !== 'drafted') return { kind: 'conflict', message: `A ${lead.status} lead is not auto-posted` };
   if (lead.assignee !== null) return { kind: 'conflict', message: 'A member holds this lead' };
   if (lead.draftText === null || lead.draftText.trim() === '') return { kind: 'bad_input', message: 'The lead has no comment to post' };

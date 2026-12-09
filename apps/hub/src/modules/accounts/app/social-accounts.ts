@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import {
   BulkAssignResult,
-  DEFAULT_READ_LIMITS,
+  defaultReadLimitsOf,
+  WRITE_PLATFORMS,
   PostAccount,
   SocialAccount,
   type BulkAssignSkipReason,
@@ -229,7 +230,7 @@ export class SocialAccounts {
   async create(userId: string, input: CreateSocialAccountInput): Promise<string> {
     const tx = this.tenant.tx;
     if (input.assignment) await this.jobs.assertAssignable(input.assignment.agentId, input.assignment.profile);
-    const readLimits = input.readLimits ?? DEFAULT_READ_LIMITS;
+    const readLimits = input.readLimits ?? defaultReadLimitsOf(input.platform);
     const [row] = await this.unique(() =>
       tx
         .insert(socialAccounts)
@@ -405,12 +406,13 @@ export class SocialAccounts {
    * enrolled, `grant` when the member was granted it, `admin` for any other account when `admin`
    * (the member holds `socialAccount:manage`). `only` narrows to one account: empty when the
    * member may not use it or it does not exist; that one row stays locked against deletion until
-   * the transaction ends.
+   * the transaction ends. Accounts of platforms that do not post (TikTok) are left out.
    */
   async postAccounts(poster: { userId: string; memberId: string; admin: boolean }, only?: string): Promise<PostAccount[]> {
     const own = sql<boolean>`exists (select 1 from ${agents} where ${agents.id} = ${socialAccounts.agentId} and ${agents.ownerUserId} = ${poster.userId} and ${isNull(agents.revokedAt)})`;
     const granted = sql<boolean>`exists (select 1 from ${socialAccountGrants} where ${socialAccountGrants.accountId} = ${socialAccounts.id} and ${socialAccountGrants.memberId} = ${poster.memberId})`;
-    const where: (SQL | undefined)[] = [poster.admin ? undefined : or(own, granted)];
+    // A read-only account (TikTok) posts nothing: it is never an account to post with.
+    const where: (SQL | undefined)[] = [inArray(socialAccounts.platform, [...WRITE_PLATFORMS]), poster.admin ? undefined : or(own, granted)];
     if (only !== undefined) where.push(eq(socialAccounts.id, only));
     const query = this.tenant.tx
       .select({ id: socialAccounts.id, platform: socialAccounts.platform, handle: socialAccounts.handle, label: socialAccounts.label, own, granted })

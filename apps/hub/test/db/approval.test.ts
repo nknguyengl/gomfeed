@@ -266,6 +266,32 @@ describe('decide', () => {
     expect((await call(ws.owner, ws, 'POST', `/leads/${bluesky.id}/decide`, { action: 'approve', version: bluesky.version, accountId: own })).status).toBe(400);
   });
 
+  it('a TikTok lead is answered by hand: no approval, no posting account, no budget, no auto-post', async () => {
+    const ws = await newWorkspace('tiktok-hand');
+    const tiktok = await createAccount(ws, 'tiktok', 'tt');
+    const facebook = await createAccount(ws, 'facebook', 'fb');
+    const listed = await ws.owner.browser.getJson<PostAccountList>(`/api/w/${ws.id}/post-accounts`);
+    expect(listed.items.map((a) => a.id)).toEqual([facebook]);
+    const budgets = await ws.owner.browser.getJson<{ items: { accountId: string }[] }>(`/api/w/${ws.id}/outreach/budgets`);
+    expect(budgets.items.map((b) => b.accountId)).toEqual([facebook]);
+    expect((await call(ws.owner, ws, 'PUT', `/outreach/budgets/${tiktok}`, { limits: null })).status).toBe(400);
+    const autoPost = { activeHours: [0, 23], autoPost: { enabled: false, threshold: 0.9, accounts: [tiktok] } };
+    expect((await call(ws.owner, ws, 'PUT', '/settings/outreach', autoPost)).status).toBe(400);
+
+    const lead = await seedLead(ws, { channel: 'tiktok' });
+    for (const accountId of [tiktok, facebook]) {
+      const res = await call(ws.owner, ws, 'POST', `/leads/${lead.id}/decide`, { action: 'approve', version: lead.version, accountId });
+      expect(res.status).toBeGreaterThanOrEqual(400);
+    }
+    const refused = await call(ws.owner, ws, 'POST', `/leads/${lead.id}/decide`, { action: 'approve', version: lead.version, accountId: facebook });
+    expect(await refused.json()).toMatchObject({ error: { code: 'BAD_INPUT', message: expect.stringContaining('answered by hand') } });
+    expect(await leadRow(lead.id)).toMatchObject({ status: 'drafted', approved_account_id: null });
+
+    const posted = await call(ws.owner, ws, 'POST', `/leads/${lead.id}/decide`, { action: 'posted_manually', version: lead.version });
+    expect(posted.status).toBe(200);
+    expect(await posted.json()).toMatchObject({ status: 'posted', manualPost: { by: ws.owner.memberId } });
+  });
+
   it('an admin approves with any account', async () => {
     const ws = await newWorkspace('admin-any');
     const admin = await addMember(ws, 'any-admin', 'admin');

@@ -10,8 +10,6 @@ import {
   readAlerts,
   readFailureLevel,
   silentHubAlerts,
-  tiktokAlerts,
-  type TiktokReads,
 } from '../../src/modules/identity/app/signal-alert-rules.ts';
 
 const NOW = new Date('2026-12-04T10:00:00Z');
@@ -89,7 +87,6 @@ it('alertsOf joins every rule', () => {
     activeSources: 1,
     poolWithoutClassify: true,
     emptyCatalogs: [{ industryId: 'i1', industry: 'Nha khoa', workspaces: 2, retired: false }],
-    tiktok: { lastReached: { ok: false, at: minutesAgo(5) }, lastOkAt: null, liveFeeds: 1, oldestFeedAt: minutesAgo(40 * 60) },
   }).map((a) => `${a.key}=${a.level}`);
   expect(keys).toEqual([
     'reads:facebook=warn',
@@ -98,8 +95,6 @@ it('alertsOf joins every rule', () => {
     'reads:silent=bad',
     'pool:no-classify=bad',
     'catalog:empty:i1=warn',
-    'tiktok:cookie=bad',
-    'tiktok:silent=bad',
   ]);
 });
 
@@ -121,39 +116,5 @@ describe('pool alerts', () => {
       { key: 'catalog:empty:i2', level: 'warn', facts: { industry: 'Spa', workspaces: 1 } },
       { key: 'catalog:retired:i3', level: 'warn', facts: { industry: 'Gym', workspaces: 3 } },
     ]);
-  });
-});
-
-describe('TikTok alerts', () => {
-  const hoursAgo = (h: number) => minutesAgo(h * 60);
-  const fine: TiktokReads = { lastReached: { ok: true, at: hoursAgo(1) }, lastOkAt: hoursAgo(1), liveFeeds: 3, oldestFeedAt: hoursAgo(100) };
-
-  it('opens the cookie alert while the last read that reached the reader asked for setup', () => {
-    expect(tiktokAlerts({ ...fine, lastReached: { ok: false, at: minutesAgo(30) } }, NOW)).toContainEqual({
-      key: 'tiktok:cookie',
-      level: 'bad',
-      facts: { minutes: 30 },
-    });
-  });
-
-  it('keeps the cookie alert open through busy reads, and closes it with a good read after', () => {
-    // A busy reader or a spent day is not a read that reached TikTok: the last one that did is
-    // still the setup failure.
-    const afterBusy: TiktokReads = { ...fine, lastReached: { ok: false, at: hoursAgo(3) }, lastOkAt: hoursAgo(5) };
-    expect(tiktokAlerts(afterBusy, NOW).map((a) => a.key)).toEqual(['tiktok:cookie']);
-    const afterGood: TiktokReads = { ...afterBusy, lastReached: { ok: true, at: hoursAgo(1) }, lastOkAt: hoursAgo(1) };
-    expect(tiktokAlerts(afterGood, NOW)).toEqual([]);
-  });
-
-  it('opens the silent alert after 36 hours without a good read, whatever failed', () => {
-    const blocked: TiktokReads = { lastReached: { ok: true, at: hoursAgo(40) }, lastOkAt: hoursAgo(40), liveFeeds: 3, oldestFeedAt: hoursAgo(100) };
-    expect(tiktokAlerts(blocked, NOW)).toEqual([{ key: 'tiktok:silent', level: 'bad', facts: { feeds: 3, hours: 40 } }]);
-    expect(tiktokAlerts({ ...blocked, lastReached: null, lastOkAt: null }, NOW)).toEqual([{ key: 'tiktok:silent', level: 'bad', facts: { feeds: 3 } }]);
-    expect(tiktokAlerts({ ...blocked, lastOkAt: hoursAgo(35) }, NOW)).toEqual([]);
-  });
-
-  it('keeps the silent alert quiet without a TikTok feed older than 36 hours', () => {
-    expect(tiktokAlerts({ lastReached: null, lastOkAt: null, liveFeeds: 2, oldestFeedAt: hoursAgo(20) }, NOW)).toEqual([]);
-    expect(tiktokAlerts({ lastReached: null, lastOkAt: null, liveFeeds: 0, oldestFeedAt: null }, NOW)).toEqual([]);
   });
 });

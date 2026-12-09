@@ -1,5 +1,5 @@
 // Source validation against the channel catalog, the run schedule (backoff, jitter, empty streak) and the edit rule.
-import { CHANNEL_CATALOG, SIGNAL_LABEL_MAX, type ActionSpec, type Backend, type Channel, type ErrorCode, type SourceParams } from '@gomfeed/contracts';
+import { CHANNEL_CATALOG, feedOfSource, SIGNAL_LABEL_MAX, type ActionSpec, type Backend, type Channel, type ErrorCode, type SourceParams } from '@gomfeed/contracts';
 import { rsshubPathOf } from './rsshub-routes.ts';
 
 export type SpecCheck = { ok: true; params: SourceParams } | { ok: false; message: string };
@@ -43,6 +43,10 @@ export function checkSourceSpec(input: { channel: Channel; action: string; backe
   if (input.backend === 'public' && rsshubPathOf(input.channel, input.action, params) === null) {
     return { ok: false, message: `These params name nothing to read for ${input.channel} ${input.action}` };
   }
+  // An account source becomes an agent job: params the agent would refuse are refused here, once.
+  if (input.backend === 'account' && feedOfSource(input.channel, input.action, params) === null) {
+    return { ok: false, message: `These params are not an agent read for ${input.channel} ${input.action}` };
+  }
   return { ok: true, params };
 }
 
@@ -51,7 +55,7 @@ export function checkSourceSpec(input: { channel: Channel; action: string; backe
  * and can name the tool that read. Members get the same text without that name.
  */
 export const memberReadMessage = (message: string | null): string | null =>
-  message === null ? null : message.replace(/rss-?hub|open-?cli|camoufox|tiktok-reader/gi, 'the reader');
+  message === null ? null : message.replace(/rss-?hub|open-?cli/gi, 'the reader');
 
 /** Params with sorted keys, the form stored and compared by the unique index of sources. */
 export function canonicalParams(params: SourceParams): SourceParams {

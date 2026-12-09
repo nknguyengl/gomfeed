@@ -25,7 +25,6 @@ export interface PoolTickSummary {
 @Injectable()
 export class PoolCollector {
   private readonly inFlight = new Map<string, Promise<void>>();
-  private tiktokInFlight = 0;
   private closing = false;
 
   constructor(
@@ -39,31 +38,24 @@ export class PoolCollector {
 
   async tick(): Promise<PoolTickSummary> {
     if (!this.config.POOL || this.closing) return { started: 0 };
-    // One TikTok feed at a time: the others would wait in the TikTok queue holding in-flight places.
-    const claimed = await this.store.claimDue(POOL_READS_IN_FLIGHT - this.inFlight.size, this.tiktokInFlight === 0 ? 1 : 0);
+    const claimed = await this.store.claimDue(POOL_READS_IN_FLIGHT - this.inFlight.size);
     for (const read of claimed) {
-      const tiktok = read.channel === 'tiktok';
-      if (tiktok) this.tiktokInFlight++;
       const task = this.readFeed(read)
         .catch((err: unknown) => this.logger.error({ err, feedId: read.feedId }, 'pool: storing a feed read failed'))
-        .finally(() => {
-          this.inFlight.delete(read.feedId);
-          if (tiktok) this.tiktokInFlight--;
-        });
+        .finally(() => this.inFlight.delete(read.feedId));
       this.inFlight.set(read.feedId, task);
     }
     return { started: claimed.length };
   }
 
   private async readFeed(read: PoolRead): Promise<void> {
-    const outcome: ReadOutcome = await this.gates.exclusive(read, async () => {
-      await this.slots.acquire('pool');
-      try {
-        return await readPublic(this.rsshub, { ...read, maxItems: poolFeedSchedule(read).maxItems }, () => this.closing, this.gates.budgets);
-      } finally {
-        this.slots.release('pool');
-      }
-    });
+    let outcome: ReadOutcome;
+    await this.slots.acquire('pool');
+    try {
+      outcome = await readPublic(this.rsshub, { ...read, maxItems: poolFeedSchedule(read).maxItems }, () => this.closing, this.gates.budgets);
+    } finally {
+      this.slots.release('pool');
+    }
     const stored = await this.store.finishRead(read, outcome);
     const log = { feedId: read.feedId, channel: read.channel, action: read.action };
     if (!stored) this.logger.warn(log, 'pool: the read outlived its claim; its result is dropped');

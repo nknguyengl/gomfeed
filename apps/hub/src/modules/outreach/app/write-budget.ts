@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { type ActiveHours, AUTHOR_COOLDOWN_DAYS, AUTO_POST_LOCK_COOLDOWN_DAYS, type AutoPostBlock, BUDGET_HORIZON_HOURS, DEFAULT_OUTREACH_HOURS, DEFAULT_WRITE_LIMITS, isKnownTimeZone, localDay, type OutreachBudget, type OutreachBudgetList, type OutreachBudgetPage, type OutreachBudgetQuery, SIMILAR_TEXT_DAYS, SocialAccountId, SocialPlatform, type WriteLimits, type WriteLimitsInput } from '@gomfeed/contracts';
+import { type ActiveHours, AUTHOR_COOLDOWN_DAYS, AUTO_POST_LOCK_COOLDOWN_DAYS, type AutoPostBlock, BUDGET_HORIZON_HOURS, DEFAULT_OUTREACH_HOURS, DEFAULT_WRITE_LIMITS, isKnownTimeZone, localDay, type OutreachBudget, type OutreachBudgetList, type OutreachBudgetPage, type OutreachBudgetQuery, SIMILAR_TEXT_DAYS, SocialAccountId, isWritePlatform, WRITE_PLATFORMS, type WritePlatform, type WriteLimits, type WriteLimitsInput } from '@gomfeed/contracts';
 import { and, asc, eq, gt, gte, inArray, lte, or, sql } from 'drizzle-orm';
 import { recordAudit } from '../../../platform/audit.ts';
 import { HubHttpError } from '../../../platform/nest/error-filter.ts';
@@ -60,6 +60,12 @@ export interface Reservation {
 }
 
 type AccountRow = typeof socialAccounts.$inferSelect;
+
+/** The platform of an account that posts; a read-only account (TikTok) is refused: its leads are answered by hand. */
+export function writePlatformOf(account: Pick<AccountRow, 'platform'>): WritePlatform {
+  if (!isWritePlatform(account.platform)) throw new HubHttpError(400, 'BAD_INPUT', 'TikTok leads are answered by hand: the account does not post');
+  return account.platform;
+}
 type HealthRow = typeof accountHealth.$inferSelect;
 
 /** The custom limits of a `write_limits` row; null without a row or with the platform defaults. */
@@ -114,7 +120,7 @@ export class WriteBudget {
   }
 
   /** The account's limits in force (before ramp-up), whether they are its own, and whether ramp-up is on. */
-  async limitsOf(accountId: string, platform: SocialPlatform): Promise<{ limits: WriteLimits; custom: boolean; rampUp: boolean }> {
+  async limitsOf(accountId: string, platform: WritePlatform): Promise<{ limits: WriteLimits; custom: boolean; rampUp: boolean }> {
     const [row] = await this.tenant.tx.select().from(writeLimits).where(eq(writeLimits.accountId, accountId));
     const rampUp = row?.rampUp ?? true;
     const custom = customLimits(row);
@@ -125,7 +131,7 @@ export class WriteBudget {
 
   /** The account's limits as they apply at `now`: halved while it ramps up. */
   private async effectiveLimits(account: Pick<AccountRow, 'id' | 'platform' | 'createdAt'>, now: Date): Promise<WriteLimits> {
-    const { limits, rampUp } = await this.limitsOf(account.id, SocialPlatform.parse(account.platform));
+    const { limits, rampUp } = await this.limitsOf(account.id, writePlatformOf(account));
     return rampedLimits(limits, rampUpEnd(account.createdAt, rampUp, now) !== null);
   }
 
@@ -159,7 +165,7 @@ export class WriteBudget {
     if (health?.lockedUntil && health.lockedUntil > now) {
       throw new HubHttpError(409, 'CHECKPOINT', `The account is locked until ${health.lockedUntil.toISOString()}`);
     }
-    const platform = SocialPlatform.parse(account.platform);
+    const platform = writePlatformOf(account);
     const timeZone = await this.timeZone();
 
     await this.assertNotDuplicate(request, now);
@@ -321,7 +327,7 @@ export class WriteBudget {
     random: () => number,
     lockedUntil: Date | null = null,
   ): Promise<Date | null> {
-    const platform = SocialPlatform.parse(account.platform);
+    const platform = writePlatformOf(account);
     const limits = await this.effectiveLimits(account, now);
     const from = lockedUntil && lockedUntil > now ? lockedUntil : now;
     const perGroupPerDay = groupKey === null ? null : DEFAULT_WRITE_LIMITS[platform].perGroupPerDay;
@@ -439,7 +445,7 @@ export class WriteBudget {
 
   /** Why auto-post must not use the account now; null when it may. */
   async autoPostBlock(account: Pick<AccountRow, 'id' | 'platform' | 'createdAt'>, health: Pick<HealthRow, 'lockedAt'> | null, now: Date): Promise<AutoPostBlock | null> {
-    const { rampUp } = await this.limitsOf(account.id, SocialPlatform.parse(account.platform));
+    const { rampUp } = await this.limitsOf(account.id, writePlatformOf(account));
     return this.blockOf(account, rampUp, health, now);
   }
 
@@ -458,6 +464,7 @@ export class WriteBudget {
       .select({ account: socialAccounts, health: accountHealth })
       .from(socialAccounts)
       .leftJoin(accountHealth, eq(accountHealth.socialAccountId, socialAccounts.id))
+      .where(inArray(socialAccounts.platform, [...WRITE_PLATFORMS]))
       .orderBy(asc(socialAccounts.platform), asc(socialAccounts.handle));
     const items: OutreachBudget[] = [];
     for (const { account, health } of rows) items.push(await this.budgetOf(account, health, now, timeZone));
@@ -477,7 +484,7 @@ export class WriteBudget {
   }
 
   private async budgetOf(account: AccountRow, health: HealthRow | null, now: Date, timeZone: string): Promise<OutreachBudget> {
-    const platform = SocialPlatform.parse(account.platform);
+    const platform = writePlatformOf(account);
     const { limits, custom, rampUp } = await this.limitsOf(account.id, platform);
     const slots = await this.liveSlots({ accountId: account.id }, now);
     const day = localDay(timeZone, now);
@@ -505,8 +512,9 @@ export class WriteBudget {
    */
   async setLimits(userId: string, memberId: string, accountId: string, input: WriteLimitsInput): Promise<OutreachBudget> {
     const tx = this.tenant.tx;
-    const [account] = await tx.select({ id: socialAccounts.id }).from(socialAccounts).where(eq(socialAccounts.id, accountId));
+    const [account] = await tx.select({ id: socialAccounts.id, platform: socialAccounts.platform }).from(socialAccounts).where(eq(socialAccounts.id, accountId));
     if (!account) throw new HubHttpError(404, 'NOT_FOUND', 'No such account in this workspace');
+    writePlatformOf(account);
     const [before] = await tx.select().from(writeLimits).where(eq(writeLimits.accountId, accountId)).for('update');
     const rampUp = input.rampUp ?? before?.rampUp ?? true;
     const limits = input.limits ?? { perHour: null, perDay: null, minGapMinutes: null, jitterMinutes: null };

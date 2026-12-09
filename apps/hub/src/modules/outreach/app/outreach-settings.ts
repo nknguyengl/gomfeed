@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import {
   DEFAULT_AUTO_POST_THRESHOLD,
   DEFAULT_OUTREACH_HOURS,
+  isWritePlatform,
   OutreachSettings,
   type OutreachSettingsInput,
 } from '@gomfeed/contracts';
@@ -55,6 +56,7 @@ export class OutreachSettingsStore {
     const ids = [...new Set(input.autoPost.accounts)];
     const accounts = ids.length === 0 ? [] : await tx.select({ id: socialAccounts.id, platform: socialAccounts.platform }).from(socialAccounts).where(inArray(socialAccounts.id, ids));
     if (accounts.length !== ids.length) throw new HubHttpError(400, 'BAD_INPUT', 'An auto-post account is not an account of this workspace');
+    if (accounts.some((a) => !isWritePlatform(a.platform))) throw new HubHttpError(400, 'BAD_INPUT', 'TikTok accounts do not post: auto-post cannot use them');
     const platforms = new Set(accounts.map((a) => a.platform));
     if (platforms.size !== accounts.length) throw new HubHttpError(400, 'BAD_INPUT', 'Auto-post takes at most one account per platform');
 

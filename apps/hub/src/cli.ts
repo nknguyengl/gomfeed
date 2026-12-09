@@ -460,27 +460,6 @@ const commands: Record<string, Command> = {
       return 0;
     },
   },
-  'system pool feeds due': {
-    summary: 'Read TikTok pool feeds on the next pool tick instead of their daily turn (hub_system, audited): --channel tiktok | <feed-id>, --reason R',
-    async run(argv, cli) {
-      const { values, positionals } = parseArgs({
-        args: argv,
-        allowPositionals: true,
-        strict: true,
-        options: { channel: { type: 'string' }, reason: { type: 'string' }, actor: { type: 'string' } },
-      });
-      const channel = values.channel?.trim();
-      const [feedId, ...extra] = positionals;
-      if (extra.length > 0 || (channel === undefined) === (feedId === undefined)) throw new UsageError('expected either --channel tiktok or exactly one feed id');
-      if (channel !== undefined && channel !== 'tiktok') throw new UsageError('--channel takes tiktok only');
-      const target = channel !== undefined ? { channel } : { feedId: feedId ?? '' };
-      const reason = requireReasonFlag(values.reason);
-      const actor = values.actor?.trim() || defaultActor(cli.env);
-      const result = await withSystemPool(cli, (pool) => createSystemAdmin(pool).markPoolFeedsDue({ ...target, reason, actor }));
-      cli.stdout(JSON.stringify(result));
-      return 0;
-    },
-  },
   'group-discovery request': {
     summary: 'Search Facebook groups for an industry on the next discovery run (hub_system, audited): <industry-id> --reason R',
     async run(argv, cli) {

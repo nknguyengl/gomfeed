@@ -26,7 +26,6 @@ const NON_TENANT_TABLES = new Set([
   'public.pool_item_labels',
   'public.pool_llm_calls',
   'public.youtube_search_days', // the day's YouTube searches, counted for the whole hub
-  'public.tiktok_search_days', // the day's TikTok searches, counted for the whole hub
   // Facebook group discovery: hub-wide candidates, their scores and searches, also pool-frame only.
   'public.group_candidates',
   'public.group_candidate_scores',

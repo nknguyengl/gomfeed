@@ -58,6 +58,9 @@ type SourceRow = typeof sources.$inferSelect;
 const LABEL_MAX = 100;
 
 /** The name a read found for a Facebook group nobody labelled yet, as the label to give its source. */
+/** An agent older than TikTok reading refuses the job as bad input: the member updates it. */
+export const TIKTOK_OLD_AGENT = 'This agent cannot read TikTok yet: update the agent on the computer (restart it to update), then run the source again';
+
 function groupLabel(source: SourceRow, outcome: ReadOutcome): { label?: string } {
   if (!outcome.ok || !outcome.title || source.label !== null || source.channel !== 'facebook' || source.action !== 'group') return {};
   return { label: [...outcome.title].slice(0, LABEL_MAX).join('') };
@@ -345,27 +348,24 @@ export class CollectRunner {
    */
   private async readRun(workspaceId: string, source: SourceRow, runId: string, withTenant: WithTenant): Promise<void> {
     const log = { workspaceId, sourceId: source.id, runId };
-    // A TikTok search waits for the one before it before it takes a slot; any other read goes on at once.
-    const outcome = await this.gates.exclusive({ channel: channelOf(source), action: source.action }, async (): Promise<ReadOutcome | null> => {
-      await this.slots.acquire('workspace');
-      try {
-        const started = await withTenant(workspaceId, () =>
-          this.tenant.tx
-            .update(runs)
-            .set({ startedAt: sql`now()` })
-            .where(and(eq(runs.id, runId), isNull(runs.finishedAt)))
-            .returning({ id: runs.id }),
-        );
-        if (started.length === 0) {
-          this.logger.warn(log, 'collect: the run was closed while it waited for RSSHub; not read');
-          return null;
-        }
-        return await this.read(source);
-      } finally {
-        this.slots.release('workspace');
+    let outcome: ReadOutcome;
+    await this.slots.acquire('workspace');
+    try {
+      const started = await withTenant(workspaceId, () =>
+        this.tenant.tx
+          .update(runs)
+          .set({ startedAt: sql`now()` })
+          .where(and(eq(runs.id, runId), isNull(runs.finishedAt)))
+          .returning({ id: runs.id }),
+      );
+      if (started.length === 0) {
+        this.logger.warn(log, 'collect: the run was closed while it waited for RSSHub; not read');
+        return;
       }
-    });
-    if (!outcome) return;
+      outcome = await this.read(source);
+    } finally {
+      this.slots.release('workspace');
+    }
     if (!(await withTenant(workspaceId, () => this.finish(runId, outcome)))) {
       this.logger.warn({ ...log, code: outcome.ok ? null : outcome.code }, 'collect: the run was closed during the read; its result is dropped');
     }
@@ -442,11 +442,11 @@ export class CollectRunner {
 
   private jobOutcome(channel: Channel, job: FinishedJob): ReadOutcome {
     if (job.state !== 'succeeded') {
-      return {
-        ok: false,
-        code: job.error?.code ?? 'INTERRUPTED',
-        message: job.error?.message ?? `The agent job ended ${job.state}`,
-      };
+      const code = job.error?.code ?? 'INTERRUPTED';
+      const message = job.error?.message ?? `The agent job ended ${job.state}`;
+      // An agent older than TikTok reading refuses the job before running it; any other refusal keeps its words.
+      const oldAgent = code === 'BAD_INPUT' && channel === 'tiktok' && message.startsWith('job refused:');
+      return { ok: false, code, message: oldAgent ? TIKTOK_OLD_AGENT : message };
     }
     const output = ReadFeedOutput.safeParse(job.output);
     if (!output.success) return { ok: false, code: 'UPSTREAM_BROKEN', message: 'The agent job returned no feed rows' };

@@ -44,7 +44,7 @@ export const socialAccounts = pgTable(
       'social_accounts_active_hours_check',
       sql`(${t.activeHoursStart} is null and ${t.activeHoursEnd} is null) or (${t.activeHoursStart} between 0 and 23 and ${t.activeHoursEnd} between 0 and 23 and ${t.activeHoursStart} <> ${t.activeHoursEnd})`,
     ),
-    check('social_accounts_platform_check', sql`${t.platform} in ('facebook', 'threads', 'reddit', 'x', 'instagram')`),
+    check('social_accounts_platform_check', sql`${t.platform} in ('facebook', 'threads', 'reddit', 'x', 'instagram', 'tiktok')`),
     check('social_accounts_assignment_check', sql`(${t.agentId} is null) = (${t.profile} is null)`),
     uniqueIndex('social_accounts_handle_key').on(t.workspaceId, t.platform, sql`lower(${t.handle})`),
     // One account of each platform per (agent, profile): a Chrome profile holds one login per site.

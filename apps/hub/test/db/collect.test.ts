@@ -748,6 +748,64 @@ describe('opencli runs', () => {
     ]);
   });
 
+  it('a TikTok search runs on the member\'s account: one post per comment, 10 reads a day by default', async () => {
+    const ws = await newWorkspace('tiktok');
+    const agent = await enrollAgent(ws);
+    const account = await createAccount(ws, agent, 'tiktok');
+    const accounts = await ws.owner.browser.getJson<{ items: { id: string; readLimits: { dailyRunCap: number } }[] }>(`/api/w/${ws.id}/accounts`);
+    expect(accounts.items.find((a) => a.id === account)?.readLimits.dailyRunCap).toBe(10);
+    // A TikTok search is the member's own: the public backend is refused.
+    expect((await call(ws, 'POST', '/sources', { everyMinutes: 60, channel: 'tiktok', action: 'search', backend: 'public', params: { q: 'sơn nhà' } })).status).toBe(400);
+    const source = await createSource(ws, { channel: 'tiktok', action: 'search', backend: 'account', socialAccountId: account, params: { q: 'sơn nhà' }, maxItems: 100 });
+    expect((await call(ws, 'POST', `/sources/${source}/run`)).status).toBe(202);
+    const job = (await pollJob(agent))!;
+    expect(job).toMatchObject({ kind: 'read.feed', profile: PROFILE, input: { feed: { source: 'tiktok.search', q: 'sơn nhà' }, limit: 100 } });
+
+    await agentCall(agent, `/agent/v1/jobs/${job.id}/start`, { leaseToken: job.leaseToken });
+    const video = 'https://www.tiktok.com/@shop/video/7400000000000000001';
+    const output = {
+      rows: [
+        { url: video, author: 'nguoi_a', text: 'Video: Sơn nhà trọn gói\n\nBên mình báo giá giúp với', posted_at: '2026-12-08T03:00:00.000Z', comment_id: '7400000000000000101', video_id: '7400000000000000001' },
+        { url: video, author: 'nguoi_b', text: 'no id', comment_id: 'abc' },
+      ],
+      warnings: [],
+    };
+    expect((await agentCall(agent, `/agent/v1/jobs/${job.id}/result`, { leaseToken: job.leaseToken, status: 'succeeded', output })).status).toBe(200);
+    expect(await runsOf(source)).toEqual([expect.objectContaining({ finished: true, error_code: null, fetched: 1, new: 1 })]);
+    expect((await items(ws)).items).toEqual([expect.objectContaining({ channel: 'tiktok', nativeId: '7400000000000000101', url: video, author: 'nguoi_a' })]);
+  });
+
+  it('an agent too old for TikTok refuses the read: the member is told to update it', async () => {
+    const ws = await newWorkspace('tiktok-old');
+    const agent = await enrollAgent(ws);
+    const account = await createAccount(ws, agent, 'tiktok');
+    const source = await createSource(ws, { channel: 'tiktok', action: 'search', backend: 'account', socialAccountId: account, params: { q: 'sơn nhà' } });
+    expect((await call(ws, 'POST', `/sources/${source}/run`)).status).toBe(202);
+    const job = (await pollJob(agent))!;
+    const error = { code: 'BAD_INPUT', message: 'job refused: ✖ Invalid input at "input.source"', retryable: false };
+    expect((await agentCall(agent, `/agent/v1/jobs/${job.id}/result`, { leaseToken: job.leaseToken, status: 'failed', error })).status).toBe(200);
+    const runs = await ws.owner.browser.getJson<SourceRunList>(`/api/w/${ws.id}/sources/${source}/runs`);
+    expect(runs.items[0]).toMatchObject({ errorCode: 'BAD_INPUT', errorMessage: expect.stringContaining('update the agent') });
+
+    // A current agent that ran the read and had its result rejected keeps its own words.
+    expect((await call(ws, 'POST', `/sources/${source}/run`)).status).toBe(202);
+    const again = (await pollJob(agent))!;
+    const rejected = { code: 'BAD_INPUT', message: 'hub rejected result: rows too long', retryable: false };
+    expect((await agentCall(agent, `/agent/v1/jobs/${again.id}/result`, { leaseToken: again.leaseToken, status: 'failed', error: rejected })).status).toBe(200);
+    const after = await ws.owner.browser.getJson<SourceRunList>(`/api/w/${ws.id}/sources/${source}/runs`);
+    expect(after.items[0]).toMatchObject({ errorCode: 'BAD_INPUT', errorMessage: 'hub rejected result: rows too long' });
+  });
+
+  it('a TikTok keyword the agent would refuse is refused when the source is created', async () => {
+    const ws = await newWorkspace('tiktok-bad-q');
+    const agent = await enrollAgent(ws);
+    const account = await createAccount(ws, agent, 'tiktok');
+    for (const q of ['x'.repeat(101), 'sơn\tnhà']) {
+      const res = await call(ws, 'POST', '/sources', { channel: 'tiktok', action: 'search', backend: 'account', socialAccountId: account, params: { q }, everyMinutes: 60 });
+      expect(res.status).toBe(400);
+    }
+  });
+
   it('an unassigned account means no job: run-now answers 409 and the scheduler opens no run', async () => {
     const ws = await newWorkspace('unassigned');
     const account = await createAccount(ws, null);

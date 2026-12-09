@@ -1,4 +1,4 @@
-// Which RSSHub route reads a source, the hub's own routes (Reddit, forums, YouTube, TikTok), and RSSHub error messages → error codes.
+// Which RSSHub route reads a source, the hub's own routes (Reddit, forums, YouTube), and RSSHub error messages → error codes.
 import { YOUTUBE_KEEP_DAYS, type Channel, type ErrorCode, type SourceParams } from '@gomfeed/contracts';
 import { decodeEntities, type DataItem } from './item-mapping.ts';
 
@@ -25,12 +25,6 @@ const FORUM_NOT_FOUND = new RegExp(`"(?:${Object.values(FORUM_SITES).map((h) => 
 
 /** Namespace of the hub's YouTube routes: comments read through the YouTube Data API. */
 export const YOUTUBE_NAMESPACE = 'collector-youtube';
-
-/** Namespace of the hub's TikTok route: comments found by the TikTok reader on the private network. */
-export const TIKTOK_NAMESPACE = 'collector-tiktok';
-
-/** Longest keyword a TikTok search takes; the reader refuses longer ones. */
-export const TIKTOK_QUERY_MAX = 100;
 
 /** A YouTube channel id, as the Data API takes it (`UC` and 22 more characters). */
 export const YOUTUBE_CHANNEL_ID = /^UC[A-Za-z0-9_-]{22}$/;
@@ -77,8 +71,6 @@ export function rsshubPathOf(channel: Channel, action: string, params: SourcePar
       return params.channel !== undefined && YOUTUBE_CHANNEL_ID.test(params.channel) ? `/${YOUTUBE_NAMESPACE}/channel/${params.channel}` : null;
     case 'youtube.search':
       return route(`/${YOUTUBE_NAMESPACE}/search/`, seg(params.q));
-    case 'tiktok.search':
-      return [...(params.q ?? '').trim()].length > TIKTOK_QUERY_MAX ? null : route(`/${TIKTOK_NAMESPACE}/search/`, seg(params.q));
     default:
       return null;
   }
@@ -93,62 +85,10 @@ export function withLimit(path: string, limit: number): string {
 export const YOUTUBE_NOT_CONFIGURED_MESSAGE = 'YouTube reading is not configured';
 const YOUTUBE_NOT_CONFIGURED = /YouTube reading is not configured/;
 
-/** Starts the error of a TikTok read when the hub has no reader address. */
-export const TIKTOK_NOT_CONFIGURED_MESSAGE = 'TikTok reading is not configured';
-const TIKTOK_NOT_CONFIGURED = /TikTok reading is not configured/;
-
-/**
- * What a failed TikTok read can be: the codes the reader answers, plus `UNREACHABLE` (no answer at
- * all) and `MALFORMED` (an answer that is not the reader's), which the hub's route names itself.
- * Each has a fixed message: the reader's own words, its address and its account never reach a run.
- */
-const TIKTOK_READER_CODES = {
-  BAD_QUERY: { code: 'UPSTREAM_BROKEN', text: 'the reader refused the keyword' },
-  NEED_LOGIN: { code: 'NEED_SETUP', text: 'the reader is signed out of TikTok; the operator must renew its session' },
-  BUSY: { code: 'RATE_LIMITED', text: 'the reader is busy with another read' },
-  DAILY_LIMIT: { code: 'RATE_LIMITED', text: 'the reader has used its searches for today' },
-  // TikTok answering nothing usually means it blocks the reader: the feed backs off as on any broken read.
-  EMPTY: { code: 'UPSTREAM_BROKEN', text: 'TikTok answered no results' },
-  TIMEOUT: { code: 'TIMEOUT', text: 'the read took too long' },
-  UPSTREAM: { code: 'UPSTREAM_BROKEN', text: 'TikTok could not be read' },
-  UNREACHABLE: { code: 'UPSTREAM_BROKEN', text: 'the reader could not be reached' },
-  MALFORMED: { code: 'UPSTREAM_BROKEN', text: 'the reader gave an answer the hub cannot read' },
-} as const satisfies Record<string, { code: ErrorCode; text: string }>;
-export type TiktokReaderCode = keyof typeof TIKTOK_READER_CODES;
-
-const isTiktokReaderCode = (value: unknown): value is TiktokReaderCode => typeof value === 'string' && Object.hasOwn(TIKTOK_READER_CODES, value);
-const TIKTOK_READER_ERROR = /TikTok reader \[([A-Z_]+)\]/;
-
-/** The message of a failed TikTok read, `TikTok reader [CODE]: …`; an unknown code reads as `UPSTREAM`. */
-export function tiktokReaderError(code: unknown): string {
-  const known = isTiktokReaderCode(code) ? code : 'UPSTREAM';
-  return `TikTok reader [${known}]: ${TIKTOK_READER_CODES[known].text}`;
-}
-
-/**
- * The reader code a read's message carries: `NOT_CONFIGURED` when the hub has no reader address,
- * null for a message that is not a TikTok read's (RSSHub may wrap it, so the match is unanchored).
- */
-export function tiktokReaderCodeOf(message: string): TiktokReaderCode | 'NOT_CONFIGURED' | null {
-  if (TIKTOK_NOT_CONFIGURED.test(message)) return 'NOT_CONFIGURED';
-  const code = message.match(TIKTOK_READER_ERROR)?.[1];
-  return isTiktokReaderCode(code) ? code : null;
-}
-
-/** The reader's code for a status whose body named none. */
-export function tiktokCodeOfStatus(status: number): TiktokReaderCode {
-  if (status === 400) return 'BAD_QUERY';
-  if (status === 401) return 'NEED_LOGIN';
-  if (status === 429) return 'BUSY';
-  if (status === 504) return 'TIMEOUT';
-  return 'UPSTREAM';
-}
-
 // Real messages recorded while probing RSSHub routes. Unknown → UPSTREAM_BROKEN.
 const ANON_UNREADABLE = /Cannot read properties of undefined \(reading 'to'\)/;
 const ERROR_PATTERNS: [RegExp, ErrorCode][] = [
   [YOUTUBE_NOT_CONFIGURED, 'NEED_SETUP'], // the operator must set or fix HUB_YOUTUBE_API_KEY; no backoff
-  [TIKTOK_NOT_CONFIGURED, 'NEED_SETUP'], // the operator must set HUB_TIKTOK_READER_URL; no backoff
   // Unanchored: RSSHub's error handler may wrap a route's message.
   [/YouTube API \w+: \d+ (?:quotaExceeded|dailyLimitExceeded)\b/, 'RATE_LIMITED'],
   [/YouTube API \w+: 404\b/, 'NOT_FOUND'],
@@ -161,9 +101,6 @@ const ERROR_PATTERNS: [RegExp, ErrorCode][] = [
 ];
 
 export function mapRsshubError(message: string): ErrorCode {
-  // A TikTok read names its own code: its fixed text must not fall into the generic patterns below.
-  const tiktok = message.match(TIKTOK_READER_ERROR)?.[1];
-  if (tiktok !== undefined) return isTiktokReaderCode(tiktok) ? TIKTOK_READER_CODES[tiktok].code : 'UPSTREAM_BROKEN';
   return ERROR_PATTERNS.find(([re]) => re.test(message))?.[1] ?? 'UPSTREAM_BROKEN';
 }
 
@@ -336,58 +273,4 @@ export function parseCommentThreads(body: unknown, titles: ReadonlyMap<string, s
       },
     ];
   });
-}
-
-/** URL of one TikTok reader search; `base` is the reader's address, which only the worker knows. */
-export function tiktokSearchUrl(base: string, q: string): string {
-  const url = new URL('search', base.endsWith('/') ? base : `${base}/`);
-  url.searchParams.set('q', q);
-  return url.href;
-}
-
-/** Characters of a video's description a TikTok post opens with. */
-export const TIKTOK_DESC_MAX = 200;
-
-interface TiktokComment {
-  id?: unknown;
-  videoId?: unknown;
-  videoAuthor?: unknown;
-  videoDesc?: unknown;
-  author?: unknown;
-  authorName?: unknown;
-  text?: unknown;
-  createdAt?: unknown;
-}
-
-/**
- * The comments of a reader search answer as RSSHub DataItems, newest first: guid
- * `tiktok:<comment id>`, a link to the video (under its author's handle when the reader knows it),
- * the commenter's display name (else handle), and a text that opens with the video's description,
- * cut to `TIKTOK_DESC_MAX` characters, in brackets. Comments without an id, a video or a text are not read.
- * Null when the body is not a reader answer at all.
- */
-export function parseTiktokSearch(body: unknown): DataItem[] | null {
-  const items = typeof body === 'object' && body !== null && 'items' in body ? (body as { items: unknown }).items : null;
-  if (!Array.isArray(items)) return null;
-  const out = (items as TiktokComment[]).flatMap((c) => {
-    const id = text(c?.id).trim();
-    const video = text(c?.videoId).trim();
-    const comment = text(c?.text).trim();
-    if (!/^\d+$/.test(id) || !/^\d+$/.test(video) || comment === '') return [];
-    const handle = text(c.videoAuthor).trim().replace(/^@/, '');
-    const desc = [...text(c.videoDesc).trim()].slice(0, TIKTOK_DESC_MAX).join('').trim();
-    const posted = Date.parse(text(c.createdAt));
-    return [
-      {
-        guid: `tiktok:${id}`,
-        title: desc,
-        link: handle !== '' ? `https://www.tiktok.com/@${encodeURIComponent(handle)}/video/${video}` : `https://www.tiktok.com/video/${video}`,
-        description: `${desc ? `<p>[${escapeHtml(desc)}]</p>` : ''}<p>${escapeHtml(comment).replace(/\r?\n/g, '<br>')}</p>`,
-        author: text(c.authorName).trim() || text(c.author).trim() || undefined,
-        pubDate: Number.isFinite(posted) ? new Date(posted).toISOString() : undefined,
-      },
-    ];
-  });
-  // Newest first, so a cut to the read's limit keeps the freshest comments.
-  return out.sort((a, b) => (Date.parse(b.pubDate ?? '') || 0) - (Date.parse(a.pubDate ?? '') || 0));
 }

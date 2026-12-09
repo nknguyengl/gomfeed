@@ -1,6 +1,5 @@
 // What runs inside the RSSHub worker process: lazy library setup, the hub's routes, error mapping.
 import type { ErrorCode } from '@gomfeed/contracts';
-import { Agent, fetch as undiciFetch } from 'undici';
 import type { DataItem } from '../domain/item-mapping.ts';
 import {
   FORUM_NAMESPACE,
@@ -11,15 +10,9 @@ import {
   parseCommentThreads,
   parseForumRss,
   parseRedditAtom,
-  parseTiktokSearch,
   REDDIT_NAMESPACE,
   redditFeedUrl,
   threadVideoIds,
-  TIKTOK_NAMESPACE,
-  TIKTOK_NOT_CONFIGURED_MESSAGE,
-  tiktokCodeOfStatus,
-  tiktokReaderError,
-  tiktokSearchUrl,
   videoTitles,
   withLimit,
   YOUTUBE_CHANNEL_ID,
@@ -255,95 +248,11 @@ export function youtubeRoutes(options: YoutubeRouteOptions): RsshubRoute[] {
   ];
 }
 
-/** What the TikTok route reads of an answer. */
-export interface TiktokAnswer {
-  ok: boolean;
-  status: number;
-  json(): Promise<unknown>;
-}
-
-/** The one call the TikTok route makes; tests replace it. */
-export type TiktokFetch = (url: string, init: { headers: Record<string, string>; signal: AbortSignal }) => Promise<TiktokAnswer>;
-
-/** What the TikTok route needs: the reader's address (from the worker's env) and a fetch, which tests replace. */
-export interface TiktokRouteOptions {
-  url: string | undefined;
-  fetch?: TiktokFetch;
-}
-
-/**
- * Longest a TikTok read waits for the reader. The reader stops its own read at 90 s; the worker is
- * killed at 120 s, its start-up included, so the hub's answer always comes before that.
- */
-export const TIKTOK_TIMEOUT_MS = 105_000;
-
-/**
- * A connection straight to the reader. RSSHub may route the global fetch through the worker's
- * `PROXY_URI` (the exit node), which cannot resolve the reader's private name, so the call never
- * uses it. Made once per worker, on the first TikTok read.
- */
-let directAgent: Agent | null = null;
-const directFetch: TiktokFetch = (url, init) => {
-  directAgent ??= new Agent();
-  return undiciFetch(url, { ...init, dispatcher: directAgent });
-};
-
-/** Thrown with a fixed message (see `tiktokReaderError`), so nothing the reader said reaches the run. */
-const tiktokFailure = (code: unknown): Error => new Error(tiktokReaderError(code));
-
-/**
- * The comments TikTok shows under the videos a keyword finds, as the TikTok reader reads them.
- * Errors carry the reader's code and a fixed text, never the reader's address or its own words.
- */
-export function tiktokRoutes(options: TiktokRouteOptions): RsshubRoute[] {
-  const doFetch = options.fetch ?? directFetch;
-  const search = async (q: string): Promise<DataItem[]> => {
-    if (!options.url) throw new Error(`${TIKTOK_NOT_CONFIGURED_MESSAGE}: no reader address is set`);
-    let res: TiktokAnswer;
-    let body: unknown;
-    try {
-      res = await doFetch(tiktokSearchUrl(options.url, q), { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(TIKTOK_TIMEOUT_MS) });
-      body = await res.json().catch(() => null);
-    } catch (err) {
-      const timedOut = err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError');
-      throw tiktokFailure(timedOut ? 'TIMEOUT' : 'UNREACHABLE');
-    }
-    if (!res.ok) {
-      const code = typeof body === 'object' && body !== null && 'code' in body ? (body as { code: unknown }).code : undefined;
-      throw tiktokFailure(typeof code === 'string' ? code : tiktokCodeOfStatus(res.status));
-    }
-    const items = parseTiktokSearch(body);
-    if (items === null) throw tiktokFailure('MALFORMED');
-    return items;
-  };
-  return [
-    {
-      namespace: TIKTOK_NAMESPACE,
-      namespaceConfig: { name: 'TikTok (social-collector)', url: 'tiktok.com' },
-      route: {
-        maintainers: [],
-        categories: ['social-media'],
-        features: {},
-        path: '/search/:q',
-        name: 'Search comments',
-        example: `/${TIKTOK_NAMESPACE}/search/mua xe`,
-        handler: async (ctx) => {
-          const q = ctx.req.param('q');
-          // A search whose videos are all older than the reader's window answers no comments: an
-          // empty read (it counts towards the empty streak), not the error RSSHub raises for an empty route.
-          return { title: `TikTok search ${q}`, link: `https://www.tiktok.com/search?q=${encodeURIComponent(q)}`, item: await search(q), allowEmpty: true };
-        },
-      },
-    },
-  ];
-}
-
 /** Every route the hub registers on top of RSSHub's own. */
 export const hubRoutes = (ofetch: Ofetch): RsshubRoute[] => [
   ...redditRoutes(ofetch),
   ...forumRoutes(ofetch),
   ...youtubeRoutes({ key: process.env.HUB_YOUTUBE_API_KEY }),
-  ...tiktokRoutes({ url: process.env.HUB_TIKTOK_READER_URL }),
 ];
 
 /**

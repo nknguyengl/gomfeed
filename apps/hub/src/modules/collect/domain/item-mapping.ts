@@ -154,9 +154,6 @@ export const forumIdFromGuid = (guid: string | undefined): string | null => guid
 /** The hub's YouTube route sets guid `youtube:<comment id>`. */
 export const youtubeIdFromGuid = (guid: string | undefined): string | null => guid?.match(/^youtube:([A-Za-z0-9_.-]+)$/)?.[1] ?? null;
 
-/** The hub's TikTok route sets guid `tiktok:<comment id>`; TikTok's comment ids are numbers. */
-export const tiktokIdFromGuid = (guid: string | undefined): string | null => guid?.match(/^tiktok:(\d+)$/)?.[1] ?? null;
-
 const RSSHUB_IDS: Record<Channel, (it: DataItem) => string | null> = {
   facebook: (it) => facebookIdFromGuid(it.guid),
   threads: (it) => threadsIdFromLink(it.link),
@@ -164,7 +161,8 @@ const RSSHUB_IDS: Record<Channel, (it: DataItem) => string | null> = {
   bluesky: (it) => blueskyIdFromLink(it.link),
   forum: (it) => forumIdFromGuid(it.guid),
   youtube: (it) => youtubeIdFromGuid(it.guid),
-  tiktok: (it) => tiktokIdFromGuid(it.guid),
+  // Only a member's agent reads TikTok.
+  tiktok: () => null,
   x: () => null,
   instagram: () => null,
 };
@@ -193,8 +191,8 @@ const OPENCLI_IDS: Record<Channel, (r: Record<string, unknown>, url: string) => 
   bluesky: () => null,
   forum: () => null,
   youtube: () => null,
-  // No agent reads TikTok: only the hub's TikTok route does.
-  tiktok: () => null,
+  // A row is one comment under a video; TikTok's comment ids are numbers.
+  tiktok: (r) => (typeof r.comment_id === 'string' && /^\d+$/.test(r.comment_id) ? r.comment_id : null),
 };
 
 /** OpenCLI rows `{url, author, text, posted_at | created_at}` of a `read.feed` → items. */

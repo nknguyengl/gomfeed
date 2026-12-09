@@ -585,16 +585,3 @@ export const youtubeSearchDays = pgTable(
   },
   () => [poolPolicy()],
 ).enableRLS();
-
-/**
- * The TikTok searches the hub asked the reader for, per Vietnamese day: hub-wide, so the day's
- * ceiling holds across processes. Pool frame only, as `youtube_search_days`.
- */
-export const tiktokSearchDays = pgTable(
-  'tiktok_search_days',
-  {
-    day: date('day').primaryKey(),
-    searches: integer('searches').default(0).notNull(),
-  },
-  () => [poolPolicy()],
-).enableRLS();
