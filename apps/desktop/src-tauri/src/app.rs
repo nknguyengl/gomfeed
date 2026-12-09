@@ -307,6 +307,14 @@ impl App {
             .filter(|u| u.starts_with("https://") || agent_cli::is_loopback_http(u))
     }
 
+    /// Where to open Gomfeed in the browser: in the server role the public address while sharing is on.
+    pub fn open_address(&self) -> Option<String> {
+        if self.is_server() {
+            return self.server.as_ref().and_then(|s| s.open_address());
+        }
+        self.hub_url()
+    }
+
     /// Claims the one long step (install, login, finish) for as long as the returned value lives.
     /// A second one while it runs gets `BUSY`: they would share the cancel slot, and two installs
     /// would write the same folder.
@@ -364,6 +372,26 @@ pub fn open_url(url: &str) {
         c.arg(url);
         c
     };
+    spawn_detached(&mut cmd);
+}
+
+/// Opens the Tailscale app, where the person signs in and connects.
+pub fn open_tailscale() {
+    #[cfg(target_os = "macos")]
+    let mut cmd = {
+        let mut c = process::command("/usr/bin/open");
+        c.args(["-a", "Tailscale"]);
+        c
+    };
+    #[cfg(windows)]
+    let mut cmd = {
+        let program_files = std::env::var_os("ProgramFiles")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| "C:\\Program Files".into());
+        process::command(program_files.join("Tailscale").join("tailscale-ipn.exe"))
+    };
+    #[cfg(not(any(target_os = "macos", windows)))]
+    let mut cmd = process::command("tailscale");
     spawn_detached(&mut cmd);
 }
 

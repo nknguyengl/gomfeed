@@ -6,6 +6,7 @@ use crate::app::{self, App, UiError};
 use crate::cli::{Check, CliError, DaemonAction, ProfileLogin};
 use crate::engine::{self, InstallFailure, Source, Verdict};
 use crate::i18n::Lang;
+use crate::server::remote;
 use crate::state::{self, Action, Facts, Step};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
@@ -173,7 +174,14 @@ pub async fn login(
         };
         app.set_login_url(None);
         let cli = app.cli(&found);
-        let res = cli.login(target.as_deref(), force, |url| {
+        // While the public address works, the approval page opens there, whose sign-in cookie the
+        // browser keeps; the agent still talks to the hub on this computer.
+        let web = app
+            .server
+            .as_ref()
+            .filter(|_| app.is_server())
+            .and_then(|s| s.shared_origin());
+        let res = cli.login(target.as_deref(), web.as_deref(), force, |url| {
             app.set_login_url(Some(url.to_string()));
             let _ = handle.emit("login-url", ());
         });
@@ -312,16 +320,40 @@ pub enum LinkKind {
     Hub,
     ChromeDownload,
     Logs,
+    TailscaleDownload,
+    Tailscale,
+    /// The tailnet's computers in Tailscale's admin pages, where a key is renewed.
+    TailscaleAdmin,
+    /// The page the sharing step needs: Tailscale's sign-in, the approval, the tailnet's computers.
+    ShareLink,
 }
 
 #[tauri::command]
 pub fn open_link(state: AppState<'_>, kind: LinkKind) -> bool {
     match kind {
-        LinkKind::Hub => state.hub_url().map(|u| app::open_url(&u)).is_some(),
+        LinkKind::Hub => state.open_address().map(|u| app::open_url(&u)).is_some(),
         LinkKind::ChromeDownload => {
             app::open_url(app::CHROME_DOWNLOAD);
             true
         }
         LinkKind::Logs => state.logs_dir().map(|d| app::open_folder(&d)).is_some(),
+        LinkKind::TailscaleDownload => {
+            app::open_url(remote::DOWNLOAD);
+            true
+        }
+        LinkKind::Tailscale => {
+            app::open_tailscale();
+            true
+        }
+        LinkKind::TailscaleAdmin => {
+            app::open_url(remote::MACHINES);
+            true
+        }
+        LinkKind::ShareLink => state
+            .server
+            .as_ref()
+            .and_then(|s| s.share().link)
+            .map(|u| app::open_url(&u))
+            .is_some(),
     }
 }

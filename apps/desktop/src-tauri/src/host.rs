@@ -5,6 +5,7 @@ use crate::app::{self, App, UiError};
 use crate::engine;
 use crate::i18n::Lang;
 use crate::server::backup::{self, Backup, Settings};
+use crate::server::remote::ShareStep;
 use crate::server::update::{Checked, Task};
 use crate::server::{self, ServerError, Source, Supervisor, payload};
 use crate::state::{self, Role, Screen};
@@ -158,7 +159,7 @@ pub fn start_server(handle: &AppHandle, app: &Arc<App>) {
         let _ = exclusive(&handle, &app, |sup, progress| {
             sup.start(Source::Download, progress)?;
             if app.first_server_start()
-                && let Some(url) = sup.status().url
+                && let Some(url) = sup.open_address()
             {
                 app::open_url(&format!("{url}{SIGN_UP_PATH}"));
             }
@@ -369,6 +370,10 @@ pub async fn delete_server_data(
     }
     let app = state.inner().clone();
     blocking(move || {
+        // The stop that deletes the data takes the public address down.
+        if let Some(sup) = &app.server {
+            sup.cancel_share();
+        }
         exclusive(&handle, &app, |sup, _| sup.delete_data())?;
         app.forget_role()
             .map_err(|e| ServerError::io("forget the role", e))?;
@@ -377,6 +382,114 @@ pub async fn delete_server_data(
         Ok(())
     })
     .await
+}
+
+/// Sharing on the internet, for the window's share card.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShareState {
+    pub step: ShareStep,
+    /// The public address while sharing is on.
+    pub url: Option<String>,
+    /// The step has a page to open again (`open_link` with `shareLink`).
+    pub has_link: bool,
+    /// Days until this computer's Tailscale key expires, once few are left.
+    pub key_days: Option<i64>,
+    pub error: Option<UiError>,
+    /// A turning on runs, maybe started before the window opened.
+    pub pending: bool,
+}
+
+#[tauri::command]
+pub fn share_state(state: AppState<'_>) -> ShareState {
+    let sup = state.server.as_ref();
+    let share = sup.map(|sup| sup.share()).unwrap_or_default();
+    ShareState {
+        pending: sup.is_some_and(|sup| sup.share_pending()),
+        step: share.step,
+        url: share.url,
+        has_link: share.link.is_some(),
+        key_days: share.key_days,
+        error: share.error.as_ref().map(UiError::from),
+    }
+}
+
+/// Turns sharing on as far as it goes without the person, opening each page they must see (Tailscale's
+/// sign-in, the tailnet admin's approval). A step left to them is in `share_state`. Once the public
+/// address serves Gomfeed, it becomes the hub's origin and the hub restarts.
+#[tauri::command]
+pub async fn share_on(handle: AppHandle, state: AppState<'_>) -> Result<(), UiError> {
+    let app = state.inner().clone();
+    blocking(move || {
+        let sup = app.server.clone().ok_or_else(|| unavailable(&app))?;
+        let _flight = sup.begin_share()?;
+        let result = match sup.prepare_share(&app::open_url) {
+            // Turned off while it was turning on: the off wins, and what came on goes down.
+            Ok(Some(origin)) => when_free(&handle, &app, &|sup| {
+                match sup.share_cancelled() {
+                    true => sup.abandon_share(),
+                    false => sup.use_share(Some(origin.clone()))?,
+                }
+                Ok(())
+            })
+            .inspect_err(|e| sup.share_failed(e)),
+            other => other.map(|_| ()),
+        };
+        let _ = handle.emit(CHANGED_EVENT, ());
+        result
+    })
+    .await
+}
+
+/// Takes the public address down, a wait for a sign-in or an approval included, and gives the hub this
+/// computer's address back.
+#[tauri::command]
+pub async fn share_off(handle: AppHandle, state: AppState<'_>) -> Result<(), UiError> {
+    let app = state.inner().clone();
+    blocking(move || {
+        let sup = app.server.clone().ok_or_else(|| unavailable(&app))?;
+        sup.cancel_share();
+        let result = when_free(&handle, &app, &|sup| sup.unshare());
+        let _ = handle.emit(CHANGED_EVENT, ());
+        result
+    })
+    .await
+}
+
+/// The public address as a QR code: one string of `1` (dark) and `0` per row.
+#[tauri::command]
+pub fn share_qr(state: AppState<'_>) -> Option<Vec<String>> {
+    let url = state.server.as_ref()?.share().url?;
+    let code = qrcode::QrCode::new(url.as_bytes()).ok()?;
+    let width = code.width();
+    let cells = code.to_colors();
+    Some(
+        cells
+            .chunks(width)
+            .map(|row| {
+                row.iter()
+                    .map(|c| if *c == qrcode::Color::Dark { '1' } else { '0' })
+                    .collect()
+            })
+            .collect(),
+    )
+}
+
+/// `exclusive`, waiting up to two minutes for other work (the minute's upkeep, a backup) to end.
+fn when_free<T>(
+    handle: &AppHandle,
+    app: &Arc<App>,
+    f: &dyn Fn(&Arc<Supervisor>) -> Result<T, ServerError>,
+) -> Result<T, ServerError> {
+    let until = Instant::now() + Duration::from_secs(120);
+    loop {
+        match exclusive(handle, app, |sup, _| f(sup)) {
+            Err(e) if e.code == "BUSY" && Instant::now() < until => {
+                std::thread::sleep(Duration::from_secs(2));
+            }
+            other => return other,
+        }
+    }
 }
 
 /// Marks a start as over when dropped.

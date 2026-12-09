@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import en from '../ui/i18n/en.json';
-import type { Bridge, ServerData, ServerState, UiError, WindowState, WizardState } from '../ui/src/lib/bridge';
+import type { Bridge, ServerData, ServerState, ShareState, UiError, WindowState, WizardState } from '../ui/src/lib/bridge';
 import { fill } from '../ui/src/lib/i18n';
 import { Root } from '../ui/src/root';
 import { formatBytes, SERVER_POLL_MS } from '../ui/src/server';
@@ -38,6 +38,10 @@ function server(over: Partial<ServerState>, status: Partial<ServerState['status'
   return { ...RUNNING, ...over, status: { ...RUNNING.status, ...status } };
 }
 
+const SHARE_OFF: ShareState = { step: 'off', url: null, hasLink: false, keyDays: null, error: null, pending: false };
+const PUBLIC = 'https://gomfeed.tail1234.ts.net';
+const SHARE_ON: ShareState = { ...SHARE_OFF, step: 'on', url: PUBLIC };
+
 const WIZARD: WizardState = {
   lang: 'en',
   appVersion: '0.2.0',
@@ -73,6 +77,10 @@ function fakeBridge(window: Partial<WindowState>, states: ServerState[], over: P
     chooseBackupFolder: vi.fn(async () => null),
     clearBackupFolder: vi.fn(async () => {}),
     deleteServerData: vi.fn(async () => {}),
+    shareState: vi.fn(async () => SHARE_OFF),
+    shareOn: vi.fn(async () => {}),
+    shareOff: vi.fn(async () => {}),
+    shareQr: vi.fn(async () => ['101', '010', '101']),
     wizardState: vi.fn(async () => WIZARD),
     openLink: vi.fn(async () => true),
     onServerProgress: on('server-progress'),
@@ -303,5 +311,98 @@ describe("the server's data", () => {
     fireEvent.click(forever);
     await waitFor(() => expect(bridge.deleteServerData).toHaveBeenCalledWith('Gomfeed'));
     expect(await screen.findByText(en.role.title)).toBeTruthy();
+  });
+});
+
+describe('sharing the server on the internet', () => {
+  it('warns that the address is public, turns sharing on, then shows the address, its QR code and copies it', async () => {
+    const writeText = vi.fn(async () => {});
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const shares = [SHARE_OFF, SHARE_ON];
+    const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING], {
+      shareState: vi.fn(async () => (shares.length > 1 ? shares.shift() : shares[0]) as ShareState),
+    });
+    render(<Root bridge={bridge} />);
+    expect(await screen.findByText(en.server.share.public)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: en.server.share.turnOn }));
+    expect(await screen.findByText(PUBLIC)).toBeTruthy();
+    expect(bridge.shareOn).toHaveBeenCalledTimes(1);
+    expect(await screen.findByRole('img', { name: en.server.share.qr })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: en.server.share.copy }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(PUBLIC));
+    expect(await screen.findByText(en.server.share.copied)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: en.server.share.turnOff }));
+    await waitFor(() => expect(bridge.shareOff).toHaveBeenCalledTimes(1));
+  });
+
+  it('sends a computer without Tailscale to its download', async () => {
+    const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING], {
+      shareState: vi.fn(async (): Promise<ShareState> => ({ ...SHARE_OFF, step: 'install' })),
+    });
+    render(<Root bridge={bridge} />);
+    fireEvent.click(await screen.findByRole('button', { name: en.server.share.download }));
+    expect(bridge.openLink).toHaveBeenCalledWith('tailscaleDownload');
+    fireEvent.click(screen.getByRole('button', { name: en.server.share.retry }));
+    await waitFor(() => expect(bridge.shareOn).toHaveBeenCalledTimes(1));
+  });
+
+  it('waits for the approval with its page one click away, and cancels the wait', async () => {
+    const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING], {
+      shareState: vi.fn(async (): Promise<ShareState> => ({ ...SHARE_OFF, step: 'approve', hasLink: true })),
+    });
+    render(<Root bridge={bridge} />);
+    expect(await screen.findByText(en.server.share.approve)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: en.server.share.openPage }));
+    expect(bridge.openLink).toHaveBeenCalledWith('shareLink');
+    fireEvent.click(screen.getByRole('button', { name: en.server.share.cancel }));
+    await waitFor(() => expect(bridge.shareOff).toHaveBeenCalledTimes(1));
+  });
+
+  it('warns before the Tailscale key expires', async () => {
+    const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING], {
+      shareState: vi.fn(async (): Promise<ShareState> => ({ ...SHARE_ON, keyDays: 5 })),
+    });
+    render(<Root bridge={bridge} />);
+    expect(await screen.findByText(fill(en.server.share.keyDays, { days: 5 }))).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: en.server.share.renew }));
+    expect(bridge.openLink).toHaveBeenCalledWith('tailscaleAdmin');
+  });
+
+  it('says sharing stopped working, and tries again from the message', async () => {
+    const lost: UiError = { code: 'SHARE_LOST', key: 'serverShareLost', action: 'retry', detail: 'funnel is off' };
+    const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING], {
+      shareState: vi.fn(async (): Promise<ShareState> => ({ ...SHARE_ON, step: 'lost', error: lost })),
+    });
+    render(<Root bridge={bridge} />);
+    expect(await screen.findByText(en.errors.serverShareLost)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: en.actions.retry }));
+    await waitFor(() => expect(bridge.shareOn).toHaveBeenCalledTimes(1));
+  });
+
+  it('offers a retry when the reason sharing stopped is only in the logs', async () => {
+    const down: UiError = { code: 'TAILSCALE', key: 'serverTailscale', action: 'openLogs', detail: 'tailscale status failed' };
+    const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING], {
+      shareState: vi.fn(async (): Promise<ShareState> => ({ ...SHARE_ON, step: 'lost', error: down })),
+    });
+    render(<Root bridge={bridge} />);
+    fireEvent.click(await screen.findByRole('button', { name: en.server.share.retry }));
+    await waitFor(() => expect(bridge.shareOn).toHaveBeenCalledTimes(1));
+  });
+
+  it('offers to cancel, not to start again, a sign-in begun before the window opened', async () => {
+    const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING], {
+      shareState: vi.fn(async (): Promise<ShareState> => ({ ...SHARE_OFF, step: 'login', hasLink: true, pending: true })),
+    });
+    render(<Root bridge={bridge} />);
+    fireEvent.click(await screen.findByRole('button', { name: en.server.share.cancel }));
+    await waitFor(() => expect(bridge.shareOff).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole('button', { name: en.server.share.retry })).toBeNull();
+  });
+
+  it('is not offered until the server runs', async () => {
+    const { bridge } = fakeBridge({ screen: 'server' }, [server({}, { phase: 'stopped' })]);
+    render(<Root bridge={bridge} />);
+    await screen.findByText(en.server.stoppedTitle);
+    expect(screen.queryByText(en.server.share.title)).toBeNull();
   });
 });

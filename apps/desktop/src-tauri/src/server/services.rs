@@ -109,7 +109,21 @@ pub fn roles_sql(layout: &Layout) -> PathBuf {
         .join("roles.sql")
 }
 
-pub fn hub_env(layout: &Layout, paths: &Paths, s: &Secrets, pg_port: u16, origin: &str) -> Env {
+/// The hub's environment. `origin` is the web app on this computer; `public`, the public address while
+/// sharing is on, becomes the hub's own origin (its cookies and the links it sends), with this
+/// computer's address still allowed to call it.
+pub fn hub_env(
+    layout: &Layout,
+    paths: &Paths,
+    s: &Secrets,
+    pg_port: u16,
+    origin: &str,
+    public: Option<&str>,
+) -> Env {
+    let (auth_url, trusted) = match public {
+        Some(public) => (public, format!("{public},{origin}")),
+        None => (origin, origin.to_string()),
+    };
     let mut out = base_env(Some(&layout.pg_bin));
     out.extend(env(&[
         (
@@ -122,7 +136,8 @@ pub fn hub_env(layout: &Layout, paths: &Paths, s: &Secrets, pg_port: u16, origin
         ),
         ("HUB_KEK", s.hub_kek.clone().into()),
         ("BETTER_AUTH_SECRET", s.auth_secret.clone().into()),
-        ("BETTER_AUTH_URL", origin.into()),
+        ("BETTER_AUTH_URL", auth_url.into()),
+        ("HUB_TRUSTED_ORIGINS", trusted.into()),
         ("HUB_ARTIFACT_DIR", native(&paths.artifacts())),
         ("HUB_TRUST_PROXY", "loopback".into()),
         ("HUB_WORKSPACE_LLM", "on".into()),
@@ -252,6 +267,28 @@ mod tests {
     }
 
     #[test]
+    fn a_shared_hub_names_the_public_address_and_still_takes_this_computer() {
+        let layout = Layout::new(Path::new("/p"));
+        let paths = Paths::new("/data");
+        let hub = hub_env(
+            &layout,
+            &paths,
+            &secrets(),
+            5555,
+            "http://127.0.0.1:4000",
+            Some("https://mini.tail1.ts.net"),
+        );
+        assert_eq!(
+            lookup(&hub, "BETTER_AUTH_URL"),
+            Some("https://mini.tail1.ts.net")
+        );
+        assert_eq!(
+            lookup(&hub, "HUB_TRUSTED_ORIGINS"),
+            Some("https://mini.tail1.ts.net,http://127.0.0.1:4000")
+        );
+    }
+
+    #[test]
     fn each_program_gets_only_its_own_credentials() {
         let layout = Layout::new(Path::new("/p"));
         let paths = Paths::new("/data");
@@ -263,12 +300,16 @@ mod tests {
         );
         assert_eq!(lookup(&pre, "HUB_KEK"), None);
 
-        let hub = hub_env(&layout, &paths, &s, 5555, "http://127.0.0.1:4000");
+        let hub = hub_env(&layout, &paths, &s, 5555, "http://127.0.0.1:4000", None);
         assert_eq!(lookup(&hub, "HOST"), Some("127.0.0.1"));
         assert_eq!(lookup(&hub, "PORT"), Some("47821"));
         assert_eq!(lookup(&hub, "HUB_TRUST_PROXY"), Some("loopback"));
         assert_eq!(
             lookup(&hub, "BETTER_AUTH_URL"),
+            Some("http://127.0.0.1:4000")
+        );
+        assert_eq!(
+            lookup(&hub, "HUB_TRUSTED_ORIGINS"),
             Some("http://127.0.0.1:4000")
         );
         assert_eq!(lookup(&hub, "HUB_ADMIN_DATABASE_URL"), None);

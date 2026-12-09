@@ -286,12 +286,16 @@ impl Cli {
     pub fn login(
         &self,
         url: Option<&str>,
+        web_url: Option<&str>,
         force: bool,
         mut on_url: impl FnMut(&str),
     ) -> Result<(), CliError> {
         let mut args = vec!["login"];
         if let Some(url) = url {
             args.extend(["--url", url]);
+        }
+        if let Some(web_url) = web_url {
+            args.extend(["--web-url", web_url]);
         }
         if force {
             args.push("--force");
@@ -476,7 +480,7 @@ mod tests {
         });
         let mut url = None;
         let err = cli
-            .login(None, false, |u| url = Some(u.to_string()))
+            .login(None, None, false, |u| url = Some(u.to_string()))
             .unwrap_err();
         assert!(canceller.join().unwrap());
         assert_eq!(err.code, "CANCELLED");

@@ -7,6 +7,7 @@ pub mod log;
 pub mod paths;
 pub mod payload;
 pub mod postgres;
+pub mod remote;
 pub mod secrets;
 pub mod services;
 pub mod update;
@@ -26,7 +27,7 @@ use std::fmt;
 use std::fs::{File, OpenOptions};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime};
@@ -170,6 +171,11 @@ pub struct Saved {
     /// The dump of an update or restore that finished but whose marker could not be removed: a marker
     /// naming it is not undone.
     pub committed: Option<PathBuf>,
+    /// The public address while sharing on the internet is on: the hub's origin.
+    pub share: Option<String>,
+    /// The web app's port a Funnel this app turned on points at, until it is seen off: Tailscale keeps
+    /// a Funnel after the app ends, and another program may take that port later.
+    pub funnel: Option<u16>,
 }
 
 impl Saved {
@@ -296,6 +302,20 @@ pub struct Supervisor {
     next_backup: Mutex<SystemTime>,
     /// The app is quitting: nothing starts any more.
     quitting: AtomicBool,
+    share: Mutex<remote::Share>,
+    /// The Tailscale sign-in or approval being waited for, to stop it.
+    share_pid: Mutex<Option<u32>>,
+    /// Set by `stop_sharing`: the wait it stopped is no failure.
+    share_cancel: AtomicBool,
+    /// Checks of the public address that failed in a row.
+    share_misses: AtomicU32,
+    /// A turning on of sharing runs, from Tailscale's first step until the hub has its new origin.
+    share_busy: AtomicBool,
+    /// Held while `Saved` is read and written back, so two changes do not undo each other.
+    saved: Mutex<()>,
+    /// The Tailscale tool the tests use in place of the real one.
+    #[cfg(test)]
+    tailscale: Mutex<Option<PathBuf>>,
 }
 
 /// How often the monitor looks.
@@ -305,6 +325,8 @@ const FAILURES_BEFORE_RESTART: u32 = 3;
 
 impl Supervisor {
     pub fn new(paths: Paths, watchdog: bool) -> Result<Self, ServerError> {
+        // Sharing on from an earlier run shows as being checked until the first check after a start.
+        let share = remote::Share::from_intent(Saved::load(&paths).share);
         Ok(Self {
             paths,
             job: Job::new().map_err(|e| ServerError::io("create the job object", e))?,
@@ -318,7 +340,24 @@ impl Supervisor {
             next_check: Mutex::new(SystemTime::now() + update::FIRST_CHECK),
             next_backup: Mutex::new(SystemTime::UNIX_EPOCH),
             quitting: AtomicBool::new(false),
+            share: Mutex::new(share),
+            share_pid: Mutex::new(None),
+            share_cancel: AtomicBool::new(false),
+            share_misses: AtomicU32::new(0),
+            share_busy: AtomicBool::new(false),
+            saved: Mutex::new(()),
+            #[cfg(test)]
+            tailscale: Mutex::new(None),
         })
+    }
+
+    /// Changes what is kept between runs and writes it back.
+    fn edit_saved<T>(&self, f: impl FnOnce(&mut Saved) -> T) -> T {
+        let _held = self.saved.lock().unwrap();
+        let mut saved = Saved::load(&self.paths);
+        let out = f(&mut saved);
+        saved.save(&self.paths);
+        out
     }
 
     /// Stops the server for good, as the app quits: what runs stops, a start or a task in progress
@@ -326,6 +365,8 @@ impl Supervisor {
     /// is undone by the next start.
     pub fn quit(&self) {
         self.quitting.store(true, Ordering::SeqCst);
+        // A wait for a sign-in or an approval would turn Funnel on after the app is gone.
+        self.cancel_share();
         self.stop();
         if self.maint.try_lock().is_err() {
             let _ = self.stop_postgres();
@@ -464,6 +505,8 @@ impl Supervisor {
                 });
                 let me = Arc::clone(self);
                 *self.monitor.lock().unwrap() = Some(thread::spawn(move || me.monitor()));
+                // The web app's port can change between runs: the public address follows it.
+                self.keep_share();
                 Ok(())
             }
             Err(e) => {
@@ -511,7 +554,7 @@ impl Supervisor {
             .map(|v| v.trim().to_string())
             .map_err(|e| ServerError::io("read the payload version", e))?;
         let secrets = secrets::load_or_create(&self.paths.secrets())?;
-        let mut saved = Saved::load(&self.paths);
+        let saved = Saved::load(&self.paths);
         watchdog::stop_children(&self.paths, &saved);
 
         progress(Step::Database);
@@ -526,11 +569,12 @@ impl Supervisor {
         };
         pg.configure(pg_port)?;
         pg.start(&self.job)?;
-        saved.version = Some(version);
-        saved.pg_port = Some(pg_port);
-        saved.hub_pid = None;
-        saved.web_pid = None;
-        saved.save(&self.paths);
+        self.edit_saved(|s| {
+            s.version = Some(version);
+            s.pg_port = Some(pg_port);
+            s.hub_pid = None;
+            s.web_pid = None;
+        });
 
         let mut run = Running {
             layout: Layout::new(&payload),
@@ -543,7 +587,7 @@ impl Supervisor {
             watchdog: None,
         };
         // From here on a failure stops what has started.
-        if let Err(e) = self.bring_up_services(&mut run, &mut saved, progress) {
+        if let Err(e) = self.bring_up_services(&mut run, saved.web_port, progress) {
             self.shut_down(run);
             return Err(e);
         }
@@ -553,7 +597,7 @@ impl Supervisor {
     fn bring_up_services(
         &self,
         run: &mut Running,
-        saved: &mut Saved,
+        web_port: Option<u16>,
         progress: &dyn Fn(Step),
     ) -> Result<(), ServerError> {
         if self.watchdog {
@@ -581,7 +625,7 @@ impl Supervisor {
                 &format!("port {hub_port} on this computer is used by another program"),
             ));
         }
-        run.web_port = match saved.web_port.filter(|p| port_free(*p)) {
+        run.web_port = match web_port.filter(|p| port_free(*p)) {
             Some(port) => port,
             None => pick_port()?,
         };
@@ -591,15 +635,15 @@ impl Supervisor {
         // next start find it.
         progress(Step::Web);
         self.spawn_web(run)?;
-        saved.web_port = Some(run.web_port);
-        saved.web_pid = run.web.as_ref().map(Service::pid);
-        saved.save(&self.paths);
+        self.edit_saved(|s| {
+            s.web_port = Some(run.web_port);
+            s.web_pid = run.web.as_ref().map(Service::pid);
+        });
         self.wait_ready(run, "web")?;
 
         progress(Step::Hub);
         self.spawn_hub(run)?;
-        saved.hub_pid = run.hub.as_ref().map(Service::pid);
-        saved.save(&self.paths);
+        self.edit_saved(|s| s.hub_pid = run.hub.as_ref().map(Service::pid));
         self.wait_ready(run, "hub")?;
         Ok(())
     }
@@ -611,6 +655,7 @@ impl Supervisor {
             &run.secrets,
             run.pg_port,
             &run.origin(),
+            self.public_origin().as_deref(),
         );
         let cmd = services::hub_command(&run.layout, env);
         run.hub = Some(Service::spawn("hub", cmd, &self.job, &self.paths.logs())?);
@@ -621,6 +666,25 @@ impl Supervisor {
         let cmd = services::web_command(&run.layout, services::web_env(run.web_port));
         run.web = Some(Service::spawn("web", cmd, &self.job, &self.paths.logs())?);
         Ok(())
+    }
+
+    /// The web app's port on this computer, while the server runs.
+    fn web_port(&self) -> Option<u16> {
+        self.running.lock().unwrap().as_ref().map(|r| r.web_port)
+    }
+
+    /// Starts the hub again, with the origin it is told now, and waits until it answers.
+    fn restart_hub(&self) -> Result<(), ServerError> {
+        let mut guard = self.running.lock().unwrap();
+        let run = guard
+            .as_mut()
+            .ok_or_else(|| ServerError::new("NOT_RUNNING", "Gomfeed is not running"))?;
+        if let Some(old) = run.hub.take() {
+            old.stop(Duration::from_secs(10));
+        }
+        self.spawn_hub(run)?;
+        self.edit_saved(|s| s.hub_pid = run.hub.as_ref().map(Service::pid));
+        self.wait_ready(run, "hub")
     }
 
     fn health_url(run: &Running, name: &str) -> String {
@@ -669,6 +733,9 @@ impl Supervisor {
             self.set_status(|s| s.phase = Phase::Stopping);
             self.shut_down(run);
         }
+        // Nothing answers on the web app's port any more: the public address must not reach whatever
+        // takes it next. Sharing stays on and the next start sets it up again.
+        let _ = self.take_funnel_down();
         self.set_status(|s| *s = Status::default());
     }
 
@@ -685,10 +752,10 @@ impl Supervisor {
             let _ = dog.kill();
             let _ = dog.wait();
         }
-        let mut saved = Saved::load(&self.paths);
-        saved.hub_pid = None;
-        saved.web_pid = None;
-        saved.save(&self.paths);
+        self.edit_saved(|s| {
+            s.hub_pid = None;
+            s.web_pid = None;
+        });
     }
 
     fn sleep_tick(&self) -> bool {
@@ -795,10 +862,10 @@ impl Supervisor {
                         .line(&format!("the {name} did not start: {e}"));
                 }
                 failures[i] = 0;
-                let mut saved = Saved::load(&self.paths);
-                saved.hub_pid = run.hub.as_ref().map(Service::pid);
-                saved.web_pid = run.web.as_ref().map(Service::pid);
-                saved.save(&self.paths);
+                self.edit_saved(|s| {
+                    s.hub_pid = run.hub.as_ref().map(Service::pid);
+                    s.web_pid = run.web.as_ref().map(Service::pid);
+                });
             }
             if failures[0] == 0 {
                 self.set_status(|s| s.postgres = Health::Up);
@@ -859,6 +926,8 @@ mod tests {
             web_pid: None,
             failed_update: Some("0.2.0".into()),
             committed: Some(tmp.join("backups").join("hub-x.dump")),
+            share: Some("https://gomfeed.tail1234.ts.net".into()),
+            funnel: Some(4000),
         };
         saved.save(&paths);
         assert_eq!(Saved::load(&paths), saved);

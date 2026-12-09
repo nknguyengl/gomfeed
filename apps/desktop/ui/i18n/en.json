@@ -21,7 +21,8 @@
     "serverFailed": "Not running",
     "serverStopped": "Stopped",
     "serverWindow": "Open the status window",
-    "serverQuit": "Quit (Gomfeed on this computer stops too)"
+    "serverQuit": "Quit (Gomfeed on this computer stops too)",
+    "shareLost": "sharing on the internet stopped"
   },
   "app": {
     "title": "Set up Gomfeed",
@@ -160,7 +161,10 @@
     "serverBackupFailed": "The backup failed. The logs have the details.",
     "serverBackupFolder": "This folder cannot be used. Choose a folder you can write to, outside Gomfeed’s own data.",
     "serverNotRunning": "Gomfeed needs to be running for this. Start it, then try again.",
-    "serverConfirm": "The confirmation word does not match."
+    "serverConfirm": "The confirmation word does not match.",
+    "serverTailscale": "Tailscale reported an error. The logs say more.",
+    "serverShareTimeout": "The step in Tailscale's page was not finished. Finish it, then try again.",
+    "serverShareLost": "The public address stopped working: Tailscale disconnected or this computer changed networks. Try again to turn it back on."
   },
   "actions": {
     "retry": "Try again",
@@ -246,6 +250,30 @@
     "deleteBody": "Deletes the database, the backups in the data folder and the server’s keys on this computer. Copies in the folder you chose stay, but they hold no keys: restoring one after a delete loses the stored secrets (bot tokens, API keys), which you then enter again.",
     "deleteButton": "Delete data…",
     "deleteConfirm": "Type {word} to confirm",
-    "deleteForever": "Delete forever"
+    "deleteForever": "Delete forever",
+    "share": {
+      "title": "Use from other devices",
+      "body": "Through Tailscale, Gomfeed gets an https address that phones and other computers can open, even without Tailscale.",
+      "public": "This address is public on the internet. Anyone who has it can open the sign-in page and create their own account and workspace.",
+      "turnOn": "Turn sharing on",
+      "turnOff": "Turn sharing off",
+      "retry": "Try again",
+      "cancel": "Cancel",
+      "install": "Install Tailscale on this computer, sign in, then try again.",
+      "download": "Download Tailscale",
+      "login": "Sign in to Tailscale in the page that just opened in your browser.",
+      "connect": "Open Tailscale and connect this computer, then try again.",
+      "openTailscale": "Open Tailscale",
+      "approve": "A tailnet admin needs to turn on HTTPS and Funnel in the page that just opened. Gomfeed waits up to 15 minutes.",
+      "openPage": "Open the page again",
+      "working": "Turning sharing on…",
+      "address": "Public address",
+      "copy": "Copy",
+      "copied": "Copied",
+      "qr": "QR code of the public address",
+      "signInAgain": "Each time sharing is turned on or off, everyone signs in again.",
+      "keyDays": "This computer's Tailscale key expires in {days} days, and sharing stops then. Renew it in Tailscale's admin page.",
+      "renew": "Open the admin page"
+    }
   }
 }

@@ -234,6 +234,9 @@ pub fn explain_server(code: &str) -> (&'static str, Action) {
         "BACKUP_FOLDER" => ("serverBackupFolder", Action::OpenLogs),
         "NOT_RUNNING" => ("serverNotRunning", Action::Retry),
         "CONFIRM" => ("serverConfirm", Action::Retry),
+        "TAILSCALE" => ("serverTailscale", Action::OpenLogs),
+        "SHARE_TIMEOUT" => ("serverShareTimeout", Action::Retry),
+        "SHARE_LOST" => ("serverShareLost", Action::Retry),
         _ => ("internal", Action::OpenLogs),
     }
 }
@@ -269,6 +272,9 @@ pub const SERVER_CODES: &[&str] = &[
     "BACKUP_FOLDER",
     "NOT_RUNNING",
     "CONFIRM",
+    "TAILSCALE",
+    "SHARE_TIMEOUT",
+    "SHARE_LOST",
 ];
 
 #[cfg(test)]

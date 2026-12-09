@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { type Action, type Bridge, type Health, type Lang, type ServerState, type ServerStep, asUiError, type UiError } from './lib/bridge';
 import { fill, STRINGS, StringsContext, type Strings } from './lib/i18n';
 import { ServerDataSection } from './server-data';
+import { ShareSection } from './share';
 import { Buttons, ErrorPanel, Frame, Pill, type Tone, Working } from './steps';
 import { Wizard } from './wizard';
 
@@ -164,6 +165,7 @@ export function ServerView(props: { bridge: Bridge; lang: Lang; version: string;
                 </Button>
               </div>
             )}
+            {at === 'running' && <ShareSection bridge={bridge} lang={lang} reload={`${state.status.phase}:${changes}`} />}
             {(at === 'running' || at === 'stopped' || at === 'failed') && (
               <ServerDataSection
                 bridge={bridge}

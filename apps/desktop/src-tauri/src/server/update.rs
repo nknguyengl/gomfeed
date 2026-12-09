@@ -140,7 +140,7 @@ impl Supervisor {
         self.work.lock().unwrap().clone()
     }
 
-    fn note(&self, line: &str) {
+    pub(super) fn note(&self, line: &str) {
         log::shared(self.paths.logs().join("supervisor.log"))
             .lock()
             .unwrap()
@@ -194,9 +194,7 @@ impl Supervisor {
             dump.display()
         ));
         payload::set_current(&self.paths, from)?;
-        let mut saved = Saved::load(&self.paths);
-        saved.version = Some(from.into());
-        saved.save(&self.paths);
+        self.edit_saved(|s| s.version = Some(from.into()));
         self.replace_with(&self.paths.payload(from), dump)?;
         self.commit(dump);
         Ok(())
@@ -209,9 +207,7 @@ impl Supervisor {
             Ok(()) => true,
             Err(e) => {
                 self.note(&format!("the maintenance marker could not be removed: {e}"));
-                let mut saved = Saved::load(&self.paths);
-                saved.committed = Some(dump.to_path_buf());
-                saved.save(&self.paths);
+                self.edit_saved(|s| s.committed = Some(dump.to_path_buf()));
                 false
             }
         }
@@ -428,9 +424,7 @@ impl Supervisor {
         });
         // A failure because the app is quitting says nothing about the version.
         if !self.quitting() {
-            let mut saved = Saved::load(&self.paths);
-            saved.failed_update = result.is_err().then(|| to.clone());
-            saved.save(&self.paths);
+            self.edit_saved(|s| s.failed_update = result.is_err().then(|| to.clone()));
         }
         result
     }
@@ -637,7 +631,11 @@ impl Supervisor {
         let _guard = self.maint.lock().unwrap();
         self.set_work(|w| w.task = Some(Task::Delete));
         self.stop();
-        let result = self.stop_postgres().and_then(|()| self.paths.delete());
+        // The note of a Funnel still up goes with the folder, and nothing could take it down after.
+        let result = self
+            .take_funnel_down()
+            .and_then(|()| self.stop_postgres())
+            .and_then(|()| self.paths.delete());
         *self.work.lock().unwrap() = Work::default();
         result
     }
@@ -649,6 +647,7 @@ impl Supervisor {
         if self.status().phase != super::Phase::Running {
             return;
         }
+        self.keep_share();
         let Ok(_guard) = self.maint.try_lock() else {
             return;
         };

@@ -75,6 +75,10 @@ fn main() {
             host::choose_backup_folder,
             host::clear_backup_folder,
             host::delete_server_data,
+            host::share_state,
+            host::share_on,
+            host::share_off,
+            host::share_qr,
         ])
         .setup(move |tauri_app| {
             #[cfg(target_os = "macos")]

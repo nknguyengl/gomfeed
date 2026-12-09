@@ -3,6 +3,7 @@
 use crate::app::{self, App, Snapshot};
 use crate::cli::{AgentStatus, DaemonAction};
 use crate::server::Phase;
+use crate::server::remote::ShareStep;
 use crate::state::TrayState;
 use std::sync::Arc;
 use std::sync::mpsc;
@@ -141,7 +142,7 @@ fn build_server_menu(handle: &AppHandle, app: &App, phase: Phase) -> tauri::Resu
     menu.append(&MenuItem::with_id(
         handle,
         "status",
-        format!("Gomfeed: {}", t(server_state_key(phase))),
+        server_label(app, phase),
         true,
         None::<&str>,
     )?)?;
@@ -170,6 +171,20 @@ fn build_server_menu(handle: &AppHandle, app: &App, phase: Phase) -> tauri::Resu
     Ok(menu)
 }
 
+/// The server's state, and that sharing stopped working when it did.
+fn server_label(app: &App, phase: Phase) -> String {
+    let lost = app
+        .server
+        .as_ref()
+        .is_some_and(|s| s.share().step == ShareStep::Lost);
+    let mut label = format!("Gomfeed: {}", app.strings.get(server_state_key(phase)));
+    if lost && phase == Phase::Running {
+        label.push_str(" · ");
+        label.push_str(&app.strings.get("tray.shareLost"));
+    }
+    label
+}
+
 fn apply_server(handle: &AppHandle, app: &App) -> Phase {
     let phase = app
         .server
@@ -179,10 +194,7 @@ fn apply_server(handle: &AppHandle, app: &App) -> Phase {
         if let Ok(menu) = build_server_menu(handle, app, phase) {
             let _ = tray.set_menu(Some(menu));
         }
-        let _ = tray.set_tooltip(Some(format!(
-            "Gomfeed: {}",
-            app.strings.get(server_state_key(phase))
-        )));
+        let _ = tray.set_tooltip(Some(server_label(app, phase)));
     }
     phase
 }
@@ -300,7 +312,7 @@ fn on_menu(handle: &AppHandle, event: MenuEvent) {
     match id.as_str() {
         "status" | "wizard" => show_wizard(handle),
         "hub" => {
-            if let Some(url) = app.hub_url() {
+            if let Some(url) = app.open_address() {
                 app::open_url(&url);
             }
         }
@@ -413,11 +425,11 @@ mod tests {
         ];
         for lang in [Lang::Vi, Lang::En] {
             let s = Strings::load(lang);
-            for key in phases
-                .map(server_state_key)
-                .into_iter()
-                .chain(["tray.serverWindow", "tray.serverQuit"])
-            {
+            for key in phases.map(server_state_key).into_iter().chain([
+                "tray.serverWindow",
+                "tray.serverQuit",
+                "tray.shareLost",
+            ]) {
                 assert_ne!(s.get(key), key);
             }
         }

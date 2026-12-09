@@ -21,7 +21,8 @@
     "serverFailed": "Chưa chạy được",
     "serverStopped": "Đã dừng",
     "serverWindow": "Mở cửa sổ trạng thái",
-    "serverQuit": "Thoát (Gomfeed trên máy này dừng theo)"
+    "serverQuit": "Thoát (Gomfeed trên máy này dừng theo)",
+    "shareLost": "chia sẻ qua internet đã ngắt"
   },
   "app": {
     "title": "Cài đặt Gomfeed",
@@ -160,7 +161,10 @@
     "serverBackupFailed": "Chưa sao lưu được. Xem nhật ký để biết chi tiết.",
     "serverBackupFolder": "Không dùng được thư mục này. Hãy chọn một thư mục bạn có quyền ghi, nằm ngoài dữ liệu của Gomfeed.",
     "serverNotRunning": "Gomfeed cần đang chạy để làm việc này. Hãy khởi động rồi thử lại.",
-    "serverConfirm": "Từ xác nhận chưa đúng."
+    "serverConfirm": "Từ xác nhận chưa đúng.",
+    "serverTailscale": "Tailscale báo lỗi. Xem nhật ký để biết chi tiết.",
+    "serverShareTimeout": "Bước trong trang Tailscale chưa xong. Làm xong rồi thử lại.",
+    "serverShareLost": "Địa chỉ công khai không còn hoạt động: Tailscale đã ngắt hoặc máy này đã đổi mạng. Bấm Thử lại để bật lại."
   },
   "actions": {
     "retry": "Thử lại",
@@ -246,6 +250,30 @@
     "deleteBody": "Xoá cơ sở dữ liệu, các bản sao lưu trong thư mục dữ liệu và khoá của máy chủ trên máy này. Các bản đã chép vào thư mục bạn chọn vẫn được giữ, nhưng chúng không chứa khoá: khôi phục sau khi xoá sẽ mất các khoá bí mật đã lưu (token bot, khoá API), bạn cần nhập lại.",
     "deleteButton": "Xoá dữ liệu…",
     "deleteConfirm": "Gõ {word} để xác nhận",
-    "deleteForever": "Xoá vĩnh viễn"
+    "deleteForever": "Xoá vĩnh viễn",
+    "share": {
+      "title": "Mở từ máy khác",
+      "body": "Qua Tailscale, Gomfeed có một địa chỉ https mở được từ điện thoại và máy khác, kể cả máy không cài Tailscale.",
+      "public": "Địa chỉ này công khai trên internet. Ai có địa chỉ đều mở được trang đăng nhập và tự tạo được tài khoản, workspace riêng.",
+      "turnOn": "Bật chia sẻ",
+      "turnOff": "Tắt chia sẻ",
+      "retry": "Thử lại",
+      "cancel": "Huỷ",
+      "install": "Cài Tailscale trên máy này, đăng nhập, rồi bấm Thử lại.",
+      "download": "Tải Tailscale",
+      "login": "Đăng nhập Tailscale trong trang vừa mở trên trình duyệt.",
+      "connect": "Mở Tailscale và kết nối máy này, rồi bấm Thử lại.",
+      "openTailscale": "Mở Tailscale",
+      "approve": "Người quản trị tailnet cần đồng ý bật HTTPS và Funnel trong trang vừa mở. Gomfeed chờ tối đa 15 phút.",
+      "openPage": "Mở lại trang",
+      "working": "Đang bật chia sẻ…",
+      "address": "Địa chỉ công khai",
+      "copy": "Sao chép",
+      "copied": "Đã chép",
+      "qr": "Mã QR của địa chỉ công khai",
+      "signInAgain": "Mỗi lần bật hoặc tắt chia sẻ, mọi người cần đăng nhập lại.",
+      "keyDays": "Khoá Tailscale của máy này hết hạn sau {days} ngày, khi đó chia sẻ sẽ ngừng. Hãy gia hạn trong trang quản lý Tailscale.",
+      "renew": "Mở trang quản lý"
+    }
   }
 }

@@ -165,6 +165,16 @@ When the desktop app runs Gomfeed itself, everything it keeps is in one data fol
 
 **Uninstalling the app keeps the data.** Moving the app to the Trash on macOS, or removing it in Windows' Apps settings, leaves the data folder as it is, so installing the app again finds Gomfeed with your accounts. The Windows uninstaller's "Delete the application data" box removes only the app's own settings, not this folder.
 
+**Use it from other devices.** **Turn sharing on** in the window gives Gomfeed a public `https://<computer>.<tailnet>.ts.net` address through [Tailscale Funnel](https://tailscale.com/kb/1223/funnel), so phones and other computers open it without installing anything. This computer needs the Tailscale app, signed in and connected; the window walks through each step and opens the page it needs. The first time, a tailnet admin approves HTTPS and Funnel on a Tailscale page that opens by itself (the app waits up to 15 minutes). Before you turn it on:
+
+- The address is public. Anyone who has it can open the sign-in page and create their own account and workspace, as with any Gomfeed open to sign-ups.
+- Turning HTTPS on for the tailnet puts the computer's and tailnet's names in public certificate logs, which cannot be removed.
+- Sharing takes port 443 of the computer's Tailscale name: a Tailscale Serve or Funnel already set up on it is replaced, and turning sharing off removes it.
+- Each time sharing is turned on or off, Gomfeed restarts its server and everyone signs in again, because sign-ins belong to one address. The agent on this computer keeps working; a new agent login opens its approval page at the public address.
+- Sharing stops when this computer's Tailscale key expires. The window warns 14 days before; renew the key in Tailscale's admin page or turn key expiry off for this computer.
+
+The address answers only while Gomfeed runs: stopping the server or quitting the app takes it down, and the next start puts it back. A Funnel on another port, or one you put on the address yourself, is left alone. While Tailscale is not running, deleting the server's data waits until it runs again, so the public address cannot outlive the data. The app checks the address every minute and sets it up again after the computer wakes or changes networks. When that fails twice in a row, the window and the tray say sharing stopped and **Try again** turns it back on. Devices that run Tailscale reach the address over the tailnet instead of the internet.
+
 Release checks run [`packaging/server/check-desktop-update.sh`](../packaging/server/check-desktop-update.sh) on macOS and Windows: from one release it makes a newer one with a migration and a broken one, then checks an update that keeps every row, a failed update that puts the version and data before back, a restore from a folder with accented letters, and an app killed while the new version migrates.
 
 ## Uninstall

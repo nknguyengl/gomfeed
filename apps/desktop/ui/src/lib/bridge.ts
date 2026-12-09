@@ -10,7 +10,7 @@ export type Lang = 'vi' | 'en';
 export type Step = 'moveToApplications' | 'chrome' | 'install' | 'login' | 'networks' | 'finish' | 'done';
 export type Verdict = 'missing' | 'tooOld' | 'older' | 'current';
 export type Action = 'retry' | 'loginAgain' | 'installChrome' | 'reinstall' | 'openLogs';
-export type LinkKind = 'hub' | 'chromeDownload' | 'logs';
+export type LinkKind = 'hub' | 'chromeDownload' | 'logs' | 'tailscaleDownload' | 'tailscale' | 'tailscaleAdmin' | 'shareLink';
 
 export interface UiError {
   code: string;
@@ -124,6 +124,23 @@ export interface ServerData {
   lowDisk: boolean;
 }
 
+/** Where turning sharing on stands: each step the person takes, then on, or lost once it stopped working. */
+export type ShareStep = 'off' | 'install' | 'login' | 'connect' | 'approve' | 'working' | 'on' | 'lost';
+
+/** Sharing the server on the internet through Tailscale. */
+export interface ShareState {
+  step: ShareStep;
+  /** The public address while sharing is on. */
+  url: string | null;
+  /** The step has a page to open again (`openLink('shareLink')`). */
+  hasLink: boolean;
+  /** Days until this computer's Tailscale key expires, once few are left. */
+  keyDays: number | null;
+  error: UiError | null;
+  /** A turning on runs, maybe started before the window opened. */
+  pending: boolean;
+}
+
 export type Checked = { outcome: 'upToDate' } | { outcome: 'updated'; version: string };
 
 /** A rejected command always carries a UiError; anything else becomes the generic one. */
@@ -147,6 +164,13 @@ export const bridge = {
   clearBackupFolder: () => invoke<void>('clear_backup_folder'),
   /** `confirm` is the word the window asked for; the window then asks for a role again. */
   deleteServerData: (confirm: string) => invoke<void>('delete_server_data', { confirm }),
+  shareState: () => invoke<ShareState>('share_state'),
+  /** Goes as far as it can without the person; resolves once on, or at a step left to them. */
+  shareOn: () => invoke<void>('share_on'),
+  /** Also cancels a wait for a sign-in or an approval. */
+  shareOff: () => invoke<void>('share_off'),
+  /** The public address as a QR code: one string of `1` (dark) and `0` per row. */
+  shareQr: () => invoke<string[] | null>('share_qr'),
   onServerProgress: (cb: (step: ServerStep) => void): Promise<UnlistenFn> => listen<ServerStep>('server-progress', (e) => cb(e.payload)),
   onServerChanged: (cb: () => void): Promise<UnlistenFn> => listen('server-changed', () => cb()),
   wizardState: (networksSkipped: boolean) => invoke<WizardState>('wizard_state', { networksSkipped }),
