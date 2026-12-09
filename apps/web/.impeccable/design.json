@@ -1,0 +1,566 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-01T02:15:21.357195+00:00",
+  "title": "Design System: Gom Feed",
+  "extensions": {
+    "colorMeta": {
+      "facebook-blue": {
+        "role": "primary",
+        "displayName": "Facebook Blue",
+        "canonical": "#1877f2",
+        "tonalRamp": [
+          "oklch(15.0% 0.085 257.9)",
+          "oklch(26.4% 0.119 257.9)",
+          "oklch(37.9% 0.152 257.9)",
+          "oklch(49.3% 0.186 257.9)",
+          "oklch(60.7% 0.186 257.9)",
+          "oklch(72.1% 0.152 257.9)",
+          "oklch(83.6% 0.119 257.9)",
+          "oklch(95.0% 0.085 257.9)"
+        ],
+        "dark": "#2d88ff"
+      },
+      "facebook-blue-strong": {
+        "role": "primary",
+        "displayName": "Strong Facebook Blue",
+        "canonical": "#166fe5",
+        "tonalRamp": [
+          "oklch(15.0% 0.082 258.2)",
+          "oklch(26.4% 0.115 258.2)",
+          "oklch(37.9% 0.147 258.2)",
+          "oklch(49.3% 0.180 258.2)",
+          "oklch(60.7% 0.180 258.2)",
+          "oklch(72.1% 0.147 258.2)",
+          "oklch(83.6% 0.115 258.2)",
+          "oklch(95.0% 0.082 258.2)"
+        ]
+      },
+      "facebook-blue-hover": {
+        "role": "primary",
+        "displayName": "Facebook Blue Hover",
+        "canonical": "#1464d2",
+        "tonalRamp": [
+          "oklch(15.0% 0.077 258.6)",
+          "oklch(26.4% 0.108 258.6)",
+          "oklch(37.9% 0.139 258.6)",
+          "oklch(49.3% 0.170 258.6)",
+          "oklch(60.7% 0.170 258.6)",
+          "oklch(72.1% 0.139 258.6)",
+          "oklch(83.6% 0.108 258.6)",
+          "oklch(95.0% 0.077 258.6)"
+        ]
+      },
+      "facebook-blue-active": {
+        "role": "primary",
+        "displayName": "Facebook Blue Pressed",
+        "canonical": "#1258ba",
+        "tonalRamp": [
+          "oklch(15.0% 0.070 258.7)",
+          "oklch(26.4% 0.098 258.7)",
+          "oklch(37.9% 0.126 258.7)",
+          "oklch(49.3% 0.154 258.7)",
+          "oklch(60.7% 0.154 258.7)",
+          "oklch(72.1% 0.126 258.7)",
+          "oklch(83.6% 0.098 258.7)",
+          "oklch(95.0% 0.070 258.7)"
+        ]
+      },
+      "on-blue": {
+        "role": "neutral",
+        "displayName": "On Blue",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15.0% 0.000 89.9)",
+          "oklch(26.4% 0.000 89.9)",
+          "oklch(37.9% 0.000 89.9)",
+          "oklch(49.3% 0.000 89.9)",
+          "oklch(60.7% 0.000 89.9)",
+          "oklch(72.1% 0.000 89.9)",
+          "oklch(83.6% 0.000 89.9)",
+          "oklch(95.0% 0.000 89.9)"
+        ]
+      },
+      "paper-grey": {
+        "role": "neutral",
+        "displayName": "Paper Grey",
+        "canonical": "#f5f8fd",
+        "tonalRamp": [
+          "oklch(15.0% 0.000 89.9)",
+          "oklch(26.4% 0.000 89.9)",
+          "oklch(37.9% 0.000 89.9)",
+          "oklch(49.3% 0.000 89.9)",
+          "oklch(60.7% 0.000 89.9)",
+          "oklch(72.1% 0.000 89.9)",
+          "oklch(83.6% 0.000 89.9)",
+          "oklch(95.0% 0.000 89.9)"
+        ],
+        "dark": "#0d1320"
+      },
+      "sheet-white": {
+        "role": "neutral",
+        "displayName": "Sheet White",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15.0% 0.000 89.9)",
+          "oklch(26.4% 0.000 89.9)",
+          "oklch(37.9% 0.000 89.9)",
+          "oklch(49.3% 0.000 89.9)",
+          "oklch(60.7% 0.000 89.9)",
+          "oklch(72.1% 0.000 89.9)",
+          "oklch(83.6% 0.000 89.9)",
+          "oklch(95.0% 0.000 89.9)"
+        ],
+        "dark": "#151c2b"
+      },
+      "hover-wash": {
+        "role": "neutral",
+        "displayName": "Hover Wash",
+        "canonical": "#eef3fb",
+        "tonalRamp": [
+          "oklch(15.0% 0.001 286.4)",
+          "oklch(26.4% 0.001 286.4)",
+          "oklch(37.9% 0.001 286.4)",
+          "oklch(49.3% 0.001 286.4)",
+          "oklch(60.7% 0.001 286.4)",
+          "oklch(72.1% 0.001 286.4)",
+          "oklch(83.6% 0.001 286.4)",
+          "oklch(95.0% 0.001 286.4)"
+        ],
+        "dark": "#1c2436"
+      },
+      "raised-tray": {
+        "role": "neutral",
+        "displayName": "Raised Tray",
+        "canonical": "#e8eef8",
+        "tonalRamp": [
+          "oklch(15.0% 0.001 286.4)",
+          "oklch(26.4% 0.001 286.4)",
+          "oklch(37.9% 0.001 286.4)",
+          "oklch(49.3% 0.001 286.4)",
+          "oklch(60.7% 0.001 286.4)",
+          "oklch(72.1% 0.001 286.4)",
+          "oklch(83.6% 0.001 286.4)",
+          "oklch(95.0% 0.001 286.4)"
+        ],
+        "dark": "#111827"
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#d9e2ef",
+        "tonalRamp": [
+          "oklch(15.0% 0.002 286.3)",
+          "oklch(26.4% 0.002 286.3)",
+          "oklch(37.9% 0.003 286.3)",
+          "oklch(49.3% 0.004 286.3)",
+          "oklch(60.7% 0.004 286.3)",
+          "oklch(72.1% 0.003 286.3)",
+          "oklch(83.6% 0.002 286.3)",
+          "oklch(95.0% 0.002 286.3)"
+        ],
+        "dark": "#263350"
+      },
+      "hairline-hover": {
+        "role": "neutral",
+        "displayName": "Hairline Hover",
+        "canonical": "#c3d0e3",
+        "tonalRamp": [
+          "oklch(15.0% 0.002 286.3)",
+          "oklch(26.4% 0.003 286.3)",
+          "oklch(37.9% 0.004 286.3)",
+          "oklch(49.3% 0.005 286.3)",
+          "oklch(60.7% 0.005 286.3)",
+          "oklch(72.1% 0.004 286.3)",
+          "oklch(83.6% 0.003 286.3)",
+          "oklch(95.0% 0.002 286.3)"
+        ],
+        "dark": "#33415f"
+      },
+      "hairline-faint": {
+        "role": "neutral",
+        "displayName": "Hairline Faint",
+        "canonical": "#e6ecf5",
+        "tonalRamp": [
+          "oklch(15.0% 0.001 286.3)",
+          "oklch(26.4% 0.002 286.3)",
+          "oklch(37.9% 0.002 286.3)",
+          "oklch(49.3% 0.002 286.3)",
+          "oklch(60.7% 0.002 286.3)",
+          "oklch(72.1% 0.002 286.3)",
+          "oklch(83.6% 0.002 286.3)",
+          "oklch(95.0% 0.001 286.3)"
+        ],
+        "dark": "#1c2538"
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#0f1b2d",
+        "tonalRamp": [
+          "oklch(15.0% 0.000 89.9)",
+          "oklch(26.4% 0.000 89.9)",
+          "oklch(37.9% 0.000 89.9)",
+          "oklch(49.3% 0.000 89.9)",
+          "oklch(60.7% 0.000 89.9)",
+          "oklch(72.1% 0.000 89.9)",
+          "oklch(83.6% 0.000 89.9)",
+          "oklch(95.0% 0.000 89.9)"
+        ],
+        "dark": "#eef2f8"
+      },
+      "ink-secondary": {
+        "role": "neutral",
+        "displayName": "Ink Secondary",
+        "canonical": "#46536a",
+        "tonalRamp": [
+          "oklch(15.0% 0.006 285.8)",
+          "oklch(26.4% 0.009 285.8)",
+          "oklch(37.9% 0.011 285.8)",
+          "oklch(49.3% 0.013 285.8)",
+          "oklch(60.7% 0.013 285.8)",
+          "oklch(72.1% 0.011 285.8)",
+          "oklch(83.6% 0.009 285.8)",
+          "oklch(95.0% 0.006 285.8)"
+        ],
+        "dark": "#a8b3c7"
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Ink Muted",
+        "canonical": "#526079",
+        "tonalRamp": [
+          "oklch(15.0% 0.005 286.0)",
+          "oklch(26.4% 0.007 286.0)",
+          "oklch(37.9% 0.009 286.0)",
+          "oklch(49.3% 0.011 286.0)",
+          "oklch(60.7% 0.011 286.0)",
+          "oklch(72.1% 0.009 286.0)",
+          "oklch(83.6% 0.007 286.0)",
+          "oklch(95.0% 0.005 286.0)"
+        ],
+        "dark": "#8d99ae"
+      },
+      "ink-subtle": {
+        "role": "neutral",
+        "displayName": "Ink Subtle",
+        "canonical": "#9aa6b8",
+        "tonalRamp": [
+          "oklch(15.0% 0.005 286.1)",
+          "oklch(26.4% 0.008 286.1)",
+          "oklch(37.9% 0.010 286.1)",
+          "oklch(49.3% 0.012 286.1)",
+          "oklch(60.7% 0.012 286.1)",
+          "oklch(72.1% 0.010 286.1)",
+          "oklch(83.6% 0.008 286.1)",
+          "oklch(95.0% 0.005 286.1)"
+        ],
+        "dark": "#56627a"
+      },
+      "tone-ok": {
+        "role": "status",
+        "displayName": "Tone Ok",
+        "canonical": "#166534",
+        "tonalRamp": [
+          "oklch(15.0% 0.045 151.3)",
+          "oklch(26.4% 0.063 151.3)",
+          "oklch(37.9% 0.081 151.3)",
+          "oklch(49.3% 0.099 151.3)",
+          "oklch(60.7% 0.099 151.3)",
+          "oklch(72.1% 0.081 151.3)",
+          "oklch(83.6% 0.063 151.3)",
+          "oklch(95.0% 0.045 151.3)"
+        ],
+        "dark": "#4ade80"
+      },
+      "tone-warn": {
+        "role": "status",
+        "displayName": "Tone Warn",
+        "canonical": "#854d0e",
+        "tonalRamp": [
+          "oklch(15.0% 0.043 61.9)",
+          "oklch(26.4% 0.060 61.9)",
+          "oklch(37.9% 0.078 61.9)",
+          "oklch(49.3% 0.095 61.9)",
+          "oklch(60.7% 0.095 61.9)",
+          "oklch(72.1% 0.078 61.9)",
+          "oklch(83.6% 0.060 61.9)",
+          "oklch(95.0% 0.043 61.9)"
+        ],
+        "dark": "#facc15"
+      },
+      "tone-err": {
+        "role": "status",
+        "displayName": "Tone Error",
+        "canonical": "#b91c1c",
+        "tonalRamp": [
+          "oklch(15.0% 0.080 27.5)",
+          "oklch(26.4% 0.111 27.5)",
+          "oklch(37.9% 0.143 27.5)",
+          "oklch(49.3% 0.175 27.5)",
+          "oklch(60.7% 0.175 27.5)",
+          "oklch(72.1% 0.143 27.5)",
+          "oklch(83.6% 0.111 27.5)",
+          "oklch(95.0% 0.080 27.5)"
+        ],
+        "dark": "#f87171"
+      },
+      "tone-info": {
+        "role": "status",
+        "displayName": "Tone Info",
+        "canonical": "#1d4ed8",
+        "tonalRamp": [
+          "oklch(15.0% 0.091 264.4)",
+          "oklch(26.4% 0.127 264.4)",
+          "oklch(37.9% 0.163 264.4)",
+          "oklch(49.3% 0.199 264.4)",
+          "oklch(60.7% 0.199 264.4)",
+          "oklch(72.1% 0.163 264.4)",
+          "oklch(83.6% 0.127 264.4)",
+          "oklch(95.0% 0.091 264.4)"
+        ],
+        "dark": "#93c5fd"
+      },
+      "tone-off": {
+        "role": "status",
+        "displayName": "Tone Off",
+        "canonical": "#52525b",
+        "tonalRamp": [
+          "oklch(15.0% 0.006 285.8)",
+          "oklch(26.4% 0.009 285.8)",
+          "oklch(37.9% 0.011 285.8)",
+          "oklch(49.3% 0.013 285.8)",
+          "oklch(60.7% 0.013 285.8)",
+          "oklch(72.1% 0.011 285.8)",
+          "oklch(83.6% 0.009 285.8)",
+          "oklch(95.0% 0.006 285.8)"
+        ],
+        "dark": "#a1a1a6"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Stat card numbers, tabular."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "One screen title per page header."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Card and panel titles."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Page default and post content."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Controls, nav rows, table cells; the working size."
+      },
+      "meta": {
+        "displayName": "Meta",
+        "purpose": "Timestamps, counts, badges; the 12px floor."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Ids, commands, technical values."
+      }
+    },
+    "shadows": [
+      {
+        "name": "subtle",
+        "value": "0 1px 2px 0 rgb(15 15 20 / 0.06), 0 0 0 1px rgb(15 15 20 / 0.04)",
+        "purpose": "Active nav row and the sliding pill mark."
+      },
+      {
+        "name": "elevated",
+        "value": "0 4px 12px -2px rgb(15 23 42 / 0.1), 0 0 0 1px rgb(15 23 42 / 0.06)",
+        "purpose": "Popovers, menus, dialogs, command menu."
+      },
+      {
+        "name": "rail",
+        "value": "inset 2px 0 0 var(--brand)",
+        "purpose": "Selected row or card, with the 7% blue wash."
+      },
+      {
+        "name": "focus-mark",
+        "value": "outline: 2px solid var(--ring); outline-offset: 2px",
+        "purpose": "Keyboard focus on everything except inputs, which turn their border blue."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Default ease-out for every state change."
+      },
+      {
+        "name": "dur-fast",
+        "value": "150ms",
+        "purpose": "Hover and color changes."
+      },
+      {
+        "name": "dur-base",
+        "value": "200ms",
+        "purpose": "Toast slide, reveals."
+      },
+      {
+        "name": "dur-slide",
+        "value": "250ms",
+        "purpose": "Sheets, drawers, the pill mark."
+      },
+      {
+        "name": "press",
+        "value": "scale(0.97)",
+        "purpose": "Button press; none under reduced motion."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "0.01ms",
+        "purpose": "Every animation ends at once; spinners slow to 2s."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "641px"
+      },
+      {
+        "name": "md",
+        "value": "901px"
+      },
+      {
+        "name": "lg",
+        "value": "1181px"
+      },
+      {
+        "name": "xl",
+        "value": "1440px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one main action of a page head, drawer foot or detail panel.",
+      "html": "<button class=\"ds-btn-primary\">Duyệt và đăng</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border:1px solid transparent;border-radius:12px;background:var(--brand-strong,#166fe5);color:var(--brand-on,#fff);font:500 14px/1 Geist,ui-sans-serif,system-ui,sans-serif;letter-spacing:-0.011em;cursor:pointer;transition:background .15s cubic-bezier(.16,1,.3,1),transform .15s cubic-bezier(.16,1,.3,1)}.ds-btn-primary:hover{background:var(--brand-hover,#1464d2)}.ds-btn-primary:active{background:var(--brand-active,#1258ba);transform:scale(.97)}.ds-btn-primary:focus-visible{outline:2px solid var(--brand,#1877f2);outline-offset:2px}"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Secondary actions beside a primary, and toolbar actions.",
+      "html": "<button class=\"ds-btn-outline\">Bỏ qua</button>",
+      "css": ".ds-btn-outline{display:inline-flex;align-items:center;height:36px;padding:0 12px;border:1px solid var(--border-default,#d9e2ef);border-radius:12px;background:var(--bg,#f5f8fd);color:var(--text-primary,#0f1b2d);font:500 14px/1 Geist,ui-sans-serif,system-ui,sans-serif;letter-spacing:-0.011em;cursor:pointer;transition:background .15s,transform .15s}.ds-btn-outline:hover{background:var(--surface-hover,#eef3fb)}.ds-btn-outline:active{transform:scale(.97)}.ds-btn-outline:focus-visible{outline:2px solid var(--brand,#1877f2);outline-offset:2px}"
+    },
+    {
+      "name": "Destructive Button",
+      "kind": "button",
+      "description": "Delete or revoke; tinted at rest, solid red on hover.",
+      "html": "<button class=\"ds-btn-danger\">Thu hồi agent</button>",
+      "css": ".ds-btn-danger{display:inline-flex;align-items:center;height:36px;padding:0 12px;border:1px solid rgb(185 28 28 / .3);border-radius:12px;background:var(--err-bg,rgb(220 38 38 / .1));color:var(--err,#b91c1c);font:500 14px/1 Geist,ui-sans-serif,system-ui,sans-serif;cursor:pointer;transition:background .15s,color .15s,border-color .15s,transform .15s}.ds-btn-danger:hover{background:var(--err,#b91c1c);border-color:var(--err,#b91c1c);color:#fff}.ds-btn-danger:active{transform:scale(.97)}.ds-btn-danger:focus-visible{outline:2px solid var(--brand,#1877f2);outline-offset:2px}"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Every text field; the border turns blue on focus, no ring.",
+      "html": "<input class=\"ds-input\" placeholder=\"Link website hoặc fanpage\">",
+      "css": ".ds-input{height:36px;width:260px;padding:4px 12px;border:1px solid var(--border-default,#d9e2ef);border-radius:12px;background:transparent;color:var(--text-primary,#0f1b2d);font:400 14px/1.4 Geist,ui-sans-serif,system-ui,sans-serif;outline:none;transition:border-color .15s}.ds-input::placeholder{color:var(--text-muted,#526079)}.ds-input:hover{border-color:var(--border-hover,#c3d0e3)}.ds-input:focus-visible{border-color:var(--brand,#1877f2)}"
+    },
+    {
+      "name": "Status Badge",
+      "kind": "chip",
+      "refersTo": "status-badge-ok",
+      "description": "A state as a word on its tone's tint with a dot.",
+      "html": "<span class=\"ds-badge ds-ok\"><i></i>Đã đăng</span> <span class=\"ds-badge ds-warn\"><i></i>Chờ duyệt</span> <span class=\"ds-badge ds-err\"><i></i>Lỗi</span>",
+      "css": ".ds-badge{display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 8px;border-radius:9999px;font:500 12px/1 Geist,ui-sans-serif,system-ui,sans-serif}.ds-badge i{width:5px;height:5px;border-radius:9999px;background:currentColor}.ds-ok{background:var(--ok-bg,rgb(22 163 74 / .1));color:var(--ok,#166534)}.ds-warn{background:var(--warn-bg,rgb(234 179 8 / .14));color:var(--warn,#854d0e)}.ds-err{background:var(--err-bg,rgb(220 38 38 / .1));color:var(--err,#b91c1c)}"
+    },
+    {
+      "name": "Filter Pills",
+      "kind": "chip",
+      "description": "Single-choice filter on a raised tray; a white mark sits under the pressed pill.",
+      "html": "<div class=\"ds-pills\"><button class=\"ds-pill\" aria-pressed=\"true\">Tất cả</button><button class=\"ds-pill\">Chờ duyệt</button><button class=\"ds-pill\">Đã đăng</button></div>",
+      "css": ".ds-pills{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--border-default,#d9e2ef);border-radius:9999px;background:var(--surface-raised,#e8eef8)}.ds-pill{height:28px;padding:0 12px;border:0;border-radius:9999px;background:transparent;color:var(--text-muted,#526079);font:500 12px/1 Geist,ui-sans-serif,system-ui,sans-serif;cursor:pointer;transition:color .15s,background .25s cubic-bezier(.16,1,.3,1)}.ds-pill:hover{color:var(--text-primary,#0f1b2d)}.ds-pill[aria-pressed=true]{background:var(--surface,#fff);color:var(--text-primary,#0f1b2d);box-shadow:0 1px 2px 0 rgb(15 15 20 / .06),0 0 0 1px rgb(15 15 20 / .04)}.ds-pill:focus-visible{outline:2px solid var(--brand,#1877f2);outline-offset:2px}"
+    },
+    {
+      "name": "Panel",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "The card holding a list or detail: hairline ring, no shadow, faint rules between parts.",
+      "html": "<section class=\"ds-panel\"><header class=\"ds-panel-head\">Lead chờ duyệt</header><div class=\"ds-panel-body\">Chị Lan hỏi chỗ in thiệp cưới ở Q.3, cần gấp tuần sau.</div><footer class=\"ds-panel-foot\">12 lead</footer></section>",
+      "css": ".ds-panel{width:340px;border-radius:17px;background:var(--surface,#fff);box-shadow:0 0 0 1px var(--border-default,#d9e2ef);overflow:hidden;color:var(--text-primary,#0f1b2d);font:400 13px/1.5 Geist,ui-sans-serif,system-ui,sans-serif}.ds-panel-head{padding:14px 16px;border-bottom:1px solid var(--border-subtle,#e6ecf5);font-size:15px;font-weight:600;letter-spacing:-0.025em}.ds-panel-body{padding:16px}.ds-panel-foot{padding:10px 16px;border-top:1px solid var(--border-subtle,#e6ecf5);color:var(--text-muted,#526079);font-size:12px}"
+    },
+    {
+      "name": "Sidebar Nav",
+      "kind": "nav",
+      "refersTo": "nav-item-active",
+      "description": "Rows on the raised tray; the active row is white, medium and lifted a hair.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-item\" aria-current=\"page\">Lead <b>8</b></a><a class=\"ds-nav-item\">Bài đăng</a><a class=\"ds-nav-item\">Nguồn</a></nav>",
+      "css": ".ds-nav{display:flex;flex-direction:column;gap:2px;width:220px;padding:8px;background:var(--surface-raised,#e8eef8)}.ds-nav-item{display:flex;justify-content:space-between;padding:8px;border-radius:6px;color:var(--text-secondary,#52525b);font:400 13px/1.2 Geist,ui-sans-serif,system-ui,sans-serif;text-decoration:none;cursor:pointer;transition:background .15s,color .15s}.ds-nav-item b{font-weight:500;font-size:12px;color:var(--text-muted,#526079)}.ds-nav-item:hover{background:var(--surface,#fff);color:var(--text-primary,#0f1b2d)}.ds-nav-item[aria-current=page]{background:var(--surface,#fff);color:var(--text-primary,#0f1b2d);font-weight:500;box-shadow:0 1px 2px 0 rgb(15 15 20 / .06),0 0 0 1px rgb(15 15 20 / .04)}.ds-nav-item:focus-visible{outline:2px solid var(--brand,#1877f2);outline-offset:2px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Seller's Desk",
+    "overview": "**Creative North Star: \"The Seller's Desk\"**\n\nGom Feed is the desk a seller works at: light, tidy, and everything within reach. Posts, leads and drafts arrive from many sources at once, so the surface stays calm. It uses near-white paper, white sheets edged with hairlines, and one blue that only ever points at what to do next. The blue is Facebook's own, because that is where these sellers already live; here it means \"act\", never \"decorate\".\n\nThe desk is dense on purpose. Controls are 36px on desktop and their text is 14px like the body, and a list and its detail sit side by side from 1440px. On a phone the same desk opens up, with 40px controls and 16px input text, so iOS never zooms. Light and dark themes share every rule; only the values change.\n\nControls are compact and sure-handed: small, firm, and they answer the press with a slight scale. State is always a word on a tinted pill, never a color alone. Gom Feed must never look like a flashy MMO or spam tool, with loud gradients, blinking red badges or a \"scraper\" feel. The user's account is at stake, and the interface should look as careful as the product is.",
+    "keyCharacteristics": [
+      "A faintly blue-tinted ground (`paper-grey`) with white sheets and hairline edges; resting surfaces cast no shadow.",
+      "One accent, Facebook blue, used for the primary action, focus, the selected mark and links.",
+      "Geist at small, tight sizes (12–26px), with JetBrains Mono for ids, counts and technical values.",
+      "Status as text on a tinted pill with a dot: ok, warn, err, info, off.",
+      "Desktop-first density; phones get larger touch targets, not a different design."
+    ],
+    "rules": [
+      {
+        "name": "The One Blue Rule",
+        "body": "Blue means \"act here\" or \"you are here\". If an element is blue and clicking it does nothing, it is wrong.",
+        "section": "colors"
+      },
+      {
+        "name": "The Word-First Rule",
+        "body": "No state is shown by color alone. Every tone sits next to a word, and the badge's dot is decoration.",
+        "section": "colors"
+      },
+      {
+        "name": "The Token-Only Rule",
+        "body": "No raw hex or px in `.tsx`; everything goes through `tokens.css` and `theme.css` (enforced by `src/test/conventions.test.ts`).",
+        "section": "colors"
+      },
+      {
+        "name": "The 12px Floor Rule",
+        "body": "No text below 12px, anywhere.",
+        "section": "typography"
+      },
+      {
+        "name": "The 16px Input Rule",
+        "body": "Below 901px, input and textarea text is 16px so iOS does not zoom on focus. Never add a size class to `Input` or `Textarea`.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Sheet Rule",
+        "body": "Cards and panels never take a drop shadow; they are edged by a hairline ring. Shadow is reserved for things that float.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** use the shared `Button`, `Input`, `Textarea` and `Card` at their default sizes on every screen, onboarding included; prototypes are only references.",
+      "**Do** keep one primary button per page head or drawer foot.",
+      "**Do** show every state as a word on a tinted pill (ok, warn, err, info, off).",
+      "**Do** use `facebook-blue-strong` for blue fills with text and `facebook-blue` only for rings, rails and indicators.",
+      "**Do** end every animation at once under reduced motion; spinners only slow down.",
+      "**Do** check every screen at 1440px first, then at phone width."
+    ],
+    "donts": [
+      "**Don't** make it look like a flashy MMO or spam tool: no loud gradients, no blinking or pulsing red badges, no \"scraper\" aesthetic.",
+      "**Don't** give cards or panels a drop shadow.",
+      "**Don't** add height, weight, font-size or pill overrides to a control for one flow.",
+      "**Don't** use text below 12px, or `ink-subtle` for text people must read.",
+      "**Don't** put raw hex or px values in `.tsx` files.",
+      "**Don't** use the `primary-light` or `invert-light` badge variants, link-style buttons, or a badge size other than the default."
+    ]
+  }
+}

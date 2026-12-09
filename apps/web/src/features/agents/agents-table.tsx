@@ -1,0 +1,302 @@
+'use client';
+
+import { AgentStatus, type AgentSummary } from '@gomfeed/contracts';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { ColumnDef } from '@tanstack/react-table';
+import { BotIcon, Trash2Icon } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { useCallback, useMemo, useState } from 'react';
+import { toast } from 'sonner';
+
+import { ConfirmDialog } from '@/components/app/confirm-dialog';
+import { AppDataTable } from '@/components/app/data-table/app-data-table';
+import { TableToolbar } from '@/components/app/data-table/table-toolbar';
+import { ErrorState } from '@/components/app/error-state';
+import { FormAlert } from '@/components/app/form-alert';
+import { Panel, PanelFoot } from '@/components/app/panel';
+import { RelativeTime } from '@/components/app/relative-time';
+import { DataTableColumnHeader } from '@/components/data-table/data-table-column-header';
+import { Button } from '@/components/ui/button';
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
+import { useHubFetcher, useNow } from '@/data/data-source-context';
+import { deleteAgent, revokeAgent, rotateAgent } from '@/data/hub/agents';
+import { errorCodeOf, isHubError } from '@/data/hub/errors';
+import { agentsTableQuery, wsKey } from '@/data/queries';
+import { useDataTable } from '@/hooks/use-data-table';
+import type { DataTableFeatures } from '@/lib/data-table-features';
+import { hasHubFilters } from '@/lib/data-table-hub-query';
+import { useDescribeError } from '@/lib/describe-error';
+import { useCan } from '@/lib/permissions';
+import { AGENTS_TABLE } from '@/lib/search-params';
+import { useHubTableQuery } from '@/lib/use-table-extra-filters';
+import { cn } from '@/lib/utils';
+
+import { AgentStatusBadge, AgentWritesBadge } from './agent-badges';
+import { AgentCard, AgentVersion } from './agent-card';
+import { AgentsPreview } from './agents-preview';
+
+const NO_AGENTS: AgentSummary[] = [];
+
+/**
+ * The workspace's agents, newest first, a page at a time, with Rotate and Revoke for `agent:manage`, and Delete once
+ * revoked. Revoking also cancels the agent's jobs and unassigns its accounts, deleting removes its
+ * jobs, so those lists are read again.
+ */
+export function AgentsTable({ ws }: { ws: string }) {
+  const t = useTranslations();
+  const now = useNow();
+  const fetcher = useHubFetcher();
+  const qc = useQueryClient();
+  const describe = useDescribeError();
+  const canManage = useCan('agent:manage');
+  const { query: hubQuery } = useHubTableQuery(AGENTS_TABLE);
+  const query = useQuery(agentsTableQuery(fetcher, ws, hubQuery));
+  const page = query.data;
+  const [revoking, setRevoking] = useState<AgentSummary | null>(null);
+  const [deleting, setDeleting] = useState<AgentSummary | null>(null);
+
+  const revoke = useMutation({
+    mutationFn: (agent: AgentSummary) => revokeAgent(fetcher, ws, agent.id),
+    onSuccess: (_data, agent) => {
+      setRevoking(null);
+      toast(t('agents.revoke.done', { hostname: agent.hostname }));
+      for (const key of ['agents', 'agent-jobs', 'accounts']) void qc.invalidateQueries({ queryKey: wsKey(ws, key) }, { cancelRefetch: false });
+    },
+  });
+  const remove = useMutation({
+    mutationFn: (agent: AgentSummary) => deleteAgent(fetcher, ws, agent.id),
+    onSuccess: (_data, agent) => {
+      setDeleting(null);
+      toast(t('agents.delete.done', { hostname: agent.hostname }));
+      for (const key of ['agents', 'agent-jobs']) void qc.invalidateQueries({ queryKey: wsKey(ws, key) }, { cancelRefetch: false });
+    },
+  });
+  const rotate = useMutation({
+    mutationFn: (agent: AgentSummary) => rotateAgent(fetcher, ws, agent.id),
+    onSuccess: (_data, agent) => toast(t('agents.rotate.done', { hostname: agent.hostname })),
+  });
+  const minVersion = page?.minVersion ?? '';
+  const rotating = rotate.isPending;
+  // Only the row whose key is being rotated shows the spinner; the others wait disabled.
+  const rotatingId = rotating ? rotate.variables?.id : undefined;
+  const rotateAgentNow = rotate.mutate;
+
+  // Row actions stay compact so rows stay dense; on a phone the small size is a full touch target.
+  const actionsOf = useCallback(
+    (agent: AgentSummary, className?: string) => {
+      if (!canManage) return null;
+      if (agent.status === 'revoked') {
+        return (
+          <span className={cn('flex items-center justify-end gap-2 whitespace-nowrap', className)}>
+            <Button type="button" variant="destructive" size="sm" onClick={() => setDeleting(agent)} aria-label={t('agents.delete.named', { hostname: agent.hostname })}>
+              <Trash2Icon data-icon="inline-start" aria-hidden />
+              {t('agents.delete.action')}
+            </Button>
+          </span>
+        );
+      }
+      return (
+        <span className={cn('flex items-center justify-end gap-2 whitespace-nowrap', className)}>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={rotating}
+            loading={agent.id === rotatingId}
+            onClick={() => rotateAgentNow(agent)}
+            aria-label={t('agents.rotate.named', { hostname: agent.hostname })}
+          >
+            {t('agents.rotate.action')}
+          </Button>
+          <Button type="button" variant="destructive" size="sm" onClick={() => setRevoking(agent)} aria-label={t('agents.revoke.named', { hostname: agent.hostname })}>
+            {t('agents.revoke.action')}
+          </Button>
+        </span>
+      );
+    },
+    [t, canManage, rotating, rotatingId, rotateAgentNow],
+  );
+
+  const columns = useMemo<ColumnDef<DataTableFeatures, AgentSummary>[]>(() => {
+    const header: ColumnDef<DataTableFeatures, AgentSummary>['header'] = ({ column }) => <DataTableColumnHeader column={column} />;
+    return [
+      {
+        id: 'hostname',
+        accessorKey: 'hostname',
+        header,
+        meta: { label: t('agents.table.host') },
+        size: 200,
+        cell: ({ row: { original: agent } }) => (
+          <span className="block truncate">
+            <b className="font-semibold">{agent.hostname}</b> <span className="text-muted-foreground text-xs">{agent.os}</span>
+          </span>
+        ),
+      },
+      {
+        id: 'version',
+        accessorKey: 'version',
+        header,
+        meta: { label: t('agents.table.version') },
+        size: 130,
+        cell: ({ row: { original: agent } }) => <AgentVersion agent={agent} minVersion={minVersion} />,
+      },
+      {
+        id: 'owner',
+        accessorFn: (agent) => agent.owner.name ?? t('agents.formerMember'),
+        header,
+        meta: { label: t('agents.table.owner') },
+        size: 150,
+        cell: ({ getValue }) => <span className="block truncate">{getValue<string>()}</span>,
+      },
+      {
+        id: 'profiles',
+        accessorFn: (agent) => agent.profiles.join(', '),
+        header,
+        meta: { label: t('agents.table.profiles') },
+        size: 150,
+        cell: ({ getValue }) => <span className="block truncate">{getValue<string>()}</span>,
+      },
+      {
+        id: 'status',
+        accessorKey: 'status',
+        header,
+        meta: { label: t('agents.table.status'), options: AgentStatus.options.map((value) => ({ value, label: t(`agents.status.${value}`) })) },
+        size: 130,
+        cell: ({ row }) => <AgentStatusBadge status={row.original.status} />,
+      },
+      {
+        id: 'writes',
+        accessorKey: 'writes',
+        header,
+        meta: {
+          label: t('agents.table.writes'),
+          options: [
+            { value: 'true', label: t('agents.writes.on') },
+            { value: 'false', label: t('agents.writes.off') },
+          ],
+          multiple: false,
+        },
+        size: 170,
+        cell: ({ row: { original: agent } }) =>
+          agent.status === 'revoked' ? <span className="text-muted-foreground">—</span> : <AgentWritesBadge writes={agent.writes} hostname={agent.hostname} />,
+      },
+      {
+        id: 'lastSeenAt',
+        accessorKey: 'lastSeenAt',
+        header,
+        meta: { label: t('agents.table.lastSeen') },
+        size: 120,
+        cell: ({ row }) => <RelativeTime at={row.original.lastSeenAt} now={now} />,
+      },
+      {
+        id: 'createdAt',
+        accessorKey: 'createdAt',
+        header,
+        meta: { label: t('agents.table.enrolled') },
+        size: 120,
+        cell: ({ row }) => <RelativeTime at={row.original.createdAt} now={now} />,
+      },
+      ...(canManage
+        ? [
+            {
+              id: 'actions',
+              header: () => <span className="sr-only">{t('agents.table.actions')}</span>,
+              enableHiding: false,
+              size: 190,
+              cell: ({ row: { original: agent } }) => actionsOf(agent),
+            } satisfies ColumnDef<DataTableFeatures, AgentSummary>,
+          ]
+        : []),
+    ];
+  }, [t, now, minVersion, canManage, actionsOf]);
+
+  const pageCount = page ? Math.ceil(page.total / page.perPage) : -1;
+  const { table } = useDataTable({
+    mode: 'server',
+    pageCount,
+    rowCount: page?.total,
+    data: page?.items ?? NO_AGENTS,
+    columns,
+    config: AGENTS_TABLE.config,
+    getRowId: (agent) => agent.id,
+  });
+
+  let body;
+  if (query.isError && !page) body = <ErrorState message={t('errors.load')} code={errorCodeOf(query.error)} onRetry={() => void query.refetch()} />;
+  else if (page && page.total === 0 && !hasHubFilters(hubQuery)) {
+    body = (
+      <Empty>
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <BotIcon aria-hidden />
+          </EmptyMedia>
+          <EmptyTitle>{t('agents.empty.title')}</EmptyTitle>
+          <EmptyDescription>{t('agents.empty.description')}</EmptyDescription>
+        </EmptyHeader>
+        <AgentsPreview />
+      </Empty>
+    );
+  } else
+    body = (
+      <AppDataTable
+        table={table}
+        label={t('agents.table.label')}
+        toolbar={<TableToolbar table={table} />}
+        loading={!page}
+        empty={t('agents.noneMatch')}
+        renderMobileCard={(agent) => <AgentCard agent={agent} now={now} minVersion={minVersion} actions={actionsOf(agent, 'justify-start')} />}
+      />
+    );
+
+  return (
+    <>
+      {rotate.error ? (
+        <div className="mb-4">
+          <FormAlert>{t('agents.rotate.failed', { hostname: rotate.variables?.hostname ?? '', error: describe(rotate.error) })}</FormAlert>
+        </div>
+      ) : null}
+      <Panel>
+        {body}
+        {page ? (
+          <PanelFoot>
+            <p>{t('agents.minVersion', { minVersion: page.minVersion })}</p>
+          </PanelFoot>
+        ) : null}
+      </Panel>
+      <ConfirmDialog
+        open={revoking !== null}
+        onOpenChange={(open) => {
+          if (open) return;
+          setRevoking(null);
+          revoke.reset();
+        }}
+        title={t('agents.revoke.title')}
+        description={t('agents.revoke.description', { hostname: revoking?.hostname ?? '' })}
+        confirmLabel={t('agents.revoke.action')}
+        danger
+        pending={revoke.isPending}
+        error={revoke.error ? describe(revoke.error) : null}
+        onConfirm={() => {
+          if (revoking) revoke.mutate(revoking);
+        }}
+      />
+      <ConfirmDialog
+        open={deleting !== null}
+        onOpenChange={(open) => {
+          if (open) return;
+          setDeleting(null);
+          remove.reset();
+        }}
+        title={t('agents.delete.title')}
+        description={t('agents.delete.description', { hostname: deleting?.hostname ?? '' })}
+        confirmLabel={t('agents.delete.action')}
+        danger
+        pending={remove.isPending}
+        error={remove.error ? (isHubError(remove.error, 'CONFLICT') ? t('agents.delete.busy') : describe(remove.error)) : null}
+        onConfirm={() => {
+          if (deleting) remove.mutate(deleting);
+        }}
+      />
+    </>
+  );
+}

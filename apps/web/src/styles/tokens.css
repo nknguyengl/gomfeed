@@ -1,0 +1,131 @@
+/*
+ * Gom Feed design tokens: the house palette, elevation, layout and motion values.
+ *
+ * Names here never collide with the shadcn/ReUI variables in theme.css. Where the design system
+ * and shadcn use one name for two meanings, shadcn keeps the name and the design system value
+ * moves: its brand ink is --brand (not --accent) and its blue status tone is --tone-info
+ * (not --info). theme.css maps these values onto the component variables.
+ */
+
+:root {
+  /* Surface: warm white paper under white sheets, with no blue cast */
+  --bg: #fdfcfa;
+  --surface: #ffffff;
+  --surface-hover: #f4f2ee;
+  --surface-raised: #f6f4f0;
+
+  /* Border */
+  --border-default: #e7e3dc;
+  --border-hover: #d5cfc5;
+  --border-subtle: #efebe5;
+
+  /*
+   * Text. Secondary and muted text are the primary ink at a fixed strength, so they stay one
+   * family on every surface: muted is 5.4-5.6:1 on --bg, --surface and the hover fills.
+   */
+  --text-primary: #1c1a17;
+  --text-secondary: color-mix(in srgb, var(--text-primary) 78%, transparent);
+  --text-muted: color-mix(in srgb, var(--text-primary) 66%, transparent);
+  --text-subtle: #a39d93;
+
+  /*
+   * Brand: warm ink black, the same family as the primary text. White on it is 17:1. Because it
+   * matches body text, a link cannot rely on color alone, so text links are always underlined.
+   */
+  --brand: #1c1a17;
+  --brand-strong: #1c1a17;
+  --brand-on: #ffffff;
+  --brand-hover: #3a3631;
+  --brand-active: #000000;
+  --brand-subtle: rgb(28 26 23 / 0.05);
+  --brand-ring: rgb(28 26 23 / 0.18);
+  --link: var(--brand);
+
+  /* Status tones: foreground on a tinted background, always next to a word */
+  --ok: #166534;
+  --ok-bg: rgb(22 163 74 / 0.16);
+  --warn: #854d0e;
+  --warn-bg: rgb(234 179 8 / 0.24);
+  --err: #b91c1c;
+  --err-bg: rgb(220 38 38 / 0.14);
+  --tone-info: #1d4ed8;
+  --tone-info-bg: rgb(59 130 246 / 0.16);
+  --off: #57534e;
+  --off-bg: rgb(120 113 108 / 0.12);
+
+  /* The warm accent, only for a hot lead (score at or above HIGH_SCORE): 5.0:1 on its tint. */
+  --hot: #b93c0a;
+  --hot-bg: rgb(234 88 12 / 0.1);
+
+  /*
+   * Elevation: a card's edge is a hairline shadow, not a border; only what floats casts a longer
+   * shadow.
+   */
+  --shadow-subtle: 0 0 #0000;
+  --shadow-card: 0 1px 3px rgb(28 26 23 / 0.08), 0 0 0 0.5px rgb(28 26 23 / 0.14);
+  --shadow-elevated: 0 4px 12px -2px rgb(28 26 23 / 0.1), 0 0 0 1px rgb(28 26 23 / 0.06);
+
+  /* Layout */
+  --sidebar-w: 248px;
+  --topbar-h: 56px;
+  --detail-w: 420px;
+  --drawer-w: 440px;
+
+  /* Motion */
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-fast: 0.15s;
+  --dur-base: 0.2s;
+  --dur-slide: 0.25s;
+
+  /* Stacking */
+  --z-topbar: 20;
+  --z-scrim: 30;
+  --z-sidebar-mobile: 40;
+  --z-toast: 60;
+}
+
+.dark {
+  --bg: #181715;
+  --surface: #211f1c;
+  --surface-hover: #2b2925;
+  --surface-raised: #141311;
+
+  --border-default: #34312c;
+  --border-hover: #45413a;
+  --border-subtle: #292723;
+
+  /* Muted text is 5.9-6.8:1 on every dark surface. */
+  --text-primary: #f3f0eb;
+  --text-secondary: color-mix(in srgb, var(--text-primary) 74%, transparent);
+  --text-muted: color-mix(in srgb, var(--text-primary) 62%, transparent);
+  --text-subtle: #6b665e;
+
+  /* The ink turns to paper: a warm off-white fill with dark text (15:1). */
+  --brand: #f3f0eb;
+  --brand-strong: #f3f0eb;
+  --brand-on: #181715;
+  --brand-hover: #dcd7cf;
+  --brand-active: #c6c0b6;
+  --brand-subtle: rgb(243 240 235 / 0.08);
+  --brand-ring: rgb(243 240 235 / 0.3);
+  --link: var(--brand);
+
+  --ok: #4ade80;
+  --ok-bg: rgb(74 222 128 / 0.15);
+  --warn: #facc15;
+  --warn-bg: rgb(250 204 21 / 0.15);
+  --err: #f87171;
+  --err-bg: rgb(248 113 113 / 0.15);
+  --tone-info: #93c5fd;
+  --tone-info-bg: rgb(96 165 250 / 0.17);
+  --off: #a8a29e;
+  --off-bg: rgb(168 162 158 / 0.12);
+
+  --hot: #fb923c;
+  --hot-bg: rgb(251 146 60 / 0.15);
+
+  --shadow-subtle: 0 0 #0000;
+  /* A shadow does not show on a dark page, so the card edge is a 1px light hairline. */
+  --shadow-card: 0 0 0 1px rgb(255 255 255 / 0.07);
+  --shadow-elevated: 0 8px 20px -4px rgb(0 0 0 / 0.5), 0 0 0 1px rgb(255 255 255 / 0.06);
+}

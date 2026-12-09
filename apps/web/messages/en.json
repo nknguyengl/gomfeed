@@ -1,0 +1,3477 @@
+{
+  "common": {
+    "appName": "Gom Feed",
+    "appDescription": "Collect social posts in one place, read them fast and pick out leads.",
+    "search": "Search",
+    "clearFilters": "Clear filters",
+    "allChannels": "All channels",
+    "addSource": "Add source",
+    "retry": "Try again",
+    "cancel": "Cancel",
+    "open": "Open",
+    "close": "Close",
+    "anonymous": "Anonymous",
+    "copied": "Copied"
+  },
+  "nav": {
+    "label": "Main navigation",
+    "groups": {
+      "collect": "Collect",
+      "leads": "Leads",
+      "operations": "Operations",
+      "settings": "Settings"
+    },
+    "dashboard": "Dashboard",
+    "sources": "Sources",
+    "items": "Items",
+    "leads": "Leads",
+    "outreach": "Outreach",
+    "unknownPosts": "Unknown posts",
+    "replies": "Replies",
+    "agents": "Agents",
+    "accounts": "Accounts",
+    "members": "Members",
+    "workspace": "Workspace",
+    "leadSettings": "Lead settings",
+    "outreachSettings": "Outreach settings",
+    "llm": "LLM",
+    "integrations": "Integrations",
+    "myLinks": "My links",
+    "audit": "Audit log",
+    "shortcutsFor": "Shortcuts for {name}",
+    "shortcuts": {
+      "addSource": "Add a source",
+      "enabledOn": "Sources on",
+      "enabledOff": "Sources off",
+      "day": "Posts from the last 24 hours",
+      "week": "Posts from the last 7 days",
+      "month": "Posts from the last 30 days",
+      "review": "Drafted leads",
+      "pending": "Leads waiting for approval",
+      "posted": "Leads posted"
+    },
+    "counts": {
+      "failingSources": "{count, plural, one {# failing source} other {# failing sources}}",
+      "pendingLeads": "{count, plural, one {# lead waiting for approval} other {# leads waiting for approval}}",
+      "pendingLeadsMore": "More than {count} leads waiting for approval",
+      "unseenReplies": "{count, plural, one {# unseen reply} other {# unseen replies}}",
+      "unseenRepliesMore": "More than {count} unseen replies"
+    }
+  },
+  "shell": {
+    "navTitle": "Navigation",
+    "navDescription": "The screens of this workspace.",
+    "theme": {
+      "system": "Theme: system",
+      "dark": "Theme: dark",
+      "light": "Theme: light"
+    },
+    "locale": "Language: English",
+    "skipToContent": "Skip to content",
+    "breadcrumb": "Breadcrumb",
+    "role": {
+      "owner": "Owner",
+      "admin": "Admin",
+      "operator": "Operator",
+      "viewer": "Viewer"
+    },
+    "notifications": "Notifications",
+    "toggleNav": "Show or hide the menu",
+    "workspaces": "Workspaces",
+    "newWorkspace": "New workspace",
+    "appearance": "Appearance",
+    "language": "Language",
+    "themeOption": {
+      "system": "Auto",
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "localeOption": {
+      "vi": "Tiếng Việt",
+      "en": "English"
+    },
+    "signOut": "Sign out",
+    "showGettingStarted": "Show getting started",
+    "stream": {
+      "hint": "Real-time updates",
+      "live": "Live",
+      "connecting": "Connecting",
+      "reconnecting": "Reconnecting"
+    },
+    "accountAlerts": {
+      "label": "Account alerts",
+      "locked": "{known, select, yes {{handle}} other {An account}} was locked after a checkpoint: its pending comments were cancelled and their leads went back to drafted. Clear the checkpoint in its browser profile.",
+      "agent_offline": "The agent of {known, select, yes {{handle}} other {an account}} has been offline for 30 minutes while comments wait to be posted. Start the agent or move the account to another one.",
+      "accounts": "Accounts",
+      "dismiss": "Dismiss"
+    },
+    "command": {
+      "open": "Search",
+      "title": "Command menu",
+      "description": "Go to a page or change the theme",
+      "placeholder": "Type a page or command…",
+      "empty": "No results found.",
+      "general": "General"
+    },
+    "workspaceDeleted": "The owner deleted this workspace"
+  },
+  "states": {
+    "leadStatus": {
+      "detected": "Detected",
+      "drafted": "Drafted",
+      "pending_approval": "Pending approval",
+      "approved": "Approved",
+      "dispatched": "Dispatched",
+      "posted": "Posted",
+      "verified": "Verified",
+      "skipped": "Skipped",
+      "failed": "Failed",
+      "unknown": "Unknown",
+      "stale": "Stale"
+    },
+    "leadStage": {
+      "all": "All",
+      "review": "To review",
+      "pending": "Pending approval",
+      "posted": "Posted",
+      "closed": "Closed"
+    },
+    "since": {
+      "24h": "Last 24 hours",
+      "7d": "Last 7 days",
+      "30d": "Last 30 days",
+      "all": "Any time"
+    },
+    "enabled": {
+      "on": "On",
+      "off": "Off"
+    },
+    "score": {
+      "value": "Score {value}",
+      "none": "Not scored yet"
+    },
+    "postState": {
+      "scheduled": "Scheduled",
+      "posting": "Posting",
+      "posted": "Posted",
+      "verified": "Verified",
+      "failed": "Failed",
+      "unknown": "Unknown outcome",
+      "cancelled": "Cancelled"
+    },
+    "preview": {
+      "label": "Example"
+    }
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "byChannel": {
+      "title": "Items by channel",
+      "description": "Items collected, all time",
+      "open": "Open items",
+      "bar": "{count, plural, one {# item} other {# items}}",
+      "empty": "No items yet."
+    },
+    "runs": {
+      "title": "Recent runs",
+      "description": "The latest run of each source",
+      "open": "Sources",
+      "fresh": "{count, plural, =0 {Nothing new} other {# new}}",
+      "running": "running",
+      "ok": "ok",
+      "empty": "No source has run yet."
+    },
+    "attention": {
+      "title": "Needs attention",
+      "description": "Accounts, agents and sources that block collection",
+      "count": "{count} open",
+      "agentName": "Agent {hostname}",
+      "accountError": "The last run failed: {reason}",
+      "accountLocked": "Locked until {time}.",
+      "agentOffline": "Offline, last seen {time}.",
+      "agentOfflineNever": "Offline, never connected.",
+      "agentRevoked": "Revoked; it takes no more jobs.",
+      "agentOutdated": "Version {version} is too old; update it to get jobs.",
+      "sourceFailing": "{count, plural, one {Failed once} other {Failed # times in a row}}. {reason}",
+      "more": "{count, plural, other {# more}}",
+      "empty": "Nothing needs you right now."
+    },
+    "empty": {
+      "title": "No sources yet",
+      "description": "Pick your industry in setup so the system follows the sources that fit it, or add a Facebook group, a subreddit or a Threads keyword of your own."
+    },
+    "gettingStarted": {
+      "title": "Getting started",
+      "progress": "{done} of {total} steps done",
+      "next": "Next: {step}",
+      "done": "Done",
+      "hide": "Hide getting started",
+      "hidden": "Getting started hidden. Bring it back from the account menu.",
+      "undo": "Undo",
+      "steps": {
+        "industry": {
+          "title": "Pick an industry",
+          "description": "Tell the system what you sell so it keeps the right posts.",
+          "action": "Set up"
+        },
+        "source": {
+          "title": "Have sources to read",
+          "description": "The system assigns sources for your industry; you can add your own groups, pages or searches.",
+          "action": "Add a source"
+        },
+        "run": {
+          "title": "Read a source once",
+          "description": "Run a source to get its first posts.",
+          "action": "See sources"
+        },
+        "found": {
+          "title": "Find a first client",
+          "description": "A post matching the industry, or a lead.",
+          "addSources": "Add a source",
+          "addKeywords": "Add keywords"
+        },
+        "agent": {
+          "title": "Install an agent",
+          "description": "Needed to read closed groups and post replies with your account.",
+          "action": "Install"
+        },
+        "account": {
+          "title": "Add a social account",
+          "description": "The account an agent replies with for you. Optional: you can post yourself and mark it posted.",
+          "action": "Add an account"
+        },
+        "reply": {
+          "title": "Post a first reply",
+          "description": "Approve a draft for an agent to post, or post it yourself and mark it posted.",
+          "action": "Open leads"
+        }
+      }
+    },
+    "sourceHealth": {
+      "label": "Source health",
+      "title": "{count, plural, one {# source is failing} other {# sources are failing}}",
+      "reason": "Main reason: {reason}",
+      "open": "Open sources"
+    },
+    "radar": {
+      "openQueue": "Open queue",
+      "listening": {
+        "live": "Listening",
+        "noAgent": "Agent offline",
+        "noSource": "No source on",
+        "offline": "Disconnected",
+        "detail": "{sources, plural, one {# source} other {# sources}} on {channels, plural, one {# channel} other {# channels}}"
+      },
+      "hero": {
+        "label": "Last 24 hours",
+        "more": "{count}+",
+        "unit": "{count, plural, one {lead in the last 24 hours} other {leads in the last 24 hours}}",
+        "hotOpen": "<hot>{count, plural, one {# hot lead} other {# hot leads}}</hot> nobody took yet. Reply early before they go cold.",
+        "hotTaken": "Every hot lead has someone on it.",
+        "noHot": "No hot lead yet; the radar keeps screening.",
+        "none": "No leads yet. The radar is still listening.",
+        "waiting": "Awaiting reply",
+        "posted": "Replied",
+        "matches": "All matching posts",
+        "items": "All posts read"
+      },
+      "filters": {
+        "label": "Filter the radar",
+        "all": "All channels",
+        "hotOnly": "Hot leads only",
+        "more": "{count}+"
+      },
+      "stage": {
+        "label": "Lead radar for the last 24 hours",
+        "hour": "1 h",
+        "sixHours": "6 h",
+        "day": "24 h",
+        "offline": "Trying to reconnect…",
+        "noAgent": "No agent is online",
+        "noSource": "No source is on",
+        "empty": "New leads show up at the centre.",
+        "filteredEmpty": "No lead matches the filter.",
+        "quietOne": "{channel} is off",
+        "quietMany": "{count, plural, one {# channel off} other {# channels off}}",
+        "group": "{count, plural, one {# lead} other {# leads close together}}",
+        "groupHint": "{hot, plural, =0 {Click to open the lead list.} other {# hot. Click to open the lead list.}}"
+      },
+      "tag": {
+        "hot": "Hot",
+        "good": "Good match",
+        "watch": "Worth a look"
+      },
+      "blip": "{author} on {channel}, {age}, {tag, select, hot {hot lead} good {good match} other {worth a look}}{holder, select, taken {, someone has it} mine {, you have it} other {}}",
+      "blipGroup": "{count, plural, one {# lead} other {# leads}} on {channel}, newest {age}{hot, plural, =0 {} other {, # hot}}. Opens the lead list.",
+      "feed": {
+        "title": "Happening now",
+        "label": "What the radar just did, newest first",
+        "listening": "Listening to {sources, plural, one {# source} other {# sources}} on {channels, plural, one {# channel} other {# channels}}",
+        "running": "Reading {source}",
+        "fresh": "Read {source}, {count, plural, =0 {no new posts} one {# new post} other {# new posts}}",
+        "failed": "{source}: {reason}",
+        "empty": "Nothing in the last 24 hours yet.",
+        "caught": "Caught {count, plural, one {# lead} other {# leads}}{hot, plural, =0 {} other {, # hot}}"
+      },
+      "legend": {
+        "title": "How to read the radar",
+        "near": "Near the centre is just caught, the rim is 24 hours ago",
+        "size": "The bigger the dot, the better the fit",
+        "hot": "Orange is a hot lead, right what you sell",
+        "taken": "A hollow dot is a lead someone took",
+        "dust": "Faint specks are posts the radar read",
+        "count": "A numbered dot is several leads close together"
+      },
+      "dock": {
+        "title": "Just caught",
+        "note": "newest first, an early reply closes more",
+        "all": "See all",
+        "filteredEmpty": "No lead matches this filter.",
+        "empty": "No lead in the last 24 hours. New ones show here as soon as the radar catches them.",
+        "olderTitle": "Latest leads",
+        "olderNote": "no new lead in the last 24 hours"
+      },
+      "card": {
+        "new": "New",
+        "phone": "Left a number",
+        "reply": "Reply",
+        "zalo": "Zalo",
+        "zaloLabel": "Message {author} on Zalo",
+        "claim": "Claim",
+        "claimed": "Claimed",
+        "heldBy": "{name} has it",
+        "heldByOther": "Someone else has it"
+      },
+      "announce": {
+        "arrived": "New lead: {author} on {channel}{hot, select, yes {, hot lead} other {}}.",
+        "claimed": "Claimed {author}. The lead is in your queue."
+      },
+      "why": {
+        "title": "Why no leads yet?",
+        "caught": "The leads the radar caught in the last 24 hours were all skipped, went stale or are still being scored.",
+        "nothingRead": "The radar read no new post in the last 24 hours.",
+        "noLead": "In the last 24 hours the radar read {items, plural, one {# post} other {# posts}}, {matches, plural, =0 {none in your industry} one {# in your industry} other {# in your industry}}, and none was a lead.",
+        "noIndustry": "In the last 24 hours the radar read {items, plural, one {# post} other {# posts}}, but with no industry chosen it cannot screen for leads.",
+        "industry": {
+          "label": "Choose an industry",
+          "hint": "The radar needs to know what you sell to screen for leads."
+        },
+        "channels": {
+          "label": "Switch more channels on",
+          "hint": "{channels} off."
+        },
+        "sources": {
+          "label": "Add sources",
+          "hint": "Add the groups and pages where your customers ask."
+        },
+        "widen": {
+          "label": "Widen your product description",
+          "hint": "A broader description and more keywords catch more posts."
+        }
+      },
+      "sources": {
+        "title": "Listening to",
+        "read": "Read {when}",
+        "reading": "Reading",
+        "never": "Never read",
+        "items": "{count, plural, one {{shown} post} other {{shown} posts}}",
+        "leads": "{count, plural, one {# lead} other {# leads}}",
+        "more": "{count, plural, one {+# more source} other {+# more sources}}",
+        "empty": "No source is on.",
+        "system": "{count, plural, one {# system source} other {# system sources}}"
+      },
+      "activity": {
+        "label": "Activity in the last 24 hours",
+        "summary": "Last 24 hours: read {items, plural, one {# post} other {# posts}} · {leads, plural, one {#{more, select, yes {+} other {}} lead} other {#{more, select, yes {+} other {}} leads}}",
+        "summaryMatched": "Last 24 hours: read {items, plural, one {# post} other {# posts}} · {matches, plural, other {# in your industry}} · {leads, plural, one {#{more, select, yes {+} other {}} lead} other {#{more, select, yes {+} other {}} leads}}",
+        "hour": "{from}–{to}: {items, plural, one {# post} other {# posts}} · {leads, plural, one {# lead} other {# leads}}",
+        "start": "24 hours ago",
+        "end": "Now"
+      }
+    }
+  },
+  "sources": {
+    "title": "Sources",
+    "description": "Where agents collect posts, and how often.",
+    "count": "{count, plural, one {# source} other {# sources}}",
+    "toolbar": {
+      "enabled": "Enabled state",
+      "search": "Search sources"
+    },
+    "table": {
+      "label": "Sources",
+      "source": "Source",
+      "reads": "Read with",
+      "every": "Every",
+      "enabled": "Enabled",
+      "lastRun": "Last run",
+      "items": "Items",
+      "nextRun": "Next run",
+      "actions": "Actions",
+      "channel": "Channel"
+    },
+    "reads": {
+      "public": "Public source",
+      "account": "Read with your account"
+    },
+    "on": "on",
+    "off": "off",
+    "toggle": "Enable {name}",
+    "toggledOn": "Turned {name} on.",
+    "toggledOff": "Turned {name} off.",
+    "run": {
+      "ok": "ok · {count} new",
+      "running": "running",
+      "never": "never run",
+      "failedInARow": "{count, plural, one {# failed run} other {# failed in a row}}",
+      "emptyInARow": "{count, plural, other {# empty runs in a row}}"
+    },
+    "nextNow": "now",
+    "itemsOf": "See the items from {name}",
+    "noMatch": {
+      "title": "No source matches these filters",
+      "description": "Change the state or clear the search."
+    },
+    "empty": {
+      "title": "No sources of your own yet",
+      "description": "Add a Facebook group, a subreddit or a Threads keyword to collect posts. Public sources are read right away; sources that need a login are read by the Gomfeed app on your computer.",
+      "descriptionSystem": "The system follows the sources that fit your industry, so posts keep coming. Add sources of your own as you like: public ones are read right away, ones that need a login are read by the Gomfeed app on your computer.",
+      "addPublic": "Add a public source",
+      "addAccount": "Add a source that needs a login"
+    },
+    "add": {
+      "title": "Add source",
+      "description": "Agents pick it up on their next poll.",
+      "kind": "Kind",
+      "target": "Target",
+      "targetPlaceholder": {
+        "group": "Group id or slug",
+        "q": "Keyword to search",
+        "user": "Username, without @",
+        "sub": "Subreddit, without r/"
+      },
+      "reads": "Read with",
+      "readsHint": {
+        "public": "No login needed",
+        "account": "Read with a social account you added"
+      },
+      "submit": "Add source",
+      "added": "Added {name}. The agent picks it up on its next poll."
+    },
+    "runStarted": "Asked for a run of {name}. Its result shows in the last run.",
+    "runRefused": {
+      "CHECKPOINT": "The account is locked after a checkpoint. Clear the checkpoint in its browser profile, then unlock it on the Accounts page.",
+      "RATE_LIMITED": "The account reached its read limit. Try again later."
+    },
+    "collectingOff": "Collection has not started for this workspace yet: no read is scheduled until it is turned on. Sources can be prepared meanwhile.",
+    "deletedAccount": "deleted account",
+    "runs": {
+      "title": "Runs",
+      "label": "Latest runs",
+      "loading": "Loading runs…",
+      "none": "No run yet.",
+      "running": "running",
+      "counts": "fetched {fetched}, new {fresh}, updated {updated}"
+    },
+    "actions": {
+      "run": "Run now",
+      "runNamed": "Run {name} now",
+      "more": "Actions for {name}",
+      "runs": "Runs",
+      "edit": "Edit",
+      "delete": "Delete"
+    },
+    "delete": {
+      "title": "Delete source",
+      "description": "{name} stops being read. The items it collected stay.",
+      "confirm": "Delete source",
+      "done": "Deleted {name}."
+    },
+    "form": {
+      "errors": {
+        "required": "Required.",
+        "wholeNumber": "Enter a whole number.",
+        "chooseAccount": "Choose the account that reads this source.",
+        "invalid": "Not a valid value.",
+        "atLeast": "At least {n}.",
+        "atMost": "At most {n}.",
+        "tooLong": "At most {n} characters.",
+        "oneOf": "Choose one of: {options}."
+      },
+      "param": {
+        "group": "Group",
+        "q": "Keyword",
+        "user": "User",
+        "sub": "Subreddit",
+        "timeline": "Timeline",
+        "order": "Order",
+        "site": "Forum",
+        "board": "Board number",
+        "channel": "Channel id (UC…)"
+      },
+      "account": "Account",
+      "noAccount": "No {channel} account yet",
+      "chooseAccount": "Choose an account",
+      "unassigned": "{handle} (no agent yet)",
+      "every": "Every (minutes)",
+      "everyHint": "From {min} to {max} minutes.",
+      "maxItems": "Most items per run",
+      "maxItemsHint": "At most {max}.",
+      "label": "Label",
+      "optional": "(optional)",
+      "labelPlaceholder": "What this source is for",
+      "agentHint": {
+        "none": {
+          "title": "Sources that need a login are read by the Gomfeed app on your computer. This workspace has no computer yet:",
+          "steps": {
+            "download": "Download and open the Gomfeed app on macOS or Windows.",
+            "approve": "Approve that computer for this workspace.",
+            "login": "Log in to {channel} in the app."
+          },
+          "install": "Set up a computer",
+          "guide": "Read the guide"
+        },
+        "offline": {
+          "text": "{hostname} is out of touch, last seen",
+          "link": "See computers"
+        },
+        "ready": "Add a {channel} account"
+      }
+    },
+    "edit": {
+      "title": "Edit source",
+      "submit": "Save changes",
+      "saved": "Saved {name}.",
+      "reads": "Reads",
+      "fixed": "The kind, target and how it is read stay fixed; add a new source to change them."
+    },
+    "preview": {
+      "caption": "Each source is a group, subreddit or keyword the agent reads on a schedule.",
+      "every": "every 30 min",
+      "rows": {
+        "a": "Saigon online shop owners",
+        "b": "r/forhire",
+        "c": "logo design"
+      }
+    },
+    "card": {
+      "items": "{count, plural, one {# post} other {# posts}}"
+    },
+    "system": {
+      "title": "The system follows {countText} sources for {industry}",
+      "lastDelivered": "Latest post",
+      "kinds": "System sources by kind",
+      "kindCount": "{count, plural, one {# source} other {# sources}}",
+      "note": "The system reads these sources itself and sends the matching posts to your workspace."
+    }
+  },
+  "items": {
+    "title": "Items",
+    "description": "Every post the agents collected, newest first.",
+    "count": "{count, plural, one {# item} other {# items}}",
+    "toolbar": {
+      "since": "Time range",
+      "search": "Search text or author",
+      "source": "Source",
+      "deletedSource": "Deleted source",
+      "loadingSource": "Loading source…",
+      "match": "Industry match",
+      "industryMatch": "May be clients"
+    },
+    "table": {
+      "label": "Items",
+      "posted": "Posted",
+      "channel": "Channel",
+      "author": "Author",
+      "text": "Text",
+      "topics": "Topics",
+      "open": "Open"
+    },
+    "topics": {
+      "ai": "AI",
+      "tech": "Tech",
+      "politics": "Politics"
+    },
+    "unclassified": "Not classified",
+    "openPost": "Open post by {author} on {channel}",
+    "noMatch": {
+      "title": "No item matches these filters",
+      "description": "Widen the time range or pick another topic."
+    },
+    "empty": {
+      "title": "No items yet",
+      "description": "Posts land here after a source's first run.",
+      "action": "View sources"
+    },
+    "detail": {
+      "label": "Item details",
+      "title": "Item",
+      "open": "Open post",
+      "channel": "Channel",
+      "author": "Author",
+      "posted": "Posted",
+      "nativeId": "Native id",
+      "topics": "Topics",
+      "text": "Text",
+      "none": "Pick an item to see its details",
+      "noneDescription": "Its channel, author, posting time and full text show here.",
+      "missing": "This item is not in the current list",
+      "missingDescription": "It may sit on a page not loaded yet, or outside the chosen filters."
+    },
+    "versions": {
+      "toggle": "{count, plural, one {# earlier version} other {# earlier versions}}",
+      "label": "Earlier versions of {nativeId}",
+      "loading": "Loading the versions…",
+      "none": "No earlier version was kept."
+    },
+    "preview": {
+      "caption": "Posts from your sources land here after each run.",
+      "rows": {
+        "a": {
+          "author": "Minh Anh",
+          "text": "We need someone to print 300 gift boxes for clients this year end, quotes welcome."
+        },
+        "b": {
+          "author": "u/saigon_maker",
+          "text": "Looking for a freelancer to set up a small online store, budget around $800."
+        },
+        "c": {
+          "author": "Quốc Bảo",
+          "text": "Anyone know a good product photographer in Hanoi? I need about 50 shots."
+        }
+      }
+    }
+  },
+  "leads": {
+    "title": "Leads",
+    "description": "Posts from people who look ready to buy what you sell. Claim one before you edit or approve it.",
+    "count": "{count, plural, one {# lead} other {# leads}}",
+    "toolbar": {
+      "status": "Status",
+      "assignee": "Holder",
+      "me": "Held by me",
+      "unassigned": "Unassigned",
+      "formerMember": "Former member",
+      "aMember": "A member",
+      "channel": "Channel",
+      "since": "Time range",
+      "minScore": "Minimum score",
+      "atLeast": "{score} or more"
+    },
+    "list": "Leads",
+    "claimedByYou": "Claimed by you",
+    "shown": "{count, plural, one {# lead} other {# leads}}",
+    "sorted": "Sorted by score",
+    "loadMore": "Load more",
+    "loadingMore": "Loading…",
+    "noMatch": {
+      "title": "No lead matches these filters",
+      "description": "New leads appear here as soon as they are scored."
+    },
+    "empty": {
+      "title": "No leads yet",
+      "description": "Every new post is scored; posts from people who look ready to buy show up here.",
+      "action": "View items"
+    },
+    "detail": {
+      "label": "Lead details",
+      "none": "Pick a lead to see its details",
+      "noneDescription": "The post, score, draft and history of the lead show here.",
+      "missing": "This lead was not found",
+      "missingDescription": "It may have been deleted, or the link is wrong.",
+      "posted": "Posted {time}",
+      "recentlyContacted": "Author contacted in the last 7 days",
+      "notALead": "Not a lead",
+      "holder": {
+        "none": "Nobody holds this lead",
+        "me": "You hold this lead",
+        "named": "{name} holds this lead",
+        "former": "A former member holds this lead",
+        "other": "Another member holds this lead"
+      },
+      "claim": "Claim",
+      "post": "Post",
+      "open": "Open",
+      "openPost": "Open post by {author} on {channel}",
+      "score": "Score",
+      "unscored": "This lead is not scored yet.",
+      "criteria": {
+        "realClient": "Real client",
+        "serviceMatch": "Service match",
+        "budgetOrDeadline": "Budget or deadline",
+        "freshness": "Freshness",
+        "detail": "Detail"
+      },
+      "criterion": "{label}: {value} out of 100",
+      "draft": "Draft reply",
+      "history": "History",
+      "actor": {
+        "hub": "Gom Feed",
+        "me": "You",
+        "member": "Another member"
+      },
+      "events": {
+        "detected": "Detected",
+        "scored": "Scored",
+        "drafted": "Draft written by the model",
+        "claimed": "Claimed",
+        "released": "Released",
+        "assigned": "Assigned to a member",
+        "stale": "Went stale",
+        "draft_edited": "Draft edited",
+        "approved": "Approved",
+        "skipped": "Skipped",
+        "approval_revoked": "Approval revoked, account deleted",
+        "dispatch_cancelled": "Posting cancelled",
+        "dispatched": "Posting started",
+        "posted": "Posted",
+        "verified": "Comment found on the page",
+        "post_failed": "Posting failed",
+        "post_unknown": "Posting outcome unknown",
+        "unknown_resolved": "Posting outcome resolved",
+        "posted_manually": "Posted by hand"
+      },
+      "manualPost": {
+        "title": "Posted by hand, replies not tracked",
+        "by": "{name} marked it posted {time}. Gom Feed does not check the comment on the page or track its replies.",
+        "me": "You",
+        "formerMember": "A former member"
+      },
+      "claimed": "You claimed {author}'s lead",
+      "released": "Released {author}'s lead",
+      "release": "Release",
+      "claimTaken": "Another member claimed this lead just before you.",
+      "leadChanged": "The lead changed elsewhere and was reloaded. Try again if you still need to.",
+      "releaseConflict": "The lead changed elsewhere and was reloaded.",
+      "contact": {
+        "title": "Contact",
+        "left": "The lead left a number: {phone}",
+        "zalo": "Message on Zalo",
+        "zaloLabel": "Message {phone} on Zalo",
+        "call": "Call {phone}",
+        "none": "No phone number in the post. Reply under it to ask for their Zalo."
+      }
+    },
+    "decision": {
+      "label": "Draft reply to {author}",
+      "draft": "Reply",
+      "noDraft": "No draft yet. The model drafts one once the lead scores above the threshold.",
+      "placeholder": "No draft yet: write the reply to post.",
+      "length": "{length}/{max} characters",
+      "unsaved": "unsaved",
+      "tooLong": "The reply is longer than {max} characters.",
+      "restored": "Restored your unsaved text from this browser.",
+      "heldByOther": "{name} holds this lead: only they (or an admin) can edit or decide it.",
+      "formerMember": "A former member",
+      "aMember": "A member",
+      "postAs": "Post as",
+      "accountsLoading": "Loading accounts…",
+      "accountsFailed": "Could not load your accounts: {error}",
+      "noAccount": "You have no {channel} account to post with.",
+      "noAccountManual": "You have no {channel} account for Gom Feed to post with. Copy the draft, post it on the post yourself, then mark it posted.",
+      "via": {
+        "own": "your agent",
+        "grant": "shared with you",
+        "admin": "admin"
+      },
+      "retry": "The last posting attempt failed. Approve again to queue a new attempt with the same draft.",
+      "save": "Save draft",
+      "saving": "Saving…",
+      "saved": "Draft saved",
+      "approve": "Approve",
+      "approveAgain": "Approve again",
+      "approving": "Approving…",
+      "saveFirst": "Save a draft before approving",
+      "skip": "Skip",
+      "approved": "Approved the reply to {author}",
+      "skipped": "Skipped {author}'s lead",
+      "notALead": "Noted: not a lead",
+      "excludeSaveFailed": "The exclude keywords were not saved. The lead is still skipped.",
+      "excludeListFull": "The exclude keyword list already has {max} entries, so these were not added: {words}. The lead is still skipped.",
+      "openSettings": "Open settings",
+      "postedManually": "Marked the lead of {author} posted",
+      "manual": {
+        "menu": "Post by hand",
+        "copy": "Copy draft",
+        "open": "Open post",
+        "mark": "Mark as posted",
+        "marking": "Marking…",
+        "copiedToast": "Draft copied",
+        "copyFailed": "Could not copy: select the draft and copy it yourself."
+      },
+      "skipDialog": {
+        "title": "Skip this lead?",
+        "description": "Nobody will reply to this post. The reason goes to the audit log.",
+        "reason": "Reason (optional)",
+        "notALead": "Not a lead",
+        "notALeadHint": "This post becomes an example, so similar posts are skipped next time.",
+        "excludeKeywords": "Add exclude keywords (optional)",
+        "excludeKeywordsHint": "Posts containing these phrases are no longer screened. Pick phrases from the excerpt below.",
+        "excerpt": "Post excerpt",
+        "excludeAdd": "Add an exclude keyword",
+        "excludeAddButton": "Add",
+        "excludeRemove": "Remove {value}",
+        "excludeNone": "No words added.",
+        "confirm": "Skip lead"
+      },
+      "refusal": {
+        "BUDGET_EXHAUSTED": "This account has no free posting slot in the next {hours} hours (hourly or daily limit, or outside the posting hours). Pick another account or approve later.",
+        "DUPLICATE": "Not approved, to avoid spam: this post already got a comment, its author got one in the last {days} days, or a near-identical comment was posted recently. Reword the draft or skip the lead.",
+        "WRITES_OFF": "Not approved: posting is turned off on the agent of this account. Its owner can choose \"Turn on posting comments\" from the Gomfeed icon on that computer (or run \"gomfeed writes on\"), then approve again."
+      },
+      "closed": "This lead is {status} now, so its draft can no longer change. Your unsaved text is below if you need it.",
+      "unsavedLabel": "Your unsaved text",
+      "discardUnsaved": "Discard my text",
+      "aside": "Loaded the latest draft. Your text is here to copy from if you need it.",
+      "asideLabel": "Your text",
+      "dropAside": "Drop my text",
+      "conflict": {
+        "title": "The lead changed while you were editing",
+        "moved": "This lead changed elsewhere while you had unsaved text. Choose what happens to it.",
+        "refused": "Someone else changed or holds this lead. It was reloaded and your text is kept: review it and try again.",
+        "keepMine": "Keep my text",
+        "loadLatest": "Load latest draft",
+        "discard": "Discard my text"
+      },
+      "meta": {
+        "byMember": "Written by a member",
+        "unknownPrompt": "unknown prompt",
+        "editedBy": "edited by {name}",
+        "formerMember": "a former member",
+        "aMember": "a member"
+      }
+    },
+    "preview": {
+      "caption": "Posts from people looking to buy show up like this, with their match score.",
+      "rows": {
+        "a": {
+          "author": "Lan Phạm",
+          "text": "Looking for someone to build a website for my spa, budget around 10 million VND. Send me a quote."
+        },
+        "b": {
+          "author": "Hoàng Nam",
+          "text": "New café in District 3 needs someone to run Facebook ads for the first month."
+        },
+        "c": {
+          "author": "Thu Trang",
+          "text": "Does anyone design logos and menus for bakeries? I need it this week."
+        }
+      }
+    }
+  },
+  "kit": {
+    "title": "UI kit",
+    "description": "shadcn and ReUI components on the Gom Feed tokens.",
+    "sample": "Collect posts from Facebook groups, Threads and Reddit in one place — read fast, pick out leads.",
+    "toc": "Contents",
+    "buttons": {
+      "title": "Buttons",
+      "description": "No link variant: blue text on the dark background lacks contrast; links use text-link.",
+      "inlineLink": "A link in a sentence: <link>read the connection guide</link>."
+    },
+    "tones": {
+      "title": "Status",
+      "description": "Design system tones map onto ReUI Badge variants, always with a word.",
+      "ok": "Running",
+      "warn": "Needs review",
+      "err": "Error",
+      "info": "Waiting",
+      "off": "Paused"
+    },
+    "containers": {
+      "title": "Cards",
+      "cardTitle": "New today",
+      "cardDescription": "Card holds the Dashboard figures.",
+      "panelTitle": "Sources followed",
+      "panelDescription": "Panel (a DS card with a toolbar and a foot) holds the tables of Sources, Items and Leads.",
+      "panelFoot": "4 sources · 1 failing"
+    },
+    "inputs": {
+      "title": "Inputs",
+      "sourceName": "Source name",
+      "sourcePlaceholder": "Thu Duc real estate group",
+      "channel": "Channel",
+      "notify": "Notify me about new leads"
+    },
+    "alerts": {
+      "title": "Alerts",
+      "infoTitle": "Agent connected",
+      "infoBody": "New posts will arrive in a few minutes.",
+      "errorTitle": "Could not read the group",
+      "errorBody": "The Facebook session expired; sign in again on the agent machine."
+    },
+    "palette": {
+      "title": "Palette"
+    },
+    "type": {
+      "title": "Type",
+      "description": "Geist for content, JetBrains Mono for code and technical figures.",
+      "display": "Display · 26px",
+      "h1": "Heading 1 · 24px",
+      "h2": "Heading 2 · 15px",
+      "body": "Body · 14px",
+      "control": "Secondary · 13px",
+      "meta": "Meta · 12px",
+      "mono": "mono: Vietnamese diacritics — ă â đ ê ô ơ ư, ạ ả ã ấ ầ ẩ ẫ ậ 0123456789"
+    },
+    "urlState": {
+      "title": "URL state",
+      "description": "The search box and the status group write to the URL; default values stay out of it.",
+      "search": "Search leads",
+      "stage": "Status group",
+      "current": "Current query",
+      "empty": "(empty)"
+    },
+    "radius": {
+      "title": "Radius and spacing",
+      "description": "Radii derive from --radius; spacing uses the Tailwind gap scale."
+    },
+    "table": {
+      "title": "Sample table",
+      "description": "DiceUI data table straight inside a Panel, edge to edge: filter, sort and page here, click a row to mark it open.",
+      "label": "Sample sources",
+      "source": "Source",
+      "channel": "Channel",
+      "every": "Every",
+      "status": "Status",
+      "filterName": "Filter sources…"
+    },
+    "pills": {
+      "title": "Filter pills",
+      "description": "Single-choice ToggleGroup; pressing the active pill keeps it, overflow scrolls sideways.",
+      "label": "Time range"
+    },
+    "segmented": {
+      "title": "Pick one of two",
+      "description": "Horizontal RadioGroup; arrow keys change the choice.",
+      "label": "Read with",
+      "public": "Reads public sources, no login.",
+      "account": "Reads with a social account you added."
+    },
+    "chips": {
+      "title": "Channel chips, scores and live status",
+      "description": "Scores of 75 and up stand out; an unscored lead shows a dash."
+    },
+    "stats": {
+      "title": "Stat card and key–value list",
+      "itemsLabel": "Items collected · 24h",
+      "itemsSub": "from 11 sources",
+      "channel": "Channel",
+      "author": "Author",
+      "nativeId": "Native id"
+    },
+    "states": {
+      "title": "Empty, loading, error",
+      "emptyTitle": "No sources yet",
+      "emptyBody": "Add a Facebook group or a Threads keyword so the agent starts collecting.",
+      "errorMessage": "The agent did not answer."
+    },
+    "overlays": {
+      "title": "Toast and sheet",
+      "toast": "Show a toast",
+      "toastMessage": "Source saved",
+      "openSheet": "Open the sheet",
+      "sheetTitle": "Add source",
+      "sheetDescription": "Sheets hold the add-source form and details on small screens."
+    },
+    "deviations": {
+      "title": "Deviations from the DS",
+      "description": "ReUI wins on anatomy; these differ from the prototype on purpose.",
+      "contentWidth": "Content spans the full width instead of stopping at 1360px, so tables get the room on wide screens.",
+      "detailDialog": "A list and its detail sit side by side only from 1440px; narrower, the detail opens in a dialog, because a 420px column makes the Items table scroll sideways.",
+      "minText": "The smallest text is 12px instead of 11px (nav group labels, counts, badges).",
+      "mobileInput": "Below 901px, buttons, inputs and selects are 40px tall and pills 32px, so they are easy to tap; input text is 16px so mobile browsers do not zoom.",
+      "focusInset": "Rows that run edge to edge inside a card (the lead list, the Dashboard's waiting leads) draw their focus outline inside, since the card clips anything past its edge.",
+      "selectedTint": "The selected row or card (a checked Segmented card too) is tinted 7% brand in both themes, not 14% in dark, so muted text on it keeps 4.5:1.",
+      "disabledOpacity": "Disabled controls fade to 50% instead of 30%, so you can still read what they are.",
+      "placeholder": "Placeholders use the muted color (5.3:1) instead of subtle (2.6:1, which fails contrast).",
+      "editsTitle": "Edits in CLI-generated files",
+      "editsDescription": "These files were edited to match the DS; every other component is as shadcn/ReUI shipped it.",
+      "button": "<code>ui/button.tsx</code>: the sm size has a 6px radius and 12px text; lg and icon-lg are 40px; below 901px the default, sm and icon sizes are 40px; a press scales to 97%; destructive has a 30% border and fills red on hover.",
+      "focusMark": "<code>ui/</code> button, checkbox, radio-group, switch, toggle, field, sidebar and <code>reui/badge.tsx</code>: focus is a 2px brand outline 2px off the edge (<code>focus-mark</code>).",
+      "inputFocus": "<code>ui/</code> input, textarea, select, input-group: hover darkens the border and focus, or an open select, turns it brand, with no glow (an invalid field shows only a red border); input, select and input-group are 40px below 901px.",
+      "card": "<code>ui/card.tsx</code>: a border-colored edge and a 15px semibold title; <code>ui/sheet.tsx</code>: a 15px title.",
+      "sidebar": "<code>ui/sidebar.tsx</code>: the mobile drawer is <code>--sidebar-w</code> wide (248px), items have a 6px radius, and the drawer's hidden title comes in through props so it can be translated.",
+      "empty": "<code>ui/empty.tsx</code>: a 24px dot grid behind it (<code>bg-dot-grid</code>).",
+      "toast": "<code>ui/sonner.tsx</code>: the DS toast, an inverse pill at the bottom right with text only, that slides in from the right, stays 2.6s and replaces the one on screen; its place and slide are in <code>theme.css</code>.",
+      "useMobile": "<code>hooks/use-mobile.ts</code>: the 901px design system breakpoint instead of 768px, with a test that keeps it equal to the theme.",
+      "dataTable": "<code>components/data-table/*</code>, <code>ui/faceted.tsx</code>, <code>hooks/use-data-table.ts</code>, <code>lib/data-table-*.ts</code> (DiceUI): every label through next-intl (<code>table.*</code>), dates through the app's <code>formatDate</code> with a Vietnamese or English calendar, app control sizes, 50 rows a page, the hook's <code>search</code> key off. <code>data-table.tsx</code> became <code>app/data-table/app-data-table.tsx</code> with row opening and the open row apart from selection."
+    }
+  },
+  "dataGrid": {
+    "loading": "Loading…",
+    "empty": "No data",
+    "allRowsLoaded": "All rows loaded",
+    "selectAll": "Select all"
+  },
+  "table": {
+    "empty": "No results.",
+    "loading": "Loading table…",
+    "status": {
+      "none": "No results",
+      "page": "Page {page}",
+      "pageOf": "Page {page} of {pages}",
+      "rows": "{count, plural, one {# result} other {# results}}",
+      "rowsPage": "{count, plural, one {# result} other {# results}}, page {page}",
+      "rowsPageOf": "{count, plural, one {# result} other {# results}}, page {page} of {pages}"
+    },
+    "pagination": {
+      "rowsPerPage": "Rows per page",
+      "pageOf": "Page {page} of {pages}",
+      "total": "{count, plural, one {# row} other {# rows}}",
+      "first": "Go to first page",
+      "previous": "Go to previous page",
+      "next": "Go to next page",
+      "last": "Go to last page"
+    },
+    "filters": {
+      "title": "Filters",
+      "active": "{count} active",
+      "show": "Show results",
+      "inForce": "Active filters",
+      "remove": "Remove filter {title}: {value}"
+    },
+    "toolbar": {
+      "reset": "Reset",
+      "resetFilters": "Reset filters",
+      "true": "True",
+      "false": "False"
+    },
+    "column": {
+      "sortAsc": "Asc",
+      "sortDesc": "Desc",
+      "hide": "Hide"
+    },
+    "filter": {
+      "label": "{title} filter",
+      "clear": "Clear",
+      "clearNamed": "Clear {title} filter",
+      "clearAll": "Clear filters",
+      "noResults": "No results found.",
+      "selected": "{count} selected",
+      "placeholder": "Select options…",
+      "itemSelected": "{label} selected",
+      "itemNotSelected": "{label} not selected",
+      "from": "From",
+      "to": "to",
+      "slider": "{title} slider"
+    },
+    "select": {
+      "all": "Select all",
+      "row": "Select row",
+      "rowNamed": "Select {name}"
+    },
+    "operators": {
+      "contains": "Contains",
+      "notContains": "Does not contain",
+      "is": "Is",
+      "isNot": "Is not",
+      "isEmpty": "Is empty",
+      "isNotEmpty": "Is not empty",
+      "lessThan": "Is less than",
+      "lessThanOrEqual": "Is less than or equal to",
+      "greaterThan": "Is greater than",
+      "greaterThanOrEqual": "Is greater than or equal to",
+      "between": "Is between",
+      "before": "Is before",
+      "after": "Is after",
+      "onOrBefore": "Is on or before",
+      "onOrAfter": "Is on or after",
+      "hasAnyOf": "Has any of",
+      "hasNoneOf": "Has none of"
+    }
+  },
+  "errors": {
+    "title": "Could not load the data",
+    "code": "Error code: {code}",
+    "load": "Gom Feed could not answer. Try again in a moment.",
+    "unknown": "Request failed",
+    "forbiddenTitle": "No access",
+    "forbidden": "You do not have access to this page.",
+    "home": "Go home",
+    "codes": {
+      "NEED_SETUP": {
+        "short": "Needs setup",
+        "text": "This part is not set up yet, so it cannot run. Check the settings, or tell Gom Feed if you are not sure what is missing."
+      },
+      "NEED_LOGIN": {
+        "short": "Sign in again",
+        "text": "The sign-in has expired. Sign in again, then retry."
+      },
+      "CHECKPOINT": {
+        "short": "Account locked",
+        "text": "The social network asks to verify the account. Verify it in the browser on the agent computer, then unlock it on the Accounts page."
+      },
+      "RATE_LIMITED": {
+        "short": "Rate limited",
+        "text": "Too many requests in a short time. Wait a moment and try again."
+      },
+      "UPSTREAM_BROKEN": {
+        "short": "Source page changed",
+        "text": "The source page changed how it shows posts, so it cannot be read yet. Gom Feed will fix it and retry."
+      },
+      "TIMEOUT": {
+        "short": "Timed out",
+        "text": "The source answered too slowly. It will retry on the next run."
+      },
+      "NOT_FOUND": {
+        "short": "Not found",
+        "text": "This item was not found; it may have been deleted or moved. Check the name or link."
+      },
+      "BAD_INPUT": {
+        "short": "Invalid input",
+        "text": "Some information is not valid. Check the fields you just filled in and try again."
+      },
+      "BROWSER_OFFLINE": {
+        "short": "Browser closed",
+        "text": "Chrome or the account's browser profile is closed on the agent computer. Open it again so the agent can go on."
+      },
+      "INTERRUPTED": {
+        "short": "Interrupted",
+        "text": "The run stopped halfway because the computer or the system restarted. The next run will try again."
+      },
+      "WRITE_UNKNOWN": {
+        "short": "Not sure it posted",
+        "text": "The comment was sent but its posting could not be confirmed. Open the post to check before sending again."
+      },
+      "AGENT_OFFLINE": {
+        "short": "Agent not connected",
+        "text": "No connected agent can do this. Open the Gom Feed app on your computer and try again."
+      },
+      "WRITES_OFF": {
+        "short": "Posting off on the agent",
+        "text": "Posting is turned off in the agent on that computer. Choose \"Turn on posting comments\" from the Gomfeed icon on it if you want to send."
+      },
+      "LEASE_EXPIRED": {
+        "short": "Agent did not report",
+        "text": "An agent took the job but did not report back in time. It will be handed out again."
+      },
+      "VERSION_TOO_OLD": {
+        "short": "Agent needs an update",
+        "text": "This agent version is too old. Update the Gom Feed app on your computer to go on."
+      },
+      "FORBIDDEN": {
+        "short": "Not allowed",
+        "text": "Your role in this workspace does not allow this. Ask the workspace owner for access."
+      },
+      "WORKSPACE_LLM_DISABLED": {
+        "short": "System model in use",
+        "text": "Gom Feed runs every workspace on its own AI model, so a workspace model cannot be set."
+      },
+      "BUDGET_EXHAUSTED": {
+        "short": "No posting slot left",
+        "text": "The account has used every posting slot in the allowed window. Wait for a new slot or use another account."
+      },
+      "DUPLICATE": {
+        "short": "Blocked as a duplicate",
+        "text": "This post, this author or a near-identical text got a reply recently. It is blocked so the account is not seen as spam."
+      },
+      "CONFLICT": {
+        "short": "Changed elsewhere",
+        "text": "The data changed somewhere else in the meantime. Reload the page and try again."
+      },
+      "BUSY": {
+        "short": "System busy",
+        "text": "The system is busy. Try again in a moment."
+      },
+      "INTERNAL": {
+        "short": "System error",
+        "text": "Something went wrong on the Gom Feed side. Try again later; if it keeps failing, tell Gom Feed the error code."
+      },
+      "SITE_READING_DISABLED": {
+        "short": "Website reading off",
+        "text": "Gom Feed does not read websites yet. Describe the business in words instead of a link."
+      },
+      "URL_BLOCKED": {
+        "short": "Link cannot be read",
+        "text": "This link is not a public page, or the site refuses to be read. Try another link or describe it in words."
+      },
+      "UNREACHABLE": {
+        "short": "Site did not answer",
+        "text": "The website did not answer. Check the link, or describe the business in words."
+      },
+      "NOT_HTML": {
+        "short": "Link is a file",
+        "text": "This link is a file, not a web page. Paste the home page link or describe it in words."
+      },
+      "TOO_LITTLE_TEXT": {
+        "short": "Too little text",
+        "text": "The page has too little text to understand the business. Add a few sentences in words."
+      },
+      "READER_UNAVAILABLE": {
+        "short": "Page reader busy",
+        "text": "The page reader is busy. Try again later, or describe the business in words."
+      },
+      "NAME_MISMATCH": {
+        "short": "Name does not match",
+        "text": "The name you typed does not match. Type the workspace's exact name to confirm."
+      },
+      "WORKSPACE_DELETED": {
+        "short": "Workspace deleted",
+        "text": "This workspace was deleted and can still be restored. Contact the workspace owner if needed."
+      },
+      "DAILY_LIMIT_REACHED": {
+        "short": "No calls left today",
+        "text": "No calls left for today. Try again tomorrow."
+      }
+    },
+    "other": {
+      "short": "Error",
+      "text": "Something went wrong. Try again in a moment."
+    },
+    "withCode": "{text} (Code: {code})"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "description": "The link is wrong or the page is gone.",
+    "back": "Back to the dashboard",
+    "home": "Back to the home page",
+    "signIn": "Sign in"
+  },
+  "forms": {
+    "required": "Required",
+    "tooShort": "At least {min} characters",
+    "tooLong": "At most {max} characters",
+    "email": "Enter a valid email",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "secret": {
+      "empty": "Enter a value",
+      "set": "Set",
+      "setEndsIn": "Set, ends in ••••{last4}",
+      "notSet": "Not set",
+      "replacePlaceholder": "Enter a new value to replace it",
+      "replace": "Replace",
+      "save": "Save",
+      "updated": "updated {at}"
+    },
+    "tooMany": "At most {max} entries",
+    "tooFew": "At least {min} entries",
+    "excludeTooFewWords": "Each exclude keyword needs at least {count} words, like “we offer”. A single word would also keep out buyers' posts.",
+    "invalid": "Invalid value"
+  },
+  "auth": {
+    "fields": {
+      "name": "Name",
+      "email": "Email",
+      "password": "Password"
+    },
+    "signIn": {
+      "title": "Sign in",
+      "description": "Use the email and password of your Gom Feed account.",
+      "submit": "Sign in",
+      "failed": "Sign-in failed",
+      "noAccount": "No account yet?",
+      "createOne": "Create one",
+      "forgotPassword": "Forgot your password?"
+    },
+    "signUp": {
+      "title": "Create an account",
+      "description": "Passwords need at least 8 characters.",
+      "submit": "Create account",
+      "failed": "Sign-up failed",
+      "haveAccount": "Already have an account?",
+      "signIn": "Sign in"
+    },
+    "workspaces": {
+      "title": "Workspaces",
+      "signedInAs": "Signed in as {email}.",
+      "listLabel": "Your workspaces",
+      "empty": "You are not a member of any workspace yet. Create one, or open an invitation link.",
+      "new": "New workspace",
+      "name": "Workspace name",
+      "timezone": "Time zone",
+      "create": "Create workspace",
+      "nameHint": "Usually the name of your shop or company. Colleagues see it when invited.",
+      "timezoneAuto": "{zone}, from your device",
+      "changeTimezone": "Change",
+      "nameContinue": "Continue",
+      "setupHeading": "Create a workspace",
+      "setupLead": "Where you and your colleagues follow potential clients. You can rename it later.",
+      "createLink": "Create a new workspace",
+      "backToList": "Back to your workspaces"
+    },
+    "signOut": "Sign out",
+    "signOutFailed": "Sign-out failed: {message}",
+    "invite": {
+      "title": "Invitation",
+      "loading": "Loading the invitation…",
+      "missing": "This invitation does not exist, has expired, or is not addressed to you.",
+      "body": "<b>{inviter}</b> invites you to <b>{workspace}</b> as <role>{roleName}</role>.",
+      "signedInAs": "Signed in as {email}.",
+      "otherAccount": "Use another account",
+      "myWorkspaces": "Go to my workspaces",
+      "decline": "Decline",
+      "accept": "Accept invitation"
+    },
+    "mail": {
+      "backToSignIn": "Back to sign in"
+    },
+    "forgotPassword": {
+      "title": "Forgot your password",
+      "description": "Enter the email of your account to get a link that resets the password.",
+      "submit": "Send link",
+      "sent": "If this email has an account, a link to reset its password is on its way. The link works once, for 60 minutes.",
+      "failed": "Could not send the request"
+    },
+    "resetPassword": {
+      "title": "Choose a new password",
+      "description": "Passwords need at least 8 characters. Once it is set, every device signed in to this account is signed out.",
+      "newPassword": "New password",
+      "submit": "Set password",
+      "failed": "Could not set the password",
+      "done": "Your new password is set. Sign in again with it.",
+      "signIn": "Sign in",
+      "invalid": "This password reset link is invalid, expired or already used.",
+      "requestNew": "Ask for a new link"
+    },
+    "errors": {
+      "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL": "This email already has an account. Sign in or use another email.",
+      "INVALID_EMAIL_OR_PASSWORD": "Wrong email or password",
+      "TOO_MANY_REQUESTS": "Too many attempts. Wait a moment and try again."
+    },
+    "social": {
+      "continueWith": "Continue with {provider}",
+      "or": "or",
+      "errors": {
+        "accountExists": "This email already has an account. Sign in with your email and password.",
+        "noEmail": "Facebook did not share your email, so no account could be created. Continue with Google or sign up with email.",
+        "cancelled": "You cancelled signing in. Pick a way to sign in to continue.",
+        "failed": "Sign-in failed. Try again, or use your email and password."
+      }
+    }
+  },
+  "agents": {
+    "title": "Agents",
+    "description": "Machines that run a browser for Gom Feed: they read feeds and post comments with real accounts.",
+    "status": {
+      "online": "Online",
+      "offline": "Offline",
+      "revoked": "Revoked"
+    },
+    "writes": {
+      "on": "Posting on",
+      "off": "Posting off",
+      "howTo": "Choose <b>Turn on posting comments</b> from the Gomfeed icon on {hostname}, or run <code>gomfeed writes on</code>"
+    },
+    "jobState": {
+      "queued": "Queued",
+      "leased": "Leased",
+      "started": "Started",
+      "succeeded": "Succeeded",
+      "failed": "Failed",
+      "unknown": "Unknown",
+      "cancelled": "Cancelled"
+    },
+    "outdated": "Outdated",
+    "outdatedHint": "Below {minVersion}: gets no jobs until it updates",
+    "formerMember": "Former member",
+    "minVersion": "Agents below version {minVersion} get no jobs.",
+    "empty": {
+      "title": "No agent yet",
+      "description": "Enroll a machine so Gom Feed can read feeds and post comments through its browser."
+    },
+    "table": {
+      "label": "Agents",
+      "host": "Host",
+      "version": "Version",
+      "owner": "Owner",
+      "profiles": "Profiles",
+      "status": "Status",
+      "writes": "Posting",
+      "lastSeen": "Last seen",
+      "enrolled": "Enrolled",
+      "actions": "Actions"
+    },
+    "rotate": {
+      "action": "Rotate",
+      "named": "Rotate {hostname}",
+      "done": "{hostname} switches to a new secret on its next poll",
+      "failed": "Could not rotate the key of {hostname}: {error}"
+    },
+    "revoke": {
+      "action": "Revoke",
+      "named": "Revoke {hostname}",
+      "title": "Revoke this agent?",
+      "description": "{hostname} gets no more jobs; its pending jobs are cancelled and its accounts unassigned. This cannot be undone.",
+      "done": "Revoked {hostname}"
+    },
+    "delete": {
+      "action": "Delete",
+      "named": "Delete {hostname}",
+      "title": "Delete this agent?",
+      "description": "{hostname} and the whole job history of this machine are removed from the workspace for good. Comments already posted and leads stay. This cannot be undone.",
+      "done": "Deleted {hostname}",
+      "busy": "This computer still has a comment nobody has marked as posted or not, or a job still running. Resolve it in Outreach, then try again."
+    },
+    "jobs": {
+      "title": "Recent jobs",
+      "label": "Agent jobs",
+      "none": "No job yet.",
+      "noneMatch": "No job matches the filters.",
+      "job": "Job",
+      "kind": "Kind",
+      "state": "State",
+      "agent": "Agent",
+      "profile": "Profile",
+      "attempt": "Attempt",
+      "rows": "Rows",
+      "error": "Error",
+      "created": "Created",
+      "finished": "Finished"
+    },
+    "enroll": {
+      "action": "Add a computer",
+      "title": "Add a computer",
+      "description": "Install gomfeed on the computer that will run the agent, then approve it for this workspace in the browser. It runs under the owner who approves it and stops working if they leave the workspace.",
+      "formLabel": "Create an enrollment token",
+      "owner": "Owner",
+      "me": "Me ({email})",
+      "create": "Create token",
+      "tokenTitle": "Enrollment token",
+      "shownOnce": "<b>Shown once.</b> Copy it now: it is not stored in this page and cannot be shown again. It works one time and expires at <expires></expires>.",
+      "runThis": "Run this on the owner's machine:",
+      "token": "Token:",
+      "copyCommand": "Copy command",
+      "copyToken": "Copy token only",
+      "done": "Done",
+      "back": "Back to agents",
+      "headlessTitle": "Computer without a browser",
+      "headlessDescription": "Create a one-time token, run the command below on that computer after installing, and paste the token when it asks. The token enrolls one computer, once, within an hour."
+    },
+    "install": {
+      "title": "Install Gomfeed on a computer",
+      "system": "Operating system",
+      "installStep": "1. Install",
+      "channels": {
+        "macos": {
+          "label": "macOS",
+          "hint": "In Terminal. Installs for your user only; no administrator password."
+        },
+        "windows": {
+          "label": "Windows",
+          "hint": "In PowerShell. Installs for your user only; no administrator rights."
+        }
+      },
+      "setupStep": "2. Set up",
+      "setupHint": "Opens this site to approve the computer, then Chrome to log in to the networks, and starts the agent in the background. Open a new terminal first if gomfeed is not found.",
+      "copyInstall": "Copy install command",
+      "copySetup": "Copy setup command",
+      "downloadTitle": "Download the app",
+      "otherSystem": "The Gomfeed app runs on macOS and Windows. Open this page on the computer you want to set up, or pick its system at the top right.",
+      "wizardTitle": "Follow the app",
+      "wizardHint": "Once open, the app walks you through each step: approve this computer on Gomfeed, log in to the networks, and it then runs in the background whenever the computer is on.",
+      "advanced": "Advanced (command line)",
+      "channel": "Install method",
+      "desktop": {
+        "openStep": "Open the app the first time",
+        "checksums": "See the checksums (SHA-256) of the files.",
+        "mac": {
+          "tab": "macOS",
+          "download": "Download Gomfeed for macOS",
+          "file": "A .dmg for Macs with Apple or Intel chips, macOS 13 or later.",
+          "steps": {
+            "1": {
+              "title": "Drag Gomfeed to Applications",
+              "body": "Open the downloaded .dmg and drag Gomfeed to Applications. The app does not run from inside the .dmg."
+            },
+            "2": {
+              "title": "Open Gomfeed, then click Done",
+              "body": "Open Gomfeed from Applications. When macOS says it cannot verify the developer, click Done."
+            },
+            "3": {
+              "title": "Click Open Anyway in System Settings",
+              "body": "Open System Settings → Privacy & Security, scroll to the line saying Gomfeed was blocked, and click Open Anyway."
+            },
+            "4": {
+              "title": "Enter the Mac's password, then open Gomfeed again",
+              "body": "It must be an administrator's password; on a standard account, ask whoever manages the Mac."
+            }
+          },
+          "older": "On macOS 14 and older you can also right-click Gomfeed in Applications and choose Open.",
+          "why": "Gomfeed has not bought Apple's certificate yet, so macOS asks once. The app is signed and checked with Gomfeed's own key."
+        },
+        "windows": {
+          "tab": "Windows",
+          "download": "Download Gomfeed for Windows",
+          "file": "An .exe installer for Windows 10 and 11 (64-bit).",
+          "steps": {
+            "1": {
+              "title": "Keep the file if the browser warns",
+              "body": "If Chrome or Cốc Cốc warns about the download, choose Keep. In Edge: Keep → Show more → Keep anyway."
+            },
+            "2": {
+              "title": "Open the file, then click More info",
+              "body": "Open the downloaded file. When \"Windows protected your PC\" appears, click More info."
+            },
+            "3": {
+              "title": "Click Run anyway",
+              "body": "The Run anyway button appears after you click More info."
+            },
+            "4": {
+              "title": "Wait for the install to finish",
+              "body": "The installer sets the app up for your account only and needs no administrator password. If Gomfeed does not open by itself, open it from the Start menu."
+            }
+          },
+          "sacTitle": "If Windows says Smart App Control blocked the app",
+          "sacLink": "Does Windows mention Smart App Control? See what to do.",
+          "sacIntro": "Smart App Control has no Run anyway. You have two options.",
+          "sacTryTitle": "Option 1: keep Smart App Control and try the command-line install",
+          "sacTryBody": "This changes no Windows setting. Try the install under Advanced.",
+          "sacTryAction": "Open Advanced",
+          "sacOffTitle": "Option 2: turn Smart App Control off",
+          "sacOffBody": "Open Windows Security → App & browser control → Smart App Control → Off.",
+          "sacWarnTitle": "Once off, it does not come back on its own",
+          "sacWarnBody": "Smart App Control only comes back by reinstalling Windows.",
+          "why": "Gomfeed has not bought Microsoft's certificate yet, so Windows asks once. Every release lists checksums so you can compare the file you downloaded."
+        },
+        "shots": {
+          "macNotOpened": {
+            "alt": "macOS saying Gomfeed was not opened, with the buttons Done and Move to Trash."
+          },
+          "macOpenAnyway": {
+            "alt": "System Settings, Privacy & Security: the line saying Gomfeed was blocked and the Open Anyway button."
+          },
+          "windowsKeep": {
+            "alt": "Chrome warning about the downloaded file, with the Keep button."
+          },
+          "windowsMoreInfo": {
+            "alt": "The \"Windows protected your PC\" panel with the More info link."
+          },
+          "windowsRunAnyway": {
+            "alt": "The \"Windows protected your PC\" panel after More info, with the Run anyway button."
+          },
+          "windowsSmartAppControl": {
+            "alt": "Windows saying Smart App Control blocked the app; there is no Run anyway."
+          }
+        }
+      }
+    },
+    "preview": {
+      "caption": "Each enrolled machine shows here with its status.",
+      "rows": {
+        "a": {
+          "host": "lans-macbook",
+          "owner": "Lan Phạm"
+        },
+        "b": {
+          "host": "office-pc",
+          "owner": "Hoàng Nam"
+        }
+      }
+    },
+    "cliAuthorize": {
+      "title": "Sign in gomfeed on this computer",
+      "machine": "<b>{host}</b> ({os}) asks to run an agent for you.",
+      "body": "Allow it to collect and post with your accounts in this workspace. You will own the agent and can revoke it at any time on the Agents page.",
+      "workspace": "Workspace",
+      "allow": "Allow",
+      "cancel": "Cancel",
+      "returning": "Going back to gomfeed…",
+      "noWorkspace": "You do not manage agents in any workspace. Ask an owner or admin of your workspace to sign in gomfeed, or to give you the admin role.",
+      "invalid": "This sign-in link is incomplete or damaged. Run gomfeed login again in the terminal.",
+      "myWorkspaces": "Go to my workspaces",
+      "signedInAs": "Signed in as {email}."
+    },
+    "noneMatch": "No agent matches the filters.",
+    "card": {
+      "lastSeen": "Last seen"
+    }
+  },
+  "accounts": {
+    "title": "Social accounts",
+    "description": "The accounts agents read feeds and post replies with, each on one profile.",
+    "add": "Add account",
+    "empty": {
+      "title": "No account yet",
+      "description": "Add a social account, then assign it to an agent profile to start reading."
+    },
+    "table": {
+      "label": "Social accounts",
+      "handle": "Account",
+      "assignment": "Agent · profile",
+      "readLimits": "Read limits",
+      "health": "Health",
+      "grants": "May post",
+      "actions": "Actions",
+      "more": "More actions for {handle}",
+      "platform": "Platform",
+      "search": "Search by handle"
+    },
+    "unassigned": "Unassigned",
+    "health": {
+      "ready": "Ready",
+      "locked": "Locked until {until}",
+      "lockedHint": "Locked after a checkpoint",
+      "strikes": "{count, plural, one {# strike} other {# strikes}}",
+      "runsToday": "{count, plural, one {# run today} other {# runs today}}",
+      "lastError": "Last error"
+    },
+    "grants": {
+      "none": "Nobody",
+      "count": "{count, plural, one {# member} other {# members}}",
+      "formerMember": "Former member",
+      "title": "Who may post with this account",
+      "hint": "Each choice is saved at once.",
+      "member": "{name} may post with {handle}"
+    },
+    "limits": {
+      "summary": "{cap} runs a day, {hours}",
+      "anyHour": "any hour",
+      "overnight": "{span} (overnight)",
+      "dailyRuns": "Daily runs",
+      "activeHours": "Active hours",
+      "allDay": "All day",
+      "from": "From",
+      "until": "Until",
+      "overnightHint": "Runs past midnight: from {start} until {end} the next day.",
+      "hint": "Hours are in the workspace time zone. Outside them, or once the daily runs are used up, the collector does not read with this account.",
+      "errors": {
+        "wholeNumber": "Enter a whole number",
+        "atLeast": "At least {min}",
+        "atMost": "At most {max}",
+        "hoursDiffer": "Start and end hours must differ"
+      }
+    },
+    "assignment": {
+      "agent": "Agent",
+      "profile": "Profile",
+      "option": "{hostname} ({owner}, {status})",
+      "moveHint": "Queued jobs of this account move with it to the new profile. Unassigned accounts get no jobs."
+    },
+    "form": {
+      "platform": "Platform",
+      "handle": "Handle",
+      "label": "Label",
+      "optional": "(optional)",
+      "labelPlaceholder": "e.g. Sales Facebook"
+    },
+    "create": {
+      "title": "Add account",
+      "description": "Agents use this account on the profile it is assigned to.",
+      "submit": "Add account",
+      "done": "Added {handle}"
+    },
+    "edit": {
+      "action": "Edit",
+      "named": "Edit {handle}",
+      "title": "Edit account",
+      "submit": "Save",
+      "done": "Saved {handle}"
+    },
+    "unlock": {
+      "action": "Unlock",
+      "named": "Unlock {handle}",
+      "done": "Unlocked {handle}"
+    },
+    "remove": {
+      "action": "Delete",
+      "named": "Delete {handle}",
+      "title": "Delete account?",
+      "description": "The {platform} account {handle} is removed from the workspace. Its open jobs are cancelled; a job already running is asked to stop.",
+      "confirm": "Delete account",
+      "done": "Deleted {handle}"
+    },
+    "testRead": {
+      "action": "Test read",
+      "named": "Test read with {handle}",
+      "title": "Test read with {handle}",
+      "description": "Queues one feed read on the account's profile. The job shows in the job table of the Agents page.",
+      "feed": "Feed",
+      "group": "Group id or slug",
+      "timeline": "Timeline",
+      "forYou": "For you",
+      "following": "Following",
+      "rows": "Rows",
+      "unassigned": "This account has no browser profile, so the read will be refused.",
+      "submit": "Queue read",
+      "queued": "Read job <code>{id}</code> queued.",
+      "follow": "Follow it in recent jobs",
+      "done": "Done",
+      "feeds": {
+        "facebookGroup": "Facebook group",
+        "facebookFeed": "Facebook home feed",
+        "threadsFeed": "Threads home feed",
+        "redditFeed": "Reddit home feed",
+        "instagramExplore": "Instagram explore",
+        "xFeed": "X timeline"
+      }
+    },
+    "bulk": {
+      "assign": "Assign agent",
+      "clear": "Clear selection",
+      "select": "Select {handle}",
+      "title": "{count, plural, one {Assign # account to an agent} other {Assign # accounts to an agent}}",
+      "hint": "Gom Feed picks a free profile of the agent for each platform. Accounts on another agent move to this one, with their pending jobs.",
+      "agent": "Agent",
+      "noAgent": "No active agent to assign to yet.",
+      "confirm": "Assign",
+      "done": "{count, plural, one {Assigned # account} other {Assigned # accounts}}",
+      "skippedTitle": "{count, plural, one {# account was not assigned} other {# accounts were not assigned}}",
+      "skipped": {
+        "already_assigned": "already on this agent",
+        "no_free_profile": "the agent has no free profile for this platform",
+        "not_found": "the account no longer exists"
+      },
+      "selectedOnPage": "{count, plural, other {# selected on this page}}"
+    },
+    "filters": {
+      "assigned": "Assigned",
+      "locked": "Locked"
+    },
+    "noneMatch": "No account matches the filters."
+  },
+  "outreach": {
+    "title": "Outreach",
+    "description": "Each account's posting budget and every comment posting attempt.",
+    "unknownLink": "Unknown posts",
+    "approver": {
+      "auto": "auto-post",
+      "you": "you",
+      "formerMember": "a former member"
+    },
+    "budgets": {
+      "title": "Budgets",
+      "label": "Posting budgets",
+      "empty": "No social account yet.",
+      "account": "Account",
+      "limits": "Limits",
+      "used": "Used",
+      "nextSlot": "Next slot",
+      "state": "State",
+      "actions": "Actions",
+      "custom": "custom",
+      "default": "default",
+      "summary": "{perHour}/hour · {perDay}/day · {gap} min gap ±{jitter}",
+      "noSlot": "None in 24 h",
+      "locked": "Locked until {until}",
+      "rampUpUntil": "Half limits until {until}",
+      "rampUpOff": "Ramp-up off",
+      "noAutoPost": "No auto-post: {reason}",
+      "autoPostBlock": {
+        "ramp_up": "new account, ramping up",
+        "recent_lock": "locked in the last 7 days"
+      },
+      "ready": "Ready",
+      "rampUp": "Ramp-up (half limits for the first {days} days)",
+      "rampUpNamed": "Ramp-up for {handle}",
+      "usedHour": "{used}/{max} last hour",
+      "usedDay": "{used}/{max} today",
+      "rampUpShort": "Ramp-up",
+      "platform": "Platform",
+      "noneMatch": "No account matches the filters."
+    },
+    "edit": {
+      "action": "Edit limits",
+      "named": "Edit limits of {handle}",
+      "title": "Posting limits of {handle}",
+      "defaults": "{platform} defaults: {limits}.",
+      "submit": "Save limits",
+      "restore": "Restore defaults",
+      "done": "Saved the limits of {handle}",
+      "restored": "Restored the default limits of {handle}",
+      "fields": {
+        "perHour": "Per hour",
+        "perDay": "Per day",
+        "minGapMinutes": "Minimum gap (minutes)",
+        "jitterMinutes": "Random jitter (± minutes)"
+      },
+      "errors": {
+        "whole": "Enter a whole number",
+        "range": "Between {min} and {max}"
+      }
+    },
+    "history": {
+      "title": "Posting history",
+      "label": "Posting history",
+      "removedAccount": "Removed account",
+      "accountOption": "{handle} ({platform})",
+      "state": "State",
+      "account": "Account",
+      "comment": "Comment",
+      "attempt": "Attempt",
+      "approvedBy": "Approved by",
+      "notBefore": "Not before",
+      "finished": "Finished",
+      "error": "Error",
+      "removed": "removed",
+      "lead": "Lead",
+      "post": "Post",
+      "commentLink": "Comment",
+      "none": "Nothing posted yet.",
+      "noneMatch": "No posting attempt matches."
+    },
+    "post": {
+      "title": "Posting",
+      "attempt": "Attempt {attempt}",
+      "notBefore": "not before {time}",
+      "openComment": "Open the comment",
+      "unknown": "The agent may or may not have posted.",
+      "resolve": "Resolve it"
+    },
+    "unknown": {
+      "title": "Unknown posts",
+      "description": "The agent may or may not have posted these. Check the page and say which; a late result from the agent still wins over your word.",
+      "back": "Back to outreach",
+      "list": "Writes with an unknown outcome",
+      "label": "Unknown write on {account}",
+      "removedAccount": "removed account",
+      "meta": "{platform} · attempt {attempt} · approved by {approver}",
+      "started": "Started",
+      "heartbeat": "Last sign of life",
+      "openPost": "Open post",
+      "lead": "Lead",
+      "empty": {
+        "title": "No write with an unknown outcome",
+        "description": "When the agent cannot tell whether it posted, the attempt shows up here."
+      },
+      "verify": {
+        "none": "No check of the page yet.",
+        "last": "Last check:",
+        "found": "comment found",
+        "notFound": "no comment found",
+        "state": "check {state}",
+        "comment": "Comment"
+      },
+      "screenshots": "Screenshots",
+      "screenshot": "Screenshot of job {job}",
+      "markPosted": "Mark as posted",
+      "markNotPosted": "Mark as not posted",
+      "checkAgain": "Check again",
+      "checking": "Checking…",
+      "checkQueued": "Queued another check of the page",
+      "notPostedHint": "Allowed once a check of the page, finished after the agent last showed signs of life, found no comment.",
+      "conflict": "This write changed meanwhile (the agent reported back, or someone resolved it). The list was reloaded.",
+      "posted": {
+        "title": "Mark as posted?",
+        "description": "You checked the page and the comment is there. The decision goes to the audit log.",
+        "confirm": "It is posted",
+        "link": "Comment link (optional)",
+        "linkError": "Enter the https link of the comment, or leave it empty",
+        "done": "Marked as posted"
+      },
+      "notPosted": {
+        "title": "Mark as not posted?",
+        "description": "A new attempt is queued, which needs a free posting slot of the account. The decision goes to the audit log.",
+        "confirm": "Not posted, try again",
+        "done": "Marked as not posted: a new attempt is scheduled"
+      },
+      "preview": {
+        "caption": "Posts with an unknown outcome show here for you to confirm.",
+        "rows": {
+          "a": {
+            "account": "Lan Phạm",
+            "text": "Hi, we build websites for spas. I will send you a few of our past designs by message."
+          },
+          "b": {
+            "account": "Hoàng Nam",
+            "text": "We have run ads for a few cafés in District 3, have a look at this case."
+          }
+        }
+      }
+    }
+  },
+  "replies": {
+    "title": "Replies",
+    "description": "Replies under the comments the workspace posted. Marking one seen clears it for everyone.",
+    "list": "Replies",
+    "unseenOnly": "Unseen only",
+    "markAll": "Mark all seen",
+    "markSeen": "Seen",
+    "markSeenNamed": "Mark the reply by {author} seen",
+    "markUpTo": "Seen up to here",
+    "markUpToNamed": "Mark the reply from {author} and every older one seen",
+    "seenFailed": "Could not mark seen: {error}",
+    "marked": "{count, plural, one {Marked # reply seen} other {Marked # replies seen}}",
+    "new": "New",
+    "seen": "Seen",
+    "label": "Reply by {author}",
+    "seenBy": "seen by {name} {time}",
+    "formerMember": "A former member",
+    "under": "Under your comment ({time}):",
+    "openReply": "Open reply",
+    "yourComment": "Your comment",
+    "postBy": "Post by {author}",
+    "openPost": "Open post",
+    "lead": "Lead",
+    "empty": {
+      "title": "No replies yet",
+      "description": "Replies under posted comments show up here."
+    },
+    "emptyUnseen": {
+      "title": "No unseen replies",
+      "description": "Someone has seen every reply."
+    },
+    "older": "Older replies",
+    "loadingMore": "Loading…",
+    "preview": {
+      "caption": "Replies under your comments show up here.",
+      "rows": {
+        "a": {
+          "author": "Thu Trang",
+          "text": "I saw the samples, could you quote the logo and menu package?"
+        },
+        "b": {
+          "author": "Minh Anh",
+          "text": "Can you print rigid boxes? Send me your price list."
+        }
+      }
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "description": "Set up the workspace, members, lead rules, integrations and language models.",
+    "pickPage": "Pick a settings page",
+    "navLabel": "Settings pages",
+    "workspace": {
+      "title": "Workspace",
+      "description": "Name and time zone used for posting hours and the times shown.",
+      "loadFailed": "Could not load the workspace settings",
+      "formLabel": "Workspace settings",
+      "name": "Name",
+      "timezone": "Time zone",
+      "meta": "Slug <code>{slug}</code> · last updated {at}",
+      "save": "Save changes",
+      "saved": "Settings saved",
+      "readOnly": "Only owners and admins can change these settings.",
+      "timezoneInvalid": "Pick a real IANA time zone, e.g. Asia/Ho_Chi_Minh",
+      "delete": {
+        "title": "Delete workspace",
+        "description": "Every member loses access at once. The data is kept for {days} days, then deleted for good; to restore it within that time, contact the system administrator.",
+        "open": "Delete workspace…",
+        "confirmTitle": "Delete “{name}”?",
+        "confirmDescription": "The workspace is locked for every member at once, and its collection schedules, bots and agents stop. After {days} days, all its data is deleted for good.",
+        "nameLabel": "Type “{name}” to confirm",
+        "action": "Delete for good",
+        "done": "“{name}” deleted"
+      }
+    },
+    "members": {
+      "title": "Members",
+      "description": "Who may open this workspace, and with which role.",
+      "loadFailed": "Could not load the members",
+      "invite": {
+        "label": "Invite a member",
+        "email": "Email",
+        "role": "Role",
+        "submit": "Invite",
+        "linkHint": "Send this link to the invitee:",
+        "copyLink": "Copy link"
+      },
+      "table": {
+        "label": "Members",
+        "name": "Name",
+        "email": "Email",
+        "role": "Role",
+        "joined": "Joined",
+        "actions": "Actions",
+        "you": "You",
+        "roleOf": "Role of {email}",
+        "search": "Search by name or email"
+      },
+      "remove": {
+        "action": "Remove",
+        "named": "Remove {email}",
+        "title": "Remove member",
+        "description": "{email} loses access to this workspace right away. Open tabs of theirs are signed out of it.",
+        "done": "Removed {email}"
+      },
+      "roleChanged": "{email} is now {role}",
+      "invitations": {
+        "title": "Pending invitations",
+        "label": "Pending invitations",
+        "loadFailed": "Could not load the invitations",
+        "expires": "Expires",
+        "empty": "No pending invitations.",
+        "cancel": "Cancel invitation",
+        "cancelNamed": "Cancel the invitation to {email}",
+        "cancelled": "Cancelled the invitation to {email}",
+        "noneMatch": "No invitation matches the filters."
+      },
+      "noneMatch": "No member matches the filters."
+    },
+    "topics": {
+      "title": "Lead topics",
+      "description": "Which items are screened for leads, how leads are scored and drafted, and who gets them.",
+      "loadFailed": "Could not load the lead settings",
+      "formLabel": "Lead settings",
+      "keywords": "Keywords",
+      "keywordsHint": "Press Enter to add; paste several separated by commas or new lines. An item containing one of them is screened whatever its topics; case and diacritics do not matter.",
+      "keywordsAdd": "Add a keyword",
+      "keywordsNone": "No keywords yet.",
+      "excludeKeywords": "Exclude keywords",
+      "excludeKeywordsHint": "Posts containing one of these phrases are never screened as leads, even when they match the industry or a keyword. Prefer phrases of two words or more, like “now hiring” or “we offer”.",
+      "excludeKeywordsAdd": "Add an exclude keyword",
+      "excludeKeywordsNone": "No exclude keywords yet.",
+      "exclusions": {
+        "label": "Posts kept out in the last {hours} hours",
+        "count": "“{keyword}”: {posts, plural, one {# post} other {# posts}} in the last {hours} hours",
+        "none": "No exclude keyword kept a post out in the last {hours} hours.",
+        "afterSave": "The counts update after you save.",
+        "loadFailed": "Could not load how many posts are kept out."
+      },
+      "minScore": "Minimum score (0–1)",
+      "minScoreHint": "Leads below it are kept but not drafted.",
+      "staleAfterHours": "Stale after (hours)",
+      "staleAfterHoursHint": "A lead not yet approved whose post is older becomes stale.",
+      "language": "Analysis language",
+      "languageHint": "The language of the reasons why a post is a lead and why it got its score. Applies to leads found from when you save.",
+      "languages": {
+        "vi": "Vietnamese",
+        "en": "English"
+      },
+      "serviceProfile": "Service profile",
+      "services": "Services",
+      "servicesHint": "Press Enter to add, as drafts should mention them.",
+      "servicesAdd": "Add a service",
+      "servicesNone": "No services yet.",
+      "addTag": "Add",
+      "removeTag": "Remove {value}",
+      "area": "Served area",
+      "areaHint": "Where you take clients, such as \"Ho Chi Minh City\" or \"Australia, Singapore\". Leave empty if you serve anywhere.",
+      "tone": "Tone",
+      "notes": "Notes",
+      "notesHint": "Anything else the drafter should know. Optional.",
+      "assignment": "Assignment",
+      "assignmentHint": "Leads of a source can go straight to one member instead of the shared pool.",
+      "noSources": "No source yet. Leads of a source can go straight to one member instead of the shared pool.",
+      "rulesLabel": "Assignment rules",
+      "assigneeFor": "Assignee for {source}",
+      "sharedPool": "Shared pool",
+      "formerMember": "Former member",
+      "lastSaved": "Last saved {at}",
+      "neverSaved": "Defaults: never saved in this workspace.",
+      "save": "Save settings",
+      "saved": "Lead settings saved",
+      "readOnly": "Only owners and admins can change the lead settings.",
+      "errors": {
+        "scoreRange": "Enter a number between 0 and 1",
+        "hoursRange": "Enter a whole number of hours between 1 and 720",
+        "keyword": "Keyword {n}: {message}",
+        "service": "Service {n}: {message}"
+      },
+      "industry": {
+        "title": "Industry",
+        "none": "No industry yet. Describe what you sell to pick one; Gom Feed looks for leads only once the workspace has an industry.",
+        "description": "What do you sell, which customers do you look for?",
+        "descriptionHint": "At least 10 characters. Gom Feed also reads the workspace’s latest posts.",
+        "suggest": "Suggest an industry",
+        "suggesting": "Suggesting…",
+        "matchTitle": "A matching industry",
+        "proposalTitle": "A new industry",
+        "leadDefinition": "Who is a lead",
+        "use": "Use this industry",
+        "create": "Create this industry",
+        "picked": "Industry picked, save the settings to apply it",
+        "created": "Industry created",
+        "tooShort": "The description needs at least 10 characters"
+      }
+    },
+    "outreach": {
+      "title": "Outreach settings",
+      "description": "When comments may be posted, and whether Gom Feed approves good leads on its own.",
+      "loadFailed": "Could not load the outreach settings",
+      "formLabel": "Outreach settings",
+      "hours": "Posting hours (workspace time zone)",
+      "hoursLabel": "Posting hours",
+      "from": "From",
+      "until": "Until",
+      "pastMidnight": "Past midnight: from {start} until {end} the next day.",
+      "hoursHint": "Approved comments wait for these hours; each account also keeps its own posting limits.",
+      "autoPost": "Auto-post",
+      "tosWarning": "Posting comments without a person approving each one may break the terms of service of the platforms. They can lock or ban the accounts used. Gom Feed keeps every account within its posting limits, but cannot remove that risk.",
+      "acceptTos": "I understand and accept this risk for this workspace",
+      "tosAccepted": "Risk accepted by {who} · {at}",
+      "you": "you",
+      "aMember": "a member",
+      "formerMember": "a former member",
+      "autoPostToggle": "Approve and post good leads automatically",
+      "threshold": "Auto-post threshold (0–1)",
+      "thresholdHint": "Drafted leads scoring at least this much are approved by Gom Feed, with the same budget and anti-spam checks.",
+      "noAccounts": "No social account yet: auto-post needs one account per platform to post with.",
+      "accountsLabel": "Auto-post accounts",
+      "accountsHint": "At most one account per platform posts automatically. New accounts (ramp-up) and accounts locked in the last 7 days are skipped.",
+      "accountFor": "Auto-post account for {platform}",
+      "none": "None",
+      "lastSaved": "Last saved {at}",
+      "neverSaved": "Defaults: never saved in this workspace.",
+      "save": "Save settings",
+      "saved": "Outreach settings saved",
+      "readOnly": "Only owners and admins can change the outreach settings.",
+      "errors": {
+        "sameHours": "Start and end hours must differ",
+        "thresholdRange": "Enter a number between 0 and 1",
+        "tosRequired": "Accept the risk first: posting on its own can break the platform rules and get the account locked."
+      }
+    },
+    "integrations": {
+      "title": "Integrations",
+      "description": "Telegram and Discord bots send drafted lead cards to members to approve right in the chat. The Zalo bot only sends notices; leads are approved on the web.",
+      "loadFailed": "Could not load the integrations",
+      "tokenLabel": "Bot token",
+      "tokenInvalid": "This is not a valid bot token",
+      "bot": "Bot",
+      "disconnect": "Disconnect",
+      "notConnected": "Not connected",
+      "running": "Running",
+      "tokenRejected": "Token rejected",
+      "quota": "Over the message quota",
+      "telegram": {
+        "region": "Telegram bot",
+        "description": "Members who link their Telegram chat get a card for every drafted lead and can approve, edit or skip it from there. Create a bot with BotFather and paste its token here.",
+        "conflict": "Polled elsewhere",
+        "lastError": "Last error from Telegram: {error}",
+        "confirmTitle": "Disconnect Telegram?",
+        "confirmBody": "The token is deleted and every member's Telegram link is removed. Cards already sent stop working.",
+        "saved": "Telegram bot saved",
+        "removed": "Telegram disconnected"
+      },
+      "discord": {
+        "region": "Discord bot",
+        "description": "Members who link their Discord account in your server get a direct message with a card for every drafted lead and can approve, edit or skip it from there. Create an application in the Discord developer portal, add a bot to it, and paste the bot token and your server ID here.",
+        "noGuild": "Not in the server",
+        "inGuild": "in {guild}",
+        "notInGuildHint": "The bot is not in the server yet, or it was removed from it. Add it, then members can link.",
+        "invite": "Add the bot to the server",
+        "guildId": "Server ID",
+        "guildInvalid": "Enter the server ID: right-click the server in Discord, then Copy Server ID",
+        "lastError": "Last error from Discord: {error}",
+        "confirmTitle": "Disconnect Discord?",
+        "confirmBody": "The token is deleted and every member's Discord link is removed. Cards already sent stop working.",
+        "saved": "Discord bot saved",
+        "removed": "Discord disconnected"
+      },
+      "zalo": {
+        "region": "Zalo bot",
+        "description": "Members who link Zalo get a notice for every new drafted lead with the platform, the score and a link to the web. Zalo only notifies: approving, editing and skipping happen on the web. Create a bot in the Zalo app (search for \"Zalo Bot Creator\"), then paste the bot token here.",
+        "limits": "The free Zalo Bot plan allows 50 users and 3,000 messages a month. Over the quota, Gom Feed stops sending and tries again every hour.",
+        "quotaHint": "Zalo refuses messages because the bot is over the quota of its plan. Waiting notices are sent once Zalo accepts them again.",
+        "lastError": "Last error from Zalo: {error}",
+        "confirmTitle": "Disconnect Zalo?",
+        "confirmBody": "The token is deleted and every member's Zalo link is removed. Members stop getting notices in Zalo.",
+        "saved": "Zalo bot saved",
+        "removed": "Zalo disconnected"
+      }
+    },
+    "llm": {
+      "title": "Language models",
+      "description": "The workspace's model providers and which provider runs each task.",
+      "loadFailed": "Could not load the LLM settings",
+      "providers": "Providers",
+      "empty": "No provider yet: every task uses the default model.",
+      "added": "Added {name}",
+      "edited": "Saved {name}",
+      "save": "Save",
+      "edit": "Edit",
+      "editNamed": "Edit {name}",
+      "editTitle": "Edit {name}",
+      "editDescription": "The kind cannot change; the API key changes under Key.",
+      "form": {
+        "addLabel": "Add an LLM provider",
+        "kind": "Kind",
+        "name": "Name",
+        "baseUrl": "Base URL",
+        "baseUrlHint": "Requests go under its path ({example}); no query or fragment.",
+        "model": "Model",
+        "apiKey": "API key",
+        "apiKeyOptional": "API key (optional)",
+        "anthropicKey": "Anthropic needs an API key",
+        "add": "Add provider"
+      },
+      "table": {
+        "label": "LLM providers",
+        "name": "Name",
+        "kind": "Kind",
+        "endpoint": "Endpoint",
+        "anthropicApi": "Anthropic API",
+        "model": "Model",
+        "key": "Key",
+        "keySet": "Set",
+        "keyNone": "None",
+        "actions": "Actions",
+        "created": "Created"
+      },
+      "key": {
+        "action": "Key",
+        "title": "API key of {name}",
+        "description": "The key is write-only: Gom Feed never sends it back, only its last four characters.",
+        "anthropicHint": "An Anthropic provider always needs a key; replace it instead of removing it.",
+        "remove": "Remove key",
+        "saved": "Saved the key of {name}",
+        "removed": "Removed the key of {name}"
+      },
+      "delete": {
+        "title": "Delete the provider?",
+        "description": "{name} and its key are deleted. Tasks routed to it fall back to the default model.",
+        "action": "Delete",
+        "named": "Delete {name}",
+        "done": "Deleted {name}"
+      },
+      "test": {
+        "action": "Test connection",
+        "named": "Test connection of {name}",
+        "running": "Testing…",
+        "connected": "Connected",
+        "latency": "{ms} ms",
+        "failed": "Failed",
+        "failedCode": "Failed ({code})"
+      },
+      "routing": {
+        "title": "Routing",
+        "description": "Pick the provider that runs each task; leave it empty to use the default model.",
+        "formLabel": "LLM routing",
+        "hubDefault": "Default ({model})",
+        "hubDefaultNone": "Default (none configured: the task does not run)",
+        "deletedProvider": "Deleted provider",
+        "save": "Save routing",
+        "saved": "Saved the routing",
+        "tasks": {
+          "classify": "Classify topics",
+          "detect": "Detect leads",
+          "score": "Score leads",
+          "draft": "Draft replies",
+          "suggest_industry": "Suggest an industry"
+        }
+      },
+      "noneMatch": "No provider matches the filters."
+    }
+  },
+  "profile": {
+    "links": {
+      "title": "My links",
+      "description": "Get drafted lead cards in Telegram or Discord and approve them from the chat, or get notices in Zalo and approve on the web.",
+      "loadFailed": "Could not load the links",
+      "mine": "My links",
+      "linkedChats": "Linked chats",
+      "none": "No chat is linked to your membership yet.",
+      "listLabel": "Links",
+      "linkedChat": "Linked chat",
+      "linked": "Linked",
+      "since": "since {at}",
+      "unlink": "Unlink",
+      "unlinkNamed": "Unlink {channel}",
+      "unlinked": "Unlinked {channel}",
+      "askAdmin": "Ask an admin to connect {channel}.",
+      "cannotApprove": "Your role cannot approve leads, so {channel} cards are not sent to you.",
+      "yourCode": "Your code:",
+      "expiresIn": "expires in {left}",
+      "newCode": "Get a new code",
+      "getCode": "Get {channel} link code",
+      "openTelegram": "Open in Telegram",
+      "sendTo": "or send <code></code> to @{bot}",
+      "sendToBot": "or send <code></code> to the bot",
+      "runIn": "run <code></code> in {guild}",
+      "runInServer": "run <code></code> in the Discord server of the workspace",
+      "sendToZalo": "In Zalo, open a private chat with the bot {bot} and send <code></code>",
+      "sendToZaloBot": "In Zalo, open a private chat with the bot of the workspace and send <code></code>",
+      "telegram": {
+        "intro": "Link your Telegram chat to receive a card for each drafted lead and approve, edit or skip it from your phone.",
+        "linked": "Telegram is linked. Cards for new drafted leads will arrive in that chat."
+      },
+      "discord": {
+        "intro": "Link your Discord account to receive a card for each drafted lead in a direct message from the bot and approve, edit or skip it from Discord.",
+        "linked": "Discord is linked. Cards for new drafted leads will arrive in your direct messages from the bot."
+      },
+      "zalo": {
+        "intro": "Link Zalo to receive a notice for each new drafted lead. A notice only has the platform, the score and a link; you review and approve it on the web.",
+        "linked": "Zalo is linked. Notices about new leads will arrive in your private chat with the bot."
+      },
+      "blocked": {
+        "telegram": {
+          "badge": "Bot blocked",
+          "hint": "You blocked the bot. Send /start to it again to receive cards."
+        },
+        "discord": {
+          "badge": "DMs closed",
+          "hint": "The bot cannot send you direct messages. Allow direct messages from server members in the privacy settings of the server, then press a button on one of the cards the bot sent you, or link again with a new code, to receive cards."
+        },
+        "zalo": {
+          "badge": "Zalo refuses messages",
+          "hint": "Zalo refuses messages to this chat. Send any message to the bot in Zalo to receive notices again."
+        }
+      }
+    }
+  },
+  "audit": {
+    "title": "Audit log",
+    "description": "Who did what in the workspace, newest first.",
+    "label": "Audit log",
+    "columns": {
+      "at": "When",
+      "actor": "Actor",
+      "action": "Action",
+      "target": "Target",
+      "details": "Details"
+    },
+    "actor": {
+      "system": "System",
+      "agent": "Agent",
+      "deleted": "Deleted user"
+    },
+    "empty": "Nothing recorded yet.",
+    "noneMatch": "No entry matches the filters.",
+    "loadFailed": "Could not read the audit log"
+  },
+  "onboarding": {
+    "title": "What do you sell?",
+    "description": "Paste your website or fanpage link, or describe it in words. We read it and suggest an industry, keywords and sources to find clients.",
+    "loadFailed": "Could not load the setup",
+    "runTitle": "Finding clients",
+    "setup": {
+      "title": "Setup · {name}",
+      "newTitle": "New workspace",
+      "rail": "Setup steps",
+      "foot": "About 3 minutes. Everything here can be changed later in Settings.",
+      "counter": "Step {n}/{total}",
+      "back": "Back",
+      "later": "Later",
+      "steps": {
+        "workspace": {
+          "title": "Workspace",
+          "description": "Name and time zone"
+        },
+        "business": {
+          "title": "Business",
+          "description": "Website, fanpage or description"
+        },
+        "profile": {
+          "title": "Confirm the profile",
+          "description": "What you sell, who buys"
+        },
+        "sources": {
+          "title": "Client keywords",
+          "description": "What clients write"
+        },
+        "firstRun": {
+          "title": "First read",
+          "description": "See posts that may be clients"
+        }
+      }
+    },
+    "views": {
+      "what": {
+        "title": "What do you sell?",
+        "lead": "Paste your website or fanpage link and we read it. No link yet? A few sentences work too."
+      },
+      "research": {
+        "title": "Learning about your business",
+        "lead": "It takes about 30–60 seconds. Each part shows up in the draft profile as soon as it is ready."
+      },
+      "confirm": {
+        "title": "Is this right?",
+        "leadWebsite": "{pages, plural, one {Read from # page of the website.} other {Read from # pages of the website.}} Check it before the keywords.",
+        "leadFanpage": "Read from the fanpage. Check it before the keywords.",
+        "leadDescription": "Based on your description. Check it before the keywords."
+      },
+      "sources": {
+        "title": "What do your clients write?",
+        "lead": "Besides posts that fit your industry, the system also screens posts with these keywords where your clients ask. Edit them to match how your clients write."
+      }
+    },
+    "input": {
+      "label": "Website, fanpage or description",
+      "placeholder": "e.g. yourshop.com, or: Wedding card print shop in Tan Binh, orders from 50 cards…",
+      "willReadSite": "Will read the website {host}",
+      "willReadFanpage": "Will read the fanpage {host}",
+      "willDescribe": "Will analyze your description",
+      "examples": "Try an example:",
+      "exampleSite": "thiepcuoihongan.vn",
+      "exampleFanpage": "facebook.com/thiepcuoihongan",
+      "required": "Paste a website or fanpage link, or write a few sentences about the business.",
+      "tooShort": "Write at least 10 characters.",
+      "tooLong": "The link is longer than {max} characters.",
+      "noReading": "Site reading is not available right now; describe it in words.",
+      "extraOpen": "+ Add what the site does not say",
+      "extra": "Extra description (optional)",
+      "extraHint": "Main clients, area, strengths…",
+      "buyerWords": "What do your clients write when they need you? (optional)",
+      "buyerWordsPlaceholder": "e.g. need boxes printed urgently, anyone know a decal printer",
+      "notBuyers": "Who uses those words but is not a client? (optional)",
+      "notBuyersPlaceholder": "e.g. other print shops advertising, posts hiring printers",
+      "submit": "Analyze",
+      "linkPlaceholder": "yourshop.com or a fanpage link",
+      "describeLabel": "Describe the business",
+      "describePlaceholder": "e.g. A wedding card print shop in Tan Binh, orders from 50 cards, ships nationwide…",
+      "toDescribe": "No website? Describe it in a few words",
+      "toLink": "Have a website or fanpage? Paste the link"
+    },
+    "plan": {
+      "title": "What we build from here",
+      "hint": "You review each part before we start reading."
+    },
+    "problems": {
+      "URL_BLOCKED": "This link cannot be read: it is not a public web page, or the site blocks automated reading.",
+      "UNREACHABLE": "The page did not open: the site did not answer or answered an error.",
+      "NOT_HTML": "The link points to a file, not a web page.",
+      "TOO_LITTLE_TEXT": "The page has almost no text to read.",
+      "READER_UNAVAILABLE": "Links cannot be read right now; try again in a few minutes.",
+      "FANPAGE": "This fanpage could not be read: it may be restricted or have no intro yet.",
+      "describeInstead": "Write a few sentences about yourself to go on; the link is kept.",
+      "fallbackLabel": "What do you sell, to whom, where?",
+      "fallbackPlaceholder": "e.g. Custom wedding cards, workshop in Tan Binh, nationwide delivery",
+      "fallbackSubmit": "Analyze the description",
+      "fellBack": "The link could not be read; the result is based on your description."
+    },
+    "progress": {
+      "steps": "Research steps",
+      "starting": "Opening the link",
+      "readingWebsite": "Reading the website {host}",
+      "readingFanpage": "Reading the fanpage {host}",
+      "readWebsite": "{pages, plural, one {Read # page of the website} other {Read # pages of the website}}",
+      "readFanpage": "Read the fanpage's intro",
+      "readFailed": "Could not read the page",
+      "company": "Understanding the business",
+      "industry": "Defining the clients to find",
+      "sources": "Picking sources with clients",
+      "draft": "Profile in progress",
+      "draftTag": "Draft",
+      "sourcesPending": "Picking sources…",
+      "read": "Read the website or fanpage",
+      "resultServices": "Sells: {services}",
+      "resultCustomers": "Clients: {customers}"
+    },
+    "company": {
+      "title": "Business",
+      "name": "Name",
+      "summary": "Summary",
+      "services": "Services",
+      "servicesHint": "One service per line.",
+      "area": "Area",
+      "customers": "Clients to find",
+      "customersHint": "One group of clients per line.",
+      "wrong": "Something wrong?",
+      "edit": "Edit the profile",
+      "editTitle": "Edit the profile",
+      "save": "Save changes",
+      "cancel": "Cancel",
+      "unnamed": "Your business",
+      "addName": "Add a name"
+    },
+    "industry": {
+      "customersTitle": "Clients to find",
+      "label": "Industry: {name}",
+      "match": "in the catalog",
+      "proposal": "new industry",
+      "proposalHint": "A new industry works at once and is there for others in the same trade too.",
+      "definition": "How the AI recognizes a lead"
+    },
+    "keywords": {
+      "title": "Keywords",
+      "toggle": "Keywords clients use · {count}",
+      "hint": "Posts with these words are screened too.",
+      "add": "Add a keyword",
+      "addButton": "Add",
+      "remove": "Remove keyword {keyword}",
+      "none": "No keywords yet."
+    },
+    "excludeKeywords": {
+      "title": "Exclude keywords",
+      "toggle": "Exclude keywords · {count}",
+      "hint": "Posts with these phrases are not screened, even when they match a keyword.",
+      "add": "Add an exclude keyword",
+      "addButton": "Add",
+      "remove": "Remove exclude keyword {keyword}",
+      "none": "No exclude keywords yet."
+    },
+    "sources": {
+      "title": "Where the system looks",
+      "count": "{count, plural, one {# source} other {# sources}}",
+      "none": "No sources for this industry yet. You can add your own on the Sources screen.",
+      "group": "A private group needs an agent signed in to Facebook",
+      "more": "The system keeps looking for Facebook groups that fit your industry and adds the ones that qualify. The full list is on the Sources screen, where you turn each source on or off.",
+      "catalog": "The system already reads these sources for your industry, and new posts come to the Overview by themselves. You can still add sources of your own on the Sources screen."
+    },
+    "save": {
+      "next": "Looks right, see keywords",
+      "submit": "Start finding clients",
+      "saving": "Saving…",
+      "retry": "Retry the rest",
+      "failed": {
+        "workspace": "The workspace was not created.",
+        "industry": "The new industry was not created.",
+        "settings": "The industry and keywords were not saved.",
+        "sources": "The industry's sources were not all switched on."
+      }
+    },
+    "run": {
+      "title": "Finding clients",
+      "lead": "The sources of your industry are read in turn. Posts that may be clients show up as soon as they are found.",
+      "doneLead": "Your first lead is here",
+      "doneLeadLead": "It is scored and a reply is drafted.",
+      "doneLeadAfter": "The sources are read again on schedule. Follow along on the Overview.",
+      "loadFailed": "Could not load the sources",
+      "counter": "{done}/{total} sources",
+      "progress": "Source reading progress",
+      "newPosts": "{count, plural, one {new post read} other {new posts read}}",
+      "sources": "Sources by kind",
+      "waiting": "Waiting its turn",
+      "reading": "Reading",
+      "done": "{count, plural, =0 {No new posts} one {# new post} other {# new posts}}",
+      "doneCurrent": "Up to date",
+      "noSources": "No source was created.",
+      "posts": "Posts that may be clients",
+      "postsCount": "{count, plural, one {# post} other {# posts}}",
+      "postsWaiting": "Matching posts show up here as soon as a source is read.",
+      "openDraft": "See the drafted reply",
+      "leave": "You can leave; reading goes on.",
+      "dashboard": "Go to the Overview",
+      "openLead": "Open the first lead",
+      "unknownAuthor": "Poster",
+      "nothing": {
+        "title": "Ways to search wider",
+        "description": "{read, plural, =0 {This read brought no new posts.} one {Read # new post, but none matches yet.} other {Read # new posts, but none matches yet.}} Classification goes on; matches will show on the Overview.",
+        "agent": "Closed Facebook groups need an agent signed in to read them.",
+        "keywords": "Add keywords",
+        "sources": "Open sources"
+      },
+      "allFailed": "No source could be read yet",
+      "allFailedLead": "Main reason: {reason}",
+      "failedCard": {
+        "title": "No posts to show yet",
+        "description": "Fix the failed sources on the Sources page, then run them again. They are also read again on schedule.",
+        "sources": "Open sources"
+      },
+      "filtering": "{count, plural, one {Read # post, finding clients} other {Read # posts, finding clients}}",
+      "filteringLead": "The system is checking which posts may be clients. This usually takes a minute or two.",
+      "filteringCard": "Checking the posts just read. Posts that may be clients will show up here.",
+      "nothingTitle": "No clients in the first read",
+      "partialLead": "Some sources could not be read this time; they are read again on schedule. Follow along on the Overview.",
+      "recent": "Just read",
+      "progressTitle": "Sources being read",
+      "progressDone": "First read done",
+      "retry": "Not read yet; it will be read again",
+      "someRetry": "{count, plural, one {# source to read again} other {# sources to read again}}",
+      "kindCount": "{count, plural, one {# source} other {# sources}}",
+      "notRead": "Not read",
+      "pendingTitle": "The first posts arrive in a few minutes",
+      "pendingLead": "The system is still reading the sources of your industry for you. No need to wait here.",
+      "pendingCard": "Posts from the system sources show on the Overview as soon as they arrive.",
+      "systemSources": "System sources by kind",
+      "systemKindCount": "{count, plural, one {# system source} other {# system sources}}",
+      "systemWaiting": "Waiting for posts",
+      "systemDelivered": "Posts arrived",
+      "systemLate": "Posts arrive later"
+    }
+  },
+  "help": {
+    "linksLabel": "Guides and support",
+    "guides": "Guides",
+    "support": "Help and feedback"
+  },
+  "landing": {
+    "meta": {
+      "title": "Gom Feed: find customers asking to buy what you sell",
+      "description": "Gom Feed reads Facebook, TikTok, Threads, YouTube and more, scores every post and drafts a reply. You approve before anything is posted.",
+      "ogAlt": "Posts from Facebook, TikTok, Threads, YouTube and more flow into Gom Feed and become a list of likely customers"
+    },
+    "skip": "Skip to content",
+    "home": "Gom Feed, back to top",
+    "navLabel": "Main",
+    "nav": {
+      "product": "Product",
+      "how": "How it works",
+      "features": "Features",
+      "faq": "FAQ",
+      "docs": "Guides",
+      "source": "Source code"
+    },
+    "way": {
+      "openApp": "Open the app",
+      "signUp": "Create an account",
+      "signIn": "Log in"
+    },
+    "menu": "Menu",
+    "pause": "Pause the animation",
+    "play": "Play the animation",
+    "hero": {
+      "pillTag": "Open source",
+      "pillText": "Run it on your own server",
+      "title": "Find customers asking to buy what you sell",
+      "lead": "Gom Feed reads Facebook, TikTok, Threads, YouTube and more, scores every post and drafts a reply. You approve before anything is posted.",
+      "secondary": "See how it works",
+      "flowLabel": "Posts from Facebook, TikTok, Threads, YouTube and more flow into Gom Feed and become a list of likely customers",
+      "sources": {
+        "facebook": "Any good filter around 5 million?",
+        "tiktok": "RO or Nano for well water?",
+        "threads": "Where can I replace a filter?",
+        "youtube": "Need a countertop filter"
+      },
+      "leads": {
+        "ha": "Ready to buy, has a budget",
+        "quan": "Needs a filter swap, nearby",
+        "anh": "Asking about a countertop unit"
+      }
+    },
+    "product": {
+      "title": "Whoever just asked to buy shows up on the radar",
+      "text": "Each dot is someone asking to buy in the last 24 hours: the closer to the centre, the newer, and orange dots are hot leads. The newest leads sit right beside it; open one and a drafted reply is ready for you to edit and approve.",
+      "link": "See the three steps",
+      "windowLabel": "The Overview screen: a radar of the leads of the last 24 hours, next to the leads just caught",
+      "crumb": "Overview",
+      "listening": "Listening",
+      "day": {
+        "unit": "leads in the last 24 hours",
+        "hot": "<hot><n>{count}</n> hot leads</hot> nobody took yet. Reply early before they go cold."
+      },
+      "tiles": {
+        "waiting": "Awaiting reply",
+        "posted": "Replied",
+        "items": "All posts read"
+      },
+      "rings": {
+        "hour": "1 hour",
+        "six": "6 hours",
+        "day": "24 hours"
+      },
+      "tag": {
+        "hot": "Hot",
+        "good": "Good match",
+        "watch": "Worth a look"
+      },
+      "dock": {
+        "title": "Leads just caught",
+        "all": "View all"
+      },
+      "card": {
+        "new": "New",
+        "phone": "Left a number",
+        "reply": "Reply",
+        "claim": "Claim"
+      },
+      "leads": {
+        "ha": {
+          "age": "2 minutes ago",
+          "source": "Thu Duc residents",
+          "text": "Our tap water has been turning yellow lately and leaves scale overnight. Does anyone know a good filter for around 5 million?"
+        },
+        "quan": {
+          "age": "18 minutes ago",
+          "source": "District 9 buy and sell",
+          "text": "Need the cartridges swapped on an RO filter in District 9. Whoever can do it this week, call me."
+        },
+        "anh": {
+          "age": "41 minutes ago",
+          "text": "Small rented room, so I am looking for a countertop filter with no installation. What is everyone using?"
+        },
+        "khang": {
+          "age": "1 hour ago",
+          "source": "Turnkey house building HCMC",
+          "text": "Three-storey house almost finished, need advice on a whole-house filter, budget about 20 million."
+        }
+      },
+      "feed": {
+        "title": "Happening now",
+        "listening": "Listening to 6 sources on 4 channels",
+        "runs": {
+          "thuDuc": "Read Thu Duc residents, 4 new posts",
+          "tiktok": "Reading TikTok: water filters",
+          "quan9": "Read District 9 buy and sell, 2 new posts"
+        }
+      },
+      "sources": {
+        "title": "Listening to",
+        "rows": {
+          "thuDuc": {
+            "name": "Thu Duc residents",
+            "meta": "Read 2 minutes ago · 318 posts",
+            "leads": "4 leads"
+          },
+          "quan9": {
+            "name": "District 9 buy and sell",
+            "meta": "Read 19 minutes ago · 206 posts",
+            "leads": "2 leads"
+          },
+          "tiktok": {
+            "name": "TikTok: water filters",
+            "meta": "Reading · 142 posts",
+            "leads": "2 leads"
+          }
+        }
+      }
+    },
+    "steps": {
+      "title": "Start with Gom Feed in 3 steps",
+      "link": {
+        "title": "Paste your shop's link",
+        "text": "A website or a Facebook page. Gom Feed reads it and suggests your industry."
+      },
+      "sources": {
+        "title": "Get post sources for your industry",
+        "text": "Gom Feed suggests groups and topics that fit your industry from this server's catalog. Add sources of your own as you like."
+      },
+      "review": {
+        "title": "Approve replies to customers",
+        "text": "Every matching post comes with a draft. You edit, approve, then post."
+      },
+      "search": {
+        "group": "Suggested industries",
+        "home": "Home <b>water filters</b>",
+        "kitchen": "Kitchen appliances",
+        "appliances": "Household electronics",
+        "best": "Best match",
+        "near": "Close",
+        "foot": "<kbd>Enter</kbd> to pick an industry"
+      },
+      "checklist": {
+        "title": "Sources for water filters",
+        "items": {
+          "residents": "Thu Duc residents",
+          "reviews": "Home appliance reviews",
+          "tiktok": "TikTok: water filters",
+          "threads": "Threads: filter cartridges",
+          "youtube": "YouTube: filter reviews"
+        }
+      },
+      "notify": {
+        "draft": "A draft awaits your approval",
+        "draftBody": "Trần Thu Hà asks about a 5 million filter",
+        "replied": "Lê Minh Quân replied",
+        "repliedBody": "Asks the price of a filter swap",
+        "posted": "6 replies posted",
+        "postedBody": "Today, across 3 groups"
+      }
+    },
+    "features": {
+      "title": "Gom Feed does the time-consuming part.",
+      "titleMuted": "You still make the call.",
+      "read": {
+        "title": "Read many social networks at once",
+        "text": "Facebook groups, TikTok, Threads, YouTube and more in one list of likely customers.",
+        "alt": "Gom Feed connected to Facebook, TikTok, Threads, YouTube and more."
+      },
+      "filter": {
+        "title": "Surface the posts worth answering",
+        "text": "Every post gets a match score and a one-line reason, so you read the best ones first."
+      },
+      "pace": {
+        "title": "Keep a safe posting pace",
+        "text": "Cap comments per account, set posting hours and ramp up new accounts slowly."
+      },
+      "telegram": {
+        "title": "Approve right from Telegram or Discord",
+        "text": "A bot sends matching posts to Telegram or Discord, so you approve them without opening your computer. Zalo tells you when a new lead arrives."
+      },
+      "stat": {
+        "label": "Posts matching 80% or more",
+        "range": "Last 14 days",
+        "delta": "{count} posts",
+        "sub": "vs. yesterday",
+        "axisFirst": "Nov 18",
+        "axisMid": "Nov 25",
+        "axisToday": "Today"
+      },
+      "toggles": {
+        "title": "Account posting pace",
+        "count": "{on} / {total} on",
+        "daily": "At most 20 comments a day",
+        "dailySub": "Counted per account",
+        "hours": "Post only from 8:00 to 21:00",
+        "hoursSub": "Outside those hours, posts wait until morning",
+        "rampUp": "Ramp up new accounts",
+        "rampUpSub": "5 comments a day in the first week",
+        "auto": "Post right after approval",
+        "autoSub": "Off: you post by hand"
+      },
+      "alerts": {
+        "match": "{score}% match",
+        "ha": "Trần Thu Hà asks about a 5 million filter",
+        "khang": "Vũ Đức Khang asks about a whole-house filter"
+      }
+    },
+    "time": {
+      "now": "just now",
+      "minutes": "{count} min",
+      "hours": "{count} h"
+    },
+    "approve": "Approve",
+    "edit": "Edit",
+    "promise": {
+      "title": "Approve before posting",
+      "text": "Gom Feed never comments on your behalf. Every reply waits for you to read, edit and approve.",
+      "draftLabel": "Drafted reply",
+      "haMeta": "Trần Thu Hà · Facebook · 92% match",
+      "haPost": "Our tap water keeps turning yellow. Any good filter around 5 million dong?",
+      "haDraft": "Hi Hà, yellow water usually means alum. We have a 9-stage RO unit at 4.9 million, installed in Thu Duc the same day.",
+      "quanMeta": "Lê Minh Quân · Threads · 84% match",
+      "quanPost": "Anyone know where to replace filters in Thu Duc? Ours has been running for over a year.",
+      "quanDraft": "Hi Quân, we replace filters at home in Thu Duc and stock them for common RO units. What model do you have?"
+    },
+    "faq": {
+      "title": "Common questions about Gom Feed",
+      "text": "Seven things sellers often ask before they start.",
+      "link": "Ask the people who run this server",
+      "panel": {
+        "title": "Before a reply is posted",
+        "read": "You read the draft",
+        "approved": "You approved it",
+        "quota": "The account is under its daily limit",
+        "hours": "Within posting hours"
+      },
+      "items": {
+        "what": {
+          "q": "What kind of software is Gom Feed?",
+          "a": "Open-source software under the Apache-2.0 license. Anyone can run it on a server of their own."
+        },
+        "operator": {
+          "q": "Who holds my data?",
+          "a": "Whoever runs this server. They decide who may use it and answer for the data it collects. The Gom Feed project receives no data from the installs."
+        },
+        "autoPost": {
+          "q": "Does Gom Feed post comments on its own?",
+          "a": "No. A reply is posted only after you approve it. You post it yourself, or let the agent on your computer post it."
+        },
+        "start": {
+          "q": "What do I need to get started?",
+          "a": "Your shop's website or Facebook page link. Gom Feed reads it and suggests your industry."
+        },
+        "safety": {
+          "q": "Are my social media accounts safe?",
+          "a": "Your login sessions stay on your computer, inside the agent app. Gom Feed never takes your password."
+        },
+        "install": {
+          "q": "Do I have to install anything?",
+          "a": "Not if you post yourself. The Windows and macOS agent is only needed to post from your computer or read private groups."
+        },
+        "sources": {
+          "q": "Where does Gom Feed find posts?",
+          "a": "On Facebook, TikTok, Threads, YouTube and more, depending on what this server has turned on. You add sources of your own as you like, with no limit on how many."
+        }
+      }
+    },
+    "footer": {
+      "title": "See who is asking to buy what you sell",
+      "text": {
+        "app": "Open the app to see the newest leads.",
+        "visitor": "Create an account on this server to start."
+      },
+      "lede": "Find customers in social media posts.",
+      "product": "Product",
+      "leadList": "Lead radar",
+      "features": "Features",
+      "how": "How it works",
+      "threeSteps": "Three steps to start",
+      "promise": "Approve before posting",
+      "account": "Account",
+      "help": "FAQ",
+      "faq": "Common questions",
+      "safety": "Account safety",
+      "copyright": "Gom Feed · open source",
+      "trademark": "Product names and logos belong to their owners.",
+      "guides": "Guides",
+      "source": "Source code",
+      "license": "Apache-2.0 license",
+      "support": "Help and feedback",
+      "linksLabel": "Source code and support"
+    }
+  },
+  "docs": {
+    "title": "Guides",
+    "home": "Gom Feed, open the app",
+    "login": "Sign in",
+    "signUp": "Sign up",
+    "description": "How to sign up, find likely customers, set up a computer and answer them with Gom Feed."
+  },
+  "admin": {
+    "title": "System admin",
+    "navLabel": "Back office sections",
+    "navDescription": "The sections of the system back office.",
+    "backToApp": "Back to the app",
+    "reload": "Reload",
+    "reloadPage": "Reload page",
+    "unreachableTitle": "Can't connect",
+    "reloadToSignIn": "Reload the page to sign in again.",
+    "nav": {
+      "signals": "System signals",
+      "workspaces": "Workspaces",
+      "users": "Accounts",
+      "industries": "Industries",
+      "discovery": "Group discovery",
+      "pool": "Shared pool",
+      "audit": "System audit"
+    },
+    "workspaces": {
+      "title": "Workspaces",
+      "description": "Every workspace: industry and state.",
+      "label": "Workspaces",
+      "search": "Search by name or slug",
+      "loadFailed": "Couldn't read the workspaces",
+      "noneMatch": "No workspace matches the filters.",
+      "empty": "No workspaces yet.",
+      "purgeAfter": "Purged after {date}",
+      "columns": {
+        "name": "Name",
+        "state": "State",
+        "industry": "Industry",
+        "members": "Members",
+        "createdAt": "Created"
+      },
+      "state": {
+        "active": "Active",
+        "deleted": "Deleted"
+      }
+    },
+    "workspace": {
+      "title": "Workspace",
+      "description": "This month's model calls, owners and how it runs: sources, agents, accounts and the last 7 days. Each view is recorded in the audit log.",
+      "loadFailed": "Couldn't read the workspace",
+      "openAudit": "View audit log",
+      "overview": "Overview",
+      "slug": "Slug",
+      "id": "ID",
+      "timezone": "Time zone",
+      "owners": "Owners",
+      "usage": {
+        "title": "Model calls",
+        "classify": "Classify calls",
+        "lead": "Lead scoring calls",
+        "period": "Period",
+        "periodRange": "{from} – {to}"
+      },
+      "health": {
+        "last7Days": {
+          "title": "Last 7 days",
+          "newItems": "New posts",
+          "leads": "Leads",
+          "hotLeads": "Hot leads",
+          "lastItemAt": "Latest post",
+          "lastLeadAt": "Latest lead"
+        },
+        "sources": {
+          "title": "Own sources",
+          "summary": "{total} sources · {enabled} on · {failing} failing",
+          "lastRead": "Latest read",
+          "failingLabel": "Failing sources",
+          "noneFailing": "No source is failing.",
+          "moreFailing": "Showing {shown} of {total} failing sources, most failures first.",
+          "failures": "{count, plural, one {# in a row} other {# in a row}}",
+          "columns": {
+            "source": "Source",
+            "params": "Parameters",
+            "failures": "Failures",
+            "nextRun": "Next read"
+          }
+        },
+        "agents": {
+          "title": "Agents",
+          "none": "No agent yet.",
+          "online": "Online",
+          "offline": "Offline",
+          "neverSeen": "Never connected",
+          "writes": "Posts",
+          "readsOnly": "Reads only",
+          "jobs": "{count, plural, =0 {Idle} one {# job running} other {# jobs running}}",
+          "columns": {
+            "machine": "Machine",
+            "version": "Version",
+            "status": "Status",
+            "writes": "Posting",
+            "jobs": "Jobs"
+          }
+        },
+        "accounts": {
+          "title": "Social accounts",
+          "none": "No account yet.",
+          "ok": "Normal",
+          "locked": "Locked until {time}",
+          "strikes": "{count, plural, one {# checkpoint} other {# checkpoints}}",
+          "noAgent": "Not assigned",
+          "runs": "{used}/{cap}",
+          "columns": {
+            "account": "Account",
+            "agent": "Agent",
+            "status": "Status",
+            "lastError": "Latest error",
+            "runsToday": "Reads today"
+          }
+        },
+        "pool": {
+          "title": "Posts from system sources",
+          "subscribed": "Receiving",
+          "yes": "Yes",
+          "no": "No",
+          "lastDeliveredAt": "Last delivered",
+          "optOuts": "Sources left out"
+        }
+      }
+    },
+    "users": {
+      "title": "Accounts",
+      "description": "Every registered account. Each read of the list is recorded in the audit log.",
+      "label": "Accounts",
+      "search": "Search by email or name",
+      "loadFailed": "Couldn't read the accounts",
+      "noneMatch": "No account matches the filters.",
+      "empty": "No accounts yet.",
+      "columns": {
+        "email": "Email",
+        "providers": "Sign-in methods",
+        "workspaces": "Workspaces",
+        "createdAt": "Signed up"
+      }
+    },
+    "industries": {
+      "title": "Industries",
+      "description": "The industry catalog and the industries workspaces proposed.",
+      "label": "Industries",
+      "search": "Search by industry name",
+      "loadFailed": "Couldn't read the industries",
+      "noneMatch": "No industry matches the filters.",
+      "empty": "No industries yet.",
+      "columns": {
+        "name": "Name",
+        "status": "Status",
+        "sources": "Sources",
+        "groups": "Facebook groups",
+        "posts7d": "Posts, 7 days",
+        "buyers7d": "Buyers, 7 days",
+        "lastSearchedAt": "Last group search",
+        "origin": "Origin",
+        "createdAt": "Created",
+        "reviewedAt": "Reviewed"
+      },
+      "status": {
+        "pending": "Pending",
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "retired": "Retired"
+      },
+      "origin": {
+        "workspace": "Proposed by a workspace",
+        "operator": "Operator"
+      },
+      "priority": "Priority",
+      "thin": "Thin",
+      "thinHint": "A priority industry with fewer than {kinds} kinds of source or fewer than {groups} Facebook groups.",
+      "kinds": "{count, plural, one {# kind} other {# kinds}}",
+      "buyersOf": "{buyers} of {labelled} posts"
+    },
+    "industry": {
+      "title": "Industry",
+      "description": "The profile the model reads for this industry, and the catalog sources assigned to it.",
+      "loadFailed": "Couldn't read the industry",
+      "nameVi": "Vietnamese name",
+      "nameEn": "English name",
+      "leadDefinition": "Lead definition",
+      "keywords": "Default keywords",
+      "excludeKeywords": "Default exclude keywords",
+      "scoreCriteria": "Scoring criteria",
+      "serviceProfile": "Default service profile",
+      "sources": {
+        "title": "Industry sources",
+        "loadFailed": "Couldn't read the industry's sources",
+        "noneMatch": "No source matches the filters.",
+        "empty": "This industry has no sources yet.",
+        "columns": {
+          "channel": "Channel",
+          "params": "Parameters",
+          "note": "Note",
+          "enabled": "State",
+          "createdAt": "Added",
+          "actions": "Actions"
+        },
+        "enabled": {
+          "on": "On",
+          "off": "Off"
+        }
+      },
+      "priorityOn": "Priority",
+      "priorityOff": "No"
+    },
+    "pool": {
+      "title": "Shared pool",
+      "description": "The shared pool's feeds and how their reads go. Read only.",
+      "label": "Shared pool feeds",
+      "loadFailed": "Couldn't read the shared pool",
+      "noneMatch": "No feed matches the filters.",
+      "none": "The shared pool has no feeds yet.",
+      "unread": "No longer read",
+      "fetched": "{count, plural, one {# post} other {# posts}}",
+      "failing": "{count, plural, one {Failed once} other {Failed # times}}",
+      "empty": "{count, plural, one {Empty once} other {Empty # times}}",
+      "healthy": "Healthy",
+      "columns": {
+        "feed": "Feed",
+        "industries": "Industries",
+        "posts": "Posts",
+        "nextRun": "Next read",
+        "lastRun": "Last read",
+        "health": "Health"
+      }
+    },
+    "discovery": {
+      "title": "Facebook group discovery",
+      "description": "The groups the group finder found, their probe scores by industry, and its web searches. Only approved industries a workspace uses are searched.",
+      "candidates": {
+        "label": "Group candidates",
+        "loadFailed": "Couldn't read the groups",
+        "none": "The group finder has found no group yet.",
+        "noneMatch": "No group matches the filters.",
+        "untitled": "No name yet",
+        "noScore": "Not scored",
+        "score": "{buyers}/{sample} buyer posts",
+        "probes": "{count, plural, =0 {Not probed} one {Probed once} other {Probed # times}}",
+        "columns": {
+          "group": "Group",
+          "industry": "Industry",
+          "state": "State",
+          "scores": "Scores by industry",
+          "probes": "Probes",
+          "createdAt": "Found"
+        }
+      },
+      "state": {
+        "new": "To probe",
+        "probed": "Probed",
+        "unreadable": "Unreadable",
+        "name_filtered": "Filtered by name",
+        "too_few_posts": "Too few posts",
+        "duplicate": "Duplicate"
+      },
+      "foundBy": {
+        "search": "Web search",
+        "feed": "Seen in a post"
+      },
+      "kind": {
+        "probe": "Probe",
+        "review": "Review"
+      },
+      "verdict": {
+        "admitted": "Admitted",
+        "rejected": "Rejected",
+        "kept": "Kept",
+        "retired": "Retired",
+        "over_capacity": "Catalog full"
+      },
+      "searches": {
+        "title": "Searches of the last {days} days",
+        "label": "Group searches",
+        "loadFailed": "Couldn't read the searches",
+        "none": "No search in the last {days} days.",
+        "failed": "Failed",
+        "results": "{count, plural, one {# result} other {# results}}",
+        "columns": {
+          "at": "At",
+          "industry": "Industry",
+          "query": "Query",
+          "engine": "Engine",
+          "result": "Result"
+        }
+      },
+      "request": {
+        "open": "Request a search",
+        "title": "Request a group search",
+        "description": "The group finder searches this industry's groups on its next run (hourly at :17), within its weekly budget, instead of waiting for its schedule. Only industries a workspace uses or that are priority are listed.",
+        "industry": "Industry",
+        "pick": "Pick an industry",
+        "now": "Run now",
+        "nowHint": "Search right now, without waiting for a run and outside the weekly budget: about 15 searches at most (about 15 Serper credits), 10 seconds apart. Results appear in the searches table as they come in.",
+        "confirm": "Send request",
+        "confirmNow": "Run now",
+        "done": "Requested a group search for {industry} at {time}",
+        "doneNow": "Started a group search for {industry} at {time}"
+      }
+    },
+    "audit": {
+      "title": "System audit",
+      "description": "Who did what, across workspaces and in the back office, newest first.",
+      "label": "System audit",
+      "loadFailed": "Couldn't read the audit log",
+      "noneMatch": "No entry matches the filters.",
+      "empty": "Nothing was recorded in this range.",
+      "windowWorkspace": "Showing one workspace's log, over all time.",
+      "windowPicked": "Without a workspace, the range is at most {days} days.",
+      "windowDefault": "Showing the last {days} days. Pick days for another range, at most {max} days.",
+      "tooLong": "The range is too long. Pick at most {days} days, or pick a workspace.",
+      "clearWorkspace": "Stop filtering by workspace",
+      "workspaceTitle": "Workspace",
+      "workspaceChip": "Workspace {id}",
+      "scope": {
+        "system": "System",
+        "workspace": "Workspace"
+      },
+      "actorType": {
+        "user": "User",
+        "system": "System",
+        "agent": "Agent"
+      },
+      "columns": {
+        "at": "Time",
+        "workspace": "Workspace",
+        "actor": "Actor",
+        "action": "Action",
+        "target": "Target",
+        "details": "Details"
+      }
+    },
+    "write": {
+      "irreversible": "No action undoes this.",
+      "reason": "Reason",
+      "reasonHint": "{min} to {max} characters. The reason goes into the audit log.",
+      "unknownOutcome": "It is unclear whether the hub finished. Do not send it again: check the audit log first.",
+      "openAudit": "Open the audit log"
+    },
+    "workspaceActions": {
+      "label": "Workspace actions",
+      "restore": {
+        "open": "Restore",
+        "title": "Restore {name}",
+        "description": "The workspace opens again for its members, with the data it still holds.",
+        "confirm": "Restore",
+        "done": "Restored {name}"
+      }
+    },
+    "industryActions": {
+      "label": "Industry actions",
+      "edit": {
+        "open": "Edit profile"
+      },
+      "review": {
+        "approve": "Approve",
+        "reject": "Reject",
+        "approved": {
+          "title": "Approve the industry {name}",
+          "description": "The industry joins the list workspaces choose from.",
+          "confirm": "Approve",
+          "done": "Approved {name}"
+        },
+        "rejected": {
+          "title": "Reject the industry {name}",
+          "description": "The industry stays out of the list workspaces choose from.",
+          "confirm": "Reject",
+          "done": "Rejected {name}"
+        }
+      },
+      "retire": {
+        "open": "Retire",
+        "title": "Retire the industry {name}",
+        "descriptionStay": "{total, plural, =0 {No workspace uses this industry.} other {{count} workspaces use this industry and keep it.}}",
+        "descriptionMove": "{total, plural, =0 {No workspace uses this industry.} other {{count} workspaces using this industry move to the one chosen.}}",
+        "confirm": "Retire",
+        "done": "Retired {name}, moved {moved} workspaces",
+        "moveTo": "Move the workspaces to",
+        "moveToHint": "Only an approved industry can be chosen.",
+        "stay": "Do not move"
+      },
+      "priority": {
+        "set": "Make priority",
+        "unset": "Remove priority",
+        "on": {
+          "title": "Make {name} priority",
+          "description": "The hub searches groups and reads sources for this industry before any workspace picks it, within the priority industries' own budget.",
+          "confirm": "Make priority",
+          "done": "{name} is priority"
+        },
+        "off": {
+          "title": "Remove priority from {name}",
+          "description": "The hub searches groups and reads sources for this industry only while a workspace uses it.",
+          "confirm": "Remove priority",
+          "done": "{name} is no longer priority"
+        }
+      }
+    },
+    "industryProfile": {
+      "label": "Edit the industry profile",
+      "leadDefinitionHint": "20 to 2000 characters. The model reads this to recognise a lead.",
+      "criteria": {
+        "realClient": "Real client",
+        "budgetOrDeadline": "Budget or deadline",
+        "serviceMatch": "Service match",
+        "detail": "Detail"
+      },
+      "keywords": "Default keywords",
+      "keywordsAdd": "Add a keyword",
+      "keywordsNone": "No keywords yet.",
+      "excludeKeywords": "Default exclude keywords",
+      "excludeKeywordsAdd": "Add an exclude keyword",
+      "excludeKeywordsNone": "No exclude keywords yet.",
+      "services": "Services",
+      "servicesAdd": "Add a service",
+      "servicesNone": "No services yet.",
+      "addTag": "Add",
+      "removeTag": "Remove {value}",
+      "area": "Area",
+      "tone": "Tone",
+      "notes": "Notes",
+      "save": "Save profile",
+      "cancel": "Cancel",
+      "confirmTitle": "Save the industry profile",
+      "changes": "Changes: {parts}. Every workspace on this industry reads the new profile.",
+      "noChanges": "Nothing in the profile changed.",
+      "confirm": "Save",
+      "done": "Industry profile saved",
+      "parts": {
+        "nameVi": "Vietnamese name",
+        "nameEn": "English name",
+        "leadDefinition": "lead definition",
+        "scoreCriteria": "score criteria",
+        "defaultKeywords": "default keywords",
+        "defaultExcludeKeywords": "default exclude keywords",
+        "defaultServiceProfile": "default service profile"
+      }
+    },
+    "sourceActions": {
+      "syncNote": "Workspaces get this change at the next delivery.",
+      "add": {
+        "open": "Add source",
+        "title": "Add a source to the industry",
+        "description": "The source joins the industry's catalog. The industry's workspaces get its posts at the next delivery.",
+        "confirm": "Add source",
+        "done": "Source added",
+        "channel": "Channel",
+        "action": "Action",
+        "actionHint": "For example: group, feed, explore.",
+        "params": "Parameters",
+        "paramsHint": "One key=value a line; keys are lowercase letters only.",
+        "paramsInvalid": "The parameters are not key=value lines.",
+        "note": "Note"
+      },
+      "sync": {
+        "open": "Check reach",
+        "title": "Workspaces served by the catalog",
+        "description": "{total, plural, =0 {No workspace uses this industry yet.} other {{count} workspaces on the industry get posts from the enabled sources by delivery. Nothing is written to a workspace.}}",
+        "confirm": "Check",
+        "done": "{workspaces} workspaces get posts from this catalog"
+      },
+      "toggle": {
+        "on": "Enable",
+        "off": "Disable",
+        "onTitle": "Enable this source",
+        "offTitle": "Disable this source",
+        "doneOn": "Source enabled",
+        "doneOff": "Source disabled"
+      },
+      "remove": {
+        "open": "Remove",
+        "title": "Remove the source from the catalog",
+        "confirm": "Remove source",
+        "done": "Source removed"
+      }
+    },
+    "signals": {
+      "title": "System signals",
+      "openAlerts": "{count, plural, =0 {No alerts} one {# open alert} other {# open alerts}}",
+      "pause": "Pause",
+      "resume": "Resume",
+      "paused": "Paused: counts keep adding up and show when you resume.",
+      "loadFailed": "Could not read the system signals",
+      "empty": "No signals in the last 24 hours. Counts start moving when the hub reads sources, classifies posts and creates leads.",
+      "window": "Last {hours} hours",
+      "alerts": {
+        "title": "Alerts",
+        "open": "{count} open",
+        "none": "No open alerts.",
+        "opened": "opened {ago}",
+        "readFailures": "{channel}: {failed}/{reads} reads failed",
+        "readFailuresDetail": "{rate} of reads failed in the last 60 minutes",
+        "silent": "{minutes, select, none {The hub has not read any source} other {The hub read no source for {minutes} minutes}}",
+        "silentDetail": "Sources are enabled but nothing was read",
+        "agentSilent": "Agent {hostname} offline for {minutes} minutes",
+        "agentSilentDetail": "This agent's jobs are waiting",
+        "llmErrors": "{task}: {errors}/{calls} calls failed",
+        "llmErrorsDetail": "{rate} of calls failed in the last 60 minutes",
+        "poolNoClassify": "The pool is on but the hub has no classify model",
+        "poolNoClassifyDetail": "The pool labels nothing, so no post reaches any workspace",
+        "tiktokCookie": "The system's TikTok session needs renewing",
+        "tiktokCookieDetail": "The last TikTok read needed setup {minutes} minutes ago: TikTok asked to log in, or the hub has no reader address. Replace the cookie or set HUB_TIKTOK_READER_URL as the operations guide says",
+        "tiktokSilent": "{hours, select, none {No TikTok read has succeeded yet} other {No TikTok read succeeded in {hours} hours}}",
+        "tiktokSilentDetail": "{feeds} TikTok feeds are read; check the reader log and the reading account",
+        "catalogEmpty": "{industry}: empty catalog, {workspaces} workspaces use it",
+        "catalogEmptyDetail": "These workspaces only get posts from their own sources",
+        "other": "Alert {key}",
+        "catalogRetired": "{industry} is retired, {workspaces} workspaces still use it",
+        "catalogRetiredDetail": "A retired industry gets no system posts; these workspaces only get posts from their own sources"
+      },
+      "ops": {
+        "title": "Operator notices",
+        "none": "No operator notices yet."
+      },
+      "failing": {
+        "title": "Sources failing most",
+        "none": "No source is failing.",
+        "pool": "Shared pool",
+        "count": "{count} failures in a row"
+      },
+      "flow": {
+        "title": "Processing",
+        "waiting": "Waiting for the first signal…",
+        "reads": "{ok}/{total} reads",
+        "recent": "Latest signals",
+        "summary": "Reads by channel: {channels}. Leads: {leads}, hot leads: {hotLeads}, notified: {notified}.",
+        "channelSummary": "{channel} {ok}/{total} reads fine",
+        "noChannels": "no reads yet",
+        "outs": {
+          "leads": "Leads",
+          "hotLeads": "Hot leads",
+          "notified": "Notified"
+        },
+        "steps": {
+          "reads": "Reads",
+          "newPosts": "New posts",
+          "classified": "Classified",
+          "considered": "Screened for leads"
+        }
+      },
+      "agents": {
+        "title": "Agents",
+        "online": "{online}/{total} online",
+        "none": "No agents yet.",
+        "running": "running {count} jobs",
+        "idle": "idle",
+        "offline": "offline {ago}",
+        "neverSeen": "never connected"
+      },
+      "llm": {
+        "title": "LLM",
+        "head": "calls · errors"
+      },
+      "workspaces": {
+        "title": "Workspaces",
+        "line": "{today} new today"
+      },
+      "groups": {
+        "title": "Group discovery",
+        "capacity": "/{capacity} groups",
+        "line": "{candidates} candidates · {probed} probed · {retired} retired"
+      },
+      "industries": {
+        "title": "Leads by industry",
+        "none": "No leads in the last 24 hours."
+      },
+      "level": {
+        "ok": "OK",
+        "warn": "Warning",
+        "bad": "Failing",
+        "info": "Info",
+        "off": "Off"
+      },
+      "event": {
+        "someWorkspace": "a workspace",
+        "pool": "the shared pool",
+        "read": "Read {channel} · {where}: {count, plural, =0 {no new posts} one {# new post} other {# new posts}}",
+        "readFailed": "Read {channel} · {where} failed with {code}",
+        "classify": "Classified {posts} posts of {where}, {matched} matched an industry",
+        "detect": "{workspace} screened {posts} posts and created {leads} leads",
+        "lead": "{workspace} got a{hot, select, yes { hot} other {}} lead, score {score}",
+        "notice": "Lead sent to {workspace} via {via}",
+        "agent": "An agent of {workspace} {status, select, online {came online} offline {went offline} other {was revoked}}",
+        "llm": "{task}: {calls} calls, {errors} errors",
+        "ops": "Operator notice: {text}"
+      }
+    }
+  },
+  "sourceDisplay": {
+    "actions": {
+      "group": "group",
+      "feed": "feed",
+      "search": "search",
+      "user": "user",
+      "subreddit": "subreddit",
+      "explore": "explore",
+      "board": "board",
+      "channel": "channel"
+    },
+    "channels": {
+      "forum": "Forum"
+    }
+  }
+}

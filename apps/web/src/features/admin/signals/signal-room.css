@@ -1,0 +1,931 @@
+/*
+ * The signal room's own look: a deep blue space, glowing numbers and a hub orb. On its route the
+ * back office's frame has no sidebar and carries `.signal-shell` (see admin-frame.tsx), so the
+ * top bar and the room fill the screen on one sky; no other section gets these colors. Buttons,
+ * pills and the top bar's links are the app's, valued here from the room's palette.
+ */
+.signal-shell,
+.signal-room {
+  --sr-void: #04060e;
+  --sr-line: #1f2c52;
+  --sr-line-2: #16203d;
+  --sr-cyan: #43d6ff;
+  --sr-blue: #2f6bff;
+  --sr-ice: #dbe8ff;
+  --sr-dim: #93a3c8;
+  --sr-ok: #3ee8a5;
+  --sr-warn: #ffc35a;
+  --sr-bad: #ff6b81;
+  --sr-off: #55638c;
+  --sr-gap: 14px;
+  --sr-display: var(--font-signal-display), var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --sr-mono: var(--font-jetbrains-mono), ui-monospace, Menlo, monospace;
+
+  /* The app's variables, read by its buttons and the top bar. */
+  --background: #070d24;
+  --foreground: var(--sr-ice);
+  --card: #0b1330;
+  --card-foreground: var(--sr-ice);
+  --muted: #101a3d;
+  --muted-foreground: var(--sr-dim);
+  --accent: #13204a;
+  --accent-foreground: #fff;
+  --secondary: #13204a;
+  --secondary-foreground: var(--sr-ice);
+  --border: var(--sr-line);
+  --input: var(--sr-line);
+  --ring: var(--sr-cyan);
+  --border-default: var(--sr-line);
+  --border-subtle: var(--sr-line-2);
+  --border-hover: #2c3d70;
+  --text-primary: var(--sr-ice);
+  --text-secondary: var(--sr-ice);
+  --text-muted: var(--sr-dim);
+  --brand: var(--sr-ice);
+  --link: var(--sr-ice);
+
+  color: var(--sr-ice);
+  color-scheme: dark;
+}
+
+/* The sky: on the frame when it is there, on the room itself anywhere else. */
+.signal-shell,
+.signal-room:not(.signal-shell *) {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(1000px 640px at 56% 42%, #0d1c4d 0%, transparent 62%),
+    radial-gradient(700px 500px at 88% 95%, #1a1040 0%, transparent 60%),
+    radial-gradient(600px 420px at 6% 4%, #07223f 0%, transparent 60%),
+    var(--sr-void);
+}
+
+/* Two layers of stars that twinkle out of step: the only motion while no signal comes in. */
+.signal-shell::before,
+.signal-shell::after,
+.signal-room:not(.signal-shell *)::before,
+.signal-room:not(.signal-shell *)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  animation: sr-twinkle 5s ease-in-out infinite alternate;
+}
+.signal-shell::before,
+.signal-room:not(.signal-shell *)::before {
+  background:
+    radial-gradient(1px 1px at 12% 18%, #fff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 64% 71%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 91% 52%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 27% 61%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 55% 12%, #fff 50%, transparent 51%);
+}
+.signal-shell::after,
+.signal-room:not(.signal-shell *)::after {
+  animation-duration: 7s;
+  animation-delay: -3s;
+  background:
+    radial-gradient(1px 1px at 78% 9%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 31% 84%, #fff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 46% 33%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 6% 47%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 84% 88%, #fff 50%, transparent 51%);
+}
+
+/* The content area gives up its own surface to the sky. */
+.signal-shell [data-slot='sidebar-inset'] {
+  background: transparent;
+}
+.signal-shell #main-content {
+  padding: 0;
+}
+
+.signal-room {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: var(--sr-gap);
+  padding: 16px 20px;
+  container-type: inline-size;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.signal-room ::selection {
+  background: #43d6ff40;
+  color: #fff;
+}
+
+/* Paused: everything stays where it is. */
+.signal-room.sr-paused,
+.signal-room.sr-paused * {
+  animation-play-state: paused !important;
+}
+
+/* Header */
+.sr-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+.sr-top h1 {
+  margin: 0;
+  font-family: var(--sr-display);
+  font-weight: 600;
+  font-size: 26px;
+  line-height: 1.2;
+}
+.sr-tools {
+  margin-left: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--sr-mono);
+  font-size: 12px;
+  color: var(--sr-dim);
+}
+.sr-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--sr-line);
+  background: #0a1230cc;
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-family: var(--sr-mono);
+  font-size: 12px;
+}
+.sr-note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--sr-dim);
+}
+
+/* Layout */
+/*
+ * From 1280px the room fills the screen it has: the three columns take what the header and the
+ * stats leave, the stage stretches, and a side panel with a long list scrolls inside itself.
+ */
+.sr-grid {
+  flex: 1 1 0;
+  min-height: 500px;
+  display: grid;
+  gap: var(--sr-gap);
+  /* The side columns give way first, so the stage keeps its width on a 1280px screen. */
+  grid-template-columns: clamp(236px, 24cqi, 300px) minmax(0, 1fr) clamp(252px, 26cqi, 320px);
+  grid-template-rows: minmax(0, 1fr);
+}
+.sr-grid > * {
+  min-width: 0;
+}
+.sr-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sr-gap);
+  min-height: 0;
+}
+.sr-col > .sr-panel {
+  flex: 0 1 auto;
+  min-height: 120px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--sr-line) transparent;
+}
+.sr-col > .sr-panel:last-child {
+  flex: 1 1 auto;
+}
+.sr-stats {
+  display: grid;
+  gap: var(--sr-gap);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+@media (max-width: 1279px) {
+  .sr-grid {
+    flex: none;
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+  .sr-col > .sr-panel {
+    overflow-y: visible;
+  }
+  .sr-core {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+}
+
+/* Panels */
+.sr-panel {
+  min-width: 0;
+  background: linear-gradient(180deg, #0b1330d9, #060a1ad9);
+  border: 1px solid var(--sr-line);
+  border-radius: 14px;
+  padding: 16px;
+}
+.sr-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.sr-head h2 {
+  margin: 0;
+  font-family: var(--sr-display);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--sr-cyan);
+}
+.sr-head small {
+  font-family: var(--sr-mono);
+  font-size: 12px;
+  color: var(--sr-dim);
+}
+.sr-panel ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.sr-num {
+  font-family: var(--sr-mono);
+  font-variant-numeric: tabular-nums;
+}
+.sr-empty {
+  margin: 0;
+  font-size: 13px;
+  color: var(--sr-dim);
+}
+.sr-sub {
+  margin: 16px 0 8px;
+}
+
+/* Status dot; every dot sits next to a word that says the same thing. */
+.sr-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--sr-ok);
+  box-shadow: 0 0 10px var(--sr-ok);
+}
+.sr-dot[data-tone='warn'] {
+  background: var(--sr-warn);
+  box-shadow: 0 0 10px var(--sr-warn);
+}
+.sr-dot[data-tone='bad'] {
+  background: var(--sr-bad);
+  box-shadow: 0 0 10px var(--sr-bad);
+}
+.sr-dot[data-tone='off'],
+.sr-dot[data-tone='info'] {
+  background: var(--sr-off);
+  box-shadow: none;
+}
+.sr-dot[data-ping] {
+  position: relative;
+}
+.sr-dot[data-ping]::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  color: var(--sr-ok);
+  animation: sr-ping 1.8s ease-out infinite;
+}
+.sr-dot[data-ping][data-tone='bad']::after {
+  color: var(--sr-bad);
+}
+.sr-dot[data-ping][data-tone='warn']::after {
+  color: var(--sr-warn);
+}
+
+/* Rows of the side panels: a dot, a name and a short fact. */
+.sr-rows li {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 8px 0;
+  font-size: 13px;
+}
+.sr-rows li + li {
+  border-top: 1px solid var(--sr-line-2);
+}
+.sr-rows li > span:nth-child(2) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* A failing source: its name beside the error code, the count on a line of its own below. */
+.sr-failing li {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 2px 12px;
+}
+.sr-failing li > :first-child {
+  grid-row: 1 / 3;
+}
+.sr-two {
+  display: contents;
+}
+.sr-two > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sr-two > span {
+  grid-column: 2;
+}
+.sr-two > small {
+  grid-column: 2 / -1;
+  grid-row: 2;
+}
+.sr-failing .sr-code {
+  grid-column: 3;
+  grid-row: 1;
+}
+/* An agent: the host keeps its share of the row, a long state wraps under itself. */
+.sr-agents li {
+  grid-template-columns: 8px minmax(40%, 1fr) minmax(0, auto);
+}
+.sr-rows.sr-agents small {
+  white-space: normal;
+  text-align: right;
+}
+.sr-rows small {
+  font-family: var(--sr-mono);
+  font-size: 12px;
+  color: var(--sr-dim);
+  white-space: nowrap;
+}
+.sr-alerts li {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr);
+  gap: 12px;
+  padding: 10px 0;
+}
+.sr-alerts li + li {
+  border-top: 1px solid var(--sr-line-2);
+}
+.sr-alerts .sr-dot {
+  margin-top: 6px;
+}
+.sr-alerts b {
+  display: block;
+  font-weight: 600;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.sr-alerts span:not(.sr-dot) {
+  display: block;
+  font-size: 12px;
+  color: var(--sr-dim);
+}
+.sr-ops li {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 12px;
+  padding: 6px 0;
+  font-size: 12px;
+}
+.sr-ops time {
+  font-family: var(--sr-mono);
+  color: var(--sr-dim);
+}
+.sr-ops span {
+  overflow-wrap: anywhere;
+}
+.sr-code {
+  font-family: var(--sr-mono);
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid #6b5320;
+  color: var(--sr-warn);
+  white-space: nowrap;
+}
+.sr-llm li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 56px;
+  gap: 12px;
+  padding: 8px 0;
+  font-family: var(--sr-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.sr-llm li + li {
+  border-top: 1px solid var(--sr-line-2);
+}
+.sr-llm li > span:first-child {
+  font-family: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sr-llm li > :nth-child(n + 2) {
+  text-align: right;
+}
+.sr-llm [data-tone='warn'] {
+  color: var(--sr-warn);
+}
+.sr-llm [data-tone='bad'] {
+  color: var(--sr-bad);
+}
+
+/* Center: the reading line, the stage, the steps and the log. */
+.sr-core {
+  display: flex;
+  flex-direction: column;
+}
+.sr-core > * {
+  flex: none;
+}
+.sr-reading {
+  margin: 0 0 8px;
+  font-family: var(--sr-mono);
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sr-caret {
+  display: inline-block;
+  width: 8px;
+  height: 16px;
+  margin-left: 2px;
+  vertical-align: -2px;
+  background: var(--sr-cyan);
+  animation: sr-blink 1s steps(1) infinite;
+}
+.sr-core > .sr-stage {
+  flex: 1 1 300px;
+  min-height: 200px;
+}
+.sr-stage {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(116px, 26%) minmax(0, 1fr) minmax(116px, 26%);
+  margin-bottom: 16px;
+}
+.sr-flow {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.sr-flow path {
+  fill: none;
+  stroke: var(--sr-blue);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 7;
+  opacity: 0.55;
+  vector-effect: non-scaling-stroke;
+  animation: sr-dash 1.4s linear infinite;
+}
+.sr-flow path[data-tone='warn'] {
+  stroke: var(--sr-warn);
+}
+.sr-flow path[data-tone='bad'] {
+  stroke: var(--sr-bad);
+  animation-duration: 4s;
+}
+.sr-points {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.sr-point {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  margin: -3px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 8px 2px var(--sr-cyan);
+}
+.sr-point[data-tone='warn'] {
+  box-shadow: 0 0 8px 2px var(--sr-warn);
+}
+.sr-point[data-tone='bad'] {
+  box-shadow: 0 0 8px 2px var(--sr-bad);
+}
+.sr-point[data-tone='ok'] {
+  box-shadow: 0 0 10px 3px var(--sr-ok);
+}
+.sr-side {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-auto-rows: 1fr;
+}
+.sr-chip {
+  align-self: center;
+  min-width: 0;
+  border: 1px solid var(--sr-line);
+  background: #070d24;
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+.sr-chip b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sr-chip > span {
+  display: block;
+  font-family: var(--sr-mono);
+  font-size: 12px;
+  color: var(--sr-dim);
+}
+.sr-chip strong {
+  display: block;
+  font-family: var(--sr-mono);
+  font-size: 26px;
+  line-height: 1.1;
+  color: var(--sr-cyan);
+  text-shadow: 0 0 18px #43d6ff55;
+  font-variant-numeric: tabular-nums;
+}
+.sr-orbwrap {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+}
+.sr-orb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 128px;
+  height: 128px;
+  border-radius: 50%;
+  font-family: var(--sr-display);
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: 0.16em;
+  color: #fff;
+  background: radial-gradient(circle at 35% 30%, #7fe6ff, #2f6bff 55%, #0a1e6b);
+  box-shadow:
+    0 0 50px #2f6bff99,
+    inset 0 0 22px #ffffff40;
+  animation: sr-breathe 3.2s ease-in-out infinite;
+}
+.sr-orb::before,
+.sr-orb::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  border: 1px dashed #43d6ff88;
+}
+.sr-orb::before {
+  inset: -16px;
+  animation: sr-spin 14s linear infinite;
+}
+.sr-orb::after {
+  inset: -32px;
+  border-color: #2f6bff66;
+  animation: sr-spin 22s linear infinite reverse;
+}
+.sr-orb > span {
+  position: relative;
+  z-index: 1;
+}
+.sr-sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent 0 60%, #ffffff55 75%, transparent 90%);
+  mix-blend-mode: screen;
+  animation: sr-spin 5s linear infinite;
+}
+.sr-ripple {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid var(--sr-cyan);
+  opacity: 0;
+  pointer-events: none;
+}
+.sr-orb[data-beat] {
+  animation:
+    sr-thump 0.5s ease-out,
+    sr-breathe 3.2s ease-in-out infinite;
+}
+.sr-orb[data-beat] .sr-ripple {
+  animation: sr-ripple 0.9s ease-out;
+}
+.sr-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid var(--sr-line-2);
+  border-bottom: 1px solid var(--sr-line-2);
+  padding: 12px 0;
+  margin-bottom: 12px;
+}
+.sr-steps > div {
+  min-width: 0;
+  padding: 0 12px;
+}
+.sr-steps > div + div {
+  border-left: 1px solid var(--sr-line-2);
+}
+.sr-steps b {
+  display: block;
+  font-family: var(--sr-mono);
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.sr-steps span {
+  display: block;
+  font-size: 12px;
+  color: var(--sr-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sr-log {
+  min-height: 112px;
+  font-family: var(--sr-mono);
+  font-size: 12px;
+}
+.sr-log li {
+  display: grid;
+  grid-template-columns: 68px minmax(0, 1fr);
+  gap: 12px;
+  padding: 4px 0;
+  color: var(--sr-dim);
+  white-space: nowrap;
+}
+.sr-log li span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sr-log li:first-child {
+  color: var(--sr-ice);
+  animation: sr-rise 0.4s ease-out;
+}
+.sr-log li[data-tone='warn'] span {
+  color: var(--sr-warn);
+}
+.sr-log li[data-tone='bad'] span {
+  color: var(--sr-bad);
+}
+.sr-log li[data-tone='ok'] span {
+  color: var(--sr-ok);
+}
+
+/* Bottom stats */
+.sr-stats > .sr-panel {
+  padding: 12px 16px;
+}
+.sr-stats .sr-head {
+  margin-bottom: 8px;
+}
+.sr-stat {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 16px;
+  align-items: end;
+}
+.sr-stat .sr-head {
+  grid-column: 1 / -1;
+}
+.sr-stat strong {
+  font-family: var(--sr-mono);
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--sr-cyan);
+  text-shadow: 0 0 18px #43d6ff55;
+  font-variant-numeric: tabular-nums;
+}
+.sr-stat strong small {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--sr-dim);
+  text-shadow: none;
+}
+.sr-stat p {
+  grid-column: 1;
+  margin: 0;
+  font-size: 12px;
+  color: var(--sr-dim);
+}
+.sr-spark {
+  grid-column: 2;
+  grid-row: 2 / 4;
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 44px;
+}
+.sr-spark i {
+  width: 6px;
+  min-height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, var(--sr-cyan), var(--sr-blue));
+}
+/* One line per industry: its name, its share as a bar, its leads. */
+.sr-bars li {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) minmax(24px, auto);
+  gap: 12px;
+  align-items: center;
+  padding: 2px 0;
+  font-size: 12px;
+}
+.sr-bars .sr-num {
+  grid-column: 3;
+  text-align: right;
+}
+.sr-bars li > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sr-bars li > i {
+  grid-column: 2;
+  grid-row: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--sr-line-2);
+}
+.sr-bars li > i > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--sr-blue), var(--sr-cyan));
+}
+
+/* Loading: the layout's boxes, dim. */
+.sr-skeleton {
+  border-radius: 8px;
+  background: var(--sr-line-2);
+  animation: sr-blink 1.6s ease-in-out infinite;
+}
+
+@keyframes sr-twinkle {
+  from {
+    opacity: 0.25;
+  }
+  to {
+    opacity: 0.8;
+  }
+}
+@keyframes sr-ping {
+  from {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(3.2);
+    opacity: 0;
+  }
+}
+@keyframes sr-ripple {
+  from {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+@keyframes sr-thump {
+  35% {
+    transform: scale(1.07);
+  }
+}
+@keyframes sr-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+@keyframes sr-dash {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+@keyframes sr-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes sr-breathe {
+  50% {
+    box-shadow:
+      0 0 80px #2f6bffcc,
+      inset 0 0 22px #ffffff40;
+  }
+}
+@keyframes sr-rise {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+/*
+ * Narrow screens. Below 900px the three stats no longer fit side by side; on a phone every panel
+ * takes the full width, the stage shrinks around a smaller orb, and the reading line and the log
+ * wrap instead of cutting their text.
+ */
+@media (max-width: 899px) {
+  .sr-stats {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .sr-stats > .sr-panel:last-child {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 639px) {
+  .signal-room {
+    padding: 12px;
+  }
+  .sr-top h1 {
+    font-size: 22px;
+  }
+  .sr-tools {
+    margin-left: 0;
+    width: 100%;
+    justify-content: space-between;
+  }
+  .sr-grid,
+  .sr-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sr-panel {
+    padding: 14px;
+  }
+  .sr-reading {
+    min-height: 2.9em;
+    white-space: normal;
+  }
+  .sr-stage {
+    grid-template-columns: minmax(100px, 31%) minmax(0, 1fr) minmax(100px, 31%);
+  }
+  .sr-chip {
+    padding: 6px 8px;
+  }
+  .sr-chip strong {
+    font-size: 20px;
+  }
+  .sr-orb {
+    width: 72px;
+    height: 72px;
+    font-size: 12px;
+    box-shadow:
+      0 0 28px #2f6bff99,
+      inset 0 0 14px #ffffff40;
+  }
+  .sr-orb::before {
+    inset: -9px;
+  }
+  .sr-orb::after {
+    inset: -18px;
+  }
+  .sr-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 12px;
+  }
+  .sr-steps > div:nth-child(odd) {
+    border-left: 0;
+    padding-left: 0;
+  }
+  .sr-log li {
+    white-space: normal;
+  }
+  .sr-log li span {
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .signal-shell::before,
+  .signal-shell::after,
+  .signal-room,
+  .signal-room *,
+  .signal-room::before,
+  .signal-room::after,
+  .signal-room *::before,
+  .signal-room *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

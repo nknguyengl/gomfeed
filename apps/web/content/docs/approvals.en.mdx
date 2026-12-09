@@ -1,0 +1,46 @@
+---
+title: Approve leads in Telegram and Discord
+description: Get drafted lead cards in Telegram or Discord and approve, edit or skip them right in the chat.
+---
+
+When a new lead is drafted, linked members get a card in Telegram or Discord. From that card you approve, edit or skip the lead without opening Gom Feed.
+
+Zalo only notifies: each new drafted lead sends a message with the platform, the score and a link, and approving, editing or skipping happens on the web.
+
+## Admins: connect the bot
+
+Go to **Settings** › **Integrations**. Only owners and admins see this page.
+
+**Telegram**
+
+1. Create a bot with BotFather in Telegram and copy its token.
+2. Paste the token in **Bot token** under Telegram bot and save.
+
+If the status reads **Polled elsewhere**, another program is using this token. Create a separate bot for Gom Feed.
+
+**Discord**
+
+1. Create an application in the Discord developer portal, add a bot to it and copy the token.
+2. Enter the token and the **Server ID**: right-click the server in Discord, then choose **Copy Server ID**.
+3. Press **Add the bot to the server**.
+
+**Zalo**
+
+1. In the Zalo app, search for "Zalo Bot Creator" to create a bot and copy its token.
+2. Paste the token in the Zalo bot section and save.
+
+The free Zalo Bot plan allows 50 users and 3,000 messages a month. Over the quota, Gom Feed stops sending and tries again every hour.
+
+Disconnecting deletes the token and removes every member's link. Cards already sent stop working.
+
+## Members: link your chat
+
+Go to **My links**:
+
+- **Telegram**: press **Get Telegram link code**, then press **Open in Telegram** and send the code to the bot before it expires.
+- **Discord**: press **Get Discord link code**, then run the command shown on the page in the workspace's Discord server. Cards arrive as direct messages from the bot, so allow direct messages from server members in the server's privacy settings.
+- **Zalo**: press **Get Zalo link code**, then in Zalo open a private chat with the workspace's bot and send it the code.
+
+If Telegram shows **Bot blocked**, send `/start` to the bot again. If Discord shows **DMs closed**, allow direct messages from server members, then press a button on a card the bot sent you or link again with a new code. You can **Unlink** at any time.
+
+The **Viewer** role cannot approve leads, so members with that role get no cards.

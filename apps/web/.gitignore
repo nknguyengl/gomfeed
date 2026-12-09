@@ -1,0 +1,10 @@
+/.next/
+/out/
+next-env.d.ts
+*.tsbuildinfo
+test-results/
+.env*
+!.env.example
+# Copied from packaging/install by scripts/copy-install-scripts.ts
+/public/install.sh
+/public/install.ps1

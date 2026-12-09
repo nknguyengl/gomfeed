@@ -1,0 +1,81 @@
+---
+title: Cài agent trên máy tính
+description: Cài ứng dụng Gomfeed trên macOS hoặc Windows để đọc nhóm kín và đăng bình luận bằng tài khoản của bạn.
+---
+
+Agent là một chương trình nhỏ chạy trên máy tính của bạn. Nó mở Chrome để đọc feed và đăng bình luận bằng tài khoản mạng xã hội thật của bạn.
+
+Bạn **không cần** agent nếu chỉ tự đăng câu trả lời. Agent chỉ cần khi bạn muốn đăng từ máy mình, đọc nhóm kín, hoặc đọc X, Instagram và bảng tin cá nhân.
+
+Chỉ chủ sở hữu và quản trị viên được thêm máy và tài khoản mạng xã hội.
+
+## Cần chuẩn bị
+
+- Máy Mac (chip Apple hoặc Intel, macOS 13 trở lên) hoặc máy Windows 10, 11 bản 64-bit.
+- Google Chrome đã cài sẵn.
+
+## Cài ứng dụng Gomfeed
+
+Trong Gom Feed, mở mục **Agent**, bấm **Thêm máy**. Tốt nhất là mở trang này ngay trên máy bạn muốn cài.
+
+1. **Tải ứng dụng**: tệp .dmg cho Mac, tệp .exe cho Windows.
+2. **Mở ứng dụng lần đầu**: Gomfeed chưa có chứng chỉ của Apple hay Microsoft nên máy sẽ cảnh báo một lần. Trang **Thêm máy** hướng dẫn từng bước bỏ qua cảnh báo cho máy của bạn. Trên Mac, bước này cần mật khẩu của tài khoản quản trị máy.
+3. **Làm theo ứng dụng**: cửa sổ **Cài đặt Gomfeed** đi qua năm việc: **Google Chrome**, **Cài đặt Gomfeed**, **Đăng nhập Gomfeed** (trình duyệt mở Gom Feed, bạn bấm **Cho phép**), **Đăng nhập mạng xã hội** (bấm **Mở Chrome** rồi đăng nhập các tài khoản), và **Hoàn tất**.
+
+Xong, Gomfeed chạy nền mỗi khi bật máy và nằm trên thanh menu (Mac) hoặc khay hệ thống (Windows), kể cả khi bạn đóng cửa sổ. Từ biểu tượng đó, bạn **Tạm dừng** hoặc **Tiếp tục**, bật hoặc tắt đăng bình luận, **Mở Chrome của profile** để đăng nhập lại mạng xã hội, hoặc **Mở trình hướng dẫn** để xem lại các bước. **Thoát** chỉ đóng biểu tượng; Gomfeed vẫn chạy nền.
+
+Agent chạy dưới tên người duyệt máy, và ngừng hoạt động nếu người đó rời không gian làm việc.
+
+<Callout title="Máy không có trình duyệt">
+Ở bước **Thêm máy**, mục **Máy không có trình duyệt** tạo một token đăng ký. Token chỉ hiện một lần, chỉ dùng được cho một máy, và hết hạn sau một giờ. Cách này dùng dòng lệnh, xem phần cuối trang.
+</Callout>
+
+## Thêm tài khoản mạng xã hội
+
+Mở mục **Tài khoản**, bấm **Thêm tài khoản**, chọn nền tảng, rồi gán tài khoản cho một hồ sơ trình duyệt của agent. Tài khoản chưa gán sẽ không nhận việc. Ở cột **Được đăng**, chọn thành viên nào được đăng bình luận bằng tài khoản đó.
+
+Để gán nhiều tài khoản một lúc, đánh dấu các ô ở đầu dòng rồi bấm **Gán agent** và chọn máy. Gom Feed tự chọn hồ sơ còn trống của máy cho từng nền tảng, mỗi hồ sơ giữ một tài khoản của mỗi nền tảng. Tài khoản nào không gán được, ví dụ vì máy đã hết hồ sơ trống cho nền tảng đó, được liệt kê kèm lý do.
+
+Phiên đăng nhập nằm trong Chrome của agent trên máy bạn. Agent dùng một hồ sơ Chrome riêng, không đụng tới hồ sơ Chrome của bạn. Gom Feed không nhận mật khẩu mạng xã hội của bạn.
+
+## Cho phép đăng bình luận
+
+Mặc định agent chỉ đọc, chưa đăng. Để cho phép đăng bình luận đã duyệt từ máy này, bấm biểu tượng Gomfeed trên thanh menu (Mac) hoặc khay hệ thống (Windows), chọn **Bật đăng bình luận**, đọc cảnh báo rồi bấm **Bật đăng bình luận** lần nữa. Muốn dừng, chọn **Tắt đăng bình luận** ở cùng chỗ: việc tắt có hiệu lực ngay, không hỏi lại. Mục này chỉ hiện khi Gomfeed đã đăng nhập.
+
+Trong mục **Agent**, mỗi máy hiện **Được đăng** hoặc **Không đăng**. Với bản cài bằng dòng lệnh, dùng `gomfeed writes on` và `gomfeed writes off` (xem bảng lệnh bên dưới).
+
+## Cài bằng dòng lệnh (nâng cao)
+
+Mở **Cách nâng cao (dòng lệnh)** ở trang **Thêm máy** nếu bạn quen dùng Terminal hoặc PowerShell. Cách này chỉ cài cho người dùng của bạn, không cần quyền quản trị.
+
+Trang **Thêm máy** hiện sẵn các lệnh với địa chỉ Gom Feed của bạn. Ở đây `https://gomfeed.example.com` chỉ là ví dụ.
+
+**1. Cài đặt.** Chạy lệnh cho hệ điều hành của bạn:
+
+```sh title="macOS (Terminal)"
+curl -fsSL https://gomfeed.example.com/install.sh | sh
+```
+
+```powershell title="Windows (PowerShell)"
+irm https://gomfeed.example.com/install.ps1 | iex
+```
+
+**2. Thiết lập.** Chạy `gomfeed setup --url https://gomfeed.example.com`. Lệnh này mở Gom Feed để bạn duyệt máy, mở Chrome để bạn đăng nhập các mạng xã hội, rồi chạy agent ở chế độ nền. Nếu máy báo không tìm thấy lệnh `gomfeed`, hãy mở một cửa sổ terminal mới rồi chạy lại.
+
+| Lệnh | Việc làm |
+| --- | --- |
+| `gomfeed status` | Xem trạng thái agent trên máy này |
+| `gomfeed doctor` | Kiểm tra kết nối, Chrome và các lần đăng nhập |
+| `gomfeed profile open <tên>` | Mở Chrome của một hồ sơ để đăng nhập lại |
+| `gomfeed writes on`, `off`, `status` | Bật, tắt hoặc xem quyền đăng bình luận |
+
+Gỡ bản cài bằng dòng lệnh:
+
+- macOS: `curl -fsSL https://gomfeed.example.com/install.sh | sh -s -- --uninstall`
+- Windows: tải [install.ps1](/install.ps1) rồi chạy `powershell -ExecutionPolicy Bypass -File install.ps1 -Uninstall`
+
+Việc gỡ cài đặt giữ lại thông tin đăng nhập, nhật ký và hồ sơ Chrome của agent, và in ra nơi lưu để bạn tự xoá nếu muốn.
+
+## Ngừng dùng một máy
+
+Thu hồi máy ở mục **Agent** để gỡ các tài khoản đã gán cho nó. Máy đã thu hồi vẫn nằm trong danh sách; bấm **Xoá** để xoá hẳn máy cùng lịch sử chạy việc của nó. Bình luận đã đăng và khách tiềm năng vẫn được giữ. Nếu máy còn bình luận chưa rõ đã đăng hay chưa, hoặc còn việc đang chạy, hãy xử lý ở mục **Tiếp cận** trước.

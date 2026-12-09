@@ -1,0 +1,49 @@
+@import "tailwindcss";
+@import "../../styles/tokens.css";
+@import "fumadocs-ui/css/neutral.css";
+@import "fumadocs-ui/css/preset.css";
+
+/*
+ * The guides' styles, loaded only by the (docs) root layout so the app keeps its own. Fumadocs'
+ * color variables take the Gom Feed tokens, which tokens.css switches under .dark.
+ */
+@theme inline {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, "SF Mono", Menlo, monospace;
+
+  --color-fd-background: var(--bg);
+  --color-fd-foreground: var(--text-primary);
+  --color-fd-muted: var(--surface-hover);
+  --color-fd-muted-foreground: var(--text-muted);
+  --color-fd-popover: var(--surface);
+  --color-fd-popover-foreground: var(--text-primary);
+  --color-fd-card: var(--surface);
+  --color-fd-card-foreground: var(--text-primary);
+  --color-fd-border: var(--border-default);
+  --color-fd-primary: var(--brand-strong);
+  --color-fd-primary-foreground: var(--brand-on);
+  --color-fd-secondary: var(--surface-raised);
+  --color-fd-secondary-foreground: var(--text-primary);
+  --color-fd-accent: var(--surface-hover);
+  --color-fd-accent-foreground: var(--text-primary);
+  --color-fd-ring: var(--brand);
+
+  /* The brand mark in the nav paints with the app's primary pair. */
+  --color-primary: var(--brand-strong);
+  --color-primary-foreground: var(--brand-on);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    accent-color: var(--brand-strong);
+    scrollbar-color: var(--border-hover) transparent;
+  }
+  body {
+    letter-spacing: -0.011em;
+  }
+  ::selection {
+    background: var(--brand-ring);
+    color: var(--text-primary);
+  }
+}

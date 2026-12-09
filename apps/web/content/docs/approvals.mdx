@@ -1,0 +1,46 @@
+---
+title: Duyệt qua Telegram và Discord
+description: Nhận thẻ khách tiềm năng đã có nháp trong Telegram hoặc Discord và duyệt, sửa hay bỏ qua ngay trong chat.
+---
+
+Khi có khách tiềm năng mới được soạn nháp, thành viên đã liên kết sẽ nhận một thẻ trong Telegram hoặc Discord. Từ thẻ đó, bạn duyệt, sửa hoặc bỏ qua mà không cần mở Gom Feed.
+
+Zalo chỉ thông báo: mỗi khách tiềm năng mới đã có nháp gửi một tin gồm nền tảng, điểm và link, còn việc duyệt, sửa hay bỏ qua làm trên web.
+
+## Quản trị viên: kết nối bot
+
+Vào **Cài đặt** › **Tích hợp**. Chỉ chủ sở hữu và quản trị viên thấy mục này.
+
+**Telegram**
+
+1. Tạo một bot bằng BotFather trong Telegram và chép token của bot.
+2. Dán token vào ô **Token bot** trong phần Bot Telegram và lưu.
+
+Nếu trạng thái là **Đang được nhận ở nơi khác**, token này đang được một chương trình khác dùng. Hãy tạo một bot riêng cho Gom Feed.
+
+**Discord**
+
+1. Tạo một ứng dụng trong Discord Developer Portal, thêm bot và chép token.
+2. Nhập token và **ID server**: chuột phải vào server trong Discord, rồi chọn **Copy Server ID**.
+3. Bấm **Thêm bot vào server**.
+
+**Zalo**
+
+1. Trong app Zalo, tìm "Zalo Bot Creator" để tạo bot và chép token của bot.
+2. Dán token vào phần Bot Zalo và lưu.
+
+Gói miễn phí của Zalo Bot giới hạn 50 người dùng và 3.000 tin mỗi tháng. Khi hết hạn mức, Gom Feed dừng gửi và thử lại sau mỗi giờ.
+
+Khi ngắt kết nối, token bị xoá và liên kết của mọi thành viên bị gỡ. Các thẻ đã gửi sẽ không còn dùng được.
+
+## Thành viên: liên kết chat của bạn
+
+Vào **Liên kết của tôi**:
+
+- **Telegram**: bấm **Lấy mã liên kết Telegram**, rồi bấm **Mở trong Telegram** và gửi mã cho bot trước khi mã hết hạn.
+- **Discord**: bấm **Lấy mã liên kết Discord** rồi chạy lệnh hiện trên trang trong server Discord của không gian làm việc. Thẻ tới qua tin nhắn riêng từ bot, nên bạn cần cho phép tin nhắn riêng từ thành viên server trong cài đặt quyền riêng tư của server.
+- **Zalo**: bấm **Lấy mã liên kết Zalo**, rồi trong Zalo mở chat riêng với bot của không gian làm việc và gửi mã đó.
+
+Nếu Telegram hiện **Đã chặn bot**, hãy gửi lại `/start` cho bot. Nếu Discord hiện **Đóng tin nhắn riêng**, hãy cho phép tin nhắn riêng từ thành viên server, rồi bấm một nút trên thẻ bot đã gửi hoặc liên kết lại bằng mã mới. Bạn có thể **Huỷ liên kết** bất cứ lúc nào.
+
+Vai trò **Chỉ xem** không duyệt được bản nháp, nên thành viên có vai trò này không nhận thẻ.

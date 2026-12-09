@@ -1,0 +1,39 @@
+---
+title: Sources and topics
+description: Where Gom Feed reads posts, how to add your own sources, and how to tune which posts count as leads.
+---
+
+## Sources the system follows
+
+Gom Feed follows the sources where customers in your industry tend to ask, such as Facebook groups, Threads keywords, subreddits, forums or YouTube channels. New posts from them reach **Overview** and **Posts** on their own; there is nothing to set up.
+
+At the top of **Sources**, a summary shows how many sources of each kind the system follows for your industry, and when its latest posts came. The system picks and runs these sources, so they are not named, and you cannot turn them on or off or edit them.
+
+When your industry has no system sources yet, setup suggests a few sources that fit it. They are added as your own sources: they sit in the list in **Sources**, and you can edit or delete them like any other.
+
+## Your own sources
+
+In **Sources**, press **Add source** and choose:
+
+- **Kind**: the platform and how posts are read, for example a Facebook group, a Threads keyword, a user or a subreddit. Gom Feed supports Facebook, Threads, Reddit, X, Instagram and Bluesky.
+- **Target**: the group id or slug, the keyword to search, the username (without @) or the subreddit (without r/).
+- **Read with**: **No login needed** for public places, or a social account you added. Private groups need the [Gomfeed app on your computer](/docs/computer-agent) and a social account. When the workspace has no computer yet, the source form shows the steps to set one up and links to the install page.
+
+A new source is read on the next round. A Facebook group with no **Label** takes the group's name once Gom Feed knows it; a label you wrote is kept. Only owners and admins can add sources.
+
+Nothing limits how many sources you add. Your public sources are read in turn with those of other workspaces, so the more of them you add, the less often each one is read.
+
+## Tune which posts count as leads
+
+Go to **Settings** › **Lead settings**:
+
+- **Industry**: Gom Feed looks for leads only once the workspace has an industry. Describe what you sell and press **Suggest an industry**. When you pick an industry, its default keywords, exclude keywords and services fill the fields that are still empty.
+- **Keywords**: a post containing a keyword is always screened, whatever its topics. Case and diacritics do not matter. Press Enter to add one, or paste several separated by commas.
+- **Exclude keywords**: a post containing one of these phrases is never screened as a lead, even when it matches the industry or a keyword. Each phrase needs at least two words, like “now hiring” or “we offer”, because a single word would also keep out buyers' posts. Under the field, Gom Feed shows how many recent posts each phrase kept out. You can also add exclude keywords when you [skip a lead](/docs/leads#approve-a-lead).
+- **Minimum score (0–1)**: leads below it are kept but not drafted. The default is 0.6.
+- **Stale after (hours)**: a lead not yet approved whose post is older becomes stale. The default is 72 hours.
+- **Analysis language**: Vietnamese (the default) or English. The reasons why a post is a lead and why it got its score are written in this language, for the whole team, for leads found from when you save.
+- **Service profile**: the services you sell, the served area, the tone and notes. Drafts use it to mention the right services in your voice.
+- **Assignment**: leads of a source can go straight to one member instead of the shared pool.
+
+Only owners and admins can change these settings.

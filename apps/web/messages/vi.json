@@ -1,0 +1,3477 @@
+{
+  "common": {
+    "appName": "Gom Feed",
+    "appDescription": "Gom bài đăng từ mạng xã hội về một chỗ, đọc nhanh và lọc ra khách tiềm năng.",
+    "search": "Tìm kiếm",
+    "clearFilters": "Xoá bộ lọc",
+    "allChannels": "Mọi kênh",
+    "addSource": "Thêm nguồn",
+    "retry": "Thử lại",
+    "cancel": "Huỷ",
+    "open": "Mở",
+    "close": "Đóng",
+    "anonymous": "Ẩn danh",
+    "copied": "Đã chép"
+  },
+  "nav": {
+    "label": "Điều hướng chính",
+    "groups": {
+      "collect": "Thu thập",
+      "leads": "Khách tiềm năng",
+      "operations": "Vận hành",
+      "settings": "Cài đặt"
+    },
+    "dashboard": "Tổng quan",
+    "sources": "Nguồn",
+    "items": "Bài viết",
+    "leads": "Khách tiềm năng",
+    "outreach": "Tiếp cận",
+    "unknownPosts": "Bài đăng chưa rõ",
+    "replies": "Phản hồi",
+    "agents": "Agent",
+    "accounts": "Tài khoản",
+    "members": "Thành viên",
+    "workspace": "Không gian làm việc",
+    "leadSettings": "Cài đặt khách tiềm năng",
+    "outreachSettings": "Cài đặt tiếp cận",
+    "llm": "LLM",
+    "integrations": "Tích hợp",
+    "myLinks": "Liên kết của tôi",
+    "audit": "Nhật ký hoạt động",
+    "shortcutsFor": "Lối tắt cho {name}",
+    "shortcuts": {
+      "addSource": "Thêm nguồn",
+      "enabledOn": "Nguồn đang bật",
+      "enabledOff": "Nguồn đang tắt",
+      "day": "Bài trong 24 giờ qua",
+      "week": "Bài trong 7 ngày qua",
+      "month": "Bài trong 30 ngày qua",
+      "review": "Khách đã có nháp",
+      "pending": "Khách chờ duyệt",
+      "posted": "Khách đã được trả lời"
+    },
+    "counts": {
+      "failingSources": "{count} nguồn đang lỗi",
+      "pendingLeads": "{count} khách tiềm năng chờ duyệt",
+      "pendingLeadsMore": "Hơn {count} khách tiềm năng chờ duyệt",
+      "unseenReplies": "{count} phản hồi chưa xem",
+      "unseenRepliesMore": "Hơn {count} phản hồi chưa xem"
+    }
+  },
+  "shell": {
+    "navTitle": "Điều hướng",
+    "navDescription": "Các màn hình của không gian làm việc.",
+    "theme": {
+      "system": "Giao diện: tự động",
+      "dark": "Giao diện: tối",
+      "light": "Giao diện: sáng"
+    },
+    "locale": "Ngôn ngữ: Tiếng Việt",
+    "skipToContent": "Bỏ qua tới nội dung",
+    "breadcrumb": "Đường dẫn",
+    "role": {
+      "owner": "Chủ sở hữu",
+      "admin": "Quản trị",
+      "operator": "Vận hành",
+      "viewer": "Chỉ xem"
+    },
+    "notifications": "Thông báo",
+    "toggleNav": "Ẩn hoặc hiện menu",
+    "workspaces": "Không gian làm việc",
+    "newWorkspace": "Tạo không gian làm việc",
+    "appearance": "Giao diện",
+    "language": "Ngôn ngữ",
+    "themeOption": {
+      "system": "Tự động",
+      "light": "Sáng",
+      "dark": "Tối"
+    },
+    "localeOption": {
+      "vi": "Tiếng Việt",
+      "en": "English"
+    },
+    "signOut": "Đăng xuất",
+    "showGettingStarted": "Hiện hướng dẫn bắt đầu",
+    "stream": {
+      "hint": "Cập nhật thời gian thực",
+      "live": "Trực tiếp",
+      "connecting": "Đang kết nối",
+      "reconnecting": "Đang nối lại"
+    },
+    "accountAlerts": {
+      "label": "Cảnh báo tài khoản",
+      "locked": "{known, select, yes {{handle}} other {Một tài khoản}} bị khoá sau một checkpoint: các bình luận đang chờ đã bị huỷ và khách tiềm năng của chúng quay về trạng thái có bản nháp. Hãy gỡ checkpoint trong hồ sơ trình duyệt của tài khoản.",
+      "agent_offline": "Agent của {known, select, yes {{handle}} other {một tài khoản}} đã ngoại tuyến 30 phút trong khi có bình luận chờ đăng. Hãy bật agent hoặc chuyển tài khoản sang agent khác.",
+      "accounts": "Tài khoản",
+      "dismiss": "Ẩn"
+    },
+    "command": {
+      "open": "Tìm kiếm",
+      "title": "Menu lệnh",
+      "description": "Đi tới một trang hoặc đổi giao diện",
+      "placeholder": "Gõ tên trang hoặc lệnh…",
+      "empty": "Không tìm thấy kết quả.",
+      "general": "Chung"
+    },
+    "workspaceDeleted": "Không gian làm việc này đã bị chủ sở hữu xóa"
+  },
+  "states": {
+    "leadStatus": {
+      "detected": "Mới phát hiện",
+      "drafted": "Đã soạn nháp",
+      "pending_approval": "Chờ duyệt",
+      "approved": "Đã duyệt",
+      "dispatched": "Đang gửi",
+      "posted": "Đã đăng",
+      "verified": "Đã xác nhận",
+      "skipped": "Bỏ qua",
+      "failed": "Thất bại",
+      "unknown": "Chưa rõ",
+      "stale": "Quá hạn"
+    },
+    "leadStage": {
+      "all": "Tất cả",
+      "review": "Cần xem",
+      "pending": "Chờ duyệt",
+      "posted": "Đã đăng",
+      "closed": "Đã đóng"
+    },
+    "since": {
+      "24h": "24 giờ qua",
+      "7d": "7 ngày qua",
+      "30d": "30 ngày qua",
+      "all": "Mọi lúc"
+    },
+    "enabled": {
+      "on": "Đang bật",
+      "off": "Đang tắt"
+    },
+    "score": {
+      "value": "Điểm {value}",
+      "none": "Chưa có điểm"
+    },
+    "postState": {
+      "scheduled": "Đã lên lịch",
+      "posting": "Đang đăng",
+      "posted": "Đã đăng",
+      "verified": "Đã xác minh",
+      "failed": "Thất bại",
+      "unknown": "Chưa rõ kết quả",
+      "cancelled": "Đã huỷ"
+    },
+    "preview": {
+      "label": "Ví dụ"
+    }
+  },
+  "dashboard": {
+    "title": "Tổng quan",
+    "byChannel": {
+      "title": "Bài viết theo kênh",
+      "description": "Tổng số bài đã gom, mọi lúc",
+      "open": "Mở bài viết",
+      "bar": "{count, plural, other {# bài viết}}",
+      "empty": "Chưa có bài viết nào."
+    },
+    "runs": {
+      "title": "Lượt chạy gần đây",
+      "description": "Lượt chạy mới nhất của mỗi nguồn",
+      "open": "Nguồn",
+      "fresh": "{count, plural, =0 {Không có bài mới} other {# bài mới}}",
+      "running": "Đang chạy",
+      "ok": "Đọc được",
+      "empty": "Chưa nguồn nào chạy."
+    },
+    "attention": {
+      "title": "Cần chú ý",
+      "description": "Tài khoản, agent và nguồn đang chặn việc thu bài",
+      "count": "{count, plural, other {# mục}}",
+      "agentName": "Agent {hostname}",
+      "accountError": "Lượt chạy gần nhất lỗi: {reason}",
+      "accountLocked": "Tạm khoá tới {time}.",
+      "agentOffline": "Ngoại tuyến, lần cuối thấy {time}.",
+      "agentOfflineNever": "Ngoại tuyến, chưa từng kết nối.",
+      "agentRevoked": "Đã thu hồi, không nhận việc nữa.",
+      "agentOutdated": "Bản {version} đã cũ; cập nhật để nhận việc.",
+      "sourceFailing": "{count, plural, other {Lỗi # lần liên tiếp}}. {reason}",
+      "more": "{count, plural, other {Còn # mục khác}}",
+      "empty": "Không có gì cần xử lý."
+    },
+    "empty": {
+      "title": "Chưa có nguồn nào",
+      "description": "Chọn ngành trong phần thiết lập để hệ thống tự theo dõi các nguồn hợp ngành, hoặc thêm nhóm Facebook, subreddit, từ khoá Threads của riêng bạn."
+    },
+    "gettingStarted": {
+      "title": "Bắt đầu",
+      "progress": "Xong {done}/{total} bước",
+      "next": "Bước tiếp: {step}",
+      "done": "Đã xong",
+      "hide": "Ẩn hướng dẫn bắt đầu",
+      "hidden": "Đã ẩn hướng dẫn. Mở lại trong menu tài khoản.",
+      "undo": "Hoàn tác",
+      "steps": {
+        "industry": {
+          "title": "Chọn ngành",
+          "description": "Cho hệ thống biết bạn bán gì để lọc bài đúng khách.",
+          "action": "Thiết lập"
+        },
+        "source": {
+          "title": "Có nguồn để đọc",
+          "description": "Hệ thống gán nguồn theo ngành; bạn có thể thêm nhóm, trang hoặc từ khoá riêng.",
+          "action": "Thêm nguồn"
+        },
+        "run": {
+          "title": "Đọc nguồn lần đầu",
+          "description": "Chạy một nguồn để lấy bài đầu tiên.",
+          "action": "Xem nguồn"
+        },
+        "found": {
+          "title": "Tìm thấy khách đầu tiên",
+          "description": "Một bài khớp ngành hoặc một khách tiềm năng.",
+          "addSources": "Thêm nguồn",
+          "addKeywords": "Thêm từ khoá"
+        },
+        "agent": {
+          "title": "Cài agent",
+          "description": "Cần để đọc nhóm kín và đăng trả lời bằng tài khoản của bạn.",
+          "action": "Cài agent"
+        },
+        "account": {
+          "title": "Thêm tài khoản mạng xã hội",
+          "description": "Tài khoản để agent trả lời khách thay bạn. Không có cũng được: bạn tự đăng rồi đánh dấu đã đăng.",
+          "action": "Thêm tài khoản"
+        },
+        "reply": {
+          "title": "Đăng trả lời đầu tiên",
+          "description": "Duyệt một nháp để agent đăng, hoặc tự đăng rồi đánh dấu đã đăng.",
+          "action": "Xem khách tiềm năng"
+        }
+      }
+    },
+    "sourceHealth": {
+      "label": "Sức khoẻ nguồn",
+      "title": "{count, plural, other {# nguồn đang lỗi}}",
+      "reason": "Lý do chính: {reason}",
+      "open": "Xem nguồn"
+    },
+    "radar": {
+      "openQueue": "Mở hàng đợi",
+      "listening": {
+        "live": "Đang nghe",
+        "noAgent": "Agent ngoại tuyến",
+        "noSource": "Chưa bật nguồn",
+        "offline": "Mất kết nối",
+        "detail": "{sources, plural, other {# nguồn}} trên {channels, plural, other {# kênh}}"
+      },
+      "hero": {
+        "label": "Tóm tắt 24 giờ",
+        "more": "{count}+",
+        "unit": "{count, plural, other {khách trong 24 giờ qua}}",
+        "hotOpen": "<hot>{count, plural, other {# khách nóng}}</hot> chưa ai nhận, trả lời sớm kẻo lỡ.",
+        "hotTaken": "Khách nóng đã có người nhận hết.",
+        "noHot": "Chưa có khách nóng nào, radar vẫn đang lọc.",
+        "none": "Chưa có khách nào. Radar vẫn đang nghe.",
+        "waiting": "Chờ trả lời",
+        "posted": "Đã trả lời",
+        "matches": "Tổng bài đúng ngành",
+        "items": "Tổng bài đã đọc"
+      },
+      "filters": {
+        "label": "Lọc radar",
+        "all": "Mọi kênh",
+        "hotOnly": "Chỉ khách nóng",
+        "more": "{count}+"
+      },
+      "stage": {
+        "label": "Radar khách tiềm năng 24 giờ qua",
+        "hour": "1 giờ",
+        "sixHours": "6 giờ",
+        "day": "24 giờ",
+        "offline": "Đang thử kết nối lại…",
+        "noAgent": "Chưa có agent nào trực tuyến",
+        "noSource": "Chưa có nguồn nào đang bật",
+        "empty": "Khách mới sẽ hiện ở tâm radar.",
+        "filteredEmpty": "Không có khách nào khớp bộ lọc.",
+        "quietOne": "{channel} chưa bật",
+        "quietMany": "{count, plural, other {# kênh chưa bật}}",
+        "group": "{count, plural, other {# khách ở gần nhau}}",
+        "groupHint": "{hot, plural, =0 {Bấm để mở danh sách khách.} other {# khách nóng. Bấm để mở danh sách khách.}}"
+      },
+      "tag": {
+        "hot": "Nóng",
+        "good": "Đúng ý",
+        "watch": "Đáng xem"
+      },
+      "blip": "{author} trên {channel}, {age}, {tag, select, hot {khách nóng} good {đúng ý} other {đáng xem}}{holder, select, taken {, đã có người nhận} mine {, bạn đang giữ} other {}}",
+      "blipGroup": "{count, plural, other {# khách}} trên {channel}, mới nhất {age}{hot, plural, =0 {} other {, # khách nóng}}. Mở danh sách khách.",
+      "feed": {
+        "title": "Đang diễn ra",
+        "label": "Việc radar vừa làm, mới nhất trước",
+        "listening": "Đang nghe {sources, plural, other {# nguồn}} trên {channels, plural, other {# kênh}}",
+        "running": "Đang đọc {source}",
+        "fresh": "Đọc xong {source}, {count, plural, =0 {không có bài mới} other {# bài mới}}",
+        "failed": "{source}: {reason}",
+        "empty": "Chưa có việc gì trong 24 giờ qua.",
+        "caught": "Bắt được {count, plural, other {# khách}}{hot, plural, =0 {} other {, # nóng}}"
+      },
+      "legend": {
+        "title": "Cách đọc radar",
+        "near": "Gần tâm là vừa bắt được, rìa ngoài là 24 giờ trước",
+        "size": "Chấm càng to, khách càng đúng ý",
+        "hot": "Cam là khách nóng, rất đúng thứ bạn bán",
+        "taken": "Chấm rỗng là khách đã có người nhận",
+        "dust": "Bụi mờ là bài radar đã đọc",
+        "count": "Chấm có số là nhiều khách ở gần nhau"
+      },
+      "dock": {
+        "title": "Khách vừa bắt được",
+        "note": "mới nhất trước, trả lời sớm dễ chốt hơn",
+        "all": "Xem tất cả",
+        "filteredEmpty": "Không có khách nào khớp bộ lọc này.",
+        "empty": "Chưa có khách nào trong 24 giờ qua. Khách mới sẽ hiện ở đây ngay khi radar bắt được.",
+        "olderTitle": "Khách gần nhất",
+        "olderNote": "24 giờ qua chưa có khách mới"
+      },
+      "card": {
+        "new": "Mới",
+        "phone": "Có để lại số",
+        "reply": "Trả lời",
+        "zalo": "Zalo",
+        "zaloLabel": "Nhắn Zalo cho {author}",
+        "claim": "Nhận",
+        "claimed": "Đã nhận",
+        "heldBy": "{name} đang giữ",
+        "heldByOther": "Người khác đang giữ"
+      },
+      "announce": {
+        "arrived": "Khách mới: {author} trên {channel}{hot, select, yes {, khách nóng} other {}}.",
+        "claimed": "Đã nhận {author}. Khách ở trong hàng đợi của bạn."
+      },
+      "why": {
+        "title": "Vì sao chưa có khách?",
+        "caught": "Khách radar bắt được trong 24 giờ qua đều đã bỏ qua, quá hạn hoặc đang chờ chấm điểm.",
+        "nothingRead": "24 giờ qua radar chưa đọc được bài mới nào.",
+        "noLead": "24 giờ qua radar đọc {items, plural, other {# bài}}, {matches, plural, =0 {chưa bài nào đúng ngành} other {# bài đúng ngành}}, chưa bài nào là khách tiềm năng.",
+        "noIndustry": "24 giờ qua radar đọc {items, plural, other {# bài}}, nhưng chưa chọn ngành nên chưa lọc được khách.",
+        "industry": {
+          "label": "Chọn ngành",
+          "hint": "Radar cần biết bạn bán gì để lọc khách."
+        },
+        "channels": {
+          "label": "Bật thêm kênh",
+          "hint": "{channels} đang tắt."
+        },
+        "sources": {
+          "label": "Thêm nguồn",
+          "hint": "Thêm nhóm, trang nơi khách của bạn hay hỏi."
+        },
+        "widen": {
+          "label": "Nới mô tả sản phẩm",
+          "hint": "Mô tả rộng hơn, thêm từ khóa để bắt được nhiều bài hơn."
+        }
+      },
+      "sources": {
+        "title": "Nguồn đang nghe",
+        "read": "Đọc {when}",
+        "reading": "Đang đọc",
+        "never": "Chưa đọc lần nào",
+        "items": "{count, plural, other {{shown} bài}}",
+        "leads": "{count, plural, other {# khách}}",
+        "more": "{count, plural, other {+# nguồn khác}}",
+        "empty": "Chưa có nguồn nào đang bật.",
+        "system": "{count, plural, other {# nguồn hệ thống}}"
+      },
+      "activity": {
+        "label": "Hoạt động 24 giờ qua",
+        "summary": "24 giờ qua: đọc {items, plural, other {# bài}} · {leads, plural, other {#{more, select, yes {+} other {}} khách}}",
+        "summaryMatched": "24 giờ qua: đọc {items, plural, other {# bài}} · {matches, plural, other {# đúng ngành}} · {leads, plural, other {#{more, select, yes {+} other {}} khách}}",
+        "hour": "{from}–{to}: {items, plural, other {# bài}} · {leads, plural, other {# khách}}",
+        "start": "24 giờ trước",
+        "end": "Bây giờ"
+      }
+    }
+  },
+  "sources": {
+    "title": "Nguồn",
+    "description": "Nơi agent thu bài và bao lâu thu một lần.",
+    "count": "{count, plural, other {# nguồn}}",
+    "toolbar": {
+      "enabled": "Trạng thái bật",
+      "search": "Tìm nguồn"
+    },
+    "table": {
+      "label": "Danh sách nguồn",
+      "source": "Nguồn",
+      "reads": "Cách đọc",
+      "every": "Chu kỳ",
+      "enabled": "Bật",
+      "lastRun": "Lượt chạy gần nhất",
+      "items": "Bài viết",
+      "nextRun": "Lượt chạy kế",
+      "actions": "Thao tác",
+      "channel": "Kênh"
+    },
+    "reads": {
+      "public": "Nguồn công khai",
+      "account": "Đọc bằng tài khoản của bạn"
+    },
+    "on": "bật",
+    "off": "tắt",
+    "toggle": "Bật nguồn {name}",
+    "toggledOn": "Đã bật {name}.",
+    "toggledOff": "Đã tắt {name}.",
+    "run": {
+      "ok": "Đọc được · {count} mới",
+      "running": "đang chạy",
+      "never": "chưa chạy",
+      "failedInARow": "{count, plural, other {# lần lỗi liên tiếp}}",
+      "emptyInARow": "{count, plural, other {# lượt rỗng liên tiếp}}"
+    },
+    "nextNow": "ngay bây giờ",
+    "itemsOf": "Xem bài viết từ {name}",
+    "noMatch": {
+      "title": "Không có nguồn nào khớp bộ lọc",
+      "description": "Đổi trạng thái hoặc xoá ô tìm."
+    },
+    "empty": {
+      "title": "Chưa có nguồn riêng",
+      "description": "Thêm nhóm Facebook, subreddit hay từ khoá Threads để gom bài. Nguồn công khai đọc được ngay; nguồn cần đăng nhập được đọc bằng ứng dụng Gomfeed trên máy tính của bạn.",
+      "descriptionSystem": "Hệ thống đang tự theo dõi các nguồn hợp ngành của bạn, bài vẫn về đều. Thêm nguồn riêng tuỳ ý: nguồn công khai đọc được ngay, nguồn cần đăng nhập được đọc bằng ứng dụng Gomfeed trên máy tính của bạn.",
+      "addPublic": "Thêm nguồn công khai",
+      "addAccount": "Thêm nguồn cần đăng nhập"
+    },
+    "add": {
+      "title": "Thêm nguồn",
+      "description": "Agent nhận nguồn mới ở lượt hỏi kế tiếp.",
+      "kind": "Loại nguồn",
+      "target": "Mục tiêu",
+      "targetPlaceholder": {
+        "group": "Id hoặc slug của nhóm",
+        "q": "Từ khoá cần tìm",
+        "user": "Tên người dùng, không có @",
+        "sub": "Tên subreddit, không có r/"
+      },
+      "reads": "Cách đọc",
+      "readsHint": {
+        "public": "Không cần đăng nhập",
+        "account": "Đọc bằng tài khoản mạng xã hội bạn đã thêm"
+      },
+      "submit": "Thêm nguồn",
+      "added": "Đã thêm {name}. Agent nhận nó ở lượt hỏi kế tiếp."
+    },
+    "runStarted": "Đã giao lượt chạy {name}. Kết quả hiện ở lượt chạy gần nhất.",
+    "runRefused": {
+      "CHECKPOINT": "Tài khoản bị khoá sau một lần mạng xã hội yêu cầu xác minh. Xác minh trong hồ sơ trình duyệt của nó, rồi mở khoá ở trang Tài khoản.",
+      "RATE_LIMITED": "Tài khoản đã chạm giới hạn đọc. Thử lại sau."
+    },
+    "collectingOff": "Không gian làm việc này chưa bắt đầu thu bài: hệ thống chưa lên lịch lượt đọc nào cho tới khi nó được bật. Trong lúc chờ, bạn vẫn có thể chuẩn bị nguồn.",
+    "deletedAccount": "tài khoản đã xoá",
+    "runs": {
+      "title": "Các lượt chạy",
+      "label": "Các lượt chạy gần nhất",
+      "loading": "Đang tải các lượt chạy…",
+      "none": "Chưa có lượt chạy nào.",
+      "running": "đang chạy",
+      "counts": "đọc {fetched}, mới {fresh}, cập nhật {updated}"
+    },
+    "actions": {
+      "run": "Chạy ngay",
+      "runNamed": "Chạy {name} ngay",
+      "more": "Thao tác với {name}",
+      "runs": "Các lượt chạy",
+      "edit": "Sửa",
+      "delete": "Xoá"
+    },
+    "delete": {
+      "title": "Xoá nguồn",
+      "description": "{name} sẽ không được đọc nữa. Các bài nó đã thu vẫn giữ lại.",
+      "confirm": "Xoá nguồn",
+      "done": "Đã xoá {name}."
+    },
+    "form": {
+      "errors": {
+        "required": "Bắt buộc.",
+        "wholeNumber": "Nhập một số nguyên.",
+        "chooseAccount": "Chọn tài khoản đọc nguồn này.",
+        "invalid": "Giá trị không hợp lệ.",
+        "atLeast": "Ít nhất {n}.",
+        "atMost": "Nhiều nhất {n}.",
+        "tooLong": "Tối đa {n} ký tự.",
+        "oneOf": "Chọn một trong: {options}."
+      },
+      "param": {
+        "group": "Nhóm",
+        "q": "Từ khoá",
+        "user": "Người dùng",
+        "sub": "Subreddit",
+        "timeline": "Timeline",
+        "order": "Thứ tự",
+        "site": "Diễn đàn",
+        "board": "Số chuyên mục",
+        "channel": "Mã kênh (UC…)"
+      },
+      "account": "Tài khoản",
+      "noAccount": "Chưa có tài khoản {channel}",
+      "chooseAccount": "Chọn tài khoản",
+      "unassigned": "{handle} (chưa gán agent)",
+      "every": "Mỗi (phút)",
+      "everyHint": "Từ {min} đến {max} phút.",
+      "maxItems": "Số bài tối đa mỗi lượt",
+      "maxItemsHint": "Tối đa {max}.",
+      "label": "Nhãn",
+      "optional": "(không bắt buộc)",
+      "labelPlaceholder": "Nguồn này dùng để làm gì",
+      "agentHint": {
+        "none": {
+          "title": "Nguồn cần đăng nhập được đọc bằng ứng dụng Gomfeed trên máy tính của bạn. Không gian này chưa có máy nào:",
+          "steps": {
+            "download": "Tải và mở ứng dụng Gomfeed trên macOS hoặc Windows.",
+            "approve": "Duyệt máy đó cho không gian làm việc này.",
+            "login": "Đăng nhập {channel} trong ứng dụng."
+          },
+          "install": "Cài trên một máy",
+          "guide": "Xem hướng dẫn"
+        },
+        "offline": {
+          "text": "Máy {hostname} đang mất kết nối, lần cuối thấy",
+          "link": "Xem các máy"
+        },
+        "ready": "Thêm tài khoản {channel}"
+      }
+    },
+    "edit": {
+      "title": "Sửa nguồn",
+      "submit": "Lưu thay đổi",
+      "saved": "Đã lưu {name}.",
+      "reads": "Đọc",
+      "fixed": "Loại nguồn, mục tiêu và cách đọc không đổi được; muốn đổi thì thêm nguồn mới."
+    },
+    "preview": {
+      "caption": "Mỗi nguồn là một nhóm, subreddit hoặc từ khoá mà agent đọc theo lịch.",
+      "every": "mỗi 30 phút",
+      "rows": {
+        "a": "Hội chủ shop online Sài Gòn",
+        "b": "r/forhire",
+        "c": "thiết kế logo"
+      }
+    },
+    "card": {
+      "items": "{count, plural, other {# bài viết}}"
+    },
+    "system": {
+      "title": "Hệ thống đang theo dõi {countText} nguồn cho ngành {industry}",
+      "lastDelivered": "Bài gần nhất",
+      "kinds": "Nguồn hệ thống theo loại",
+      "kindCount": "{count, plural, other {# nguồn}}",
+      "note": "Hệ thống tự đọc các nguồn này và gửi bài phù hợp vào workspace của bạn."
+    }
+  },
+  "items": {
+    "title": "Bài viết",
+    "description": "Mọi bài agent đã thu, mới nhất lên trước.",
+    "count": "{count, plural, other {# bài viết}}",
+    "toolbar": {
+      "since": "Khoảng thời gian",
+      "search": "Tìm nội dung hoặc tác giả",
+      "source": "Nguồn",
+      "deletedSource": "Nguồn đã xoá",
+      "loadingSource": "Đang tải nguồn…",
+      "match": "Bài khớp ngành",
+      "industryMatch": "Có thể là khách"
+    },
+    "table": {
+      "label": "Danh sách bài viết",
+      "posted": "Đăng lúc",
+      "channel": "Kênh",
+      "author": "Tác giả",
+      "text": "Nội dung",
+      "topics": "Chủ đề",
+      "open": "Mở"
+    },
+    "topics": {
+      "ai": "AI",
+      "tech": "Công nghệ",
+      "politics": "Chính trị"
+    },
+    "unclassified": "Chưa phân loại",
+    "openPost": "Mở bài của {author} trên {channel}",
+    "noMatch": {
+      "title": "Không có bài nào khớp bộ lọc",
+      "description": "Nới khoảng thời gian hoặc chọn chủ đề khác."
+    },
+    "empty": {
+      "title": "Chưa có bài viết nào",
+      "description": "Bài sẽ về đây sau lượt chạy đầu tiên của một nguồn.",
+      "action": "Xem nguồn"
+    },
+    "detail": {
+      "label": "Chi tiết bài viết",
+      "title": "Bài viết",
+      "open": "Mở bài viết",
+      "channel": "Kênh",
+      "author": "Tác giả",
+      "posted": "Đăng lúc",
+      "nativeId": "Native id",
+      "topics": "Chủ đề",
+      "text": "Nội dung",
+      "none": "Chọn một bài để xem chi tiết",
+      "noneDescription": "Kênh, tác giả, thời điểm đăng và toàn bộ nội dung hiện ở đây.",
+      "missing": "Không tìm thấy bài này trong danh sách hiện tại",
+      "missingDescription": "Bài có thể nằm ở trang chưa tải hoặc không khớp bộ lọc đang chọn."
+    },
+    "versions": {
+      "toggle": "{count, plural, other {# phiên bản trước}}",
+      "label": "Các phiên bản trước của {nativeId}",
+      "loading": "Đang tải các phiên bản…",
+      "none": "Chưa lưu phiên bản nào trước đây."
+    },
+    "preview": {
+      "caption": "Bài từ các nguồn sẽ về đây sau mỗi lượt chạy.",
+      "rows": {
+        "a": {
+          "author": "Minh Anh",
+          "text": "Nhóm mình đang tìm đơn vị in 300 hộp quà cho khách dịp cuối năm, ai có kinh nghiệm cho xin báo giá."
+        },
+        "b": {
+          "author": "u/saigon_maker",
+          "text": "Looking for a freelancer to set up a small online store, budget around $800."
+        },
+        "c": {
+          "author": "Quốc Bảo",
+          "text": "Ai biết chỗ chụp ảnh sản phẩm đẹp ở Hà Nội không, mình cần khoảng 50 tấm."
+        }
+      }
+    }
+  },
+  "leads": {
+    "title": "Khách tiềm năng",
+    "description": "Bài đăng của người có vẻ đang cần mua hàng hoặc dịch vụ của bạn. Nhận xử lý trước khi sửa hoặc duyệt.",
+    "count": "{count, plural, other {# khách tiềm năng}}",
+    "toolbar": {
+      "status": "Trạng thái",
+      "assignee": "Người nhận",
+      "me": "Tôi nhận",
+      "unassigned": "Chưa ai nhận",
+      "formerMember": "Thành viên cũ",
+      "aMember": "Một thành viên",
+      "channel": "Kênh",
+      "since": "Khoảng thời gian",
+      "minScore": "Điểm tối thiểu",
+      "atLeast": "Từ {score} điểm"
+    },
+    "list": "Danh sách khách tiềm năng",
+    "claimedByYou": "Bạn đang nhận",
+    "shown": "{count, plural, other {# khách tiềm năng}}",
+    "sorted": "Xếp theo điểm",
+    "loadMore": "Tải thêm",
+    "loadingMore": "Đang tải…",
+    "noMatch": {
+      "title": "Không có khách tiềm năng nào khớp bộ lọc",
+      "description": "Khách tiềm năng mới hiện ở đây ngay khi được chấm điểm."
+    },
+    "empty": {
+      "title": "Chưa có khách tiềm năng nào",
+      "description": "Mỗi bài mới đều được chấm điểm; bài của người có vẻ đang cần mua sẽ hiện ở đây.",
+      "action": "Xem bài viết"
+    },
+    "detail": {
+      "label": "Chi tiết khách tiềm năng",
+      "none": "Chọn một khách tiềm năng để xem chi tiết",
+      "noneDescription": "Bài viết, điểm, bản nháp và lịch sử của khách hiện ở đây.",
+      "missing": "Không tìm thấy khách tiềm năng này",
+      "missingDescription": "Khách này có thể đã bị xoá, hoặc đường dẫn không đúng.",
+      "posted": "Đăng {time}",
+      "recentlyContacted": "Đã liên hệ tác giả trong 7 ngày",
+      "notALead": "Không phải khách",
+      "holder": {
+        "none": "Chưa ai nhận khách này",
+        "me": "Bạn đang nhận khách này",
+        "named": "{name} đang nhận khách này",
+        "former": "Một thành viên cũ đang giữ khách này",
+        "other": "Một thành viên khác đang nhận"
+      },
+      "claim": "Nhận xử lý",
+      "post": "Bài viết",
+      "open": "Mở",
+      "openPost": "Mở bài của {author} trên {channel}",
+      "score": "Điểm",
+      "unscored": "Khách này chưa được chấm điểm.",
+      "criteria": {
+        "realClient": "Khách thật",
+        "serviceMatch": "Khớp dịch vụ",
+        "budgetOrDeadline": "Ngân sách hoặc hạn",
+        "freshness": "Độ mới",
+        "detail": "Độ chi tiết"
+      },
+      "criterion": "{label}: {value} trên 100",
+      "draft": "Bản nháp trả lời",
+      "history": "Lịch sử",
+      "actor": {
+        "hub": "Hệ thống",
+        "me": "Bạn",
+        "member": "Thành viên khác"
+      },
+      "events": {
+        "detected": "Phát hiện",
+        "scored": "Chấm điểm",
+        "drafted": "Mô hình viết nháp",
+        "claimed": "Nhận xử lý",
+        "released": "Trả lại",
+        "assigned": "Giao cho thành viên",
+        "stale": "Quá hạn",
+        "draft_edited": "Sửa nháp",
+        "approved": "Duyệt",
+        "skipped": "Bỏ qua",
+        "approval_revoked": "Huỷ duyệt do tài khoản bị xoá",
+        "dispatch_cancelled": "Huỷ lượt đăng",
+        "dispatched": "Bắt đầu đăng",
+        "posted": "Đã đăng",
+        "verified": "Thấy bình luận trên trang",
+        "post_failed": "Đăng thất bại",
+        "post_unknown": "Không rõ đã đăng chưa",
+        "unknown_resolved": "Xác định kết quả đăng",
+        "posted_manually": "Đăng tay"
+      },
+      "manualPost": {
+        "title": "Đăng tay, không theo dõi phản hồi",
+        "by": "{name} đánh dấu đã đăng {time}. Hệ thống không kiểm tra bình luận trên trang và không theo dõi phản hồi của nó.",
+        "me": "Bạn",
+        "formerMember": "Một thành viên cũ"
+      },
+      "claimed": "Bạn đã nhận khách {author}",
+      "released": "Đã trả lại khách {author}",
+      "release": "Trả lại",
+      "claimTaken": "Một thành viên khác vừa nhận khách này trước bạn.",
+      "leadChanged": "Thông tin khách vừa đổi ở nơi khác và đã được tải lại. Thử lại nếu vẫn cần.",
+      "releaseConflict": "Thông tin khách vừa đổi ở nơi khác và đã được tải lại.",
+      "contact": {
+        "title": "Liên hệ",
+        "left": "Khách để lại số {phone}",
+        "zalo": "Nhắn Zalo",
+        "zaloLabel": "Nhắn Zalo cho {phone}",
+        "call": "Gọi {phone}",
+        "none": "Khách chưa để lại số. Trả lời dưới bài để xin Zalo."
+      }
+    },
+    "decision": {
+      "label": "Bản nháp trả lời {author}",
+      "draft": "Câu trả lời",
+      "noDraft": "Chưa có bản nháp. Mô hình viết nháp khi điểm của khách vượt ngưỡng.",
+      "placeholder": "Chưa có bản nháp: viết câu trả lời sẽ đăng.",
+      "length": "{length}/{max} ký tự",
+      "unsaved": "chưa lưu",
+      "tooLong": "Câu trả lời dài quá {max} ký tự.",
+      "restored": "Đã khôi phục phần bạn gõ dở trên trình duyệt này.",
+      "heldByOther": "{name} đang nhận khách này: chỉ họ (hoặc quản trị viên) được sửa hay quyết định.",
+      "formerMember": "Một thành viên cũ",
+      "aMember": "Một thành viên",
+      "postAs": "Đăng bằng",
+      "accountsLoading": "Đang tải tài khoản…",
+      "accountsFailed": "Không tải được tài khoản: {error}",
+      "noAccount": "Bạn chưa có tài khoản {channel} nào để đăng.",
+      "noAccountManual": "Bạn chưa có tài khoản {channel} nào để hệ thống đăng. Chép bản nháp, tự đăng lên bài viết rồi đánh dấu đã đăng.",
+      "via": {
+        "own": "agent của bạn",
+        "grant": "được chia sẻ",
+        "admin": "quản trị"
+      },
+      "retry": "Lần đăng trước thất bại. Duyệt lại để xếp một lượt đăng mới với cùng bản nháp.",
+      "save": "Lưu nháp",
+      "saving": "Đang lưu…",
+      "saved": "Đã lưu bản nháp",
+      "approve": "Duyệt",
+      "approveAgain": "Duyệt lại",
+      "approving": "Đang duyệt…",
+      "saveFirst": "Lưu bản nháp trước khi duyệt",
+      "skip": "Bỏ qua",
+      "approved": "Đã duyệt câu trả lời cho {author}",
+      "skipped": "Đã bỏ qua khách {author}",
+      "notALead": "Đã ghi nhận: không phải khách",
+      "excludeSaveFailed": "Chưa lưu được từ khoá loại trừ. Khách vẫn đã được bỏ qua.",
+      "excludeListFull": "Danh sách từ khoá loại trừ đã đủ {max} cụm, chưa thêm được: {words}. Khách vẫn đã được bỏ qua.",
+      "openSettings": "Mở cài đặt",
+      "postedManually": "Đã đánh dấu đã đăng trả lời cho {author}",
+      "manual": {
+        "menu": "Đăng tay",
+        "copy": "Chép bản nháp",
+        "open": "Mở bài viết",
+        "mark": "Đánh dấu đã đăng",
+        "marking": "Đang đánh dấu…",
+        "copiedToast": "Đã chép bản nháp",
+        "copyFailed": "Không chép được: hãy chọn bản nháp và chép tay."
+      },
+      "skipDialog": {
+        "title": "Bỏ qua khách này?",
+        "description": "Sẽ không ai trả lời bài này. Lý do được ghi vào nhật ký.",
+        "reason": "Lý do (không bắt buộc)",
+        "notALead": "Không phải khách tiềm năng",
+        "notALeadHint": "Bài này sẽ là ví dụ để lần sau hệ thống bỏ qua các bài tương tự.",
+        "excludeKeywords": "Thêm từ khoá loại trừ (không bắt buộc)",
+        "excludeKeywordsHint": "Bài chứa các cụm này sẽ không được xét nữa. Nhìn đoạn trích bên dưới để chọn cụm.",
+        "excerpt": "Đoạn trích bài",
+        "excludeAdd": "Thêm từ khoá loại trừ",
+        "excludeAddButton": "Thêm",
+        "excludeRemove": "Bỏ {value}",
+        "excludeNone": "Chưa thêm từ nào.",
+        "confirm": "Bỏ qua khách"
+      },
+      "refusal": {
+        "BUDGET_EXHAUSTED": "Tài khoản này không còn lượt đăng trống trong {hours} giờ tới (giới hạn theo giờ, theo ngày hoặc ngoài giờ đăng). Chọn tài khoản khác hoặc duyệt sau.",
+        "DUPLICATE": "Không duyệt để tránh spam: bài này đã có bình luận, tác giả đã được liên hệ trong {days} ngày qua, hoặc một bình luận gần giống vừa được đăng. Viết lại bản nháp hoặc bỏ qua khách này.",
+        "WRITES_OFF": "Không duyệt: agent của tài khoản này đang tắt đăng bài. Chủ máy có thể chọn \"Bật đăng bình luận\" từ biểu tượng Gomfeed trên máy đó (hoặc chạy \"gomfeed writes on\") rồi duyệt lại."
+      },
+      "closed": "Khách này giờ ở trạng thái {status} nên bản nháp không đổi được nữa. Phần bạn gõ dở ở dưới nếu cần.",
+      "unsavedLabel": "Phần bạn gõ dở",
+      "discardUnsaved": "Bỏ phần gõ dở",
+      "aside": "Đã tải bản nháp mới nhất. Bản của bạn ở đây để chép lại nếu cần.",
+      "asideLabel": "Bản của bạn",
+      "dropAside": "Bỏ bản của tôi",
+      "conflict": {
+        "title": "Thông tin khách đã đổi khi bạn đang sửa",
+        "moved": "Thông tin khách vừa đổi ở nơi khác trong lúc bạn có phần chưa lưu. Chọn việc cần làm với phần đó.",
+        "refused": "Một người khác vừa đổi hoặc đang giữ khách này. Thông tin đã được tải lại, phần bạn gõ vẫn còn: xem lại rồi thử lần nữa.",
+        "keepMine": "Giữ bản của tôi",
+        "loadLatest": "Tải bản mới nhất",
+        "discard": "Bỏ bản của tôi"
+      },
+      "meta": {
+        "byMember": "Thành viên viết",
+        "unknownPrompt": "prompt không rõ",
+        "editedBy": "{name} sửa",
+        "formerMember": "thành viên cũ",
+        "aMember": "một thành viên"
+      }
+    },
+    "preview": {
+      "caption": "Bài của người đang cần mua sẽ hiện thế này, kèm điểm khớp.",
+      "rows": {
+        "a": {
+          "author": "Lan Phạm",
+          "text": "Cần tìm người làm website giới thiệu cho tiệm spa, ngân sách khoảng 10 triệu. Ai nhận được báo giá giúp mình nhé."
+        },
+        "b": {
+          "author": "Hoàng Nam",
+          "text": "Quán cà phê mới mở ở Quận 3 cần người chạy quảng cáo Facebook trong tháng đầu."
+        },
+        "c": {
+          "author": "Thu Trang",
+          "text": "Có ai nhận thiết kế logo và menu cho tiệm bánh không ạ? Mình cần gấp trong tuần."
+        }
+      }
+    }
+  },
+  "kit": {
+    "title": "Bộ giao diện",
+    "description": "Component shadcn và ReUI theo token của Gom Feed.",
+    "sample": "Gom bài đăng từ nhóm Facebook, Threads và Reddit về một chỗ — đọc nhanh, lọc ra khách tiềm năng.",
+    "toc": "Mục lục",
+    "buttons": {
+      "title": "Nút",
+      "description": "Không dùng variant link: chữ xanh trên nền tối không đủ tương phản; liên kết dùng text-link.",
+      "inlineLink": "Liên kết trong câu: <link>xem hướng dẫn kết nối</link>."
+    },
+    "tones": {
+      "title": "Trạng thái",
+      "description": "Tone của DS ánh xạ sang variant Badge của ReUI; luôn kèm chữ.",
+      "ok": "Đang chạy",
+      "warn": "Cần xem lại",
+      "err": "Lỗi",
+      "info": "Đang chờ",
+      "off": "Tạm dừng"
+    },
+    "containers": {
+      "title": "Thẻ",
+      "cardTitle": "Bài mới hôm nay",
+      "cardDescription": "Card dùng cho số liệu ở Tổng quan.",
+      "panelTitle": "Nguồn đang theo dõi",
+      "panelDescription": "Panel (Card kiểu DS, có thanh công cụ và chân bảng) chứa bảng ở Nguồn, Bài viết và Khách tiềm năng.",
+      "panelFoot": "4 nguồn · 1 lỗi"
+    },
+    "inputs": {
+      "title": "Ô nhập",
+      "sourceName": "Tên nguồn",
+      "sourcePlaceholder": "Nhóm bất động sản Thủ Đức",
+      "channel": "Kênh",
+      "notify": "Báo khi có khách tiềm năng mới"
+    },
+    "alerts": {
+      "title": "Thông báo",
+      "infoTitle": "Agent đã kết nối",
+      "infoBody": "Bài đăng mới sẽ về trong vài phút.",
+      "errorTitle": "Không đọc được nhóm",
+      "errorBody": "Phiên Facebook đã hết hạn, hãy đăng nhập lại trên máy chạy agent."
+    },
+    "palette": {
+      "title": "Bảng màu"
+    },
+    "type": {
+      "title": "Chữ",
+      "description": "Geist cho nội dung, JetBrains Mono cho mã và số liệu kỹ thuật.",
+      "display": "Hiển thị · 26px",
+      "h1": "Tiêu đề 1 · 24px",
+      "h2": "Tiêu đề 2 · 15px",
+      "body": "Nội dung · 14px",
+      "control": "Chữ phụ · 13px",
+      "meta": "Meta · 12px",
+      "mono": "mono: Tiếng Việt có dấu — ă â đ ê ô ơ ư, ạ ả ã ấ ầ ẩ ẫ ậ 0123456789"
+    },
+    "urlState": {
+      "title": "Trạng thái URL",
+      "description": "Ô tìm kiếm và nhóm trạng thái ghi vào URL; giá trị mặc định không xuất hiện trên URL.",
+      "search": "Tìm khách tiềm năng",
+      "stage": "Nhóm trạng thái",
+      "current": "Query hiện tại",
+      "empty": "(trống)"
+    },
+    "radius": {
+      "title": "Bo góc và khoảng cách",
+      "description": "Bo góc suy từ --radius; khoảng cách dùng thang gap của Tailwind."
+    },
+    "table": {
+      "title": "Bảng mẫu",
+      "description": "Bảng dữ liệu DiceUI nằm thẳng trong Panel, sát mép: lọc, sắp xếp, phân trang tại chỗ, bấm một dòng để đánh dấu dòng đang mở.",
+      "label": "Nguồn mẫu",
+      "source": "Nguồn",
+      "channel": "Kênh",
+      "every": "Chu kỳ",
+      "status": "Trạng thái",
+      "filterName": "Lọc nguồn…"
+    },
+    "pills": {
+      "title": "Bộ lọc dạng pill",
+      "description": "ToggleGroup một lựa chọn; bấm lại pill đang chọn không bỏ chọn, tràn thì cuộn ngang.",
+      "label": "Khoảng thời gian"
+    },
+    "segmented": {
+      "title": "Chọn một trong hai",
+      "description": "RadioGroup nằm ngang; phím mũi tên đổi lựa chọn.",
+      "label": "Cách đọc",
+      "public": "Đọc nguồn công khai, không cần đăng nhập.",
+      "account": "Đọc bằng tài khoản mạng xã hội đã thêm."
+    },
+    "chips": {
+      "title": "Chip kênh, điểm và trạng thái trực tiếp",
+      "description": "Điểm từ 75 trở lên nổi bật; chưa có điểm hiện gạch ngang."
+    },
+    "stats": {
+      "title": "Thẻ số liệu và danh sách khoá–giá trị",
+      "itemsLabel": "Bài thu · 24 giờ",
+      "itemsSub": "từ 11 nguồn",
+      "channel": "Kênh",
+      "author": "Tác giả",
+      "nativeId": "Native id"
+    },
+    "states": {
+      "title": "Rỗng, đang tải, lỗi",
+      "emptyTitle": "Chưa có nguồn nào",
+      "emptyBody": "Thêm một nhóm Facebook hoặc từ khoá Threads để agent bắt đầu thu bài.",
+      "errorMessage": "Agent không phản hồi."
+    },
+    "overlays": {
+      "title": "Toast và sheet",
+      "toast": "Hiện toast",
+      "toastMessage": "Đã lưu nguồn",
+      "openSheet": "Mở sheet",
+      "sheetTitle": "Thêm nguồn",
+      "sheetDescription": "Sheet dùng cho form thêm nguồn và chi tiết trên màn nhỏ."
+    },
+    "deviations": {
+      "title": "Sai lệch so với DS",
+      "description": "ReUI thắng về anatomy; các chỗ sau khác prototype có chủ đích.",
+      "contentWidth": "Nội dung trải hết bề ngang, không chặn ở 1360px, để bảng có thêm chỗ trên màn rộng.",
+      "detailDialog": "Danh sách và chi tiết chỉ nằm cạnh nhau từ 1440px; hẹp hơn thì chi tiết mở trong dialog, vì cột 420px làm bảng Bài viết phải cuộn ngang.",
+      "minText": "Chữ nhỏ nhất 12px thay vì 11px (nhãn nhóm nav, số đếm, badge).",
+      "mobileInput": "Dưới 901px, nút, ô nhập và select cao 40px, pill cao 32px để dễ chạm; chữ trong ô nhập 16px để trình duyệt di động không phóng to.",
+      "focusInset": "Dòng chạy hết bề ngang trong card (danh sách khách tiềm năng, việc chờ ở Tổng quan) vẽ viền focus vào trong, vì card cắt mọi thứ tràn ra ngoài.",
+      "selectedTint": "Dòng hoặc thẻ đang chọn (kể cả thẻ Segmented đã chọn) tô 7% màu brand ở cả hai theme, không phải 14% ở theme tối, để chữ muted trên đó giữ 4.5:1.",
+      "disabledOpacity": "Control bị tắt mờ 50% thay vì 30%, để vẫn đọc được đó là gì.",
+      "placeholder": "Placeholder dùng màu muted (5.3:1) thay vì subtle (2.6:1, không đạt tương phản).",
+      "editsTitle": "Sửa trong file do CLI sinh",
+      "editsDescription": "Các file sau đã sửa để khớp DS; mọi component khác giữ nguyên bản shadcn/ReUI.",
+      "button": "<code>ui/button.tsx</code>: cỡ sm bo 6px, chữ 12px; cỡ lg và icon-lg cao 40px; dưới 901px cỡ mặc định, sm và icon cao 40px; bấm thì thu nhỏ còn 97%; destructive có viền 30%, rê chuột thì tô đặc màu đỏ.",
+      "focusMark": "<code>ui/</code> button, checkbox, radio-group, switch, toggle, field, sidebar và <code>reui/badge.tsx</code>: focus là viền brand 2px cách mép 2px (<code>focus-mark</code>).",
+      "inputFocus": "<code>ui/</code> input, textarea, select, input-group: rê chuột thì viền đậm hơn, khi focus hoặc khi select đang mở, viền đổi sang màu brand, không có quầng (kể cả khi lỗi, chỉ viền đỏ); input, select, input-group cao 40px dưới 901px.",
+      "card": "<code>ui/card.tsx</code>: viền màu border, tiêu đề 15px đậm 600; <code>ui/sheet.tsx</code>: tiêu đề 15px.",
+      "sidebar": "<code>ui/sidebar.tsx</code>: ngăn di động rộng <code>--sidebar-w</code> (248px), mục bo 6px, tiêu đề ẩn của ngăn nhận qua prop để dịch.",
+      "empty": "<code>ui/empty.tsx</code>: nền chấm lưới 24px (<code>bg-dot-grid</code>).",
+      "toast": "<code>ui/sonner.tsx</code>: toast theo DS, viên nền đảo màu ở góc phải dưới, chỉ có chữ, trượt vào từ bên phải, hiện 2,6 giây và thay toast đang hiện; vị trí và hiệu ứng trượt nằm trong <code>theme.css</code>.",
+      "useMobile": "<code>hooks/use-mobile.ts</code>: breakpoint 901px của DS thay cho 768px, có test canh cùng giá trị với theme.",
+      "dataTable": "<code>components/data-table/*</code>, <code>ui/faceted.tsx</code>, <code>hooks/use-data-table.ts</code>, <code>lib/data-table-*.ts</code> (DiceUI): mọi nhãn qua next-intl (<code>table.*</code>), ngày qua <code>formatDate</code> của app với lịch tiếng Việt hoặc tiếng Anh, kích cỡ control của app, 50 dòng mỗi trang, tắt khoá <code>search</code> của hook. <code>data-table.tsx</code> thành <code>app/data-table/app-data-table.tsx</code>, thêm bấm mở dòng và tách dòng đang mở khỏi lựa chọn."
+    }
+  },
+  "dataGrid": {
+    "loading": "Đang tải…",
+    "empty": "Không có dữ liệu",
+    "allRowsLoaded": "Đã tải hết",
+    "selectAll": "Chọn tất cả"
+  },
+  "table": {
+    "empty": "Không có kết quả.",
+    "loading": "Đang tải bảng…",
+    "status": {
+      "none": "Không có kết quả",
+      "page": "Trang {page}",
+      "pageOf": "Trang {page}/{pages}",
+      "rows": "{count} kết quả",
+      "rowsPage": "{count} kết quả, trang {page}",
+      "rowsPageOf": "{count} kết quả, trang {page}/{pages}"
+    },
+    "pagination": {
+      "rowsPerPage": "Số dòng mỗi trang",
+      "pageOf": "Trang {page}/{pages}",
+      "total": "{count} dòng",
+      "first": "Đến trang đầu",
+      "previous": "Đến trang trước",
+      "next": "Đến trang sau",
+      "last": "Đến trang cuối"
+    },
+    "filters": {
+      "title": "Bộ lọc",
+      "active": "{count} đang bật",
+      "show": "Xem kết quả",
+      "inForce": "Bộ lọc đang bật",
+      "remove": "Bỏ lọc {title}: {value}"
+    },
+    "toolbar": {
+      "reset": "Đặt lại",
+      "resetFilters": "Đặt lại bộ lọc",
+      "true": "Có",
+      "false": "Không"
+    },
+    "column": {
+      "sortAsc": "Tăng dần",
+      "sortDesc": "Giảm dần",
+      "hide": "Ẩn cột"
+    },
+    "filter": {
+      "label": "Lọc theo {title}",
+      "clear": "Xoá",
+      "clearNamed": "Xoá bộ lọc {title}",
+      "clearAll": "Xoá bộ lọc",
+      "noResults": "Không tìm thấy kết quả.",
+      "selected": "Đã chọn {count}",
+      "placeholder": "Chọn mục…",
+      "itemSelected": "Đã chọn {label}",
+      "itemNotSelected": "Đã bỏ chọn {label}",
+      "from": "Từ",
+      "to": "đến",
+      "slider": "Thanh trượt {title}"
+    },
+    "select": {
+      "all": "Chọn tất cả",
+      "row": "Chọn dòng",
+      "rowNamed": "Chọn {name}"
+    },
+    "operators": {
+      "contains": "Có chứa",
+      "notContains": "Không chứa",
+      "is": "Là",
+      "isNot": "Không phải",
+      "isEmpty": "Trống",
+      "isNotEmpty": "Không trống",
+      "lessThan": "Nhỏ hơn",
+      "lessThanOrEqual": "Nhỏ hơn hoặc bằng",
+      "greaterThan": "Lớn hơn",
+      "greaterThanOrEqual": "Lớn hơn hoặc bằng",
+      "between": "Trong khoảng",
+      "before": "Trước",
+      "after": "Sau",
+      "onOrBefore": "Vào hoặc trước",
+      "onOrAfter": "Vào hoặc sau",
+      "hasAnyOf": "Có một trong",
+      "hasNoneOf": "Không có"
+    }
+  },
+  "errors": {
+    "title": "Không tải được dữ liệu",
+    "code": "Mã lỗi: {code}",
+    "load": "Hệ thống chưa trả lời được. Thử lại sau giây lát.",
+    "unknown": "Yêu cầu không thành công",
+    "forbiddenTitle": "Không có quyền truy cập",
+    "forbidden": "Bạn không có quyền xem trang này.",
+    "home": "Về trang chủ",
+    "codes": {
+      "NEED_SETUP": {
+        "short": "Cần thiết lập",
+        "text": "Phần này chưa được thiết lập nên chưa chạy được. Kiểm tra cài đặt, hoặc báo Gom Feed nếu bạn không rõ cần làm gì."
+      },
+      "NEED_LOGIN": {
+        "short": "Cần đăng nhập lại",
+        "text": "Phiên đăng nhập đã hết hạn. Đăng nhập lại rồi thử lại."
+      },
+      "CHECKPOINT": {
+        "short": "Tài khoản bị khoá",
+        "text": "Mạng xã hội đang yêu cầu xác minh tài khoản. Mở trình duyệt trên máy chạy agent để xác minh, rồi mở khoá ở trang Tài khoản."
+      },
+      "RATE_LIMITED": {
+        "short": "Đang bị giới hạn",
+        "text": "Có quá nhiều lượt trong thời gian ngắn. Đợi một lát rồi thử lại."
+      },
+      "UPSTREAM_BROKEN": {
+        "short": "Trang nguồn đã đổi",
+        "text": "Trang nguồn đang đổi cách hiển thị nên chưa đọc được. Gom Feed sẽ sửa và tự thử lại."
+      },
+      "TIMEOUT": {
+        "short": "Quá thời gian chờ",
+        "text": "Nguồn trả lời quá chậm. Hệ thống sẽ thử lại ở lượt sau."
+      },
+      "NOT_FOUND": {
+        "short": "Không tìm thấy",
+        "text": "Không tìm thấy mục này, có thể nó đã bị xoá hoặc đổi địa chỉ. Kiểm tra lại tên hoặc đường dẫn."
+      },
+      "BAD_INPUT": {
+        "short": "Thông tin chưa hợp lệ",
+        "text": "Có thông tin chưa hợp lệ. Kiểm tra lại các ô vừa nhập rồi thử lại."
+      },
+      "BROWSER_OFFLINE": {
+        "short": "Trình duyệt đang đóng",
+        "text": "Chrome hoặc hồ sơ trình duyệt của tài khoản đang đóng trên máy chạy agent. Mở lại để agent tiếp tục."
+      },
+      "INTERRUPTED": {
+        "short": "Bị gián đoạn",
+        "text": "Lượt chạy bị dừng giữa chừng vì máy hoặc hệ thống khởi động lại. Lượt sau sẽ chạy lại."
+      },
+      "WRITE_UNKNOWN": {
+        "short": "Chưa rõ đã đăng chưa",
+        "text": "Bình luận đã được gửi nhưng chưa xác nhận được là đã đăng. Mở bài viết để kiểm tra trước khi gửi lại."
+      },
+      "AGENT_OFFLINE": {
+        "short": "Agent chưa kết nối",
+        "text": "Không có agent nào đang kết nối để làm việc này. Mở ứng dụng Gom Feed trên máy tính rồi thử lại."
+      },
+      "WRITES_OFF": {
+        "short": "Agent đang tắt đăng bài",
+        "text": "Agent trên máy đang tắt chức năng đăng bài. Chọn \"Bật đăng bình luận\" từ biểu tượng Gomfeed trên máy đó nếu bạn muốn gửi."
+      },
+      "LEASE_EXPIRED": {
+        "short": "Agent không kịp báo",
+        "text": "Agent đã nhận việc nhưng không báo kết quả kịp. Hệ thống sẽ giao lại việc này."
+      },
+      "VERSION_TOO_OLD": {
+        "short": "Agent cần cập nhật",
+        "text": "Phiên bản agent đã cũ. Cập nhật ứng dụng Gom Feed trên máy tính để tiếp tục."
+      },
+      "FORBIDDEN": {
+        "short": "Không có quyền",
+        "text": "Vai trò của bạn chưa được phép làm thao tác này. Nhờ chủ sở hữu không gian làm việc cấp quyền."
+      },
+      "WORKSPACE_LLM_DISABLED": {
+        "short": "Dùng mô hình của hệ thống",
+        "text": "Gom Feed chạy mọi không gian làm việc bằng mô hình AI của hệ thống, nên không đặt được mô hình riêng."
+      },
+      "BUDGET_EXHAUSTED": {
+        "short": "Hết lượt đăng",
+        "text": "Tài khoản đã dùng hết lượt đăng trong khoảng thời gian cho phép. Chờ lượt mới hoặc dùng tài khoản khác."
+      },
+      "DUPLICATE": {
+        "short": "Bị chặn vì trùng lặp",
+        "text": "Bài này, người viết này hoặc một câu gần giống đã được trả lời gần đây. Hệ thống chặn để tài khoản không bị coi là spam."
+      },
+      "CONFLICT": {
+        "short": "Dữ liệu vừa đổi",
+        "text": "Dữ liệu vừa được đổi ở nơi khác. Tải lại trang rồi thử lại."
+      },
+      "BUSY": {
+        "short": "Hệ thống đang bận",
+        "text": "Hệ thống đang bận. Thử lại sau giây lát."
+      },
+      "INTERNAL": {
+        "short": "Lỗi hệ thống",
+        "text": "Có lỗi phía Gom Feed. Thử lại sau; nếu vẫn lỗi, báo Gom Feed kèm mã lỗi."
+      },
+      "SITE_READING_DISABLED": {
+        "short": "Chưa đọc được website",
+        "text": "Gom Feed chưa bật đọc website. Hãy mô tả doanh nghiệp bằng lời thay cho link."
+      },
+      "URL_BLOCKED": {
+        "short": "Không đọc được link",
+        "text": "Link này không phải trang công khai, hoặc trang từ chối cho đọc. Thử link khác hoặc mô tả bằng lời."
+      },
+      "UNREACHABLE": {
+        "short": "Trang không phản hồi",
+        "text": "Trang web không trả lời. Kiểm tra lại link, hoặc mô tả doanh nghiệp bằng lời."
+      },
+      "NOT_HTML": {
+        "short": "Link là tệp",
+        "text": "Link này là một tệp, không phải trang web. Dán link trang chủ hoặc mô tả bằng lời."
+      },
+      "TOO_LITTLE_TEXT": {
+        "short": "Trang quá ít chữ",
+        "text": "Trang có quá ít chữ để hiểu doanh nghiệp. Thêm vài câu mô tả bằng lời."
+      },
+      "READER_UNAVAILABLE": {
+        "short": "Dịch vụ đọc trang đang bận",
+        "text": "Dịch vụ đọc trang đang bận. Thử lại sau, hoặc mô tả doanh nghiệp bằng lời."
+      },
+      "NAME_MISMATCH": {
+        "short": "Tên không khớp",
+        "text": "Tên vừa gõ không khớp. Gõ đúng tên không gian làm việc để xác nhận."
+      },
+      "WORKSPACE_DELETED": {
+        "short": "Không gian làm việc đã bị xoá",
+        "text": "Không gian làm việc này đã bị xoá nhưng vẫn khôi phục được. Liên hệ chủ sở hữu nếu cần."
+      },
+      "DAILY_LIMIT_REACHED": {
+        "short": "Hết lượt hôm nay",
+        "text": "Đã dùng hết lượt của hôm nay. Thử lại vào ngày mai."
+      }
+    },
+    "other": {
+      "short": "Có lỗi",
+      "text": "Có lỗi xảy ra. Thử lại sau giây lát."
+    },
+    "withCode": "{text} (Mã: {code})"
+  },
+  "notFound": {
+    "title": "Không tìm thấy trang",
+    "description": "Đường dẫn không đúng hoặc trang không còn nữa.",
+    "back": "Về Tổng quan",
+    "home": "Về trang chủ",
+    "signIn": "Đăng nhập"
+  },
+  "forms": {
+    "required": "Bắt buộc",
+    "tooShort": "Cần ít nhất {min} ký tự",
+    "tooLong": "Tối đa {max} ký tự",
+    "email": "Nhập email hợp lệ",
+    "showPassword": "Hiện mật khẩu",
+    "hidePassword": "Ẩn mật khẩu",
+    "secret": {
+      "empty": "Nhập một giá trị",
+      "set": "Đã đặt",
+      "setEndsIn": "Đã đặt, kết thúc bằng ••••{last4}",
+      "notSet": "Chưa đặt",
+      "replacePlaceholder": "Nhập giá trị mới để thay",
+      "replace": "Thay",
+      "save": "Lưu",
+      "updated": "cập nhật {at}"
+    },
+    "tooMany": "Tối đa {max} mục",
+    "tooFew": "Cần ít nhất {min} mục",
+    "excludeTooFewWords": "Mỗi từ khoá loại trừ cần ít nhất {count} từ, như «bên em nhận». Một từ đơn lẻ cũng chặn cả bài của khách.",
+    "invalid": "Giá trị không hợp lệ"
+  },
+  "auth": {
+    "fields": {
+      "name": "Tên",
+      "email": "Email",
+      "password": "Mật khẩu"
+    },
+    "signIn": {
+      "title": "Đăng nhập",
+      "description": "Dùng email và mật khẩu tài khoản Gom Feed của bạn.",
+      "submit": "Đăng nhập",
+      "failed": "Đăng nhập không thành công",
+      "noAccount": "Chưa có tài khoản?",
+      "createOne": "Tạo tài khoản",
+      "forgotPassword": "Quên mật khẩu?"
+    },
+    "signUp": {
+      "title": "Tạo tài khoản",
+      "description": "Mật khẩu cần ít nhất 8 ký tự.",
+      "submit": "Tạo tài khoản",
+      "failed": "Đăng ký không thành công",
+      "haveAccount": "Đã có tài khoản?",
+      "signIn": "Đăng nhập"
+    },
+    "workspaces": {
+      "title": "Không gian làm việc",
+      "signedInAs": "Đang đăng nhập bằng {email}.",
+      "listLabel": "Không gian làm việc của bạn",
+      "empty": "Bạn chưa thuộc không gian làm việc nào. Hãy tạo mới, hoặc mở link lời mời.",
+      "new": "Không gian làm việc mới",
+      "name": "Tên không gian làm việc",
+      "timezone": "Múi giờ",
+      "create": "Tạo không gian làm việc",
+      "nameHint": "Thường là tên cửa hàng hoặc công ty. Đồng nghiệp sẽ thấy tên này khi được mời.",
+      "timezoneAuto": "{zone}, lấy theo máy bạn",
+      "changeTimezone": "Đổi",
+      "nameContinue": "Tiếp tục",
+      "setupHeading": "Tạo không gian làm việc",
+      "setupLead": "Nơi bạn và đồng nghiệp theo dõi khách tiềm năng. Đổi tên được sau.",
+      "createLink": "Tạo không gian làm việc mới",
+      "backToList": "Về danh sách"
+    },
+    "signOut": "Đăng xuất",
+    "signOutFailed": "Đăng xuất không thành công: {message}",
+    "invite": {
+      "title": "Lời mời",
+      "loading": "Đang tải lời mời…",
+      "missing": "Lời mời không tồn tại, đã hết hạn hoặc không gửi cho bạn.",
+      "body": "<b>{inviter}</b> mời bạn vào <b>{workspace}</b> với vai trò <role>{roleName}</role>.",
+      "signedInAs": "Đang đăng nhập bằng {email}.",
+      "otherAccount": "Dùng tài khoản khác",
+      "myWorkspaces": "Về danh sách không gian làm việc",
+      "decline": "Từ chối",
+      "accept": "Nhận lời mời"
+    },
+    "mail": {
+      "backToSignIn": "Về trang đăng nhập"
+    },
+    "forgotPassword": {
+      "title": "Quên mật khẩu",
+      "description": "Nhập email của tài khoản để nhận đường dẫn đặt lại mật khẩu.",
+      "submit": "Gửi đường dẫn",
+      "sent": "Nếu email này có tài khoản, đường dẫn đặt lại mật khẩu đang được gửi tới đó. Đường dẫn dùng được một lần, trong 60 phút.",
+      "failed": "Không gửi được yêu cầu"
+    },
+    "resetPassword": {
+      "title": "Đặt mật khẩu mới",
+      "description": "Mật khẩu cần ít nhất 8 ký tự. Đặt xong, mọi thiết bị đang đăng nhập tài khoản này sẽ bị đăng xuất.",
+      "newPassword": "Mật khẩu mới",
+      "submit": "Đặt mật khẩu",
+      "failed": "Không đặt được mật khẩu",
+      "done": "Đã đặt mật khẩu mới. Hãy đăng nhập lại bằng mật khẩu này.",
+      "signIn": "Đăng nhập",
+      "invalid": "Đường dẫn đặt lại mật khẩu không hợp lệ, đã hết hạn hoặc đã được dùng.",
+      "requestNew": "Xin đường dẫn mới"
+    },
+    "errors": {
+      "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL": "Email này đã có tài khoản. Hãy đăng nhập hoặc dùng email khác.",
+      "INVALID_EMAIL_OR_PASSWORD": "Sai email hoặc mật khẩu",
+      "TOO_MANY_REQUESTS": "Thử quá nhiều lần. Đợi một lát rồi thử lại."
+    },
+    "social": {
+      "continueWith": "Tiếp tục với {provider}",
+      "or": "hoặc",
+      "errors": {
+        "accountExists": "Email này đã có tài khoản. Hãy đăng nhập bằng email và mật khẩu.",
+        "noEmail": "Facebook không cho biết email của bạn, nên không tạo được tài khoản. Hãy tiếp tục với Google hoặc đăng ký bằng email.",
+        "cancelled": "Bạn đã huỷ đăng nhập. Chọn lại một cách đăng nhập để tiếp tục.",
+        "failed": "Đăng nhập không thành công. Thử lại, hoặc dùng email và mật khẩu."
+      }
+    }
+  },
+  "agents": {
+    "title": "Agent",
+    "description": "Máy chạy trình duyệt cho Gom Feed: đọc feed và đăng bình luận bằng tài khoản thật.",
+    "status": {
+      "online": "Trực tuyến",
+      "offline": "Ngoại tuyến",
+      "revoked": "Đã thu hồi"
+    },
+    "writes": {
+      "on": "Được đăng",
+      "off": "Không đăng",
+      "howTo": "Chọn <b>Bật đăng bình luận</b> từ biểu tượng Gomfeed trên {hostname}, hoặc chạy <code>gomfeed writes on</code>"
+    },
+    "jobState": {
+      "queued": "Đang chờ",
+      "leased": "Đã nhận",
+      "started": "Đang chạy",
+      "succeeded": "Thành công",
+      "failed": "Thất bại",
+      "unknown": "Không rõ",
+      "cancelled": "Đã huỷ"
+    },
+    "outdated": "Cũ",
+    "outdatedHint": "Dưới bản {minVersion}: không nhận việc cho tới khi cập nhật",
+    "formerMember": "Thành viên cũ",
+    "minVersion": "Agent dưới bản {minVersion} không nhận việc.",
+    "empty": {
+      "title": "Chưa có agent",
+      "description": "Đăng ký một máy để Gom Feed đọc feed và đăng bình luận qua trình duyệt của máy đó."
+    },
+    "table": {
+      "label": "Danh sách agent",
+      "host": "Máy",
+      "version": "Phiên bản",
+      "owner": "Chủ",
+      "profiles": "Hồ sơ",
+      "status": "Trạng thái",
+      "writes": "Đăng bài",
+      "lastSeen": "Lần cuối thấy",
+      "enrolled": "Đăng ký",
+      "actions": "Thao tác"
+    },
+    "rotate": {
+      "action": "Đổi khoá",
+      "named": "Đổi khoá {hostname}",
+      "done": "{hostname} sẽ đổi khoá ở lần hỏi việc tới",
+      "failed": "Không đổi khoá được cho {hostname}: {error}"
+    },
+    "revoke": {
+      "action": "Thu hồi",
+      "named": "Thu hồi {hostname}",
+      "title": "Thu hồi agent?",
+      "description": "{hostname} sẽ không nhận việc nữa; việc đang chờ bị huỷ và các tài khoản trên máy này bị gỡ. Không thể hoàn tác.",
+      "done": "Đã thu hồi {hostname}"
+    },
+    "delete": {
+      "action": "Xoá",
+      "named": "Xoá {hostname}",
+      "title": "Xoá agent?",
+      "description": "{hostname} và toàn bộ lịch sử chạy việc của máy này sẽ bị xoá hẳn khỏi không gian làm việc. Bình luận đã đăng và khách tiềm năng vẫn giữ nguyên. Không thể hoàn tác.",
+      "done": "Đã xoá {hostname}",
+      "busy": "Máy này còn bình luận chưa rõ đã đăng hay chưa, hoặc một việc vẫn đang chạy. Hãy xử lý ở mục Tiếp cận rồi thử lại."
+    },
+    "jobs": {
+      "title": "Việc gần đây",
+      "label": "Danh sách việc",
+      "none": "Chưa có việc nào.",
+      "noneMatch": "Không có việc nào khớp bộ lọc.",
+      "job": "Việc",
+      "kind": "Loại",
+      "state": "Trạng thái",
+      "agent": "Agent",
+      "profile": "Hồ sơ",
+      "attempt": "Lần thử",
+      "rows": "Dòng",
+      "error": "Lỗi",
+      "created": "Tạo",
+      "finished": "Xong"
+    },
+    "enroll": {
+      "action": "Thêm máy",
+      "title": "Thêm máy",
+      "description": "Cài gomfeed trên máy sẽ chạy agent, rồi duyệt máy đó cho không gian làm việc này trong trình duyệt. Agent chạy dưới tên người duyệt và ngừng hoạt động nếu người đó rời không gian làm việc.",
+      "formLabel": "Tạo token đăng ký",
+      "owner": "Chủ",
+      "me": "Tôi ({email})",
+      "create": "Tạo token",
+      "tokenTitle": "Token đăng ký",
+      "shownOnce": "<b>Chỉ hiện một lần.</b> Chép ngay: trang này không lưu và không thể hiện lại. Token dùng được một lần và hết hạn lúc <expires></expires>.",
+      "runThis": "Chạy lệnh này trên máy của chủ:",
+      "token": "Token:",
+      "copyCommand": "Chép lệnh",
+      "copyToken": "Chỉ chép token",
+      "done": "Xong",
+      "back": "Về danh sách agent",
+      "headlessTitle": "Máy không có trình duyệt",
+      "headlessDescription": "Tạo một token dùng một lần, cài xong thì chạy lệnh bên dưới trên máy đó và dán token khi được hỏi. Token đăng ký một máy, một lần, trong vòng một giờ."
+    },
+    "install": {
+      "title": "Cài Gomfeed trên một máy",
+      "system": "Hệ điều hành",
+      "installStep": "1. Cài đặt",
+      "channels": {
+        "macos": {
+          "label": "macOS",
+          "hint": "Trong Terminal. Chỉ cài cho người dùng của bạn, không cần mật khẩu quản trị."
+        },
+        "windows": {
+          "label": "Windows",
+          "hint": "Trong PowerShell. Chỉ cài cho người dùng của bạn, không cần quyền quản trị."
+        }
+      },
+      "setupStep": "2. Thiết lập",
+      "setupHint": "Mở trang này để duyệt máy, rồi mở Chrome để đăng nhập các mạng xã hội, và chạy agent ở chế độ nền. Nếu không tìm thấy lệnh gomfeed, hãy mở một cửa sổ terminal mới.",
+      "copyInstall": "Chép lệnh cài",
+      "copySetup": "Chép lệnh thiết lập",
+      "downloadTitle": "Tải ứng dụng",
+      "otherSystem": "Ứng dụng Gomfeed chạy trên macOS và Windows. Hãy mở trang này trên máy bạn muốn cài, hoặc chọn hệ điều hành ở góc trên bên phải.",
+      "wizardTitle": "Làm theo ứng dụng",
+      "wizardHint": "Sau khi mở, ứng dụng sẽ hướng dẫn bạn từng bước: duyệt máy này trên Gomfeed, đăng nhập các mạng xã hội, rồi tự chạy nền mỗi khi bật máy.",
+      "advanced": "Cách nâng cao (dòng lệnh)",
+      "channel": "Cách cài",
+      "desktop": {
+        "openStep": "Mở ứng dụng lần đầu",
+        "checksums": "Xem mã kiểm tra (SHA-256) của các tệp.",
+        "mac": {
+          "tab": "macOS",
+          "download": "Tải ứng dụng Gomfeed cho macOS",
+          "file": "Tệp .dmg cho máy Mac chip Apple và Intel, macOS 13 trở lên.",
+          "steps": {
+            "1": {
+              "title": "Kéo Gomfeed vào Applications",
+              "body": "Mở tệp .dmg vừa tải và kéo Gomfeed vào thư mục Applications (Ứng dụng). Ứng dụng không chạy ngay trong tệp .dmg."
+            },
+            "2": {
+              "title": "Mở Gomfeed, rồi bấm Xong (Done)",
+              "body": "Mở Gomfeed từ Applications. Khi macOS báo không thể xác minh nhà phát triển, bấm Xong (Done)."
+            },
+            "3": {
+              "title": "Bấm Vẫn mở (Open Anyway) trong Cài đặt hệ thống",
+              "body": "Mở Cài đặt hệ thống (System Settings) → Quyền riêng tư & Bảo mật (Privacy & Security), kéo xuống dòng báo Gomfeed đã bị chặn và bấm Vẫn mở (Open Anyway)."
+            },
+            "4": {
+              "title": "Nhập mật khẩu máy Mac, rồi mở lại Gomfeed",
+              "body": "Đó phải là mật khẩu của tài khoản quản trị; nếu bạn dùng tài khoản thường, hãy nhờ người quản lý máy."
+            }
+          },
+          "older": "Trên macOS 14 trở về trước, bạn cũng có thể nhấp chuột phải vào Gomfeed trong Applications rồi chọn Mở (Open).",
+          "why": "Gomfeed chưa mua chứng chỉ của Apple, nên macOS hỏi lại một lần. Ứng dụng được ký và kiểm tra bằng khoá riêng của Gomfeed."
+        },
+        "windows": {
+          "tab": "Windows",
+          "download": "Tải ứng dụng Gomfeed cho Windows",
+          "file": "Trình cài đặt .exe cho Windows 10 và 11 (64-bit).",
+          "steps": {
+            "1": {
+              "title": "Giữ lại tệp nếu trình duyệt cảnh báo",
+              "body": "Nếu Chrome hoặc Cốc Cốc cảnh báo tệp vừa tải, chọn Giữ lại (Keep). Trên Edge: Giữ lại → Hiện thêm (Show more) → Vẫn giữ lại (Keep anyway)."
+            },
+            "2": {
+              "title": "Mở tệp, rồi bấm Thông tin thêm (More info)",
+              "body": "Mở tệp vừa tải. Khi Windows hiện \"Windows đã bảo vệ PC của bạn\" (Windows protected your PC), bấm Thông tin thêm (More info)."
+            },
+            "3": {
+              "title": "Bấm Vẫn chạy (Run anyway)",
+              "body": "Nút Vẫn chạy (Run anyway) hiện ra sau khi bạn bấm Thông tin thêm."
+            },
+            "4": {
+              "title": "Chờ cài đặt xong",
+              "body": "Trình cài đặt chỉ cài cho tài khoản của bạn, không cần mật khẩu quản trị. Nếu Gomfeed chưa tự mở, hãy mở nó từ menu Start."
+            }
+          },
+          "sacTitle": "Nếu Windows báo Smart App Control đã chặn ứng dụng",
+          "sacLink": "Windows nhắc tới Smart App Control? Xem cách xử lý.",
+          "sacIntro": "Smart App Control không có nút Vẫn chạy. Bạn có hai cách.",
+          "sacTryTitle": "Cách 1: giữ Smart App Control và thử cài bằng dòng lệnh",
+          "sacTryBody": "Cách này không đổi cài đặt nào của Windows. Hãy thử cách cài trong phần Cách nâng cao.",
+          "sacTryAction": "Mở Cách nâng cao",
+          "sacOffTitle": "Cách 2: tắt Smart App Control",
+          "sacOffBody": "Mở Bảo mật Windows (Windows Security) → Kiểm soát ứng dụng & trình duyệt (App & browser control) → Smart App Control → Tắt.",
+          "sacWarnTitle": "Đã tắt thì không tự bật lại được",
+          "sacWarnBody": "Smart App Control chỉ bật lại được bằng cách cài lại Windows.",
+          "why": "Gomfeed chưa mua chứng chỉ của Microsoft, nên Windows hỏi lại một lần. Mỗi bản phát hành có danh sách mã kiểm tra để bạn đối chiếu tệp đã tải."
+        },
+        "shots": {
+          "macNotOpened": {
+            "alt": "macOS báo không mở được Gomfeed, với hai nút Xong (Done) và Chuyển vào thùng rác (Move to Trash)."
+          },
+          "macOpenAnyway": {
+            "alt": "Cài đặt hệ thống, mục Quyền riêng tư & Bảo mật: dòng báo Gomfeed đã bị chặn và nút Vẫn mở (Open Anyway)."
+          },
+          "windowsKeep": {
+            "alt": "Chrome cảnh báo tệp vừa tải, với nút Giữ lại (Keep)."
+          },
+          "windowsMoreInfo": {
+            "alt": "Bảng \"Windows protected your PC\" với dòng Thông tin thêm (More info)."
+          },
+          "windowsRunAnyway": {
+            "alt": "Bảng \"Windows protected your PC\" sau khi bấm Thông tin thêm, với nút Vẫn chạy (Run anyway)."
+          },
+          "windowsSmartAppControl": {
+            "alt": "Windows báo Smart App Control đã chặn ứng dụng; không có nút Vẫn chạy."
+          }
+        }
+      }
+    },
+    "preview": {
+      "caption": "Mỗi máy đã đăng ký hiện ở đây cùng trạng thái của nó.",
+      "rows": {
+        "a": {
+          "host": "macbook-cua-lan",
+          "owner": "Lan Phạm"
+        },
+        "b": {
+          "host": "may-van-phong",
+          "owner": "Hoàng Nam"
+        }
+      }
+    },
+    "cliAuthorize": {
+      "title": "Đăng nhập gomfeed trên máy này",
+      "machine": "<b>{host}</b> ({os}) xin chạy agent cho bạn.",
+      "body": "Cho phép máy này thu thập và đăng bài bằng tài khoản của bạn trong không gian làm việc này. Bạn là chủ agent và có thể thu hồi bất cứ lúc nào ở trang Agent.",
+      "workspace": "Không gian làm việc",
+      "allow": "Cho phép",
+      "cancel": "Hủy",
+      "returning": "Đang quay lại gomfeed…",
+      "noWorkspace": "Bạn chưa quản lý agent ở không gian làm việc nào. Nhờ chủ sở hữu hoặc quản trị viên đăng nhập gomfeed, hoặc cấp cho bạn vai trò quản trị.",
+      "invalid": "Liên kết đăng nhập này thiếu hoặc bị hỏng. Chạy lại gomfeed login trong terminal.",
+      "myWorkspaces": "Về các không gian làm việc của tôi",
+      "signedInAs": "Đang đăng nhập bằng {email}."
+    },
+    "noneMatch": "Không có agent nào khớp bộ lọc.",
+    "card": {
+      "lastSeen": "Lần cuối thấy"
+    }
+  },
+  "accounts": {
+    "title": "Tài khoản mạng xã hội",
+    "description": "Tài khoản agent dùng để đọc feed và đăng trả lời, mỗi tài khoản trên một hồ sơ trình duyệt.",
+    "add": "Thêm tài khoản",
+    "empty": {
+      "title": "Chưa có tài khoản nào",
+      "description": "Thêm tài khoản mạng xã hội rồi gán nó cho một hồ sơ trình duyệt của agent để bắt đầu đọc."
+    },
+    "table": {
+      "label": "Danh sách tài khoản",
+      "handle": "Tài khoản",
+      "assignment": "Agent · hồ sơ",
+      "readLimits": "Giới hạn đọc",
+      "health": "Tình trạng",
+      "grants": "Được đăng",
+      "actions": "Thao tác",
+      "more": "Thao tác khác với {handle}",
+      "platform": "Nền tảng",
+      "search": "Tìm theo tài khoản"
+    },
+    "unassigned": "Chưa gán",
+    "health": {
+      "ready": "Sẵn sàng",
+      "locked": "Khoá tới {until}",
+      "lockedHint": "Bị khoá sau một checkpoint",
+      "strikes": "{count} lần checkpoint",
+      "runsToday": "{count} lượt hôm nay",
+      "lastError": "Lỗi gần nhất"
+    },
+    "grants": {
+      "none": "Chưa ai",
+      "count": "{count} thành viên",
+      "formerMember": "Thành viên cũ",
+      "title": "Ai được đăng bằng tài khoản này",
+      "hint": "Mỗi lựa chọn được lưu ngay.",
+      "member": "{name} được đăng bằng {handle}"
+    },
+    "limits": {
+      "summary": "{cap} lượt/ngày, {hours}",
+      "anyHour": "mọi giờ",
+      "overnight": "{span} (qua đêm)",
+      "dailyRuns": "Lượt đọc mỗi ngày",
+      "activeHours": "Giờ hoạt động",
+      "allDay": "Cả ngày",
+      "from": "Từ",
+      "until": "Đến",
+      "overnightHint": "Chạy qua nửa đêm: từ {start} đến {end} hôm sau.",
+      "hint": "Giờ theo múi giờ của không gian làm việc. Ngoài khung giờ, hoặc khi đã hết lượt trong ngày, agent không đọc bằng tài khoản này.",
+      "errors": {
+        "wholeNumber": "Nhập một số nguyên",
+        "atLeast": "Ít nhất {min}",
+        "atMost": "Nhiều nhất {max}",
+        "hoursDiffer": "Giờ bắt đầu và giờ kết thúc phải khác nhau"
+      }
+    },
+    "assignment": {
+      "agent": "Agent",
+      "profile": "Hồ sơ trình duyệt",
+      "option": "{hostname} ({owner}, {status})",
+      "moveHint": "Việc đang chờ của tài khoản đi theo nó sang hồ sơ mới. Tài khoản chưa gán không nhận việc."
+    },
+    "form": {
+      "platform": "Nền tảng",
+      "handle": "Tên đăng nhập",
+      "label": "Nhãn",
+      "optional": "(không bắt buộc)",
+      "labelPlaceholder": "Ví dụ: Facebook bán hàng"
+    },
+    "create": {
+      "title": "Thêm tài khoản",
+      "description": "Agent sẽ dùng tài khoản này trên hồ sơ trình duyệt được gán.",
+      "submit": "Thêm tài khoản",
+      "done": "Đã thêm {handle}"
+    },
+    "edit": {
+      "action": "Sửa",
+      "named": "Sửa {handle}",
+      "title": "Sửa tài khoản",
+      "submit": "Lưu",
+      "done": "Đã lưu {handle}"
+    },
+    "unlock": {
+      "action": "Mở khoá",
+      "named": "Mở khoá {handle}",
+      "done": "Đã mở khoá {handle}"
+    },
+    "remove": {
+      "action": "Xoá",
+      "named": "Xoá {handle}",
+      "title": "Xoá tài khoản?",
+      "description": "Tài khoản {platform} {handle} bị gỡ khỏi không gian làm việc. Việc đang chờ bị huỷ; việc đang chạy được yêu cầu dừng.",
+      "confirm": "Xoá tài khoản",
+      "done": "Đã xoá {handle}"
+    },
+    "testRead": {
+      "action": "Đọc thử",
+      "named": "Đọc thử bằng {handle}",
+      "title": "Đọc thử bằng {handle}",
+      "description": "Xếp một lượt đọc feed lên hồ sơ trình duyệt của tài khoản. Lượt đọc hiện ở mục Việc gần đây của trang Agent.",
+      "feed": "Feed",
+      "group": "ID hoặc slug của nhóm",
+      "timeline": "Dòng thời gian",
+      "forYou": "Dành cho bạn",
+      "following": "Đang theo dõi",
+      "rows": "Số bài",
+      "unassigned": "Tài khoản chưa gán hồ sơ trình duyệt nào nên lượt đọc sẽ bị từ chối.",
+      "submit": "Xếp lượt đọc",
+      "queued": "Đã xếp lượt đọc <code>{id}</code>.",
+      "follow": "Theo dõi ở Việc gần đây",
+      "done": "Xong",
+      "feeds": {
+        "facebookGroup": "Nhóm Facebook",
+        "facebookFeed": "Bảng tin Facebook",
+        "threadsFeed": "Bảng tin Threads",
+        "redditFeed": "Bảng tin Reddit",
+        "instagramExplore": "Khám phá Instagram",
+        "xFeed": "Dòng thời gian X"
+      }
+    },
+    "bulk": {
+      "assign": "Gán agent",
+      "clear": "Bỏ chọn",
+      "select": "Chọn {handle}",
+      "title": "{count, plural, other {Gán # tài khoản cho agent}}",
+      "hint": "Gom Feed tự chọn hồ sơ còn trống của agent cho từng nền tảng. Tài khoản đang ở agent khác sẽ chuyển sang agent này, kèm các việc đang chờ.",
+      "agent": "Agent",
+      "noAgent": "Chưa có agent nào đang hoạt động để gán.",
+      "confirm": "Gán",
+      "done": "{count, plural, other {Đã gán # tài khoản}}",
+      "skippedTitle": "{count, plural, other {# tài khoản chưa được gán}}",
+      "skipped": {
+        "already_assigned": "đã ở agent này",
+        "no_free_profile": "agent không còn hồ sơ trống cho nền tảng này",
+        "not_found": "tài khoản không còn tồn tại"
+      },
+      "selectedOnPage": "{count, plural, other {Đã chọn # trên trang này}}"
+    },
+    "filters": {
+      "assigned": "Đã gán agent",
+      "locked": "Đang khoá"
+    },
+    "noneMatch": "Không có tài khoản nào khớp bộ lọc."
+  },
+  "outreach": {
+    "title": "Tiếp cận",
+    "description": "Hạn mức đăng của từng tài khoản và lịch sử các lần đăng bình luận.",
+    "unknownLink": "Bài chưa rõ kết quả",
+    "approver": {
+      "auto": "tự đăng",
+      "you": "bạn",
+      "formerMember": "một thành viên cũ"
+    },
+    "budgets": {
+      "title": "Hạn mức",
+      "label": "Hạn mức đăng",
+      "empty": "Chưa có tài khoản mạng xã hội nào.",
+      "account": "Tài khoản",
+      "limits": "Giới hạn",
+      "used": "Đã dùng",
+      "nextSlot": "Lượt trống kế tiếp",
+      "state": "Trạng thái",
+      "actions": "Thao tác",
+      "custom": "tuỳ chỉnh",
+      "default": "mặc định",
+      "summary": "{perHour}/giờ · {perDay}/ngày · cách {gap} phút ±{jitter}",
+      "noSlot": "Hết lượt trong 24 giờ",
+      "locked": "Khoá đến {until}",
+      "rampUpUntil": "Nửa hạn mức đến {until}",
+      "rampUpOff": "Đã tắt chạy đà",
+      "noAutoPost": "Không tự đăng: {reason}",
+      "autoPostBlock": {
+        "ramp_up": "đang chạy đà",
+        "recent_lock": "bị khoá trong 7 ngày qua"
+      },
+      "ready": "Sẵn sàng",
+      "rampUp": "Chạy đà (nửa hạn mức trong {days} ngày đầu)",
+      "rampUpNamed": "Chạy đà cho {handle}",
+      "usedHour": "{used}/{max} giờ qua",
+      "usedDay": "{used}/{max} hôm nay",
+      "rampUpShort": "Chạy đà",
+      "platform": "Nền tảng",
+      "noneMatch": "Không có tài khoản nào khớp bộ lọc."
+    },
+    "edit": {
+      "action": "Sửa hạn mức",
+      "named": "Sửa hạn mức của {handle}",
+      "title": "Hạn mức đăng của {handle}",
+      "defaults": "Mặc định của {platform}: {limits}.",
+      "submit": "Lưu hạn mức",
+      "restore": "Khôi phục mặc định",
+      "done": "Đã lưu hạn mức của {handle}",
+      "restored": "Đã khôi phục hạn mức mặc định của {handle}",
+      "fields": {
+        "perHour": "Mỗi giờ",
+        "perDay": "Mỗi ngày",
+        "minGapMinutes": "Cách nhau tối thiểu (phút)",
+        "jitterMinutes": "Lệch ngẫu nhiên (± phút)"
+      },
+      "errors": {
+        "whole": "Nhập một số nguyên",
+        "range": "Từ {min} đến {max}"
+      }
+    },
+    "history": {
+      "title": "Lịch sử đăng",
+      "label": "Lịch sử đăng",
+      "removedAccount": "Tài khoản đã xoá",
+      "accountOption": "{handle} ({platform})",
+      "state": "Trạng thái",
+      "account": "Tài khoản",
+      "comment": "Bình luận",
+      "attempt": "Lần",
+      "approvedBy": "Người duyệt",
+      "notBefore": "Không sớm hơn",
+      "finished": "Xong",
+      "error": "Lỗi",
+      "removed": "đã xoá",
+      "lead": "Khách tiềm năng",
+      "post": "Bài viết",
+      "commentLink": "Bình luận",
+      "none": "Chưa đăng bình luận nào.",
+      "noneMatch": "Không có lần đăng nào khớp bộ lọc."
+    },
+    "post": {
+      "title": "Đăng bình luận",
+      "attempt": "Lần {attempt}",
+      "notBefore": "không sớm hơn {time}",
+      "openComment": "Mở bình luận",
+      "unknown": "Agent có thể đã đăng hoặc chưa.",
+      "resolve": "Xử lý"
+    },
+    "unknown": {
+      "title": "Bài chưa rõ kết quả",
+      "description": "Agent có thể đã đăng hoặc chưa. Xem trang rồi chọn kết quả; kết quả muộn từ agent vẫn thắng lựa chọn của bạn.",
+      "back": "Về Tiếp cận",
+      "list": "Danh sách bài chưa rõ kết quả",
+      "label": "Bài chưa rõ trên {account}",
+      "removedAccount": "tài khoản đã xoá",
+      "meta": "{platform} · lần {attempt} · duyệt bởi {approver}",
+      "started": "Bắt đầu",
+      "heartbeat": "Tín hiệu cuối",
+      "openPost": "Mở bài viết",
+      "lead": "Khách tiềm năng",
+      "empty": {
+        "title": "Không có bài nào chưa rõ kết quả",
+        "description": "Khi agent không báo được đã đăng hay chưa, lần đăng đó hiện ở đây."
+      },
+      "verify": {
+        "none": "Chưa kiểm tra trang lần nào.",
+        "last": "Lần kiểm tra cuối:",
+        "found": "thấy bình luận",
+        "notFound": "không thấy bình luận",
+        "state": "kiểm tra {state}",
+        "comment": "Bình luận"
+      },
+      "screenshots": "Ảnh chụp màn hình",
+      "screenshot": "Ảnh chụp của lượt chạy {job}",
+      "markPosted": "Đánh dấu đã đăng",
+      "markNotPosted": "Đánh dấu chưa đăng",
+      "checkAgain": "Kiểm tra lại",
+      "checking": "Đang kiểm tra…",
+      "checkQueued": "Đã xếp một lần kiểm tra trang",
+      "notPostedHint": "Chỉ chọn được khi một lần kiểm tra trang, xong sau tín hiệu cuối của agent, không thấy bình luận.",
+      "conflict": "Lần đăng này vừa thay đổi (agent đã báo lại, hoặc người khác đã xử lý). Danh sách đã được tải lại.",
+      "posted": {
+        "title": "Đánh dấu đã đăng?",
+        "description": "Bạn đã xem trang và thấy bình luận. Quyết định được ghi vào nhật ký.",
+        "confirm": "Đã đăng",
+        "link": "Link bình luận (không bắt buộc)",
+        "linkError": "Nhập link https của bình luận, hoặc để trống",
+        "done": "Đã đánh dấu là đã đăng"
+      },
+      "notPosted": {
+        "title": "Đánh dấu chưa đăng?",
+        "description": "Một lượt đăng mới sẽ được xếp và cần một lượt trống của tài khoản. Quyết định được ghi vào nhật ký.",
+        "confirm": "Chưa đăng, thử lại",
+        "done": "Đã đánh dấu chưa đăng: lượt đăng mới đã được xếp"
+      },
+      "preview": {
+        "caption": "Lần đăng chưa rõ kết quả hiện ở đây để bạn xác nhận.",
+        "rows": {
+          "a": {
+            "account": "Lan Phạm",
+            "text": "Chào chị, bên em nhận làm website cho spa, em gửi chị vài mẫu đã làm qua tin nhắn nhé."
+          },
+          "b": {
+            "account": "Hoàng Nam",
+            "text": "Mình có làm quảng cáo cho vài quán cà phê ở Quận 3, bạn xem thử case này nhé."
+          }
+        }
+      }
+    }
+  },
+  "replies": {
+    "title": "Phản hồi",
+    "description": "Phản hồi dưới các bình luận đã đăng. Một người đánh dấu đã xem là đã xem với cả nhóm.",
+    "list": "Danh sách phản hồi",
+    "unseenOnly": "Chỉ chưa xem",
+    "markAll": "Đánh dấu tất cả đã xem",
+    "markSeen": "Đã xem",
+    "markSeenNamed": "Đánh dấu đã xem phản hồi của {author}",
+    "markUpTo": "Đã xem tới đây",
+    "markUpToNamed": "Đánh dấu đã xem phản hồi của {author} và mọi phản hồi cũ hơn",
+    "seenFailed": "Không đánh dấu được: {error}",
+    "marked": "{count, plural, other {Đã đánh dấu # phản hồi là đã xem}}",
+    "new": "Mới",
+    "seen": "Đã xem",
+    "label": "Phản hồi của {author}",
+    "seenBy": "{name} đã xem {time}",
+    "formerMember": "Một thành viên cũ",
+    "under": "Dưới bình luận của bạn ({time}):",
+    "openReply": "Mở phản hồi",
+    "yourComment": "Bình luận của bạn",
+    "postBy": "Bài của {author}",
+    "openPost": "Mở bài viết",
+    "lead": "Khách tiềm năng",
+    "empty": {
+      "title": "Chưa có phản hồi",
+      "description": "Phản hồi dưới các bình luận đã đăng sẽ hiện ở đây."
+    },
+    "emptyUnseen": {
+      "title": "Không còn phản hồi chưa xem",
+      "description": "Mọi phản hồi đều đã có người xem."
+    },
+    "older": "Phản hồi cũ hơn",
+    "loadingMore": "Đang tải…",
+    "preview": {
+      "caption": "Ai trả lời dưới bình luận của bạn sẽ hiện ở đây.",
+      "rows": {
+        "a": {
+          "author": "Thu Trang",
+          "text": "Dạ em xem mẫu rồi, anh báo giá giúp em gói logo với menu nhé."
+        },
+        "b": {
+          "author": "Minh Anh",
+          "text": "Bên bạn in được hộp cứng không, gửi mình bảng giá với."
+        }
+      }
+    }
+  },
+  "settings": {
+    "title": "Cài đặt",
+    "description": "Thiết lập không gian làm việc, thành viên, cách tìm khách tiềm năng, tích hợp và mô hình ngôn ngữ.",
+    "pickPage": "Chọn trang cài đặt",
+    "navLabel": "Các trang cài đặt",
+    "workspace": {
+      "title": "Không gian làm việc",
+      "description": "Tên và múi giờ dùng cho lịch đăng và thời gian hiển thị.",
+      "loadFailed": "Không tải được cài đặt không gian làm việc",
+      "formLabel": "Cài đặt không gian làm việc",
+      "name": "Tên",
+      "timezone": "Múi giờ",
+      "meta": "Slug <code>{slug}</code> · cập nhật lần cuối {at}",
+      "save": "Lưu thay đổi",
+      "saved": "Đã lưu cài đặt",
+      "readOnly": "Chỉ chủ sở hữu và quản trị viên được đổi các cài đặt này.",
+      "timezoneInvalid": "Chọn một múi giờ IANA có thật, ví dụ Asia/Ho_Chi_Minh",
+      "delete": {
+        "title": "Xóa không gian làm việc",
+        "description": "Mọi thành viên mất quyền truy cập ngay. Dữ liệu được giữ {days} ngày rồi xóa hẳn; muốn khôi phục trong thời gian đó, hãy liên hệ quản trị hệ thống.",
+        "open": "Xóa không gian làm việc…",
+        "confirmTitle": "Xóa “{name}”?",
+        "confirmDescription": "Không gian làm việc bị khóa ngay với mọi thành viên, lịch thu thập, bot và agent dừng lại. Sau {days} ngày, toàn bộ dữ liệu bị xóa hẳn.",
+        "nameLabel": "Gõ lại tên “{name}” để xác nhận",
+        "action": "Xóa vĩnh viễn",
+        "done": "Đã xóa “{name}”"
+      }
+    },
+    "members": {
+      "title": "Thành viên",
+      "description": "Ai được vào không gian làm việc này và với vai trò gì.",
+      "loadFailed": "Không tải được danh sách thành viên",
+      "invite": {
+        "label": "Mời thành viên",
+        "email": "Email",
+        "role": "Vai trò",
+        "submit": "Mời",
+        "linkHint": "Gửi đường dẫn này cho người được mời:",
+        "copyLink": "Chép đường dẫn"
+      },
+      "table": {
+        "label": "Danh sách thành viên",
+        "name": "Tên",
+        "email": "Email",
+        "role": "Vai trò",
+        "joined": "Tham gia",
+        "actions": "Thao tác",
+        "you": "Bạn",
+        "roleOf": "Vai trò của {email}",
+        "search": "Tìm theo tên hoặc email"
+      },
+      "remove": {
+        "action": "Gỡ",
+        "named": "Gỡ {email}",
+        "title": "Gỡ thành viên",
+        "description": "{email} mất quyền vào không gian làm việc này ngay lập tức. Các tab đang mở của họ sẽ bị đăng xuất khỏi đây.",
+        "done": "Đã gỡ {email}"
+      },
+      "roleChanged": "{email} giờ là {role}",
+      "invitations": {
+        "title": "Lời mời đang chờ",
+        "label": "Lời mời đang chờ",
+        "loadFailed": "Không tải được lời mời",
+        "expires": "Hết hạn",
+        "empty": "Không có lời mời nào đang chờ.",
+        "cancel": "Huỷ lời mời",
+        "cancelNamed": "Huỷ lời mời gửi {email}",
+        "cancelled": "Đã huỷ lời mời gửi {email}",
+        "noneMatch": "Không có lời mời nào khớp bộ lọc."
+      },
+      "noneMatch": "Không có thành viên nào khớp bộ lọc."
+    },
+    "topics": {
+      "title": "Cài đặt khách tiềm năng",
+      "description": "Bài nào được xét là khách tiềm năng, chấm điểm và soạn trả lời ra sao, và khách đến tay ai.",
+      "loadFailed": "Không tải được cài đặt khách tiềm năng",
+      "formLabel": "Cài đặt khách tiềm năng",
+      "keywords": "Từ khoá",
+      "keywordsHint": "Nhấn Enter để thêm; dán nhiều từ cách nhau bằng dấu phẩy hoặc xuống dòng. Bài có một trong các từ này được xét dù thuộc chủ đề nào; không phân biệt hoa thường và dấu.",
+      "keywordsAdd": "Thêm từ khoá",
+      "keywordsNone": "Chưa có từ khoá.",
+      "excludeKeywords": "Từ khoá loại trừ",
+      "excludeKeywordsHint": "Bài chứa một trong các cụm này không được xét là khách tiềm năng, dù khớp ngành hay từ khoá. Nên viết cụm hai từ trở lên, như «tuyển nhân viên», «bên em nhận».",
+      "excludeKeywordsAdd": "Thêm từ khoá loại trừ",
+      "excludeKeywordsNone": "Chưa có từ khoá loại trừ.",
+      "exclusions": {
+        "label": "Số bài bị loại trong {hours} giờ qua",
+        "count": "«{keyword}»: {posts, plural, other {# bài}} trong {hours} giờ qua",
+        "none": "Chưa từ nào loại bài nào trong {hours} giờ qua.",
+        "afterSave": "Số bài sẽ cập nhật sau khi lưu.",
+        "loadFailed": "Không tải được số bài bị loại."
+      },
+      "minScore": "Điểm tối thiểu (0–1)",
+      "minScoreHint": "Khách tiềm năng dưới mức này vẫn được giữ nhưng không soạn trả lời.",
+      "staleAfterHours": "Cũ sau (giờ)",
+      "staleAfterHoursHint": "Khách chưa duyệt mà bài đăng cũ hơn mức này sẽ chuyển thành khách cũ.",
+      "language": "Ngôn ngữ phân tích",
+      "languageHint": "Ngôn ngữ của lý do vì sao một bài là khách tiềm năng và vì sao nó được chấm điểm như vậy. Áp dụng cho khách tiềm năng tìm được từ lúc lưu.",
+      "languages": {
+        "vi": "Tiếng Việt",
+        "en": "Tiếng Anh"
+      },
+      "serviceProfile": "Hồ sơ dịch vụ",
+      "services": "Dịch vụ",
+      "servicesHint": "Nhấn Enter để thêm, đúng như câu trả lời nên nhắc tới.",
+      "servicesAdd": "Thêm dịch vụ",
+      "servicesNone": "Chưa có dịch vụ.",
+      "addTag": "Thêm",
+      "removeTag": "Bỏ {value}",
+      "area": "Khu vực phục vụ",
+      "areaHint": "Nơi bạn nhận khách, ví dụ \"TP.HCM\" hoặc \"Úc, Singapore\". Để trống nếu phục vụ mọi nơi.",
+      "tone": "Giọng văn",
+      "notes": "Ghi chú",
+      "notesHint": "Điều gì khác người soạn cần biết. Không bắt buộc.",
+      "assignment": "Phân khách",
+      "assignmentHint": "Khách tiềm năng từ một nguồn có thể đi thẳng tới một thành viên thay vì vào kho chung.",
+      "noSources": "Chưa có nguồn nào. Khách tiềm năng từ một nguồn có thể đi thẳng tới một thành viên thay vì vào kho chung.",
+      "rulesLabel": "Quy tắc phân khách",
+      "assigneeFor": "Người nhận khách từ {source}",
+      "sharedPool": "Kho chung",
+      "formerMember": "Thành viên cũ",
+      "lastSaved": "Lưu lần cuối {at}",
+      "neverSaved": "Đang dùng mặc định: chưa lưu lần nào ở không gian làm việc này.",
+      "save": "Lưu cài đặt",
+      "saved": "Đã lưu cài đặt khách tiềm năng",
+      "readOnly": "Chỉ chủ sở hữu và quản trị viên được đổi cài đặt khách tiềm năng.",
+      "errors": {
+        "scoreRange": "Nhập một số từ 0 đến 1",
+        "hoursRange": "Nhập số giờ nguyên từ 1 đến 720",
+        "keyword": "Từ khoá {n}: {message}",
+        "service": "Dịch vụ {n}: {message}"
+      },
+      "industry": {
+        "title": "Ngành",
+        "none": "Chưa có ngành. Hãy mô tả bạn bán gì để chọn ngành; Gom Feed chỉ tìm khách tiềm năng khi không gian làm việc đã có ngành.",
+        "description": "Bạn bán gì, tìm khách hàng nào?",
+        "descriptionHint": "Ít nhất 10 ký tự. Gom Feed đọc thêm các bài đăng mới nhất của không gian làm việc.",
+        "suggest": "Gợi ý ngành",
+        "suggesting": "Đang gợi ý…",
+        "matchTitle": "Ngành có sẵn phù hợp",
+        "proposalTitle": "Đề xuất ngành mới",
+        "leadDefinition": "Ai là khách tiềm năng",
+        "use": "Dùng ngành này",
+        "create": "Tạo ngành này",
+        "picked": "Đã chọn ngành, lưu cài đặt để áp dụng",
+        "created": "Đã tạo ngành",
+        "tooShort": "Mô tả cần ít nhất 10 ký tự"
+      }
+    },
+    "outreach": {
+      "title": "Cài đặt tiếp cận",
+      "description": "Khi nào được đăng bình luận, và Gom Feed có tự duyệt khách điểm cao hay không.",
+      "loadFailed": "Không tải được cài đặt tiếp cận",
+      "formLabel": "Cài đặt tiếp cận",
+      "hours": "Giờ đăng (theo múi giờ không gian làm việc)",
+      "hoursLabel": "Giờ đăng",
+      "from": "Từ",
+      "until": "Đến",
+      "pastMidnight": "Qua nửa đêm: từ {start} đến {end} hôm sau.",
+      "hoursHint": "Bình luận đã duyệt chờ tới các giờ này; mỗi tài khoản vẫn giữ giới hạn đăng riêng.",
+      "autoPost": "Tự đăng",
+      "tosWarning": "Đăng bình luận mà không có người duyệt từng cái có thể vi phạm điều khoản của nền tảng. Họ có thể khoá hoặc cấm tài khoản đang dùng. Gom Feed giữ mỗi tài khoản trong giới hạn đăng, nhưng không xoá được rủi ro đó.",
+      "acceptTos": "Tôi hiểu và chấp nhận rủi ro này cho không gian làm việc này",
+      "tosAccepted": "{who} đã chấp nhận rủi ro · {at}",
+      "you": "Bạn",
+      "aMember": "Một thành viên",
+      "formerMember": "Một thành viên cũ",
+      "autoPostToggle": "Tự duyệt và đăng cho khách điểm cao",
+      "threshold": "Ngưỡng tự đăng (0–1)",
+      "thresholdHint": "Khách đã có nháp với điểm từ mức này trở lên được Gom Feed tự duyệt, vẫn qua cùng kiểm tra ngân sách và chống spam.",
+      "noAccounts": "Chưa có tài khoản mạng xã hội: tự đăng cần một tài khoản cho mỗi nền tảng.",
+      "accountsLabel": "Tài khoản tự đăng",
+      "accountsHint": "Mỗi nền tảng tối đa một tài khoản tự đăng. Tài khoản mới (đang làm nóng) và tài khoản bị khoá trong 7 ngày qua sẽ bị bỏ qua.",
+      "accountFor": "Tài khoản tự đăng cho {platform}",
+      "none": "Không",
+      "lastSaved": "Lưu lần cuối {at}",
+      "neverSaved": "Đang dùng mặc định: chưa lưu lần nào ở không gian làm việc này.",
+      "save": "Lưu cài đặt",
+      "saved": "Đã lưu cài đặt tiếp cận",
+      "readOnly": "Chỉ chủ sở hữu và quản trị viên được đổi cài đặt tiếp cận.",
+      "errors": {
+        "sameHours": "Giờ bắt đầu và kết thúc phải khác nhau",
+        "thresholdRange": "Nhập một số từ 0 đến 1",
+        "tosRequired": "Hãy chấp nhận rủi ro trước: tự đăng có thể vi phạm quy định của nền tảng và khiến tài khoản bị khoá."
+      }
+    },
+    "integrations": {
+      "title": "Tích hợp",
+      "description": "Bot Telegram và Discord gửi thẻ khách tiềm năng đã có nháp để thành viên duyệt ngay trong chat. Bot Zalo chỉ gửi thông báo, việc duyệt làm trên web.",
+      "loadFailed": "Không tải được tích hợp",
+      "tokenLabel": "Token bot",
+      "tokenInvalid": "Đây không phải token bot hợp lệ",
+      "bot": "Bot",
+      "disconnect": "Ngắt kết nối",
+      "notConnected": "Chưa kết nối",
+      "running": "Đang chạy",
+      "tokenRejected": "Token bị từ chối",
+      "quota": "Hết hạn mức tin",
+      "telegram": {
+        "region": "Bot Telegram",
+        "description": "Thành viên liên kết chat Telegram sẽ nhận một thẻ cho mỗi khách tiềm năng đã có nháp và có thể duyệt, sửa hoặc bỏ qua ngay đó. Tạo bot bằng BotFather rồi dán token vào đây.",
+        "conflict": "Đang được nhận ở nơi khác",
+        "lastError": "Lỗi gần nhất từ Telegram: {error}",
+        "confirmTitle": "Ngắt kết nối Telegram?",
+        "confirmBody": "Token bị xoá và liên kết Telegram của mọi thành viên bị gỡ. Các thẻ đã gửi sẽ không còn dùng được.",
+        "saved": "Đã lưu bot Telegram",
+        "removed": "Đã ngắt kết nối Telegram"
+      },
+      "discord": {
+        "region": "Bot Discord",
+        "description": "Thành viên liên kết tài khoản Discord trong server của bạn sẽ nhận tin nhắn riêng kèm thẻ cho mỗi khách tiềm năng đã có nháp và có thể duyệt, sửa hoặc bỏ qua ngay đó. Tạo một application trong Discord developer portal, thêm bot, rồi dán token bot và ID server vào đây.",
+        "noGuild": "Chưa ở trong server",
+        "inGuild": "trong {guild}",
+        "notInGuildHint": "Bot chưa ở trong server, hoặc đã bị xoá khỏi đó. Thêm bot vào, rồi thành viên mới liên kết được.",
+        "invite": "Thêm bot vào server",
+        "guildId": "ID server",
+        "guildInvalid": "Nhập ID server: chuột phải vào server trong Discord, rồi chọn Copy Server ID",
+        "lastError": "Lỗi gần nhất từ Discord: {error}",
+        "confirmTitle": "Ngắt kết nối Discord?",
+        "confirmBody": "Token bị xoá và liên kết Discord của mọi thành viên bị gỡ. Các thẻ đã gửi sẽ không còn dùng được.",
+        "saved": "Đã lưu bot Discord",
+        "removed": "Đã ngắt kết nối Discord"
+      },
+      "zalo": {
+        "region": "Bot Zalo",
+        "description": "Thành viên liên kết Zalo sẽ nhận một thông báo cho mỗi khách tiềm năng mới đã có nháp, gồm nền tảng, điểm và link tới web. Zalo chỉ thông báo: duyệt, sửa hay bỏ qua đều làm trên web. Tạo bot trong app Zalo (tìm \"Zalo Bot Creator\"), rồi dán token bot vào đây.",
+        "limits": "Gói miễn phí của Zalo Bot giới hạn 50 người dùng và 3.000 tin mỗi tháng. Khi hết hạn mức, Gom Feed dừng gửi và thử lại sau mỗi giờ.",
+        "quotaHint": "Zalo đang từ chối tin vì bot đã vượt hạn mức của gói. Các thông báo chờ sẽ được gửi khi Zalo nhận lại.",
+        "lastError": "Lỗi gần nhất từ Zalo: {error}",
+        "confirmTitle": "Ngắt kết nối Zalo?",
+        "confirmBody": "Token bị xoá và liên kết Zalo của mọi thành viên bị gỡ. Thành viên sẽ không nhận thông báo qua Zalo nữa.",
+        "saved": "Đã lưu bot Zalo",
+        "removed": "Đã ngắt kết nối Zalo"
+      }
+    },
+    "llm": {
+      "title": "Mô hình ngôn ngữ",
+      "description": "Nhà cung cấp mô hình của không gian làm việc và tác vụ nào chạy trên nhà cung cấp nào.",
+      "loadFailed": "Không tải được cài đặt LLM",
+      "providers": "Nhà cung cấp",
+      "empty": "Chưa có nhà cung cấp nào: mọi tác vụ dùng mô hình mặc định của hệ thống.",
+      "added": "Đã thêm {name}",
+      "edited": "Đã lưu {name}",
+      "save": "Lưu",
+      "edit": "Sửa",
+      "editNamed": "Sửa {name}",
+      "editTitle": "Sửa {name}",
+      "editDescription": "Loại nhà cung cấp không đổi được; khoá API đổi ở nút Khoá.",
+      "form": {
+        "addLabel": "Thêm nhà cung cấp LLM",
+        "kind": "Loại",
+        "name": "Tên",
+        "baseUrl": "Base URL",
+        "baseUrlHint": "Yêu cầu đi dưới đường dẫn của nó ({example}); không có query hay fragment.",
+        "model": "Mô hình",
+        "apiKey": "Khoá API",
+        "apiKeyOptional": "Khoá API (không bắt buộc)",
+        "anthropicKey": "Anthropic cần khoá API",
+        "add": "Thêm nhà cung cấp"
+      },
+      "table": {
+        "label": "Nhà cung cấp LLM",
+        "name": "Tên",
+        "kind": "Loại",
+        "endpoint": "Endpoint",
+        "anthropicApi": "API Anthropic",
+        "model": "Mô hình",
+        "key": "Khoá",
+        "keySet": "Đã đặt",
+        "keyNone": "Không có",
+        "actions": "Thao tác",
+        "created": "Tạo lúc"
+      },
+      "key": {
+        "action": "Khoá",
+        "title": "Khoá API của {name}",
+        "description": "Khoá chỉ ghi: hệ thống không bao giờ gửi lại nó, chỉ hiện 4 ký tự cuối.",
+        "anthropicHint": "Nhà cung cấp Anthropic luôn cần khoá; hãy thay thay vì xoá.",
+        "remove": "Xoá khoá",
+        "saved": "Đã lưu khoá của {name}",
+        "removed": "Đã xoá khoá của {name}"
+      },
+      "delete": {
+        "title": "Xoá nhà cung cấp?",
+        "description": "{name} và khoá của nó bị xoá. Tác vụ đang dùng nó quay về mô hình mặc định của hệ thống.",
+        "action": "Xoá",
+        "named": "Xoá {name}",
+        "done": "Đã xoá {name}"
+      },
+      "test": {
+        "action": "Thử kết nối",
+        "named": "Thử kết nối {name}",
+        "running": "Đang thử…",
+        "connected": "Đã kết nối",
+        "latency": "{ms} ms",
+        "failed": "Thất bại",
+        "failedCode": "Thất bại ({code})"
+      },
+      "routing": {
+        "title": "Định tuyến",
+        "description": "Chọn nhà cung cấp chạy từng tác vụ; để trống là dùng mô hình mặc định của hệ thống.",
+        "formLabel": "Định tuyến LLM",
+        "hubDefault": "Mặc định của hệ thống ({model})",
+        "hubDefaultNone": "Mặc định của hệ thống (chưa cấu hình: tác vụ không chạy)",
+        "deletedProvider": "Nhà cung cấp đã xoá",
+        "save": "Lưu định tuyến",
+        "saved": "Đã lưu định tuyến",
+        "tasks": {
+          "classify": "Phân loại chủ đề",
+          "detect": "Phát hiện khách tiềm năng",
+          "score": "Chấm điểm khách tiềm năng",
+          "draft": "Soạn trả lời",
+          "suggest_industry": "Đề xuất ngành"
+        }
+      },
+      "noneMatch": "Không có nhà cung cấp nào khớp bộ lọc."
+    }
+  },
+  "profile": {
+    "links": {
+      "title": "Liên kết của tôi",
+      "description": "Nhận thẻ khách tiềm năng đã có nháp qua Telegram hoặc Discord và duyệt ngay trong chat, hoặc nhận thông báo qua Zalo rồi duyệt trên web.",
+      "loadFailed": "Không tải được liên kết",
+      "mine": "Liên kết của tôi",
+      "linkedChats": "Chat đã liên kết",
+      "none": "Chưa có chat nào liên kết với tư cách thành viên của bạn.",
+      "listLabel": "Liên kết",
+      "linkedChat": "Chat đã liên kết",
+      "linked": "Đã liên kết",
+      "since": "từ {at}",
+      "unlink": "Huỷ liên kết",
+      "unlinkNamed": "Huỷ liên kết {channel}",
+      "unlinked": "Đã huỷ liên kết {channel}",
+      "askAdmin": "Nhờ quản trị viên kết nối {channel}.",
+      "cannotApprove": "Vai trò của bạn không duyệt được trả lời cho khách tiềm năng, nên thẻ {channel} không gửi tới bạn.",
+      "yourCode": "Mã của bạn:",
+      "expiresIn": "hết hạn sau {left}",
+      "newCode": "Lấy mã mới",
+      "getCode": "Lấy mã liên kết {channel}",
+      "openTelegram": "Mở trong Telegram",
+      "sendTo": "hoặc gửi <code></code> tới @{bot}",
+      "sendToBot": "hoặc gửi <code></code> tới bot",
+      "runIn": "chạy <code></code> trong {guild}",
+      "runInServer": "chạy <code></code> trong server Discord của không gian làm việc",
+      "sendToZalo": "Trong Zalo, mở chat riêng với bot {bot} rồi gửi <code></code>",
+      "sendToZaloBot": "Trong Zalo, mở chat riêng với bot của không gian làm việc rồi gửi <code></code>",
+      "telegram": {
+        "intro": "Liên kết chat Telegram để nhận một thẻ cho mỗi khách tiềm năng đã có nháp và duyệt, sửa hay bỏ qua ngay trên điện thoại.",
+        "linked": "Telegram đã liên kết. Thẻ của khách tiềm năng mới có nháp sẽ tới chat đó."
+      },
+      "discord": {
+        "intro": "Liên kết tài khoản Discord để nhận một thẻ cho mỗi khách tiềm năng đã có nháp qua tin nhắn riêng của bot và duyệt, sửa hay bỏ qua ngay trong Discord.",
+        "linked": "Discord đã liên kết. Thẻ của khách tiềm năng mới có nháp sẽ tới tin nhắn riêng từ bot."
+      },
+      "zalo": {
+        "intro": "Liên kết Zalo để nhận một thông báo cho mỗi khách tiềm năng mới đã có nháp. Thông báo chỉ có nền tảng, điểm và link; bạn xem và duyệt trên web.",
+        "linked": "Zalo đã liên kết. Thông báo về khách tiềm năng mới sẽ tới chat riêng với bot."
+      },
+      "blocked": {
+        "telegram": {
+          "badge": "Đã chặn bot",
+          "hint": "Bạn đã chặn bot. Gửi lại /start cho bot để nhận thẻ."
+        },
+        "discord": {
+          "badge": "Đóng tin nhắn riêng",
+          "hint": "Bot không gửi được tin nhắn riêng cho bạn. Cho phép tin nhắn riêng từ thành viên server trong cài đặt quyền riêng tư của server, rồi bấm một nút trên một thẻ bot đã gửi, hoặc liên kết lại bằng mã mới, để nhận thẻ."
+        },
+        "zalo": {
+          "badge": "Zalo không nhận tin",
+          "hint": "Zalo từ chối tin gửi tới chat này. Nhắn một tin bất kỳ cho bot trong Zalo để nhận thông báo lại."
+        }
+      }
+    }
+  },
+  "audit": {
+    "title": "Nhật ký hoạt động",
+    "description": "Ai đã làm gì trong không gian làm việc, mới nhất trước.",
+    "label": "Nhật ký hoạt động",
+    "columns": {
+      "at": "Thời điểm",
+      "actor": "Người làm",
+      "action": "Hành động",
+      "target": "Đối tượng",
+      "details": "Chi tiết"
+    },
+    "actor": {
+      "system": "Hệ thống",
+      "agent": "Agent",
+      "deleted": "Người dùng đã xoá"
+    },
+    "empty": "Chưa có gì được ghi.",
+    "noneMatch": "Không có mục nào khớp bộ lọc.",
+    "loadFailed": "Không đọc được nhật ký"
+  },
+  "onboarding": {
+    "title": "Bạn bán gì?",
+    "description": "Dán link website hoặc fanpage, hoặc tả bằng lời. Hệ thống đọc và đề xuất ngành, từ khoá và nguồn để tìm khách.",
+    "loadFailed": "Không tải được thông tin để thiết lập",
+    "runTitle": "Tìm khách",
+    "setup": {
+      "title": "Thiết lập · {name}",
+      "newTitle": "Không gian làm việc mới",
+      "rail": "Các bước thiết lập",
+      "foot": "Khoảng 3 phút. Mọi thứ ở đây đều sửa lại được trong Cài đặt.",
+      "counter": "Bước {n}/{total}",
+      "back": "Quay lại",
+      "later": "Làm sau",
+      "steps": {
+        "workspace": {
+          "title": "Không gian làm việc",
+          "description": "Tên và múi giờ"
+        },
+        "business": {
+          "title": "Doanh nghiệp",
+          "description": "Website, fanpage hoặc mô tả"
+        },
+        "profile": {
+          "title": "Xác nhận hồ sơ",
+          "description": "Bán gì, khách là ai"
+        },
+        "sources": {
+          "title": "Từ khoá tìm khách",
+          "description": "Khách hay viết gì"
+        },
+        "firstRun": {
+          "title": "Lần đọc đầu tiên",
+          "description": "Xem bài có thể là khách"
+        }
+      }
+    },
+    "views": {
+      "what": {
+        "title": "Bạn bán gì?",
+        "lead": "Dán link website hoặc fanpage để hệ thống tự đọc. Chưa có thì kể vài câu cũng được."
+      },
+      "research": {
+        "title": "Đang tìm hiểu doanh nghiệp",
+        "lead": "Mất khoảng 30–60 giây. Phần nào xong sẽ hiện ngay trong hồ sơ nháp."
+      },
+      "confirm": {
+        "title": "Hệ thống hiểu như vầy, đúng chưa?",
+        "leadWebsite": "{pages, plural, other {Đọc từ # trang của website.}} Kiểm tra lại trước khi xem từ khoá.",
+        "leadFanpage": "Đọc từ fanpage. Kiểm tra lại trước khi xem từ khoá.",
+        "leadDescription": "Dựa trên mô tả của bạn. Kiểm tra lại trước khi xem từ khoá."
+      },
+      "sources": {
+        "title": "Khách của bạn hay viết gì?",
+        "lead": "Ngoài bài đúng ngành, hệ thống xét thêm bài có các từ khoá này ở những nơi khách hay hỏi. Sửa cho đúng cách khách của bạn viết."
+      }
+    },
+    "input": {
+      "label": "Website, fanpage hoặc mô tả",
+      "placeholder": "vd. tencuahang.vn, hoặc: Xưởng in thiệp cưới ở Tân Bình, nhận đơn từ 50 thiệp…",
+      "willReadSite": "Sẽ đọc website {host}",
+      "willReadFanpage": "Sẽ đọc fanpage {host}",
+      "willDescribe": "Sẽ phân tích từ mô tả của bạn",
+      "examples": "Thử ví dụ:",
+      "exampleSite": "thiepcuoihongan.vn",
+      "exampleFanpage": "facebook.com/thiepcuoihongan",
+      "required": "Dán link website, fanpage hoặc kể vài câu về doanh nghiệp.",
+      "tooShort": "Viết ít nhất 10 ký tự.",
+      "tooLong": "Link dài quá {max} ký tự.",
+      "noReading": "Chưa đọc được website lúc này, hãy mô tả bằng lời.",
+      "extraOpen": "+ Thêm điều trang web chưa nói",
+      "extra": "Thêm mô tả (không bắt buộc)",
+      "extraHint": "Khách chính, khu vực, điểm mạnh…",
+      "buyerWords": "Khách của bạn thường viết gì khi cần bạn? (không bắt buộc)",
+      "buyerWordsPlaceholder": "vd. cần in hộp gấp, ai biết chỗ in decal",
+      "notBuyers": "Ai hay dùng những từ đó nhưng không phải khách? (không bắt buộc)",
+      "notBuyersPlaceholder": "vd. xưởng in khác đăng quảng cáo, bài tuyển thợ in",
+      "submit": "Phân tích",
+      "linkPlaceholder": "tencuahang.vn hoặc link fanpage",
+      "describeLabel": "Mô tả doanh nghiệp",
+      "describePlaceholder": "vd. Xưởng in thiệp cưới ở Tân Bình, nhận đơn từ 50 thiệp, giao toàn quốc…",
+      "toDescribe": "Chưa có website? Kể vài câu",
+      "toLink": "Có website hoặc fanpage? Dán link"
+    },
+    "plan": {
+      "title": "Từ đây hệ thống sẽ dựng",
+      "hint": "Bạn duyệt lại từng phần trước khi hệ thống bắt đầu đọc."
+    },
+    "problems": {
+      "URL_BLOCKED": "Link này không đọc được: không phải trang web công khai, hoặc trang chặn việc đọc tự động.",
+      "UNREACHABLE": "Không mở được trang: trang không phản hồi hoặc báo lỗi.",
+      "NOT_HTML": "Link trỏ tới một tệp, không phải trang web.",
+      "TOO_LITTLE_TEXT": "Trang gần như không có chữ để đọc.",
+      "READER_UNAVAILABLE": "Tạm thời không đọc được link, thử lại sau ít phút.",
+      "FANPAGE": "Không đọc được fanpage này: trang có thể bị giới hạn hoặc chưa có phần giới thiệu.",
+      "describeInstead": "Kể vài câu về bạn để đi tiếp, link vẫn được giữ.",
+      "fallbackLabel": "Bạn bán gì, cho ai, ở đâu?",
+      "fallbackPlaceholder": "vd. In thiệp cưới theo mẫu, xưởng ở Tân Bình, giao toàn quốc",
+      "fallbackSubmit": "Phân tích từ mô tả",
+      "fellBack": "Không đọc được link, kết quả dựa trên mô tả của bạn."
+    },
+    "progress": {
+      "steps": "Các bước phân tích",
+      "starting": "Đang mở link",
+      "readingWebsite": "Đang đọc website {host}",
+      "readingFanpage": "Đang đọc fanpage {host}",
+      "readWebsite": "{pages, plural, other {Đã đọc # trang của website}}",
+      "readFanpage": "Đã đọc phần giới thiệu của fanpage",
+      "readFailed": "Không đọc được trang",
+      "company": "Tìm hiểu doanh nghiệp",
+      "industry": "Xác định khách cần tìm",
+      "sources": "Chọn nguồn có khách",
+      "draft": "Hồ sơ đang hình thành",
+      "draftTag": "Bản nháp",
+      "sourcesPending": "Đang chọn nguồn…",
+      "read": "Đọc website hoặc fanpage",
+      "resultServices": "Bán: {services}",
+      "resultCustomers": "Khách: {customers}"
+    },
+    "company": {
+      "title": "Doanh nghiệp",
+      "name": "Tên",
+      "summary": "Mô tả ngắn",
+      "services": "Dịch vụ",
+      "servicesHint": "Mỗi dòng một dịch vụ.",
+      "area": "Khu vực",
+      "customers": "Khách bạn cần tìm",
+      "customersHint": "Mỗi dòng một nhóm khách.",
+      "wrong": "Có chỗ chưa đúng?",
+      "edit": "Sửa hồ sơ",
+      "editTitle": "Sửa hồ sơ",
+      "save": "Lưu thay đổi",
+      "cancel": "Huỷ",
+      "unnamed": "Doanh nghiệp của bạn",
+      "addName": "Thêm tên"
+    },
+    "industry": {
+      "customersTitle": "Khách bạn cần tìm",
+      "label": "Ngành: {name}",
+      "match": "có sẵn trong hệ thống",
+      "proposal": "ngành mới",
+      "proposalHint": "Ngành mới dùng được ngay và có sẵn cho cả những người làm cùng nghề.",
+      "definition": "Cách AI nhận ra khách (tiếng Anh)"
+    },
+    "keywords": {
+      "title": "Từ khoá",
+      "toggle": "Từ khoá khách hay dùng · {count}",
+      "hint": "Bài có các từ này cũng được xét xem có phải khách không.",
+      "add": "Thêm từ khoá",
+      "addButton": "Thêm",
+      "remove": "Bỏ từ khoá {keyword}",
+      "none": "Chưa có từ khoá."
+    },
+    "excludeKeywords": {
+      "title": "Từ khoá loại trừ",
+      "toggle": "Từ khoá loại trừ · {count}",
+      "hint": "Bài có các cụm này sẽ không được xét, dù khớp từ khoá.",
+      "add": "Thêm từ khoá loại trừ",
+      "addButton": "Thêm",
+      "remove": "Bỏ từ khoá loại trừ {keyword}",
+      "none": "Chưa có từ khoá loại trừ."
+    },
+    "sources": {
+      "title": "Nơi hệ thống tìm",
+      "count": "{count} nguồn",
+      "none": "Chưa có nguồn cho ngành này. Bạn có thể thêm nguồn riêng ở màn Nguồn.",
+      "group": "Nhóm kín cần agent đăng nhập Facebook",
+      "more": "Hệ thống tiếp tục tìm nhóm Facebook hợp với ngành và tự thêm khi có nhóm đạt chuẩn. Danh sách đầy đủ ở màn Nguồn, nơi bạn bật tắt từng nguồn.",
+      "catalog": "Hệ thống đọc sẵn các nguồn này cho ngành của bạn, bài mới tự về Tổng quan. Bạn vẫn có thể thêm nguồn riêng ở màn Nguồn."
+    },
+    "save": {
+      "next": "Đúng rồi, xem từ khoá",
+      "submit": "Bắt đầu tìm khách",
+      "saving": "Đang lưu…",
+      "retry": "Thử lại phần còn lại",
+      "failed": {
+        "workspace": "Chưa tạo được không gian làm việc.",
+        "industry": "Chưa tạo được ngành mới.",
+        "settings": "Chưa lưu được ngành và từ khoá.",
+        "sources": "Chưa bật xong các nguồn của ngành."
+      }
+    },
+    "run": {
+      "title": "Đang tìm khách",
+      "lead": "Hệ thống đọc lần lượt các nguồn của ngành. Bài có thể là khách hiện ngay khi có.",
+      "doneLead": "Đã có khách tiềm năng đầu tiên",
+      "doneLeadLead": "Hệ thống đã chấm điểm và soạn sẵn bản nháp trả lời.",
+      "doneLeadAfter": "Nguồn sẽ được đọc lại theo lịch. Theo dõi tiếp trên Tổng quan.",
+      "loadFailed": "Không tải được danh sách nguồn",
+      "counter": "{done}/{total} nguồn",
+      "progress": "Tiến độ đọc nguồn",
+      "newPosts": "{count, plural, other {bài mới đã đọc}}",
+      "sources": "Nguồn theo loại",
+      "waiting": "Chờ lượt",
+      "reading": "Đang đọc",
+      "done": "{count, plural, =0 {Chưa có bài mới} other {# bài mới}}",
+      "doneCurrent": "Đã cập nhật",
+      "noSources": "Chưa có nguồn nào được tạo.",
+      "posts": "Bài có thể là khách",
+      "postsCount": "{count, plural, other {# bài}}",
+      "postsWaiting": "Bài khớp sẽ hiện ở đây ngay khi một nguồn đọc xong.",
+      "openDraft": "Xem bản nháp trả lời",
+      "leave": "Bạn có thể rời trang, hệ thống vẫn đọc tiếp.",
+      "dashboard": "Vào Tổng quan",
+      "openLead": "Xem khách tiềm năng đầu tiên",
+      "unknownAuthor": "Người đăng",
+      "nothing": {
+        "title": "Cách tìm rộng hơn",
+        "description": "{read, plural, =0 {Lần đọc này chưa có bài mới.} other {Đã đọc # bài mới nhưng chưa bài nào khớp.}} Phân loại vẫn chạy tiếp, bài khớp sẽ hiện trên Tổng quan.",
+        "agent": "Nhóm Facebook kín cần cài agent đăng nhập mới đọc được.",
+        "keywords": "Thêm từ khoá",
+        "sources": "Xem nguồn"
+      },
+      "allFailed": "Chưa đọc được nguồn nào",
+      "allFailedLead": "Lý do chính: {reason}",
+      "failedCard": {
+        "title": "Chưa có bài để xem",
+        "description": "Sửa các nguồn lỗi trên trang Nguồn rồi chạy lại. Hệ thống cũng tự đọc lại theo lịch.",
+        "sources": "Xem nguồn"
+      },
+      "filtering": "{count, plural, other {Đã đọc # bài, đang lọc khách}}",
+      "filteringLead": "Hệ thống đang xem bài nào có thể là khách. Việc này thường chỉ mất một hai phút.",
+      "filteringCard": "Đang lọc các bài vừa đọc. Bài có thể là khách sẽ hiện ở đây.",
+      "nothingTitle": "Chưa thấy khách trong lần đọc đầu",
+      "partialLead": "Vài nguồn chưa đọc được lần này, hệ thống sẽ tự đọc lại theo lịch. Theo dõi tiếp trên Tổng quan.",
+      "recent": "Bài vừa đọc",
+      "progressTitle": "Các nguồn đang đọc",
+      "progressDone": "Đã xong lượt đầu",
+      "retry": "Chưa đọc được, hệ thống sẽ tự đọc lại",
+      "someRetry": "{count, plural, other {# nguồn sẽ đọc lại}}",
+      "kindCount": "{count, plural, other {# nguồn}}",
+      "notRead": "Chưa đọc được",
+      "pendingTitle": "Bài đầu tiên sẽ về trong ít phút",
+      "pendingLead": "Hệ thống vẫn đang đọc các nguồn của ngành cho bạn. Bạn không cần chờ ở đây.",
+      "pendingCard": "Bài từ nguồn hệ thống sẽ hiện trên Tổng quan ngay khi về.",
+      "systemSources": "Nguồn hệ thống theo loại",
+      "systemKindCount": "{count, plural, other {# nguồn hệ thống}}",
+      "systemWaiting": "Đang chờ bài",
+      "systemDelivered": "Đã có bài",
+      "systemLate": "Bài sẽ về sau"
+    }
+  },
+  "help": {
+    "linksLabel": "Hướng dẫn và hỗ trợ",
+    "guides": "Hướng dẫn",
+    "support": "Trợ giúp và góp ý"
+  },
+  "landing": {
+    "meta": {
+      "title": "Gom Feed: tìm khách đang hỏi mua thứ bạn bán",
+      "description": "Gom Feed đọc Facebook, TikTok, Threads, YouTube và nhiều nguồn khác, chấm điểm từng bài và viết sẵn câu trả lời. Bạn duyệt rồi mới đăng.",
+      "ogAlt": "Bài đăng từ Facebook, TikTok, Threads, YouTube và nhiều nguồn khác chảy về Gom Feed rồi thành danh sách khách tiềm năng"
+    },
+    "skip": "Tới nội dung",
+    "home": "Gom Feed, về đầu trang",
+    "navLabel": "Chính",
+    "nav": {
+      "product": "Sản phẩm",
+      "how": "Cách làm",
+      "features": "Tính năng",
+      "faq": "Hỏi đáp",
+      "docs": "Hướng dẫn",
+      "source": "Mã nguồn"
+    },
+    "way": {
+      "openApp": "Mở ứng dụng",
+      "signUp": "Tạo tài khoản",
+      "signIn": "Đăng nhập"
+    },
+    "menu": "Menu",
+    "pause": "Tạm dừng chuyển động",
+    "play": "Chạy chuyển động",
+    "hero": {
+      "pillTag": "Mã nguồn mở",
+      "pillText": "Tự cài trên máy chủ của bạn",
+      "title": "Tìm khách đang hỏi mua thứ bạn bán",
+      "lead": "Gom Feed đọc Facebook, TikTok, Threads, YouTube và nhiều nguồn khác, chấm điểm từng bài và viết sẵn câu trả lời. Bạn duyệt rồi mới đăng.",
+      "secondary": "Xem cách làm",
+      "flowLabel": "Bài đăng từ Facebook, TikTok, Threads, YouTube và nhiều nguồn khác chảy về Gom Feed rồi thành danh sách khách tiềm năng",
+      "sources": {
+        "facebook": "Có máy lọc nào ổn tầm 5 triệu?",
+        "tiktok": "RO hay Nano cho nước giếng?",
+        "threads": "Ai biết chỗ thay lõi lọc?",
+        "youtube": "Cần máy lọc để bàn"
+      },
+      "leads": {
+        "ha": "Đang hỏi mua, có ngân sách",
+        "quan": "Cần thay lõi, cùng khu vực",
+        "anh": "Hỏi máy để bàn"
+      }
+    },
+    "product": {
+      "title": "Ai vừa hỏi mua, hiện ngay trên radar",
+      "text": "Mỗi chấm là một người đang hỏi mua trong 24 giờ qua: càng gần tâm càng mới, chấm cam là khách nóng. Khách mới nhất nằm sẵn bên cạnh, mở ra là có bản nháp trả lời để bạn sửa rồi duyệt.",
+      "link": "Xem ba bước bắt đầu",
+      "windowLabel": "Màn Tổng quan: radar khách tiềm năng 24 giờ qua, bên cạnh là những khách vừa bắt được",
+      "crumb": "Tổng quan",
+      "listening": "Đang nghe",
+      "day": {
+        "unit": "khách trong 24 giờ qua",
+        "hot": "<hot><n>{count}</n> khách nóng</hot> chưa ai nhận, trả lời sớm kẻo lỡ."
+      },
+      "tiles": {
+        "waiting": "Chờ trả lời",
+        "posted": "Đã trả lời",
+        "items": "Tổng bài đã đọc"
+      },
+      "rings": {
+        "hour": "1 giờ",
+        "six": "6 giờ",
+        "day": "24 giờ"
+      },
+      "tag": {
+        "hot": "Nóng",
+        "good": "Đúng ý",
+        "watch": "Đáng xem"
+      },
+      "dock": {
+        "title": "Khách vừa bắt được",
+        "all": "Xem tất cả"
+      },
+      "card": {
+        "new": "Mới",
+        "phone": "Có để lại số",
+        "reply": "Trả lời",
+        "claim": "Nhận"
+      },
+      "leads": {
+        "ha": {
+          "age": "2 phút trước",
+          "source": "Cư dân Thủ Đức",
+          "text": "Nước máy nhà mình dạo này hay bị vàng, để qua đêm là đóng cặn. Có ai biết máy lọc nào ổn tầm 5 triệu không ạ?"
+        },
+        "quan": {
+          "age": "18 phút trước",
+          "source": "Hội mua bán Quận 9",
+          "text": "Cần thay lõi lọc cho máy RO ở Quận 9, bên nào làm được trong tuần này gọi mình nhé."
+        },
+        "anh": {
+          "age": "41 phút trước",
+          "text": "Phòng trọ nhỏ nên mình tìm máy lọc để bàn, không cần lắp đặt. Mọi người đang dùng loại nào?"
+        },
+        "khang": {
+          "age": "1 giờ trước",
+          "source": "Xây nhà trọn gói TP.HCM",
+          "text": "Nhà 3 tầng sắp hoàn thiện, cần tư vấn lọc tổng đầu nguồn, ngân sách khoảng 20 triệu."
+        }
+      },
+      "feed": {
+        "title": "Đang diễn ra",
+        "listening": "Đang nghe 6 nguồn trên 4 kênh",
+        "runs": {
+          "thuDuc": "Đọc xong Cư dân Thủ Đức, 4 bài mới",
+          "tiktok": "Đang đọc TikTok: máy lọc nước",
+          "quan9": "Đọc xong Hội mua bán Quận 9, 2 bài mới"
+        }
+      },
+      "sources": {
+        "title": "Nguồn đang nghe",
+        "rows": {
+          "thuDuc": {
+            "name": "Cư dân Thủ Đức",
+            "meta": "Đọc 2 phút trước · 318 bài",
+            "leads": "4 khách"
+          },
+          "quan9": {
+            "name": "Hội mua bán Quận 9",
+            "meta": "Đọc 19 phút trước · 206 bài",
+            "leads": "2 khách"
+          },
+          "tiktok": {
+            "name": "TikTok: máy lọc nước",
+            "meta": "Đang đọc · 142 bài",
+            "leads": "2 khách"
+          }
+        }
+      }
+    },
+    "steps": {
+      "title": "Bắt đầu với Gom Feed trong 3 bước",
+      "link": {
+        "title": "Dán link cửa hàng của bạn",
+        "text": "Website hoặc fanpage Facebook. Gom Feed đọc và gợi ý ngành của bạn."
+      },
+      "sources": {
+        "title": "Nhận nguồn bài đăng theo ngành",
+        "text": "Gom Feed gợi ý nhóm và chủ đề hợp ngành từ danh mục máy chủ này có. Bạn thêm nguồn riêng tuỳ ý."
+      },
+      "review": {
+        "title": "Duyệt câu trả lời cho khách",
+        "text": "Mỗi bài khớp có sẵn bản nháp. Bạn sửa, duyệt, rồi đăng."
+      },
+      "search": {
+        "group": "Ngành gợi ý",
+        "home": "<b>Máy lọc nước</b> gia đình",
+        "kitchen": "Thiết bị nhà bếp",
+        "appliances": "Điện máy gia dụng",
+        "best": "Khớp nhất",
+        "near": "Gần",
+        "foot": "<kbd>Enter</kbd> để chọn ngành"
+      },
+      "checklist": {
+        "title": "Nguồn ngành máy lọc nước",
+        "items": {
+          "residents": "Cư dân Thủ Đức",
+          "reviews": "Hội review đồ gia dụng",
+          "tiktok": "TikTok: máy lọc nước",
+          "threads": "Threads: lõi lọc",
+          "youtube": "YouTube: review máy lọc"
+        }
+      },
+      "notify": {
+        "draft": "Bản nháp chờ bạn duyệt",
+        "draftBody": "Trần Thu Hà hỏi máy lọc tầm 5 triệu",
+        "replied": "Lê Minh Quân đã trả lời",
+        "repliedBody": "Hỏi thêm giá thay lõi lọc",
+        "posted": "6 câu trả lời đã đăng",
+        "postedBody": "Trong hôm nay, trên 3 nhóm"
+      }
+    },
+    "features": {
+      "title": "Phần tốn giờ để Gom Feed làm.",
+      "titleMuted": "Quyết định vẫn là của bạn.",
+      "read": {
+        "title": "Đọc nhiều mạng xã hội một lúc",
+        "text": "Nhóm Facebook, TikTok, Threads, YouTube và nhiều nguồn khác về chung một danh sách khách tiềm năng.",
+        "alt": "Gom Feed nối với Facebook, TikTok, Threads, YouTube và nhiều nguồn khác."
+      },
+      "filter": {
+        "title": "Lọc ra bài đăng đáng trả lời",
+        "text": "Mỗi bài có điểm khớp và một dòng lý do, để bạn đọc bài đáng đọc trước."
+      },
+      "pace": {
+        "title": "Giữ nhịp đăng bài an toàn",
+        "text": "Giới hạn số bình luận mỗi tài khoản, khung giờ đăng và tăng dần cho tài khoản mới."
+      },
+      "telegram": {
+        "title": "Duyệt bài ngay trên Telegram, Discord",
+        "text": "Bot gửi bài khớp vào Telegram hoặc Discord để bạn bấm duyệt mà không cần mở máy tính. Zalo báo khi có khách mới."
+      },
+      "stat": {
+        "label": "Bài khớp từ 80% trở lên",
+        "range": "14 ngày qua",
+        "delta": "{count} bài",
+        "sub": "so với hôm qua",
+        "axisFirst": "18/11",
+        "axisMid": "25/11",
+        "axisToday": "Hôm nay"
+      },
+      "toggles": {
+        "title": "Nhịp đăng của tài khoản",
+        "count": "{on} / {total} bật",
+        "daily": "Tối đa 20 bình luận mỗi ngày",
+        "dailySub": "Tính riêng cho từng tài khoản",
+        "hours": "Chỉ đăng từ 8:00 đến 21:00",
+        "hoursSub": "Ngoài giờ, bài chờ tới sáng",
+        "rampUp": "Tăng dần cho tài khoản mới",
+        "rampUpSub": "Tuần đầu 5 bình luận mỗi ngày",
+        "auto": "Đăng ngay sau khi duyệt",
+        "autoSub": "Tắt: bạn tự đăng bằng tay"
+      },
+      "alerts": {
+        "match": "Bài khớp {score}%",
+        "ha": "Trần Thu Hà hỏi máy lọc tầm 5 triệu",
+        "khang": "Vũ Đức Khang hỏi lọc tổng nhà 3 tầng"
+      }
+    },
+    "time": {
+      "now": "vừa xong",
+      "minutes": "{count} ph",
+      "hours": "{count} giờ"
+    },
+    "approve": "Duyệt",
+    "edit": "Sửa",
+    "promise": {
+      "title": "Duyệt rồi mới đăng",
+      "text": "Gom Feed không tự bình luận thay bạn. Mỗi câu trả lời chờ bạn đọc, sửa và bấm duyệt.",
+      "draftLabel": "Bản nháp trả lời",
+      "haMeta": "Trần Thu Hà · Facebook · khớp 92%",
+      "haPost": "Nước máy nhà mình hay bị vàng, có máy lọc nào ổn tầm 5 triệu không ạ?",
+      "haDraft": "Chào chị Hà, nước vàng thường do phèn. Bên em có máy RO 9 lõi giá 4,9 triệu, lắp tại Thủ Đức trong ngày.",
+      "quanMeta": "Lê Minh Quân · Threads · khớp 84%",
+      "quanPost": "Ai biết chỗ thay lõi lọc ở Thủ Đức không, máy nhà mình dùng hơn một năm rồi.",
+      "quanDraft": "Chào anh Quân, bên em thay lõi tại nhà ở Thủ Đức, có sẵn lõi cho máy RO phổ biến. Anh cho em xin tên máy nhé."
+    },
+    "faq": {
+      "title": "Câu hỏi thường gặp về Gom Feed",
+      "text": "Bảy điều người bán hay hỏi trước khi bắt đầu.",
+      "link": "Hỏi người vận hành máy chủ",
+      "panel": {
+        "title": "Trước khi một bài được đăng",
+        "read": "Bạn đã đọc bản nháp",
+        "approved": "Bạn đã bấm duyệt",
+        "quota": "Tài khoản chưa chạm giới hạn trong ngày",
+        "hours": "Đang trong khung giờ đăng"
+      },
+      "items": {
+        "what": {
+          "q": "Gom Feed là phần mềm gì?",
+          "a": "Phần mềm mã nguồn mở theo giấy phép Apache-2.0. Ai cũng tự cài được trên máy chủ của mình."
+        },
+        "operator": {
+          "q": "Ai giữ dữ liệu của tôi?",
+          "a": "Người vận hành máy chủ này. Họ quyết định ai được dùng và chịu trách nhiệm về dữ liệu thu thập. Dự án Gom Feed không nhận dữ liệu từ các bản cài."
+        },
+        "autoPost": {
+          "q": "Gom Feed có tự đăng bình luận không?",
+          "a": "Không. Câu trả lời chỉ được đăng sau khi bạn duyệt. Bạn tự đăng, hoặc để agent trên máy bạn đăng."
+        },
+        "start": {
+          "q": "Tôi cần chuẩn bị gì để bắt đầu?",
+          "a": "Link website hoặc fanpage Facebook của cửa hàng. Gom Feed đọc và gợi ý ngành cho bạn."
+        },
+        "safety": {
+          "q": "Tài khoản mạng xã hội của tôi có an toàn không?",
+          "a": "Phiên đăng nhập nằm trên máy của bạn, trong ứng dụng agent. Gom Feed không nhận mật khẩu."
+        },
+        "install": {
+          "q": "Dùng Gom Feed có phải cài gì không?",
+          "a": "Không, nếu bạn tự đăng. Agent cho Windows và macOS chỉ cần khi đăng từ máy bạn hoặc đọc nhóm kín."
+        },
+        "sources": {
+          "q": "Gom Feed lấy bài đăng từ đâu?",
+          "a": "Từ Facebook, TikTok, Threads, YouTube và nhiều nguồn khác, tuỳ những nguồn máy chủ này bật. Bạn thêm nguồn riêng tuỳ ý, không giới hạn số lượng."
+        }
+      }
+    },
+    "footer": {
+      "title": "Xem ai đang hỏi mua thứ bạn bán",
+      "text": {
+        "app": "Mở ứng dụng để xem khách mới nhất.",
+        "visitor": "Tạo tài khoản trên máy chủ này để bắt đầu."
+      },
+      "lede": "Tìm khách từ bài đăng mạng xã hội.",
+      "product": "Sản phẩm",
+      "leadList": "Radar khách tiềm năng",
+      "features": "Tính năng",
+      "how": "Cách làm",
+      "threeSteps": "Ba bước bắt đầu",
+      "promise": "Duyệt rồi mới đăng",
+      "account": "Tài khoản",
+      "help": "Hỏi đáp",
+      "faq": "Câu hỏi thường gặp",
+      "safety": "An toàn tài khoản",
+      "copyright": "Gom Feed · mã nguồn mở",
+      "trademark": "Tên và logo sản phẩm thuộc về chủ sở hữu của chúng.",
+      "guides": "Hướng dẫn",
+      "source": "Mã nguồn",
+      "license": "Giấy phép Apache-2.0",
+      "support": "Trợ giúp và góp ý",
+      "linksLabel": "Mã nguồn và hỗ trợ"
+    }
+  },
+  "docs": {
+    "title": "Hướng dẫn",
+    "home": "Gom Feed, mở ứng dụng",
+    "login": "Đăng nhập",
+    "signUp": "Tạo tài khoản",
+    "description": "Cách đăng ký, tìm khách tiềm năng, cài trên máy tính và trả lời khách bằng Gom Feed."
+  },
+  "admin": {
+    "title": "Quản trị hệ thống",
+    "navLabel": "Các mục quản trị",
+    "navDescription": "Các mục của trang quản trị hệ thống.",
+    "backToApp": "Về ứng dụng",
+    "reload": "Tải lại",
+    "reloadPage": "Tải lại trang",
+    "unreachableTitle": "Không kết nối được",
+    "reloadToSignIn": "Tải lại trang để đăng nhập lại.",
+    "nav": {
+      "signals": "Tín hiệu hệ thống",
+      "workspaces": "Không gian làm việc",
+      "users": "Tài khoản",
+      "industries": "Ngành",
+      "discovery": "Tìm nhóm",
+      "pool": "Kho bài chung",
+      "audit": "Nhật ký hệ thống"
+    },
+    "workspaces": {
+      "title": "Không gian làm việc",
+      "description": "Mọi không gian làm việc: ngành và trạng thái.",
+      "label": "Không gian làm việc",
+      "search": "Tìm theo tên hoặc slug",
+      "loadFailed": "Không đọc được danh sách không gian làm việc",
+      "noneMatch": "Không có không gian nào khớp bộ lọc.",
+      "empty": "Chưa có không gian làm việc nào.",
+      "purgeAfter": "Xoá hẳn sau {date}",
+      "columns": {
+        "name": "Tên",
+        "state": "Trạng thái",
+        "industry": "Ngành",
+        "members": "Thành viên",
+        "createdAt": "Ngày tạo"
+      },
+      "state": {
+        "active": "Đang dùng",
+        "deleted": "Đã xoá"
+      }
+    },
+    "workspace": {
+      "title": "Không gian làm việc",
+      "description": "Lượt gọi mô hình tháng này, chủ sở hữu và tình trạng chạy: nguồn, agent, tài khoản và 7 ngày qua. Mỗi lần xem được ghi vào nhật ký.",
+      "loadFailed": "Không đọc được không gian làm việc",
+      "openAudit": "Xem nhật ký",
+      "overview": "Tổng quan",
+      "slug": "Slug",
+      "id": "Mã",
+      "timezone": "Múi giờ",
+      "owners": "Chủ sở hữu",
+      "usage": {
+        "title": "Lượt gọi mô hình",
+        "classify": "Lượt phân loại",
+        "lead": "Lượt chấm lead",
+        "period": "Kỳ tính",
+        "periodRange": "{from} – {to}"
+      },
+      "health": {
+        "last7Days": {
+          "title": "7 ngày qua",
+          "newItems": "Bài mới",
+          "leads": "Lead",
+          "hotLeads": "Lead nóng",
+          "lastItemAt": "Bài gần nhất",
+          "lastLeadAt": "Lead gần nhất"
+        },
+        "sources": {
+          "title": "Nguồn tự thêm",
+          "summary": "{total} nguồn · {enabled} đang bật · {failing} đang lỗi",
+          "lastRead": "Lượt đọc gần nhất",
+          "failingLabel": "Nguồn đang lỗi",
+          "noneFailing": "Không có nguồn nào đang lỗi.",
+          "moreFailing": "Hiện {shown} trong {total} nguồn đang lỗi, lỗi nhiều nhất trước.",
+          "failures": "{count, plural, other {# lần liên tiếp}}",
+          "columns": {
+            "source": "Nguồn",
+            "params": "Tham số",
+            "failures": "Lỗi",
+            "nextRun": "Lần đọc tới"
+          }
+        },
+        "agents": {
+          "title": "Agent",
+          "none": "Chưa có agent.",
+          "online": "Trực tuyến",
+          "offline": "Mất kết nối",
+          "neverSeen": "Chưa từng kết nối",
+          "writes": "Đăng bài",
+          "readsOnly": "Chỉ đọc",
+          "jobs": "{count, plural, =0 {Rảnh} other {# việc đang chạy}}",
+          "columns": {
+            "machine": "Máy",
+            "version": "Phiên bản",
+            "status": "Trạng thái",
+            "writes": "Đăng bài",
+            "jobs": "Việc"
+          }
+        },
+        "accounts": {
+          "title": "Tài khoản mạng xã hội",
+          "none": "Chưa có tài khoản.",
+          "ok": "Bình thường",
+          "locked": "Khoá tới {time}",
+          "strikes": "{count, plural, other {# lần checkpoint}}",
+          "noAgent": "Chưa gán",
+          "runs": "{used}/{cap}",
+          "columns": {
+            "account": "Tài khoản",
+            "agent": "Agent",
+            "status": "Trạng thái",
+            "lastError": "Lỗi gần nhất",
+            "runsToday": "Lượt đọc hôm nay"
+          }
+        },
+        "pool": {
+          "title": "Bài từ nguồn hệ thống",
+          "subscribed": "Đang nhận",
+          "yes": "Có",
+          "no": "Không",
+          "lastDeliveredAt": "Lần phát gần nhất",
+          "optOuts": "Nguồn bị loại"
+        }
+      }
+    },
+    "users": {
+      "title": "Tài khoản",
+      "description": "Mọi tài khoản đã đăng ký. Mỗi lần đọc danh sách được ghi vào nhật ký.",
+      "label": "Tài khoản",
+      "search": "Tìm theo email hoặc tên",
+      "loadFailed": "Không đọc được danh sách tài khoản",
+      "noneMatch": "Không có tài khoản nào khớp bộ lọc.",
+      "empty": "Chưa có tài khoản nào.",
+      "columns": {
+        "email": "Email",
+        "providers": "Cách đăng nhập",
+        "workspaces": "Không gian",
+        "createdAt": "Ngày đăng ký"
+      }
+    },
+    "industries": {
+      "title": "Ngành",
+      "description": "Danh mục ngành và các ngành do không gian làm việc đề xuất.",
+      "label": "Ngành",
+      "search": "Tìm theo tên ngành",
+      "loadFailed": "Không đọc được danh mục ngành",
+      "noneMatch": "Không có ngành nào khớp bộ lọc.",
+      "empty": "Chưa có ngành nào.",
+      "columns": {
+        "name": "Tên",
+        "status": "Trạng thái",
+        "sources": "Nguồn",
+        "groups": "Nhóm Facebook",
+        "posts7d": "Bài 7 ngày",
+        "buyers7d": "Người mua 7 ngày",
+        "lastSearchedAt": "Tìm nhóm gần nhất",
+        "origin": "Nguồn gốc",
+        "createdAt": "Ngày tạo",
+        "reviewedAt": "Duyệt lúc"
+      },
+      "status": {
+        "pending": "Chờ duyệt",
+        "approved": "Đã duyệt",
+        "rejected": "Từ chối",
+        "retired": "Ngừng dùng"
+      },
+      "origin": {
+        "workspace": "Không gian đề xuất",
+        "operator": "Quản trị viên"
+      },
+      "priority": "Ưu tiên",
+      "thin": "Còn mỏng",
+      "thinHint": "Ngành ưu tiên có dưới {kinds} loại nguồn hoặc dưới {groups} nhóm Facebook.",
+      "kinds": "{count} loại",
+      "buyersOf": "{buyers}/{labelled} bài"
+    },
+    "industry": {
+      "title": "Ngành",
+      "description": "Hồ sơ ngành mà mô hình đọc, và các nguồn danh mục gán cho ngành.",
+      "loadFailed": "Không đọc được ngành",
+      "nameVi": "Tên tiếng Việt",
+      "nameEn": "Tên tiếng Anh",
+      "leadDefinition": "Định nghĩa lead",
+      "keywords": "Từ khoá mặc định",
+      "excludeKeywords": "Từ khoá loại trừ mặc định",
+      "scoreCriteria": "Tiêu chí chấm điểm",
+      "serviceProfile": "Hồ sơ dịch vụ mặc định",
+      "sources": {
+        "title": "Nguồn của ngành",
+        "loadFailed": "Không đọc được nguồn của ngành",
+        "noneMatch": "Không có nguồn nào khớp bộ lọc.",
+        "empty": "Ngành chưa có nguồn nào.",
+        "columns": {
+          "channel": "Kênh",
+          "params": "Tham số",
+          "note": "Ghi chú",
+          "enabled": "Trạng thái",
+          "createdAt": "Thêm lúc",
+          "actions": "Thao tác"
+        },
+        "enabled": {
+          "on": "Đang bật",
+          "off": "Đã tắt"
+        }
+      },
+      "priorityOn": "Đang ưu tiên",
+      "priorityOff": "Không"
+    },
+    "pool": {
+      "title": "Kho bài chung",
+      "description": "Các nguồn của kho bài chung và tình trạng đọc. Chỉ xem.",
+      "label": "Nguồn kho bài chung",
+      "loadFailed": "Không đọc được kho bài chung",
+      "noneMatch": "Không có nguồn nào khớp bộ lọc.",
+      "none": "Kho bài chung chưa có nguồn nào.",
+      "unread": "Không còn đọc",
+      "fetched": "{count, plural, other {# bài}}",
+      "failing": "{count, plural, other {Lỗi # lần}}",
+      "empty": "{count, plural, other {Trống # lần}}",
+      "healthy": "Bình thường",
+      "columns": {
+        "feed": "Nguồn",
+        "industries": "Ngành",
+        "posts": "Bài",
+        "nextRun": "Lần đọc tới",
+        "lastRun": "Lần đọc trước",
+        "health": "Tình trạng"
+      }
+    },
+    "discovery": {
+      "title": "Tìm nhóm Facebook",
+      "description": "Các nhóm bộ tìm nhóm đã thấy, điểm đọc thử theo ngành và các lượt tìm trên web. Chỉ ngành đã duyệt và có không gian dùng mới được tìm.",
+      "candidates": {
+        "label": "Ứng viên nhóm",
+        "loadFailed": "Không đọc được danh sách nhóm",
+        "none": "Bộ tìm nhóm chưa thấy nhóm nào.",
+        "noneMatch": "Không có nhóm nào khớp bộ lọc.",
+        "untitled": "Chưa có tên",
+        "noScore": "Chưa chấm",
+        "score": "{buyers}/{sample} bài hỏi mua",
+        "probes": "{count, plural, =0 {Chưa đọc thử} other {Đọc thử # lần}}",
+        "columns": {
+          "group": "Nhóm",
+          "industry": "Ngành",
+          "state": "Trạng thái",
+          "scores": "Điểm theo ngành",
+          "probes": "Đọc thử",
+          "createdAt": "Thấy lúc"
+        }
+      },
+      "state": {
+        "new": "Chờ đọc thử",
+        "probed": "Đã đọc thử",
+        "unreadable": "Không đọc được",
+        "name_filtered": "Loại theo tên",
+        "too_few_posts": "Quá ít bài",
+        "duplicate": "Trùng nhóm khác"
+      },
+      "foundBy": {
+        "search": "Tìm trên web",
+        "feed": "Thấy trong bài đăng"
+      },
+      "kind": {
+        "probe": "Đọc thử",
+        "review": "Xét lại"
+      },
+      "verdict": {
+        "admitted": "Nhận",
+        "rejected": "Loại",
+        "kept": "Giữ",
+        "retired": "Gỡ khỏi danh mục",
+        "over_capacity": "Danh mục đã đủ"
+      },
+      "searches": {
+        "title": "Lượt tìm {days} ngày qua",
+        "label": "Lượt tìm nhóm",
+        "loadFailed": "Không đọc được các lượt tìm",
+        "none": "Không có lượt tìm nào trong {days} ngày qua.",
+        "failed": "Lỗi",
+        "results": "{count, plural, other {# kết quả}}",
+        "columns": {
+          "at": "Lúc",
+          "industry": "Ngành",
+          "query": "Câu tìm",
+          "engine": "Công cụ",
+          "result": "Kết quả"
+        }
+      },
+      "request": {
+        "open": "Yêu cầu tìm",
+        "title": "Yêu cầu tìm nhóm",
+        "description": "Bộ tìm nhóm sẽ tìm nhóm cho ngành này ở lượt chạy tới (mỗi giờ, phút :17), trong hạn mức tuần, thay vì chờ tới lịch. Chỉ có các ngành đang được workspace dùng hoặc được ưu tiên.",
+        "industry": "Ngành",
+        "pick": "Chọn một ngành",
+        "now": "Chạy ngay",
+        "nowHint": "Tìm ngay bây giờ, không chờ lượt chạy và không tính vào hạn mức tuần: tối đa khoảng 15 lượt tìm (khoảng 15 credit Serper), mỗi lượt cách nhau 10 giây. Kết quả hiện dần trong bảng lượt tìm.",
+        "confirm": "Gửi yêu cầu",
+        "confirmNow": "Chạy ngay",
+        "done": "Đã yêu cầu tìm nhóm cho {industry} lúc {time}",
+        "doneNow": "Đã bắt đầu tìm nhóm cho {industry} lúc {time}"
+      }
+    },
+    "audit": {
+      "title": "Nhật ký hệ thống",
+      "description": "Ai đã làm gì, trên mọi không gian làm việc và trong trang quản trị, mới nhất trước.",
+      "label": "Nhật ký hệ thống",
+      "loadFailed": "Không đọc được nhật ký",
+      "noneMatch": "Không có mục nào khớp bộ lọc.",
+      "empty": "Chưa có gì được ghi trong khoảng này.",
+      "windowWorkspace": "Đang xem nhật ký của một không gian làm việc, mọi thời điểm.",
+      "windowPicked": "Khi không chọn không gian làm việc, khoảng ngày tối đa là {days} ngày.",
+      "windowDefault": "Đang xem {days} ngày gần nhất. Chọn ngày để xem khoảng khác, tối đa {max} ngày.",
+      "tooLong": "Khoảng ngày quá dài. Chọn tối đa {days} ngày, hoặc chọn một không gian làm việc.",
+      "clearWorkspace": "Bỏ lọc theo không gian làm việc",
+      "workspaceTitle": "Không gian làm việc",
+      "workspaceChip": "Không gian {id}",
+      "scope": {
+        "system": "Hệ thống",
+        "workspace": "Không gian làm việc"
+      },
+      "actorType": {
+        "user": "Người dùng",
+        "system": "Hệ thống",
+        "agent": "Agent"
+      },
+      "columns": {
+        "at": "Thời điểm",
+        "workspace": "Không gian",
+        "actor": "Người làm",
+        "action": "Hành động",
+        "target": "Đối tượng",
+        "details": "Chi tiết"
+      }
+    },
+    "write": {
+      "irreversible": "Không có thao tác nào hoàn tác được việc này.",
+      "reason": "Lý do",
+      "reasonHint": "Từ {min} đến {max} ký tự. Lý do được ghi vào nhật ký kiểm toán.",
+      "unknownOutcome": "Không rõ hub đã làm xong hay chưa. Đừng gửi lại: hãy xem nhật ký kiểm toán trước.",
+      "openAudit": "Mở nhật ký kiểm toán"
+    },
+    "workspaceActions": {
+      "label": "Thao tác với không gian làm việc",
+      "restore": {
+        "open": "Khôi phục",
+        "title": "Khôi phục {name}",
+        "description": "Không gian được mở lại cho các thành viên, cùng dữ liệu còn giữ.",
+        "confirm": "Khôi phục",
+        "done": "Đã khôi phục {name}"
+      }
+    },
+    "industryActions": {
+      "label": "Thao tác với ngành",
+      "edit": {
+        "open": "Sửa hồ sơ"
+      },
+      "review": {
+        "approve": "Duyệt",
+        "reject": "Từ chối",
+        "approved": {
+          "title": "Duyệt ngành {name}",
+          "description": "Ngành sẽ xuất hiện trong danh sách cho các không gian chọn.",
+          "confirm": "Duyệt",
+          "done": "Đã duyệt {name}"
+        },
+        "rejected": {
+          "title": "Từ chối ngành {name}",
+          "description": "Ngành sẽ không được đưa vào danh sách chọn.",
+          "confirm": "Từ chối",
+          "done": "Đã từ chối {name}"
+        }
+      },
+      "retire": {
+        "open": "Ngừng dùng",
+        "title": "Ngừng dùng ngành {name}",
+        "descriptionStay": "{total, plural, =0 {Không có không gian nào dùng ngành này.} other {{count} không gian đang dùng ngành này và vẫn giữ nó.}}",
+        "descriptionMove": "{total, plural, =0 {Không có không gian nào dùng ngành này.} other {{count} không gian đang dùng ngành này sẽ chuyển sang ngành đã chọn.}}",
+        "confirm": "Ngừng dùng",
+        "done": "Đã ngừng dùng {name}, chuyển {moved} không gian",
+        "moveTo": "Chuyển các không gian sang",
+        "moveToHint": "Chỉ chọn được ngành đã duyệt.",
+        "stay": "Không chuyển"
+      },
+      "priority": {
+        "set": "Đặt ưu tiên",
+        "unset": "Bỏ ưu tiên",
+        "on": {
+          "title": "Đặt ưu tiên cho {name}",
+          "description": "Hub tìm nhóm và đọc nguồn cho ngành này trước khi có không gian nào chọn nó, trong hạn mức riêng của ngành ưu tiên.",
+          "confirm": "Đặt ưu tiên",
+          "done": "Đã đặt ưu tiên cho {name}"
+        },
+        "off": {
+          "title": "Bỏ ưu tiên cho {name}",
+          "description": "Hub chỉ tìm nhóm và đọc nguồn cho ngành này khi có không gian dùng nó.",
+          "confirm": "Bỏ ưu tiên",
+          "done": "Đã bỏ ưu tiên cho {name}"
+        }
+      }
+    },
+    "industryProfile": {
+      "label": "Sửa hồ sơ ngành",
+      "leadDefinitionHint": "Từ 20 đến 2000 ký tự. Mô hình đọc đoạn này để nhận ra lead.",
+      "criteria": {
+        "realClient": "Khách thật",
+        "budgetOrDeadline": "Ngân sách hoặc thời hạn",
+        "serviceMatch": "Khớp dịch vụ",
+        "detail": "Mức chi tiết"
+      },
+      "keywords": "Từ khoá mặc định",
+      "keywordsAdd": "Thêm từ khoá",
+      "keywordsNone": "Chưa có từ khoá nào.",
+      "excludeKeywords": "Từ khoá loại trừ mặc định",
+      "excludeKeywordsAdd": "Thêm từ khoá loại trừ",
+      "excludeKeywordsNone": "Chưa có từ khoá loại trừ nào.",
+      "services": "Dịch vụ",
+      "servicesAdd": "Thêm dịch vụ",
+      "servicesNone": "Chưa có dịch vụ nào.",
+      "addTag": "Thêm",
+      "removeTag": "Bỏ {value}",
+      "area": "Khu vực",
+      "tone": "Giọng văn",
+      "notes": "Ghi chú",
+      "save": "Lưu hồ sơ",
+      "cancel": "Huỷ",
+      "confirmTitle": "Lưu hồ sơ ngành",
+      "changes": "Thay đổi: {parts}. Mọi không gian dùng ngành này sẽ đọc hồ sơ mới.",
+      "noChanges": "Hồ sơ không có gì thay đổi.",
+      "confirm": "Lưu",
+      "done": "Đã lưu hồ sơ ngành",
+      "parts": {
+        "nameVi": "tên tiếng Việt",
+        "nameEn": "tên tiếng Anh",
+        "leadDefinition": "định nghĩa lead",
+        "scoreCriteria": "tiêu chí chấm điểm",
+        "defaultKeywords": "từ khoá mặc định",
+        "defaultExcludeKeywords": "từ khoá loại trừ mặc định",
+        "defaultServiceProfile": "hồ sơ dịch vụ mặc định"
+      }
+    },
+    "sourceActions": {
+      "syncNote": "Thay đổi tới các không gian ở lần phát bài kế tiếp.",
+      "add": {
+        "open": "Thêm nguồn",
+        "title": "Thêm nguồn cho ngành",
+        "description": "Nguồn được thêm vào danh mục của ngành. Các không gian của ngành nhận bài từ nguồn này ở lần phát kế tiếp.",
+        "confirm": "Thêm nguồn",
+        "done": "Đã thêm nguồn",
+        "channel": "Kênh",
+        "action": "Hành động",
+        "actionHint": "Ví dụ: group, feed, explore.",
+        "params": "Tham số",
+        "paramsHint": "Mỗi dòng một cặp key=value, key chỉ gồm chữ thường.",
+        "paramsInvalid": "Tham số chưa đúng dạng key=value.",
+        "note": "Ghi chú"
+      },
+      "sync": {
+        "open": "Kiểm tra phạm vi",
+        "title": "Không gian nhận bài từ danh mục",
+        "description": "{total, plural, =0 {Chưa có không gian nào dùng ngành này.} other {{count} không gian của ngành nhận bài từ các nguồn đang bật qua việc phát bài. Không ghi gì vào không gian.}}",
+        "confirm": "Kiểm tra",
+        "done": "{workspaces} không gian đang nhận bài từ danh mục này"
+      },
+      "toggle": {
+        "on": "Bật",
+        "off": "Tắt",
+        "onTitle": "Bật nguồn này",
+        "offTitle": "Tắt nguồn này",
+        "doneOn": "Đã bật nguồn",
+        "doneOff": "Đã tắt nguồn"
+      },
+      "remove": {
+        "open": "Gỡ",
+        "title": "Gỡ nguồn khỏi danh mục",
+        "confirm": "Gỡ nguồn",
+        "done": "Đã gỡ nguồn"
+      }
+    },
+    "signals": {
+      "title": "Tín hiệu hệ thống",
+      "openAlerts": "{count, plural, =0 {Không có cảnh báo} other {# cảnh báo đang mở}}",
+      "pause": "Tạm dừng",
+      "resume": "Tiếp tục",
+      "paused": "Đã tạm dừng: số liệu vẫn được cộng và hiện khi tiếp tục.",
+      "loadFailed": "Không đọc được tín hiệu hệ thống",
+      "empty": "Chưa có tín hiệu nào trong 24 giờ qua. Số liệu sẽ chạy khi hub đọc nguồn, phân loại bài và tạo lead.",
+      "window": "{hours} giờ qua",
+      "alerts": {
+        "title": "Cảnh báo",
+        "open": "{count} đang mở",
+        "none": "Không có cảnh báo nào đang mở.",
+        "opened": "mở {ago}",
+        "readFailures": "{channel}: {failed}/{reads} lượt đọc lỗi",
+        "readFailuresDetail": "{rate} lượt đọc lỗi trong 60 phút qua",
+        "silent": "{minutes, select, none {Hub chưa đọc nguồn nào} other {Hub không đọc nguồn nào trong {minutes} phút}}",
+        "silentDetail": "Có nguồn đang bật nhưng không có lượt đọc nào",
+        "agentSilent": "Agent {hostname} mất kết nối {minutes} phút",
+        "agentSilentDetail": "Các việc của agent này đang chờ",
+        "llmErrors": "{task}: {errors}/{calls} lời gọi lỗi",
+        "llmErrorsDetail": "{rate} lời gọi lỗi trong 60 phút qua",
+        "poolNoClassify": "Pool đang bật nhưng hub chưa có model phân loại",
+        "poolNoClassifyDetail": "Pool không gắn nhãn được nên không phát bài nào cho workspace",
+        "tiktokCookie": "Phiên đăng nhập TikTok của hệ thống cần làm mới",
+        "tiktokCookieDetail": "Lượt đọc TikTok gần nhất cần cài đặt lại {minutes} phút trước: TikTok đòi đăng nhập, hoặc hub chưa có địa chỉ bộ đọc. Thay cookie hoặc đặt HUB_TIKTOK_READER_URL theo hướng dẫn vận hành",
+        "tiktokSilent": "{hours, select, none {Chưa có lượt đọc TikTok nào thành công} other {Không có lượt đọc TikTok nào thành công trong {hours} giờ}}",
+        "tiktokSilentDetail": "{feeds} nguồn TikTok đang được đọc; xem log bộ đọc và tài khoản đọc",
+        "catalogEmpty": "Ngành {industry}: catalog trống, {workspaces} workspace đang dùng",
+        "catalogEmptyDetail": "Các workspace này chỉ nhận bài từ nguồn riêng của họ",
+        "other": "Cảnh báo {key}",
+        "catalogRetired": "Ngành {industry} đã ngừng, {workspaces} workspace vẫn dùng",
+        "catalogRetiredDetail": "Ngành đã ngừng không còn nhận bài từ hệ thống; các workspace này chỉ nhận bài từ nguồn riêng của họ"
+      },
+      "ops": {
+        "title": "Thông báo vận hành",
+        "none": "Chưa có thông báo vận hành nào."
+      },
+      "failing": {
+        "title": "Nguồn lỗi nhiều nhất",
+        "none": "Không có nguồn nào đang lỗi.",
+        "pool": "Kho chung",
+        "count": "{count} lần lỗi liên tiếp"
+      },
+      "flow": {
+        "title": "Đang xử lý",
+        "waiting": "Đang chờ tín hiệu đầu tiên…",
+        "reads": "{ok}/{total} lượt",
+        "recent": "Sự kiện gần nhất",
+        "summary": "Lượt đọc theo kênh: {channels}. Lead: {leads}, lead nóng: {hotLeads}, đã báo: {notified}.",
+        "channelSummary": "{channel} {ok}/{total} lượt đọc tốt",
+        "noChannels": "chưa có lượt đọc nào",
+        "outs": {
+          "leads": "Lead",
+          "hotLeads": "Lead nóng",
+          "notified": "Đã báo"
+        },
+        "steps": {
+          "reads": "Lượt đọc",
+          "newPosts": "Bài mới",
+          "classified": "Đã phân loại",
+          "considered": "Bài xét lead"
+        }
+      },
+      "agents": {
+        "title": "Agent",
+        "online": "{online}/{total} trực tuyến",
+        "none": "Chưa có agent nào.",
+        "running": "đang chạy {count} việc",
+        "idle": "rảnh",
+        "offline": "mất kết nối {ago}",
+        "neverSeen": "chưa từng kết nối"
+      },
+      "llm": {
+        "title": "LLM",
+        "head": "lời gọi · lỗi"
+      },
+      "workspaces": {
+        "title": "Workspace",
+        "line": "{today} đăng ký mới hôm nay"
+      },
+      "groups": {
+        "title": "Tìm group",
+        "capacity": "/{capacity} group",
+        "line": "{candidates} ứng viên · {probed} đã đọc thử · {retired} đã loại"
+      },
+      "industries": {
+        "title": "Lead theo ngành",
+        "none": "Chưa có lead nào trong 24 giờ qua."
+      },
+      "level": {
+        "ok": "Ổn",
+        "warn": "Cảnh báo",
+        "bad": "Lỗi",
+        "info": "Tin",
+        "off": "Tắt"
+      },
+      "event": {
+        "someWorkspace": "một workspace",
+        "pool": "kho chung",
+        "read": "Đọc {channel} · {where}: {count, plural, =0 {không có bài mới} other {# bài mới}}",
+        "readFailed": "Đọc {channel} · {where} lỗi {code}",
+        "classify": "Phân loại {posts} bài của {where}, {matched} bài khớp ngành",
+        "detect": "{workspace} xét {posts} bài, tạo {leads} lead",
+        "lead": "{workspace} nhận một lead{hot, select, yes { nóng} other {}}, điểm {score}",
+        "notice": "Báo lead cho {workspace} qua {via}",
+        "agent": "Agent của {workspace} {status, select, online {trực tuyến} offline {mất kết nối} other {bị thu hồi}}",
+        "llm": "{task}: {calls} lời gọi, {errors} lỗi",
+        "ops": "Thông báo vận hành: {text}"
+      }
+    }
+  },
+  "sourceDisplay": {
+    "actions": {
+      "group": "nhóm",
+      "feed": "bảng tin",
+      "search": "tìm kiếm",
+      "user": "người dùng",
+      "subreddit": "subreddit",
+      "explore": "khám phá",
+      "board": "chuyên mục",
+      "channel": "kênh"
+    },
+    "channels": {
+      "forum": "Diễn đàn"
+    }
+  }
+}
