@@ -1,0 +1,205 @@
+name: ci
+on: [push, pull_request]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+      # The operator CLI must start from source, without a build, a database or Nest.
+      - run: node apps/hub/src/cli.ts --help
+
+  launcher:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: rust toolchain
+        run: rustup toolchain install stable --profile minimal --component rustfmt --component clippy && rustup default stable
+      # Catches a bundling break before a release run does (cargo lists the launcher's crates for the licenses).
+      - name: bundle the agent the way a release does
+        run: node apps/agent/scripts/package-version.ts js --out "$RUNNER_TEMP/agent-js"
+      - run: cargo fmt --manifest-path apps/agent-launcher/Cargo.toml --check
+      - run: cargo clippy --manifest-path apps/agent-launcher/Cargo.toml --locked --all-targets --features test-support -- -D warnings
+      - run: cargo test --manifest-path apps/agent-launcher/Cargo.toml --locked --features test-support
+
+  # The desktop app's Rust side; its window (React) is typechecked and tested by the unit job.
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: rust toolchain
+        run: rustup toolchain install stable --profile minimal --component rustfmt --component clippy && rustup default stable
+      - run: pnpm --filter desktop build
+      - run: cargo fmt --manifest-path apps/desktop/src-tauri/Cargo.toml --check
+      - run: cargo clippy --manifest-path apps/desktop/src-tauri/Cargo.toml --locked --all-targets -- -D warnings
+      - run: cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --locked
+
+  # The install scripts are run end to end by the unit job (apps/agent/test/install-scripts.test.ts).
+  install-scripts:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: shellcheck install.sh
+        if: runner.os == 'Linux'
+        run: shellcheck -s sh packaging/install/install.sh
+      - name: PSScriptAnalyzer install.ps1
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Install-Module PSScriptAnalyzer -Scope CurrentUser -Force
+          $found = Invoke-ScriptAnalyzer -Path packaging/install/install.ps1 -Severity Warning,Error
+          $found | Format-Table -AutoSize RuleName,Line,Message
+          if ($found) { exit 1 }
+
+  db:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Starts postgres:18 through testcontainers.
+      - run: pnpm --filter hub test:db
+
+  boundaries:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # The TikTok reader installs from its own npm lockfile; without it its imports do not resolve.
+      # No install scripts: the rules need the packages' files, not the browser they download.
+      - run: npm ci --ignore-scripts --prefix apps/tiktok-reader
+      - name: dependency-cruiser rules
+        run: pnpm boundaries
+      - name: every rule still catches a violation
+        run: pnpm boundaries:check
+      - name: global Nest modules only in platform/nest
+        run: |
+          if grep -rn --include='*.ts' '@Global(' apps/hub/src | grep -v '^apps/hub/src/platform/nest/'; then
+            echo "@Global() is reserved for apps/hub/src/platform/nest" >&2
+            exit 1
+          fi
+      - name: no identity headers that bypass the session
+        run: |
+          if grep -rni --include='*.ts' 'x-user' apps/hub/src; then
+            echo "apps/hub/src must not read an x-user header" >&2
+            exit 1
+          fi
+      - name: no floating promises
+        run: pnpm lint:promises
+      - name: rsshub runs unpatched
+        run: pnpm check:rsshub-unpatched
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter web typecheck
+      - run: pnpm --filter web lint
+      - run: pnpm --filter web test
+      - run: pnpm --filter web build
+
+  compose-smoke:
+    runs-on: ubuntu-latest
+    needs: [unit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: compose stack and smoke checks
+        run: scripts/compose-smoke.sh
+        env:
+          HUB_PORT: '3300'
+      - name: compose logs on failure
+        if: failure()
+        run: docker compose --project-name hub-smoke logs --no-color --tail 200
+      - name: stop the stack
+        if: always()
+        run: docker compose --project-name hub-smoke down --volumes
+
+  gitleaks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: install gitleaks
+        env:
+          GITLEAKS_VERSION: 8.30.1
+          GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          set -euo pipefail
+          file="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -fsSL -o "$RUNNER_TEMP/$file" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$file"
+          echo "$GITLEAKS_SHA256  $RUNNER_TEMP/$file" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/gitleaks"
+          tar -xzf "$RUNNER_TEMP/$file" -C "$RUNNER_TEMP/gitleaks" gitleaks
+          echo "$RUNNER_TEMP/gitleaks" >> "$GITHUB_PATH"
+      # The files of this commit; test fixtures hold only made-up values.
+      - name: scan the checkout
+        run: gitleaks dir --redact --no-banner --exit-code 1 .

@@ -1,0 +1,39 @@
+# RSSHub's reads leave through a Tailscale exit node (e.g. a machine on a home connection) instead of
+# this server's datacenter IP. Only the hub's RSSHub worker uses it: the server's own routes, Caddy,
+# SSH and the hub's LLM calls stay on the host network.
+#   docker compose -f compose.yaml -f compose.proxy.yaml -f compose.tailscale.yaml up -d
+# Set TS_AUTHKEY and TS_EXIT_NODE (.env.example). On the exit node: `tailscale set --advertise-exit-node`,
+# then allow it in the admin console. While the exit node is offline, proxied reads fail; they never
+# fall back to this server's IP.
+services:
+  tailscale:
+    image: tailscale/tailscale:stable
+    hostname: ${TS_HOSTNAME:-gomfeed-hub}
+    restart: unless-stopped
+    environment:
+      TS_AUTHKEY: ${TS_AUTHKEY:?set TS_AUTHKEY, an auth key for this server}
+      TS_STATE_DIR: /var/lib/tailscale
+      # Userspace networking: no TUN device or NET_ADMIN, and the host's routes stay untouched.
+      TS_USERSPACE: "true"
+      # Reachable only on the compose network: no port is published.
+      TS_SOCKS5_SERVER: 0.0.0.0:1055
+      TS_EXTRA_ARGS: --exit-node=${TS_EXIT_NODE:?set TS_EXIT_NODE, the exit node's Tailscale name or IP}
+    volumes:
+      - tailscale_state:/var/lib/tailscale
+    healthcheck:
+      # Up once the node is logged in and its exit node is set.
+      test: ["CMD-SHELL", "tailscale status --json | grep -q '\"ExitNodeStatus\"'"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+
+  hub:
+    depends_on:
+      tailscale:
+        condition: service_healthy
+    environment:
+      PROXY_URI: socks5h://tailscale:1055
+
+volumes:
+  tailscale_state:

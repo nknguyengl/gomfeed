@@ -1,0 +1,1015 @@
+# Builds gomfeed for macOS (arm64, x64) and Windows (x64) from this repository: the signed self-update
+# archives and index, and the per-user install archives that install.sh and install.ps1 unpack into the
+# member's own folders; and the Gomfeed desktop app (a macOS disk
+# image and a Windows installer) that runs those install scripts for members who never open a terminal.
+# Signs the macOS binaries with an Apple certificate and the release manifests with ed25519, unpacks each
+# archive on a runner without admin rights and checks that a modified file is refused, then attests every
+# build output and writes SHA256SUMS.txt.
+#
+# Modes (decided by the prepare job):
+#   release  a `v*` tag push. apps/agent/release/manifest-public-keys.txt must pin a key, or the run fails.
+#            Signing runs in the `release` environment with its AGENT_MANIFEST_SIGNING_KEY secret, and the
+#            build gets the AGENT_RELEASE_BASE_URL variable as its release URL. The Apple signing jobs
+#            (codesign-macos, and desktop-app on macOS) use the same environment and its MACOS_APP_* or
+#            MACOS_SELF_SIGNED_* secrets (packaging/agent/macos/signing.sh release-keychain), so a release
+#            run waits for approval once per job that uses it.
+#   test     a manual run from a branch (a manual run on a tag is refused). A throwaway key is generated for
+#            the run and pinned into the build, so the whole pipeline runs without any secret. Artifact
+#            names end in `-test`, and the build has no release URL, so it never updates itself. The macOS
+#            binaries are signed with a throwaway self-signed certificate.
+# Attestations are made in both modes; only a release run's come from a `refs/tags/v*` ref, which is what
+# docs/agent-install.md's `gh attestation verify --source-ref` checks. Publishing only creates a draft
+# GitHub Release of this repository, only in release mode, and only after approval in the `release`
+# environment. The release carries the install archives, the desktop app, SHA256SUMS.txt and the signed
+# self-update files (index.json, index.json.sig, agent-<version>-<platform>.tar.gz). Agents update from
+# the release URL, a plain https host the operator fills from those files (deploy/agent-releases/README.md).
+#
+# No pull request can start this workflow. Every action is pinned to a commit because this workflow
+# handles the signing key.
+name: release-agent
+
+on:
+  # Test mode only; a release is a tag push.
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-agent-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  KEYS_FILE: apps/agent/release/manifest-public-keys.txt
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      mode: ${{ steps.meta.outputs.mode }}
+      suffix: ${{ steps.meta.outputs.suffix }}
+      release_url: ${{ steps.meta.outputs.release_url }}
+      test_public_key: ${{ steps.test-key.outputs.public_key }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile
+      - name: version, mode and release URL
+        id: meta
+        env:
+          REPO_RELEASE_URL: ${{ vars.AGENT_RELEASE_BASE_URL }}
+        run: |
+          set -euo pipefail
+          version="$(node -p 'require("./apps/agent/package.json").version')"
+          # Same pattern as AgentVersion in packages/contracts/src/agent-protocol.ts.
+          if ! [[ "$version" =~ ^[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,6}(-[0-9A-Za-z.-]{1,32})?$ ]]; then
+            echo "::error::apps/agent/package.json has an invalid version '$version'"
+            exit 1
+          fi
+
+          requested=false
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            # Only a release run may come from a tag ref: attestations from tags are the ones users trust.
+            if [ "$GITHUB_EVENT_NAME" != push ]; then
+              echo "::error::a manual run builds in test mode and must start from a branch, not tag $GITHUB_REF_NAME"
+              exit 1
+            fi
+            if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+              echo "::error::tag $GITHUB_REF_NAME does not match apps/agent/package.json version $version"
+              exit 1
+            fi
+            requested=true
+          fi
+
+          # Versions only go up: every other v* tag must be lower. On a tag push the tag itself is
+          # excluded; from a branch an existing tag for this version also blocks a release.
+          others=()
+          while IFS= read -r tag; do
+            if [ -n "$tag" ] && { [ "$GITHUB_REF_TYPE" != tag ] || [ "$tag" != "$GITHUB_REF_NAME" ]; }; then
+              others+=("$tag")
+            fi
+          done < <(git tag --list 'v*')
+          level=warning
+          if [ "$requested" = true ]; then level=error; fi
+          # shellcheck disable=SC2016 # JavaScript, expanded by node
+          node --input-type=module -e '
+            const { compareVersions } = await import("./apps/agent/src/version.ts");
+            const [level, version, ...tags] = process.argv.slice(1);
+            let failed = false;
+            for (const tag of tags) {
+              const order = compareVersions(version, tag.slice("v".length));
+              if (order === null) console.log(`::warning::ignoring tag ${tag}: not a version`);
+              else if (order <= 0) {
+                console.log(`::${level}::version ${version} is not higher than existing tag ${tag}`);
+                failed = true;
+              }
+            }
+            if (failed && level === "error") process.exit(1);
+          ' "$level" "$version" "${others[@]+"${others[@]}"}"
+
+          pinned=0
+          if [ -f "$KEYS_FILE" ]; then
+            # Same reading as the launcher build: text after `#` is a comment.
+            pinned="$(sed 's/#.*//' "$KEYS_FILE" | tr -d ' \t\r' | grep -cE '^[0-9a-f]{64}$' || true)"
+          fi
+          mode='test'
+          if [ "$requested" = true ] && [ "$pinned" -gt 0 ]; then
+            mode='release'
+          elif [ "$requested" = true ]; then
+            echo "::error::$KEYS_FILE pins no public key, so tag $GITHUB_REF_NAME cannot be released"
+            exit 1
+          fi
+          suffix=''
+          if [ "$mode" = test ]; then suffix='-test'; fi
+
+          # A test build never gets a URL: its throwaway private key is a run artifact anyone signed in to
+          # GitHub can download from this public repository, so it must never be able to update itself.
+          url=''
+          if [ "$mode" = release ]; then url="$REPO_RELEASE_URL"; fi
+          if [ -n "$url" ]; then
+            if ! [[ "$url" =~ ^https://[A-Za-z0-9.-]+(:[0-9]{1,5})?(/[A-Za-z0-9._~/-]*)?$ ]]; then
+              echo "::error::release URL must be an https URL without query or fragment"
+              exit 1
+            fi
+            case "$url" in */) ;; *) url="$url/" ;; esac
+          elif [ "$mode" = release ]; then
+            echo "::warning::no release URL: agents from this build update only through a new installer"
+          fi
+
+          {
+            echo "version=$version"
+            echo "mode=$mode"
+            echo "suffix=$suffix"
+            echo "release_url=$url"
+          } >> "$GITHUB_OUTPUT"
+          echo "agent $version, $mode mode, release URL '${url:-none}'" >> "$GITHUB_STEP_SUMMARY"
+      # The public key has to be built into the bundle and the launcher before anything is signed, so the
+      # key is created here and the private half reaches the sign job as a one-day artifact. It only ever
+      # signs `-test` builds, which no real installation trusts.
+      - name: throwaway signing key
+        id: test-key
+        if: steps.meta.outputs.mode == 'test'
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/test-key"
+          public_key="$(node apps/agent/scripts/release-manifest.ts keygen --out "$RUNNER_TEMP/test-key/manifest-signing.pem")"
+          if ! [[ "$public_key" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::keygen did not print a 64-character hex public key"
+            exit 1
+          fi
+          echo "public_key=$public_key" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.meta.outputs.mode == 'test'
+        with:
+          name: test-signing-key
+          path: ${{ runner.temp }}/test-key
+          retention-days: 1
+          if-no-files-found: error
+
+  test:
+    needs: prepare
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter agent test
+      - name: rust toolchain
+        run: rustup toolchain install stable --profile minimal --component rustfmt --component clippy && rustup default stable
+      - run: cargo fmt --manifest-path apps/agent-launcher/Cargo.toml --check
+      - run: cargo clippy --manifest-path apps/agent-launcher/Cargo.toml --locked --all-targets --features test-support -- -D warnings
+      - run: cargo test --manifest-path apps/agent-launcher/Cargo.toml --locked --features test-support
+
+  bundle-js:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile
+      # Release mode pins the committed keys; test mode pins the throwaway key of this run instead.
+      - name: keys file to pin
+        env:
+          MODE: ${{ needs.prepare.outputs.mode }}
+          TEST_PUBLIC_KEY: ${{ needs.prepare.outputs.test_public_key }}
+        run: |
+          if [ "$MODE" = test ]; then
+            printf '%s\n' "$TEST_PUBLIC_KEY" > "$RUNNER_TEMP/test-public-key.txt"
+            echo "KEYS_FILE=$RUNNER_TEMP/test-public-key.txt" >> "$GITHUB_ENV"
+          else
+            echo "KEYS_FILE=$GITHUB_WORKSPACE/$KEYS_FILE" >> "$GITHUB_ENV"
+          fi
+      # cargo lists the launcher's crates for THIRD_PARTY_LICENSES.txt.
+      - name: rust toolchain
+        run: rustup toolchain install stable --profile minimal && rustup default stable
+      - name: bundle agent.mjs, the command host with playwright-core, the browser commands and the license texts
+        env:
+          RELEASE_URL: ${{ needs.prepare.outputs.release_url }}
+          # The address `gomfeed login` and `gomfeed setup` use when --url is not given.
+          DEFAULT_URL: ${{ vars.GOMFEED_DEFAULT_URL }}
+        run: |
+          set -euo pipefail
+          url_args=()
+          if [ -n "$RELEASE_URL" ]; then url_args=(--release-url "$RELEASE_URL"); fi
+          if [ -n "$DEFAULT_URL" ]; then url_args+=(--default-url "$DEFAULT_URL"); fi
+          node apps/agent/scripts/package-version.ts js --out "$RUNNER_TEMP/agent-js" \
+            --keys "$KEYS_FILE" "${url_args[@]+"${url_args[@]}"}"
+      # Archived so the files keep their modes through the artifact store.
+      - run: cd "$RUNNER_TEMP" && tar -cf agent-js.tar agent-js
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: agent-js${{ needs.prepare.outputs.suffix }}
+          path: ${{ runner.temp }}/agent-js.tar
+          if-no-files-found: error
+
+  platform:
+    needs: [prepare, bundle-js]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: darwin-arm64
+            os: macos-15
+            target: aarch64-apple-darwin
+            exe: ''
+          # Intel runner label; if it is retired, cross-compile x86_64-apple-darwin on macos-15 instead.
+          - platform: darwin-x64
+            os: macos-15-intel
+            target: x86_64-apple-darwin
+            exe: ''
+          - platform: win32-x64
+            os: windows-latest
+            target: x86_64-pc-windows-msvc
+            exe: .exe
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      PLATFORM: ${{ matrix.platform }}
+      TARGET: ${{ matrix.target }}
+      EXE: ${{ matrix.exe }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile
+      # Release mode pins the committed keys; test mode pins the throwaway key of this run instead.
+      - name: keys file to pin
+        env:
+          MODE: ${{ needs.prepare.outputs.mode }}
+          TEST_PUBLIC_KEY: ${{ needs.prepare.outputs.test_public_key }}
+        run: |
+          if [ "$MODE" = test ]; then
+            printf '%s\n' "$TEST_PUBLIC_KEY" > "$RUNNER_TEMP/test-public-key.txt"
+            echo "KEYS_FILE=$RUNNER_TEMP/test-public-key.txt" >> "$GITHUB_ENV"
+          else
+            echo "KEYS_FILE=$GITHUB_WORKSPACE/$KEYS_FILE" >> "$GITHUB_ENV"
+          fi
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: agent-js${{ needs.prepare.outputs.suffix }}
+          path: ${{ runner.temp }}
+      - run: cd "$RUNNER_TEMP" && tar -xf agent-js.tar
+      - name: version tree with the official Node binary and its manifest
+        run: >-
+          node apps/agent/scripts/package-version.ts platform
+          --js "$RUNNER_TEMP/agent-js"
+          --platform "$PLATFORM"
+          --node-version-file packaging/agent/node-version.txt
+          --out "$RUNNER_TEMP/tree/$VERSION"
+      - name: rust toolchain
+        run: rustup toolchain install stable --profile minimal && rustup default stable && rustup target add "$TARGET"
+      # Static C runtime on Windows: a fresh install has no Visual C++ redistributable (build.rs enforces it).
+      - name: launcher with the pinned public key
+        env:
+          CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
+        run: AGENT_LAUNCHER_KEYS_FILE="$KEYS_FILE" cargo build --manifest-path apps/agent-launcher/Cargo.toml --release --locked --target "$TARGET"
+      - name: collect the binaries
+        run: |
+          set -euo pipefail
+          built="apps/agent-launcher/target/$TARGET/release"
+          # The test-support feature swaps the pinned keys; it must never reach a release build.
+          if [ -e "$built/fake-node$EXE" ]; then
+            echo "::error::fake-node was built: the test-support feature is enabled in a release build"
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/bin"
+          cp "$built/launcher$EXE" "$built/gomfeed$EXE" "$RUNNER_TEMP/bin/"
+      # Archived so `node` and the binaries keep their executable bit through the artifact store.
+      - run: cd "$RUNNER_TEMP" && tar -cf tree.tar tree && tar -cf bin.tar bin
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tree-${{ matrix.platform }}${{ needs.prepare.outputs.suffix }}
+          path: ${{ runner.temp }}/tree.tar
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bin-${{ matrix.platform }}${{ needs.prepare.outputs.suffix }}
+          path: ${{ runner.temp }}/bin.tar
+          if-no-files-found: error
+
+  # Signs every macOS binary (`node` in each version tree, `launcher` and `gomfeed`) with the Developer ID
+  # Application certificate and the hardened runtime, before the sign job hashes the trees into their
+  # manifests. Test mode signs with a throwaway self-signed certificate instead. Only the checkout and
+  # packaging/agent/macos/signing.sh run here: no dependency is installed, so none of their scripts run.
+  codesign-macos:
+    needs: [prepare, platform]
+    runs-on: macos-15
+    timeout-minutes: 20
+    environment: ${{ needs.prepare.outputs.mode == 'release' && 'release' || '' }}
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      MODE: ${{ needs.prepare.outputs.mode }}
+      SUFFIX: ${{ needs.prepare.outputs.suffix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: tree-darwin-*${{ needs.prepare.outputs.suffix }}
+          path: ${{ runner.temp }}/in
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: bin-darwin-*${{ needs.prepare.outputs.suffix }}
+          path: ${{ runner.temp }}/in
+      - name: signing keychain
+        env:
+          MACOS_APP_CERT_P12: ${{ needs.prepare.outputs.mode == 'release' && secrets.MACOS_APP_CERT_P12 || '' }}
+          MACOS_APP_CERT_PASSWORD: ${{ needs.prepare.outputs.mode == 'release' && secrets.MACOS_APP_CERT_PASSWORD || '' }}
+          MACOS_SELF_SIGNED_P12: ${{ needs.prepare.outputs.mode == 'release' && secrets.MACOS_SELF_SIGNED_P12 || '' }}
+          MACOS_SELF_SIGNED_PASSWORD: ${{ needs.prepare.outputs.mode == 'release' && secrets.MACOS_SELF_SIGNED_PASSWORD || '' }}
+        run: |
+          set -euo pipefail
+          KEYCHAIN_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$KEYCHAIN_PASSWORD"
+          export KEYCHAIN_PASSWORD
+          read -r identity kind < <(packaging/agent/macos/signing.sh release-keychain \
+            --keychain "$RUNNER_TEMP/signing.keychain-db" --mode "$MODE")
+          if [ "$kind" = self-signed ]; then echo "SELF_SIGNED=1" >> "$GITHUB_ENV"; fi
+          echo "IDENTITY=$identity" >> "$GITHUB_ENV"
+      # A Developer ID signature in release mode adds Apple's secure timestamp.
+      - name: sign the binaries
+        run: |
+          set -euo pipefail
+          timestamp=()
+          if [ "$MODE" = release ] && [ -z "${SELF_SIGNED:-}" ]; then timestamp=(--timestamp); fi
+          for arch in arm64 x64; do
+            work="$RUNNER_TEMP/darwin-$arch"
+            mkdir -p "$work"
+            tar -xf "$RUNNER_TEMP/in/tree-darwin-$arch$SUFFIX/tree.tar" -C "$work"
+            tar -xf "$RUNNER_TEMP/in/bin-darwin-$arch$SUFFIX/bin.tar" -C "$work"
+            packaging/agent/macos/signing.sh codesign --keychain "$RUNNER_TEMP/signing.keychain-db" \
+              --identity "$IDENTITY" --entitlements packaging/agent/macos/node-entitlements.plist \
+              ${timestamp[@]+"${timestamp[@]}"} "$work/tree/$VERSION" "$work/bin"
+            mkdir -p "$RUNNER_TEMP/out/darwin-$arch"
+            (cd "$work" && tar -cf "$RUNNER_TEMP/out/darwin-$arch/tree.tar" tree && tar -cf "$RUNNER_TEMP/out/darwin-$arch/bin.tar" bin)
+          done
+      - name: delete the signing keychain
+        if: always()
+        run: packaging/agent/macos/signing.sh delete-keychain --keychain "$RUNNER_TEMP/signing.keychain-db"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signed-tree-darwin-arm64${{ needs.prepare.outputs.suffix }}
+          path: ${{ runner.temp }}/out/darwin-arm64/tree.tar
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signed-bin-darwin-arm64${{ needs.prepare.outputs.suffix }}
+          path: ${{ runner.temp }}/out/darwin-arm64/bin.tar
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signed-tree-darwin-x64${{ needs.prepare.outputs.suffix }}
+          path: ${{ runner.temp }}/out/darwin-x64/tree.tar
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signed-bin-darwin-x64${{ needs.prepare.outputs.suffix }}
+          path: ${{ runner.temp }}/out/darwin-x64/bin.tar
+          if-no-files-found: error
+
+  sign:
+    needs: [prepare, test, platform, codesign-macos]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: ${{ needs.prepare.outputs.mode == 'release' && 'release' || '' }}
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      MODE: ${{ needs.prepare.outputs.mode }}
+      SUFFIX: ${{ needs.prepare.outputs.suffix }}
+      PLATFORMS: darwin-arm64 darwin-x64 win32-x64
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      # The signing key sits in this job's environment: install only the agent and its dependencies, and
+      # run none of their lifecycle scripts.
+      - run: pnpm install --frozen-lockfile --ignore-scripts --filter 'agent...'
+      # Release mode pins the committed keys; test mode pins the throwaway key of this run instead.
+      - name: keys file to pin
+        env:
+          MODE: ${{ needs.prepare.outputs.mode }}
+          TEST_PUBLIC_KEY: ${{ needs.prepare.outputs.test_public_key }}
+        run: |
+          if [ "$MODE" = test ]; then
+            printf '%s\n' "$TEST_PUBLIC_KEY" > "$RUNNER_TEMP/test-public-key.txt"
+            echo "KEYS_FILE=$RUNNER_TEMP/test-public-key.txt" >> "$GITHUB_ENV"
+          else
+            echo "KEYS_FILE=$GITHUB_WORKSPACE/$KEYS_FILE" >> "$GITHUB_ENV"
+          fi
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tree-win32-x64${{ needs.prepare.outputs.suffix }}
+          path: ${{ runner.temp }}/in/tree-win32-x64${{ needs.prepare.outputs.suffix }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: signed-tree-darwin-*${{ needs.prepare.outputs.suffix }}
+          path: ${{ runner.temp }}/in
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.prepare.outputs.mode == 'test'
+        with:
+          name: test-signing-key
+          path: ${{ runner.temp }}/test-key
+      # The macOS trees come from codesign-macos: signing changed `node`, so their manifests are written
+      # again here, from the signed files, before anything is signed with the release key.
+      - name: unpack the version trees
+        run: |
+          set -euo pipefail
+          for p in $PLATFORMS; do
+            mkdir -p "$RUNNER_TEMP/$p"
+            case "$p" in
+              darwin-*)
+                tar -xf "$RUNNER_TEMP/in/signed-tree-$p$SUFFIX/tree.tar" -C "$RUNNER_TEMP/$p"
+                node apps/agent/scripts/release-manifest.ts create \
+                  --dir "$RUNNER_TEMP/$p/tree/$VERSION" --version "$VERSION" --platform "$p"
+                ;;
+              *) tar -xf "$RUNNER_TEMP/in/tree-$p$SUFFIX/tree.tar" -C "$RUNNER_TEMP/$p" ;;
+            esac
+          done
+      # The key is only in the environment of the two signing steps and is never written to disk.
+      # Signing a manifest.json hashes its tree again and refuses when they differ.
+      - name: sign the manifests
+        env:
+          AGENT_MANIFEST_SIGNING_KEY: ${{ needs.prepare.outputs.mode == 'release' && secrets.AGENT_MANIFEST_SIGNING_KEY || '' }}
+        run: |
+          set -euo pipefail
+          if [ "$MODE" = test ]; then
+            AGENT_MANIFEST_SIGNING_KEY="$(cat "$RUNNER_TEMP/test-key/manifest-signing.pem")"
+          elif [ -z "$AGENT_MANIFEST_SIGNING_KEY" ]; then
+            echo "::error::the release environment has no AGENT_MANIFEST_SIGNING_KEY secret"
+            exit 1
+          fi
+          export AGENT_MANIFEST_SIGNING_KEY
+          for p in $PLATFORMS; do
+            tree="$RUNNER_TEMP/$p/tree/$VERSION"
+            node apps/agent/scripts/release-manifest.ts sign --key-env AGENT_MANIFEST_SIGNING_KEY \
+              --in "$tree/manifest.json" --out "$tree/manifest.sig"
+          done
+      - name: verify against the pinned keys, archive and index
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/release/$VERSION"
+          for p in $PLATFORMS; do
+            tree="$RUNNER_TEMP/$p/tree/$VERSION"
+            # A secret that does not match the pinned key fails here, before anything is packaged.
+            node apps/agent/scripts/release-manifest.ts verify \
+              --dir "$tree" --version "$VERSION" --platform "$p" --keys "$KEYS_FILE"
+            node apps/agent/scripts/release-manifest.ts archive \
+              --dir "$tree" --out "$RUNNER_TEMP/release/$VERSION/agent-$VERSION-$p.tar.gz"
+          done
+          node apps/agent/scripts/release-manifest.ts index \
+            --dir "$RUNNER_TEMP/release" --version "$VERSION" --out "$RUNNER_TEMP/release/index.json"
+      - name: sign the index
+        env:
+          AGENT_MANIFEST_SIGNING_KEY: ${{ needs.prepare.outputs.mode == 'release' && secrets.AGENT_MANIFEST_SIGNING_KEY || '' }}
+        run: |
+          set -euo pipefail
+          if [ "$MODE" = test ]; then
+            AGENT_MANIFEST_SIGNING_KEY="$(cat "$RUNNER_TEMP/test-key/manifest-signing.pem")"
+          fi
+          export AGENT_MANIFEST_SIGNING_KEY
+          node apps/agent/scripts/release-manifest.ts sign --key-env AGENT_MANIFEST_SIGNING_KEY \
+            --in "$RUNNER_TEMP/release/index.json" --out "$RUNNER_TEMP/release/index.json.sig"
+          node apps/agent/scripts/release-manifest.ts verify --in "$RUNNER_TEMP/release/index.json" --keys "$KEYS_FILE"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-source${{ needs.prepare.outputs.suffix }}
+          path: ${{ runner.temp }}/release
+          if-no-files-found: error
+
+  # The per-user install archives: each is the whole install root the launcher runs from (`launcher`,
+  # `gomfeed`, `current`, `versions/<v>/` with its signed manifest), unpacked by install.sh and install.ps1
+  # into the member's own folders. The macOS binaries come from codesign-macos;
+  # the version trees are the signed ones the self-update archives were made from.
+  package:
+    needs: [prepare, sign]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      SUFFIX: ${{ needs.prepare.outputs.suffix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile --ignore-scripts --filter 'agent...'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-source${{ needs.prepare.outputs.suffix }}
+          path: ${{ runner.temp }}/release
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: signed-bin-darwin-*${{ needs.prepare.outputs.suffix }}
+          path: ${{ runner.temp }}/in
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: bin-win32-x64${{ needs.prepare.outputs.suffix }}
+          path: ${{ runner.temp }}/in/bin-win32-x64${{ needs.prepare.outputs.suffix }}
+      - name: archives and SHA256SUMS.txt
+        run: |
+          set -euo pipefail
+          dist="$RUNNER_TEMP/dist"
+          mkdir -p "$dist"
+          for p in darwin-arm64 darwin-x64 win32-x64; do
+            work="$RUNNER_TEMP/work/$p"
+            mkdir -p "$work/tree"
+            tar -xzf "$RUNNER_TEMP/release/$VERSION/agent-$VERSION-$p.tar.gz" -C "$work/tree"
+            case "$p" in
+              darwin-*) tar -xf "$RUNNER_TEMP/in/signed-bin-$p$SUFFIX/bin.tar" -C "$work" ;;
+              *) tar -xf "$RUNNER_TEMP/in/bin-$p$SUFFIX/bin.tar" -C "$work" ;;
+            esac
+            node apps/agent/scripts/user-archive.ts build --version "$VERSION" --platform "$p" \
+              --tree "$work/tree" --bin "$work/bin" --out "$dist"
+          done
+          node apps/agent/scripts/user-archive.ts sums --dir "$dist"
+          cat "$dist/SHA256SUMS.txt"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist${{ needs.prepare.outputs.suffix }}
+          path: ${{ runner.temp }}/dist
+          if-no-files-found: error
+
+  # Unpacks each archive into a folder of the runner user, as install.sh and install.ps1 do, without
+  # sudo or elevation, then checks the install runs, verifies, and refuses a modified file.
+  smoke:
+    needs: [prepare, package]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: darwin-arm64
+            os: macos-15
+          - platform: darwin-x64
+            os: macos-15-intel
+          - platform: win32-x64
+            os: windows-latest
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      PLATFORM: ${{ matrix.platform }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist${{ needs.prepare.outputs.suffix }}
+          path: ${{ runner.temp }}/dist
+      - name: unpack, run through a link, refuse a modified file (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/dist"
+          shasum -a 256 -c --ignore-missing SHA256SUMS.txt
+          S="$RUNNER_TEMP/S"
+          mkdir -p "$S" "$RUNNER_TEMP/bin"
+          tar -xzf "gomfeed-$VERSION-$PLATFORM.tar.gz" -C "$S"
+          ln -s "$S/gomfeed" "$RUNNER_TEMP/bin/gomfeed"
+          # Keeps the runner user's real data directory out of the check.
+          export GOMFEED_AGENT_HOME="$RUNNER_TEMP/agent-home"
+          out="$("$RUNNER_TEMP/bin/gomfeed" --version)"
+          echo "gomfeed --version: $out"
+          [[ "$out" == *"$VERSION"* ]]
+          "$S/launcher" verify
+          doctor="$("$RUNNER_TEMP/bin/gomfeed" doctor || true)"
+          echo "$doctor"
+          grep -q "^OK   install: version $VERSION" <<<"$doctor"
+
+          printf '\n// modified after install\n' >> "$S/versions/$VERSION/agent.mjs"
+          if "$S/launcher" verify; then
+            echo "::error::launcher verify accepted a modified agent.mjs"
+            exit 1
+          fi
+          if "$RUNNER_TEMP/bin/gomfeed" --version; then
+            echo "::error::gomfeed started from a modified install"
+            exit 1
+          fi
+      - name: unpack, run, refuse a modified file (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dist = Join-Path $env:RUNNER_TEMP 'dist'
+          $name = "gomfeed-$env:VERSION-$env:PLATFORM.zip"
+          $zip = Join-Path $dist $name
+          $line = Get-Content -LiteralPath (Join-Path $dist 'SHA256SUMS.txt') | Where-Object { $_ -like "*  $name" }
+          $expected = ($line -split '  ')[0]
+          if ((Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash.ToLower() -ne $expected) { throw "$name does not match SHA256SUMS.txt" }
+          $S = Join-Path $env:RUNNER_TEMP 'S'
+          Expand-Archive -LiteralPath $zip -DestinationPath $S
+          $env:GOMFEED_AGENT_HOME = Join-Path $env:RUNNER_TEMP 'agent-home'
+
+          $out = & (Join-Path $S 'gomfeed.exe') --version
+          if ($LASTEXITCODE -ne 0) { throw "gomfeed --version exited with $LASTEXITCODE" }
+          Write-Host "gomfeed --version: $out"
+          if ("$out" -notlike "*$env:VERSION*") { throw "gomfeed --version did not report $env:VERSION" }
+          # launcher.exe is a GUI-subsystem program: PowerShell does not wait for it unless asked.
+          function Invoke-LauncherVerify {
+            (Start-Process -FilePath (Join-Path $S 'launcher.exe') -ArgumentList 'verify' -Wait -PassThru -NoNewWindow).ExitCode
+          }
+          if ((Invoke-LauncherVerify) -ne 0) { throw 'launcher verify failed on a fresh install' }
+          $doctor = (& (Join-Path $S 'gomfeed.exe') doctor) -join "`n"
+          Write-Host $doctor
+          if ($doctor -notmatch "(?m)^OK   install: version $([regex]::Escape($env:VERSION))") { throw 'gomfeed doctor did not report the install' }
+
+          Add-Content -LiteralPath (Join-Path $S "versions\$env:VERSION\agent.mjs") -Value '// modified after install'
+          if ((Invoke-LauncherVerify) -eq 0) { throw 'launcher verify accepted a modified agent.mjs' }
+          & (Join-Path $S 'gomfeed.exe') --version
+          if ($LASTEXITCODE -eq 0) { throw 'gomfeed started from a modified install' }
+          exit 0
+
+  # The Gomfeed desktop app: a universal macOS disk image and a per-user Windows installer, named with and
+  # without the version (the web links to releases/latest/download/<stable name>). The app carries the
+  # install scripts and runs them, so it downloads the agent from the release it was published with or
+  # later. This job installs dependencies and runs their build scripts, so it holds no secret and builds the
+  # macOS app unsigned; desktop-sign-macos signs it. Windows: unsigned (no Authenticode yet), with the
+  # WebView2 bootstrapper inside for machines that lack WebView2.
+  desktop-app:
+    needs: prepare
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            artifact: unsigned-app-macos
+          - os: windows-latest
+            artifact: desktop-windows
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile
+      # The app calls an engine older than MIN_ENGINE too old and reinstalls it, so a release below it would
+      # leave the setup window installing the same engine forever. The agent's version code needs the
+      # installed workspace packages.
+      - name: engine floor
+        run: |
+          set -euo pipefail
+          floor="$(sed -n 's/^pub const MIN_ENGINE: &str = "\(.*\)";$/\1/p' apps/desktop/src-tauri/src/engine.rs)"
+          [ -n "$floor" ] || { echo "::error::MIN_ENGINE not found in engine.rs"; exit 1; }
+          # shellcheck disable=SC2016 # JavaScript, expanded by node
+          node --input-type=module -e '
+            const { isBelow } = await import("./apps/agent/src/version.ts");
+            const [version, floor] = process.argv.slice(1);
+            if (isBelow(version, floor)) {
+              console.log(`::error::version ${version} is below the desktop app MIN_ENGINE ${floor}`);
+              process.exit(1);
+            }
+          ' "$VERSION" "$floor"
+      # No build cache: what this job builds is released.
+      - name: rust toolchain
+        run: |
+          set -euo pipefail
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          if [ "$RUNNER_OS" = macOS ]; then rustup target add aarch64-apple-darwin x86_64-apple-darwin; fi
+      # The app's version is the release's, whatever apps/desktop/package.json says.
+      - name: build
+        working-directory: apps/desktop
+        run: |
+          set -euo pipefail
+          config="{\"version\":\"$VERSION\"}"
+          if [ "$RUNNER_OS" = macOS ]; then
+            pnpm tauri build --ci --no-sign --target universal-apple-darwin --bundles app --config "$config"
+          else
+            pnpm tauri build --ci --bundles nsis --config "$config"
+          fi
+      - name: keep the app (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/desktop"
+          tar -cf "$RUNNER_TEMP/desktop/app.tar" -C apps/desktop/src-tauri/target/universal-apple-darwin/release/bundle/macos Gomfeed.app
+      - name: name the downloads (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/desktop"
+          mkdir -p "$out"
+          built=(apps/desktop/src-tauri/target/release/bundle/nsis/*-setup.exe)
+          if [ "${#built[@]}" -ne 1 ] || [ ! -f "${built[0]}" ]; then
+            echo "::error::expected one built installer, found: ${built[*]}"
+            exit 1
+          fi
+          cp "${built[0]}" "$out/Gomfeed-Setup-$VERSION-x64.exe"
+          cp "${built[0]}" "$out/Gomfeed-Setup-x64.exe"
+          ls -l "$out"
+      # Installs silently into this runner's profile (per user, no admin), then removes it again.
+      - name: smoke (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $setup = Join-Path $env:RUNNER_TEMP "desktop\Gomfeed-Setup-$env:VERSION-x64.exe"
+          Start-Process -FilePath $setup -ArgumentList '/S' -Wait
+          $dir = Join-Path $env:LOCALAPPDATA 'Gomfeed'
+          $exe = Join-Path $dir 'gomfeed-desktop.exe'
+          if (-not (Test-Path -LiteralPath $exe)) { Get-ChildItem -Recurse $dir -ErrorAction SilentlyContinue; throw "no $exe after the install" }
+          if (-not (Test-Path -LiteralPath (Join-Path $dir 'install\install.ps1'))) { throw 'the install script is not next to the app' }
+          $version = (Get-Item -LiteralPath $exe).VersionInfo.ProductVersion
+          Write-Output "gomfeed-desktop.exe product version: $version"
+          if (-not $version.StartsWith(($env:VERSION -split '-')[0])) { throw "the app says $version, not $env:VERSION" }
+          Start-Process -FilePath (Join-Path $dir 'uninstall.exe') -ArgumentList '/S' -Wait
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.artifact }}${{ needs.prepare.outputs.suffix }}
+          path: ${{ runner.temp }}/desktop
+          if-no-files-found: error
+
+  # Signs the macOS app with the identity codesign-macos uses, then makes the disk image. Nothing is
+  # installed here, so no dependency's code runs while the identity is usable. No notarization yet, so
+  # a browser download needs "Open Anyway" once.
+  desktop-sign-macos:
+    needs: [prepare, desktop-app]
+    runs-on: macos-15
+    timeout-minutes: 20
+    environment: ${{ needs.prepare.outputs.mode == 'release' && 'release' || '' }}
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      MODE: ${{ needs.prepare.outputs.mode }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned-app-macos${{ needs.prepare.outputs.suffix }}
+          path: ${{ runner.temp }}/in
+      - name: signing keychain
+        env:
+          MACOS_APP_CERT_P12: ${{ needs.prepare.outputs.mode == 'release' && secrets.MACOS_APP_CERT_P12 || '' }}
+          MACOS_APP_CERT_PASSWORD: ${{ needs.prepare.outputs.mode == 'release' && secrets.MACOS_APP_CERT_PASSWORD || '' }}
+          MACOS_SELF_SIGNED_P12: ${{ needs.prepare.outputs.mode == 'release' && secrets.MACOS_SELF_SIGNED_P12 || '' }}
+          MACOS_SELF_SIGNED_PASSWORD: ${{ needs.prepare.outputs.mode == 'release' && secrets.MACOS_SELF_SIGNED_PASSWORD || '' }}
+        run: |
+          set -euo pipefail
+          KEYCHAIN_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$KEYCHAIN_PASSWORD"
+          export KEYCHAIN_PASSWORD
+          picked="$(packaging/agent/macos/signing.sh release-keychain \
+            --keychain "$RUNNER_TEMP/signing.keychain-db" --mode "$MODE")"
+          read -r identity kind <<<"$picked"
+          if [ "$kind" = self-signed ]; then echo "SELF_SIGNED=1" >> "$GITHUB_ENV"; fi
+          echo "identity: $kind"
+          echo "IDENTITY=$identity" >> "$GITHUB_ENV"
+      # The app holds one executable and no frameworks, so signing the bundle signs that executable and
+      # seals the resources (the install scripts) with it. A Developer ID signature in release mode adds
+      # Apple's secure timestamp.
+      # Only a Developer ID signs the disk image: Gatekeeper refuses to mount a downloaded image signed by
+      # any other identity, while an unsigned one mounts and leaves the check to the app inside.
+      - name: sign the app and the disk image
+        run: |
+          set -euo pipefail
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          timestamp=(--timestamp=none)
+          if [ "$MODE" = release ] && [ -z "${SELF_SIGNED:-}" ]; then timestamp=(--timestamp); fi
+          stage="$RUNNER_TEMP/stage"
+          mkdir -p "$stage"
+          tar -xf "$RUNNER_TEMP/in/app.tar" -C "$stage"
+          codesign --force --sign "$IDENTITY" --keychain "$keychain" --options runtime "${timestamp[@]}" "$stage/Gomfeed.app"
+          codesign --verify --deep --strict --verbose=2 "$stage/Gomfeed.app"
+          ln -s /Applications "$stage/Applications"
+          out="$RUNNER_TEMP/desktop"
+          mkdir -p "$out"
+          dmg="$out/Gomfeed-$VERSION-universal.dmg"
+          hdiutil create -volname Gomfeed -srcfolder "$stage" -fs HFS+ -format UDZO -ov "$dmg"
+          if [ -z "${SELF_SIGNED:-}" ] && [ "$MODE" = release ]; then
+            codesign --force --sign "$IDENTITY" --keychain "$keychain" "${timestamp[@]}" "$dmg"
+          fi
+          cp "$dmg" "$out/Gomfeed-universal.dmg"
+          ls -l "$out"
+      - name: delete the signing keychain
+        if: always()
+        run: packaging/agent/macos/signing.sh delete-keychain --keychain "$RUNNER_TEMP/signing.keychain-db"
+      # The signature must be valid, sealed and made by the identity above; Gatekeeper may refuse it only
+      # because no Apple-trusted identity signed it, which is what the web guide's "Open Anyway" steps are for.
+      - name: smoke
+        run: |
+          set -euo pipefail
+          mnt="$RUNNER_TEMP/mnt"
+          mkdir -p "$mnt"
+          dmg="$RUNNER_TEMP/desktop/Gomfeed-$VERSION-universal.dmg"
+          if [ -z "${SELF_SIGNED:-}" ] && [ "$MODE" = release ]; then
+            codesign --verify --strict --verbose=2 "$dmg"
+          elif codesign -d "$dmg" 2>/dev/null; then
+            echo "::error::the disk image is signed by an identity Gatekeeper does not trust, so it would not mount"
+            exit 1
+          fi
+          hdiutil attach -nobrowse -readonly -mountpoint "$mnt" "$dmg"
+          trap 'hdiutil detach "$mnt" >/dev/null || true' EXIT
+          app="$mnt/Gomfeed.app"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          codesign -dvv "$app" 2>&1 | grep -E '^(Authority|Identifier|TeamIdentifier|Sealed Resources)'
+          codesign -d --extract-certificates="$RUNNER_TEMP/cert" "$app" 2>/dev/null
+          signer="$(shasum -a 1 "$RUNNER_TEMP/cert0" | cut -d' ' -f1 | tr a-f A-F)"
+          if [ "$signer" != "$IDENTITY" ]; then
+            echo "::error::the app is signed by $signer, not the identity $IDENTITY"
+            exit 1
+          fi
+          [ -f "$app/Contents/Resources/install/install.sh" ]
+          lipo "$app/Contents/MacOS/gomfeed-desktop" -verify_arch arm64 x86_64
+          set +e
+          verdict="$(spctl -a -vv "$app" 2>&1)"
+          accepted=$?
+          set -e
+          echo "$verdict"
+          if [ "$accepted" -eq 0 ]; then
+            echo "Gatekeeper accepted the app"
+          elif ! grep -q 'rejected' <<<"$verdict" || grep -qiE 'invalid|damaged|not signed' <<<"$verdict"; then
+            echo "::error::Gatekeeper did not just reject an unnotarized app: $verdict"
+            exit 1
+          fi
+          out="$("$app/Contents/MacOS/gomfeed-desktop" --version)"
+          echo "gomfeed-desktop --version: $out"
+          [ "$out" = "$VERSION" ]
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-macos${{ needs.prepare.outputs.suffix }}
+          path: ${{ runner.temp }}/desktop
+          if-no-files-found: error
+
+  # Attests what anyone can download (install archives, update archives, index) and the intermediate outputs
+  # they were made from (agent.mjs bundle, launcher binaries), then lists the downloads in SHA256SUMS.txt.
+  # The only job with id-token and attestations permissions; it holds no secret.
+  attest:
+    needs: [prepare, bundle-js, platform, codesign-macos, sign, package, smoke, desktop-app, desktop-sign-macos]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      SUFFIX: ${{ needs.prepare.outputs.suffix }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-source${{ needs.prepare.outputs.suffix }}
+          path: ${{ runner.temp }}/release
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist${{ needs.prepare.outputs.suffix }}
+          path: ${{ runner.temp }}/dist
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: agent-js${{ needs.prepare.outputs.suffix }}
+          path: ${{ runner.temp }}/build
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: bin-win32-x64${{ needs.prepare.outputs.suffix }}
+          path: ${{ runner.temp }}/bin-in/bin-win32-x64
+      # The macOS binaries as shipped: signed by codesign-macos.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: signed-bin-darwin-*${{ needs.prepare.outputs.suffix }}
+          path: ${{ runner.temp }}/bin-in
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: desktop-*${{ needs.prepare.outputs.suffix }}
+          path: ${{ runner.temp }}/desktop
+          merge-multiple: true
+      - name: gather the files and write SHA256SUMS.txt
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/downloads"
+          mkdir -p "$out"
+          # The archives' own SHA256SUMS.txt is replaced by the one written below, which lists them too.
+          cp "$RUNNER_TEMP"/dist/gomfeed-* "$RUNNER_TEMP/release/index.json" "$RUNNER_TEMP/release/index.json.sig" "$out/"
+          cp "$RUNNER_TEMP/release/$VERSION/agent-$VERSION-"*.tar.gz "$out/"
+          cp "$RUNNER_TEMP"/desktop/Gomfeed-* "$out/"
+          # Named after the version and platform so each binary is its own attestation subject.
+          for p in darwin-arm64 darwin-x64 win32-x64; do
+            dir="$RUNNER_TEMP/bin/$p"
+            mkdir -p "$dir"
+            exe=''
+            artifact="signed-bin-$p$SUFFIX"
+            if [ "$p" = win32-x64 ]; then exe=.exe; artifact=bin-win32-x64; fi
+            tar -xf "$RUNNER_TEMP/bin-in/$artifact/bin.tar" -C "$dir"
+            cp "$dir/bin/launcher$exe" "$RUNNER_TEMP/build/launcher-$VERSION-$p$SUFFIX$exe"
+            cp "$dir/bin/gomfeed$exe" "$RUNNER_TEMP/build/gomfeed-$VERSION-$p$SUFFIX$exe"
+          done
+          mv "$RUNNER_TEMP/build/agent-js.tar" "$RUNNER_TEMP/build/agent-js-$VERSION$SUFFIX.tar"
+          (cd "$out" && sha256sum -- * > SHA256SUMS.txt)
+          cat "$out/SHA256SUMS.txt"
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            ${{ runner.temp }}/downloads/*
+            ${{ runner.temp }}/build/*
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: downloads${{ needs.prepare.outputs.suffix }}
+          path: ${{ runner.temp }}/downloads
+          if-no-files-found: error
+
+  publish:
+    needs: [prepare, attest]
+    if: needs.prepare.outputs.mode == 'release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: release
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: downloads
+          path: ${{ runner.temp }}/downloads
+      - name: draft GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          (cd "$RUNNER_TEMP/downloads" && sha256sum -c SHA256SUMS.txt)
+          gh release create "v$VERSION" \
+            --repo "$GITHUB_REPOSITORY" \
+            --draft \
+            --target "$GITHUB_SHA" \
+            --title "gomfeed $VERSION" \
+            --notes "gomfeed $VERSION. Members install the Gomfeed app (Gomfeed-universal.dmg, Gomfeed-Setup-x64.exe); a terminal install uses install.sh or install.ps1. Check a download with SHA256SUMS.txt and 'gh attestation verify <file> --repo $GITHUB_REPOSITORY' (docs/agent-install.md). Agents update themselves from index.json, index.json.sig and agent-$VERSION-*.tar.gz once those are copied to the release URL (deploy/agent-releases/README.md)." \
+            "$RUNNER_TEMP"/downloads/*

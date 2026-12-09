@@ -1,0 +1,40 @@
+# A Cloudflare Tunnel in front of Caddy, on top of compose.proxy.yaml: the host publishes no port, so its
+# address is in no DNS record and a scan of it finds nothing to connect to. cloudflared dials out to
+# Cloudflare and hands every request for HUB_DOMAIN to Caddy over the proxy network; Caddy keeps the
+# routing and the unbuffered event streams. Cloudflare holds the public certificate, so Caddy serves
+# HUB_DOMAIN with its internal CA, and it believes CF-Connecting-IP from cloudflared's fixed address
+# (HUB_PROXY_NET_PREFIX.5, deploy/caddy/Caddyfile).
+#   docker compose -f compose.yaml -f compose.proxy.yaml -f compose.tunnel.yaml up -d
+# HUB_TUNNEL_TOKEN is the tunnel's token (`cloudflared tunnel token <name>`); HUB_DOMAIN is routed to
+# the tunnel in Cloudflare (`cloudflared tunnel route dns <name> <HUB_DOMAIN>`), which also lets
+# Cloudflare Access guard /admin.
+services:
+  caddy:
+    ports: !reset []
+    environment:
+      HUB_TLS: internal
+
+  cloudflared:
+    image: cloudflare/cloudflared:2026.12.0
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --metrics 127.0.0.1:20241 run
+    environment:
+      TUNNEL_TOKEN: ${HUB_TUNNEL_TOKEN:?set HUB_TUNNEL_TOKEN, the token of the tunnel HUB_DOMAIN is routed to}
+      TUNNEL_URL: https://caddy:443
+      TUNNEL_ORIGIN_SERVER_NAME: ${HUB_DOMAIN}
+      TUNNEL_ORIGIN_ENABLE_HTTP2: "true"
+      # Caddy's certificate comes from its internal CA; the hop is inside the proxy network.
+      NO_TLS_VERIFY: "true"
+    depends_on:
+      - caddy
+    healthcheck:
+      test: ["CMD", "cloudflared", "tunnel", "--metrics", "127.0.0.1:20241", "ready"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    networks:
+      proxy:
+        ipv4_address: ${HUB_PROXY_NET_PREFIX:-172.31.254}.5
+    # As long as Caddy's, so requests in flight through the tunnel finish first.
+    stop_grace_period: 45s

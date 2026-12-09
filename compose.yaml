@@ -1,0 +1,228 @@
+# Self-hosted hub: Postgres 18, one-shot role bootstrap and migration, then the hub.
+#   cp .env.example .env   # fill in every value
+#   docker compose up -d --build
+# Start order: postgres (healthy) → db-init (roles.sql + passwords) → migrate (pg_dump backup,
+# then migrations) → hub and backup. Only `migrate` and `backup` get the hub_owner DSN
+# (MIGRATION_DATABASE_URL); the hub refuses to start if it ever sees it.
+# Behind the HTTPS proxy: docker compose -f compose.yaml -f compose.proxy.yaml up -d
+# Sources read through a Tailscale exit node: add -f compose.tailscale.yaml.
+name: social-collector-hub
+
+x-hub-image: &hub-image
+  image: ${HUB_IMAGE:-social-collector-hub:local}
+  build:
+    context: .
+    dockerfile: apps/hub/Dockerfile
+
+services:
+  postgres:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: hub
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d hub"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Idempotent: creates the hub roles and grants, then sets their login passwords.
+  db-init:
+    <<: *hub-image
+    restart: "no"
+    # One-shot job: the image HEALTHCHECK probes the hub HTTP port, which this never opens.
+    healthcheck:
+      disable: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGDATABASE: hub
+      PGUSER: postgres
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      HUB_OWNER_PASSWORD: ${HUB_OWNER_PASSWORD:?set HUB_OWNER_PASSWORD in .env}
+      HUB_APP_PASSWORD: ${HUB_APP_PASSWORD:?set HUB_APP_PASSWORD in .env}
+      HUB_SYSTEM_PASSWORD: ${HUB_SYSTEM_PASSWORD:?set HUB_SYSTEM_PASSWORD in .env}
+    entrypoint: ["sh", "-ec"]
+    command:
+      - |
+        psql -X -q -v ON_ERROR_STOP=1 -f apps/hub/roles.sql
+        psql -X -q -v ON_ERROR_STOP=1 <<'SQL'
+        \getenv owner_pw HUB_OWNER_PASSWORD
+        \getenv app_pw HUB_APP_PASSWORD
+        \getenv system_pw HUB_SYSTEM_PASSWORD
+        ALTER ROLE hub_owner PASSWORD :'owner_pw';
+        ALTER ROLE hub_app PASSWORD :'app_pw';
+        ALTER ROLE hub_system PASSWORD :'system_pw';
+        SQL
+        echo "roles ready"
+
+  # One shot: pg_dump into the backups volume, then pending migrations (no-op when up to date).
+  migrate:
+    <<: *hub-image
+    restart: "no"
+    # One-shot job: the image HEALTHCHECK probes the hub HTTP port, which this never opens.
+    healthcheck:
+      disable: true
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    environment:
+      MIGRATION_DATABASE_URL: postgres://hub_owner:${HUB_OWNER_PASSWORD}@postgres:5432/hub
+      HUB_BACKUP_DIR: /backups
+    volumes:
+      - backups:/backups
+    command: ["node", "apps/hub/dist/cli.js", "migrate"]
+
+  hub:
+    <<: *hub-image
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      DATABASE_URL: postgres://hub_app:${HUB_APP_PASSWORD}@postgres:5432/hub
+      SYSTEM_DATABASE_URL: postgres://hub_system:${HUB_SYSTEM_PASSWORD}@postgres:5432/hub
+      # Exactly one of the two: HUB_KEK in .env, or a mounted Docker secret with
+      # HUB_KEK_FILE=/run/secrets/<name> (the hub refuses to start with both or neither).
+      HUB_KEK: ${HUB_KEK:-}
+      HUB_KEK_FILE: ${HUB_KEK_FILE:-}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET in .env}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:${HUB_PORT:-3000}}
+      # Browser origins allowed to sign in and send writes (comma-separated). Setting it replaces the default,
+      # the origin of BETTER_AUTH_URL, so list that origin too, then e.g. the web app's own origin.
+      HUB_TRUSTED_ORIGINS: ${HUB_TRUSTED_ORIGINS:-}
+      # The hub's LLM provider, which every workspace runs its model tasks on (see .env.example); unset, no
+      # LLM task runs. Ollama on the Docker host is http://host.docker.internal:11434.
+      HUB_LLM_KIND: ${HUB_LLM_KIND:-}
+      HUB_LLM_BASE_URL: ${HUB_LLM_BASE_URL:-}
+      HUB_LLM_API_KEY: ${HUB_LLM_API_KEY:-}
+      HUB_LLM_MODEL_CLASSIFY: ${HUB_LLM_MODEL_CLASSIFY:-}
+      HUB_LLM_MODEL_DETECT: ${HUB_LLM_MODEL_DETECT:-}
+      HUB_LLM_MODEL_SCORE: ${HUB_LLM_MODEL_SCORE:-}
+      HUB_LLM_MODEL_DRAFT: ${HUB_LLM_MODEL_DRAFT:-}
+      HUB_LLM_MODEL_SUGGEST_INDUSTRY: ${HUB_LLM_MODEL_SUGGEST_INDUSTRY:-}
+      # Deprecated: read only when HUB_LLM_KIND is empty.
+      HUB_OLLAMA_URL: ${HUB_OLLAMA_URL:-}
+      HUB_CLASSIFY_MODEL: ${HUB_CLASSIFY_MODEL:-}
+      # `on` lets workspaces add their own LLM providers (self-hosting); unset keeps them on the hub's.
+      HUB_WORKSPACE_LLM: ${HUB_WORKSPACE_LLM:-}
+      # The shared industry pool (read and label each catalog feed once); `off` stops catalog posts,
+      # workspaces' own sources go on.
+      HUB_POOL: ${HUB_POOL:-on}
+      # The hub finding and admitting Facebook groups for each industry; `off` stops it, admitted groups stay.
+      HUB_GROUP_DISCOVERY: ${HUB_GROUP_DISCOVERY:-on}
+      # Industry suggestions a user may ask for in a day while the workspace they set up does not exist yet (default 10).
+      HUB_SUGGEST_PER_USER_PER_DAY: ${HUB_SUGGEST_PER_USER_PER_DAY:-}
+      # System back office (/admin in the web app): user ids allowed in, comma-separated; unset or
+      # empty turns it off. Put it behind Cloudflare Access first: team domain and application
+      # audience, both or neither. Change them with `docker compose up -d hub` (restart keeps the old env).
+      HUB_SYSTEM_ADMINS: ${HUB_SYSTEM_ADMINS:-}
+      HUB_ACCESS_TEAM_DOMAIN: ${HUB_ACCESS_TEAM_DOMAIN:-}
+      HUB_ACCESS_AUD: ${HUB_ACCESS_AUD:-}
+      # Mail through Resend (see .env.example): both or neither, one alone stops the hub at start. With
+      # them, a forgotten password can be reset and workspace invitations go out by mail.
+      HUB_RESEND_API_KEY: ${HUB_RESEND_API_KEY:-}
+      HUB_MAIL_FROM: ${HUB_MAIL_FROM:-}
+      # Sign in with Google and Facebook (see .env.example): each provider is on with both its ID and
+      # secret; one of a pair alone stops the hub at start.
+      HUB_GOOGLE_CLIENT_ID: ${HUB_GOOGLE_CLIENT_ID:-}
+      HUB_GOOGLE_CLIENT_SECRET: ${HUB_GOOGLE_CLIENT_SECRET:-}
+      HUB_FACEBOOK_CLIENT_ID: ${HUB_FACEBOOK_CLIENT_ID:-}
+      HUB_FACEBOOK_CLIENT_SECRET: ${HUB_FACEBOOK_CLIENT_SECRET:-}
+      # Where members ask for help: an https: page (a Facebook page or group) or a mailto: address.
+      # Unset hides the help links; anything else stops the hub at start.
+      HUB_SUPPORT_URL: ${HUB_SUPPORT_URL:-}
+      # Sentry DSN for request failures and crashes, scrubbed of tokens, cookies and bodies; unset: off.
+      HUB_SENTRY_DSN: ${HUB_SENTRY_DSN:-}
+      # Reading a website in the setup wizard, through Firecrawl's hosted API (see .env.example); unset,
+      # the wizard asks only for a description. The hub sends Firecrawl only the public URL.
+      HUB_FIRECRAWL_API_KEY: ${HUB_FIRECRAWL_API_KEY:-}
+      HUB_FIRECRAWL_URL: ${HUB_FIRECRAWL_URL:-}
+      HUB_SERPER_API_KEY: ${HUB_SERPER_API_KEY:-}
+      HUB_YOUTUBE_API_KEY: ${HUB_YOUTUBE_API_KEY:-}
+      # The operator's Telegram bot and chat (see .env.example): both set, the hub writes there when a
+      # new industry joins the catalog. Unset: no notice. Pass them at `up` time, not from a file.
+      HUB_OPS_TELEGRAM_BOT_TOKEN: ${HUB_OPS_TELEGRAM_BOT_TOKEN:-}
+      HUB_OPS_TELEGRAM_CHAT_ID: ${HUB_OPS_TELEGRAM_CHAT_ID:-}
+      # Private-network origins or host:port a workspace's own LLM provider may call (comma-separated);
+      # public APIs need no entry, and the origin of HUB_LLM_BASE_URL (or HUB_OLLAMA_URL) is always allowed.
+      HUB_LLM_ALLOWED_HOSTS: ${HUB_LLM_ALLOWED_HOSTS:-}
+      # Peers whose X-Forwarded-For the hub believes (per-client rate limits behind a proxy), e.g.
+      # `uniquelocal` for Caddy on the compose network; unset uses the TCP peer address.
+      HUB_TRUST_PROXY: ${HUB_TRUST_PROXY:-}
+      # Agents below this version update themselves to the latest release; unset keeps the hub default.
+      HUB_MIN_AGENT_VERSION: ${HUB_MIN_AGENT_VERSION:-}
+      # Outbound proxy for RSSHub's reads (see .env.example); compose.tailscale.yaml sets it to its
+      # exit node. Unset: RSSHub reads from this host's own IP.
+      PROXY_URI: ${PROXY_URI:-}
+      PROXY_URL_REGEX: ${PROXY_URL_REGEX:-}
+      PROXY_STRATEGY: ${PROXY_STRATEGY:-}
+    # Lets HUB_LLM_BASE_URL reach the Docker host on Linux too (Docker Desktop provides it already).
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    # Behind the proxy, HUB_BIND_ADDRESS=127.0.0.1 keeps the plain-HTTP port off the network.
+    ports:
+      - "${HUB_BIND_ADDRESS:-0.0.0.0}:${HUB_PORT:-3000}:3000"
+    volumes:
+      - artifacts:/data/artifacts
+    # Long-polls and SSE streams drain within 30 s of SIGTERM; leave room before SIGKILL.
+    stop_grace_period: 40s
+
+  # pg_dump into the backups volume at start, then every HUB_BACKUP_INTERVAL_SECONDS; deletes dumps
+  # older than HUB_BACKUP_KEEP_DAYS after each success. No KEK here: a dump holds only wrapped
+  # workspace keys, so restoring it also needs the KEK kept elsewhere. Copy dumps offsite encrypted.
+  backup:
+    <<: *hub-image
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      MIGRATION_DATABASE_URL: postgres://hub_owner:${HUB_OWNER_PASSWORD}@postgres:5432/hub
+      HUB_BACKUP_DIR: /backups
+      HUB_BACKUP_KEEP_DAYS: ${HUB_BACKUP_KEEP_DAYS:-14}
+      HUB_BACKUP_INTERVAL_SECONDS: ${HUB_BACKUP_INTERVAL_SECONDS:-86400}
+    volumes:
+      - backups:/backups
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        case "$$HUB_BACKUP_INTERVAL_SECONDS" in
+          '' | *[!0-9]*) echo "HUB_BACKUP_INTERVAL_SECONDS must be a whole number of seconds" >&2; exit 2 ;;
+        esac
+        if [ "$$HUB_BACKUP_INTERVAL_SECONDS" -lt 60 ]; then
+          echo "HUB_BACKUP_INTERVAL_SECONDS must be at least 60" >&2; exit 2
+        fi
+        umask 077
+        while :; do
+          node apps/hub/dist/cli.js backup --keep-days "$$HUB_BACKUP_KEEP_DAYS" || echo "backup failed" >&2
+          sleep "$$HUB_BACKUP_INTERVAL_SECONDS"
+        done
+    # Healthy while the last successful dump is younger than two intervals.
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - |
+          const fs = require('node:fs');
+          const limit = 2 * Number(process.env.HUB_BACKUP_INTERVAL_SECONDS) * 1000;
+          const { at } = JSON.parse(fs.readFileSync('/backups/last-success', 'utf8'));
+          const age = Date.now() - Date.parse(at);
+          if (!(age < limit)) { console.error(`last backup $${at} is too old`); process.exit(1); }
+      interval: 60s
+      timeout: 10s
+      start_period: 120s
+      start_interval: 5s
+      retries: 1
+
+volumes:
+  pgdata:
+  backups:
+  artifacts:

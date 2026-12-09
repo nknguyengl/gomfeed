@@ -1,0 +1,79 @@
+# HTTPS in front of the hub and the web app with Caddy (deploy/caddy/Caddyfile): HTTP/2 and HTTP/3,
+# certificates for HUB_DOMAIN, event streams forwarded unbuffered; `/api`, `/agent` and `/healthz` go
+# to the hub, every other path to the web app (apps/web/Dockerfile).
+#   docker compose -f compose.yaml -f compose.proxy.yaml up -d --build
+# Also set BETTER_AUTH_URL=https://<HUB_DOMAIN>.
+# Clients reach the hub and the web app only through Caddy: neither publishes a port, and the hub
+# believes X-Forwarded-For only from Caddy's fixed address on their network (HUB_PROXY_NET_PREFIX.0/29:
+# Caddy .2, hub .3, web .4; change the prefix if it clashes with a local network).
+services:
+  hub:
+    ports: !reset []
+    environment:
+      HUB_TRUST_PROXY: ${HUB_PROXY_NET_PREFIX:-172.31.254}.2
+    networks:
+      default:
+      proxy:
+        ipv4_address: ${HUB_PROXY_NET_PREFIX:-172.31.254}.3
+
+  # The web app: renders pages on the server by reading the hub at HUB_URL on this network, so it
+  # needs no database and no secret. NEXT_PUBLIC_SENTRY_DSN is written into the build.
+  web:
+    image: ${WEB_IMAGE:-social-collector-web:local}
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        HUB_URL: http://hub:3000
+        NEXT_PUBLIC_SENTRY_DSN: ${NEXT_PUBLIC_SENTRY_DSN:-}
+    restart: unless-stopped
+    depends_on:
+      hub:
+        condition: service_healthy
+    environment:
+      # Read on every server-rendered request (apps/web/src/data/hub/server-fetcher.ts).
+      HUB_URL: http://hub:3000
+      # Where /download/* sends the browser; unset uses the GitHub Releases of nknguyengl/gomfeed.
+      GOMFEED_DOWNLOAD_URL: ${GOMFEED_DOWNLOAD_URL:-}
+    networks:
+      proxy:
+        ipv4_address: ${HUB_PROXY_NET_PREFIX:-172.31.254}.4
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    networks:
+      proxy:
+        ipv4_address: ${HUB_PROXY_NET_PREFIX:-172.31.254}.2
+    depends_on:
+      hub:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+    environment:
+      HUB_DOMAIN: ${HUB_DOMAIN:?set HUB_DOMAIN, the public name of the hub}
+      HUB_TLS: ${HUB_TLS:-auto}
+      # cloudflared's fixed address (.5) when compose.tunnel.yaml runs it, trusted in the Caddyfile.
+      HUB_PROXY_NET_PREFIX: ${HUB_PROXY_NET_PREFIX:-172.31.254}
+    ports:
+      - "${HUB_HTTP_PORT:-80}:80"
+      - "${HUB_HTTPS_PORT:-443}:443"
+      - "${HUB_HTTPS_PORT:-443}:443/udp"
+    volumes:
+      - ./deploy/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # Published agent releases (index.json, index.json.sig, packages), served at /agent-releases/.
+      - ${HUB_AGENT_RELEASES_DIR:-./agent-releases}:/srv/agent-releases:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    # Longer than the hub's 40 s and Caddy's own grace_period, so open requests finish first.
+    stop_grace_period: 45s
+
+networks:
+  proxy:
+    ipam:
+      config:
+        - subnet: ${HUB_PROXY_NET_PREFIX:-172.31.254}.0/29
+
+volumes:
+  caddy_data:
+  caddy_config:

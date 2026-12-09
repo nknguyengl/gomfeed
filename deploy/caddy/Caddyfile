@@ -1,0 +1,76 @@
+# HTTPS reverse proxy in front of the hub and the web app (compose.proxy.yaml mounts this file):
+# `/api`, `/agent` and `/healthz` go to the hub, every other path to the web app (Next.js).
+#   HUB_DOMAIN  public name of the hub (a certificate is obtained for it); `localhost` for a local run
+#   HUB_TLS     `auto` (default: ACME for public names, Caddy's internal CA for localhost) or
+#               `internal` (always Caddy's internal CA, e.g. a LAN name with no public DNS)
+# HTTP/2 and HTTP/3 come with TLS, so every tab's event stream shares one connection instead of
+# using up the browser's six HTTP/1.1 connections per origin.
+{
+	# On SIGTERM, wait this long for open requests (agent long-polls of 25 s, event streams the hub
+	# ends on shutdown) before closing; compose's stop_grace_period for caddy is longer still.
+	grace_period 40s
+
+	# Behind Cloudflare's proxy (the record orange-clouded, e.g. so Cloudflare Access guards /admin),
+	# the TCP peer is a Cloudflare edge; behind a Cloudflare Tunnel (compose.tunnel.yaml) it is
+	# cloudflared at its fixed address on the proxy network (.5, unused otherwise). Believe
+	# CF-Connecting-IP only from those (Cloudflare's ranges: https://www.cloudflare.com/ips/; compare
+	# them with this list from time to time), so {client_ip} is the visitor's address; a request straight to the origin keeps its
+	# own peer address and cannot spoof it.
+	servers {
+		trusted_proxies static {$HUB_PROXY_NET_PREFIX:172.31.254}.5/32 173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 141.101.64.0/18 108.162.192.0/18 190.93.240.0/20 188.114.96.0/20 197.234.240.0/22 198.41.128.0/17 162.158.0.0/15 104.16.0.0/13 104.24.0.0/14 172.64.0.0/13 131.0.72.0/22 2400:cb00::/32 2606:4700::/32 2803:f800::/32 2405:b500::/32 2405:8100::/32 2a06:98c0::/29 2c0f:f248::/32
+		client_ip_headers CF-Connecting-IP
+	}
+}
+
+# The hub believes X-Forwarded-For from Caddy only and takes its last entry, so hand it exactly the
+# resolved visitor address rather than an appended chain ending in a Cloudflare edge.
+(to_hub) {
+	reverse_proxy hub:3000 {
+		header_up X-Forwarded-For {client_ip}
+		{block}
+	}
+}
+
+(tls_auto) {
+}
+
+(tls_internal) {
+	tls internal
+}
+
+{$HUB_DOMAIN} {
+	import tls_{$HUB_TLS:auto}
+
+	# Server-sent events (the workspace event stream, the setup wizard's industry suggestion, in a
+	# workspace or before one): forward each event at once, and never compress, so nothing waits in a buffer.
+	@events path_regexp events ^/api/(w/[^/]+/(events|industries/suggest/stream)|me/industries/suggest/stream)$
+	handle @events {
+		import to_hub {
+			flush_interval -1
+		}
+	}
+
+	# Agent releases: static files from HUB_AGENT_RELEASES_DIR (mounted read-only), never listed.
+	# The signed index changes with each release, so it is cached briefly; agents verify it anyway.
+	handle_path /agent-releases/* {
+		root * /srv/agent-releases
+		@index path /index.json /index.json.sig
+		header @index Cache-Control "public, max-age=60"
+		file_server {
+			hide .*
+		}
+	}
+
+	# The hub: its API (better-auth included), the agent protocol and the health check.
+	@hub path /api /api/* /agent /agent/* /healthz
+	handle @hub {
+		encode zstd gzip
+		import to_hub
+	}
+
+	# Everything else is a page or a built asset of the web app.
+	handle {
+		encode zstd gzip
+		reverse_proxy web:3200
+	}
+}
