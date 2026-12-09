@@ -1,0 +1,6 @@
+# Postgres for the desktop app's server payload: theseus-rs/postgresql-binaries release, one pinned archive per target.
+# Change the version and every sha256 together; build-server-payload.sh refuses a download that does not match.
+version 18.7.0
+sha256 postgresql-18.7.0-aarch64-apple-darwin.tar.gz 86456c0ed99d2466524eaa074db6580cf7d748b91042e252c83eaca9a9d216e7
+sha256 postgresql-18.7.0-x86_64-apple-darwin.tar.gz 9cd649259d6bf4af60a235e772c83853df215b63f4c1967c2eed7f9376aefb89
+sha256 postgresql-18.7.0-x86_64-pc-windows-msvc.tar.gz 6e054adb854dbed1f78f9933a1c65737d85a47d2446ce0e9b5f055fb3794fe5c

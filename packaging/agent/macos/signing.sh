@@ -17,9 +17,11 @@
 #       (codesign finds identities only there); prints the identity's SHA-1.
 #   signing.sh delete-keychain --keychain <file>
 #       Takes the keychain off the search list and deletes it. Safe to run when it was never created.
-#   signing.sh codesign --keychain <file> --identity <sha1> --entitlements <plist> [--timestamp] <dir>...
+#   signing.sh codesign --keychain <file> --identity <sha1> --entitlements <plist>
+#           [--executable-entitlements <plist>] [--timestamp] <dir>...
 #       Signs every Mach-O file under each <dir> with the hardened runtime. A file named `node` at the top
-#       of a <dir> also gets the entitlements (Node's JIT needs them). Then checks each signature.
+#       of a <dir> also gets the entitlements (Node's JIT needs them); with --executable-entitlements,
+#       every other Mach-O executable gets that plist. Then checks each signature.
 #
 # Release runs pass --timestamp (a secure timestamp from Apple); test runs with a
 # self-signed certificate leave it out. Signing changes the files, so a version tree must be signed before
@@ -32,7 +34,7 @@ die() {
 }
 
 usage() {
-  sed -n '2,23p' "${BASH_SOURCE[0]}" >&2
+  sed -n '2,25p' "${BASH_SOURCE[0]}" >&2
   exit 2
 }
 
@@ -197,12 +199,13 @@ is_macho() {
 }
 
 cmd_codesign() {
-  local keychain='' identity='' entitlements='' timestamp='--timestamp=none'
+  local keychain='' identity='' entitlements='' executable_entitlements='' timestamp='--timestamp=none'
   while [ $# -gt 0 ]; do
     case "$1" in
       --keychain) [ $# -ge 2 ] || usage; keychain="$2"; shift 2 ;;
       --identity) [ $# -ge 2 ] || usage; identity="$2"; shift 2 ;;
       --entitlements) [ $# -ge 2 ] || usage; entitlements="$2"; shift 2 ;;
+      --executable-entitlements) [ $# -ge 2 ] || usage; executable_entitlements="$2"; shift 2 ;;
       --timestamp) timestamp='--timestamp'; shift ;;
       --*) usage ;;
       *) break ;;
@@ -210,8 +213,11 @@ cmd_codesign() {
   done
   [ -n "$keychain" ] && [ -n "$identity" ] && [ -n "$entitlements" ] && [ $# -gt 0 ] || usage
   [[ "$identity" =~ ^[0-9A-F]{40}$ ]] || die "the identity must be a certificate SHA-1"
-  [ -f "$entitlements" ] || die "$entitlements is missing"
-  plutil -lint "$entitlements" >/dev/null || die "$entitlements is not a valid property list"
+  local plist
+  for plist in "$entitlements" ${executable_entitlements:+"$executable_entitlements"}; do
+    [ -f "$plist" ] || die "$plist is missing"
+    plutil -lint "$plist" >/dev/null || die "$plist is not a valid property list"
+  done
 
   local dir file count=0
   for dir in "$@"; do
@@ -219,7 +225,11 @@ cmd_codesign() {
     while IFS= read -r -d '' file; do
       is_macho "$file" || continue
       local extra=()
-      if [ "$file" = "${dir%/}/node" ]; then extra=(--entitlements "$entitlements"); fi
+      if [ "$file" = "${dir%/}/node" ]; then
+        extra=(--entitlements "$entitlements")
+      elif [ -n "$executable_entitlements" ] && file -b "$file" | grep -q '^Mach-O.* executable'; then
+        extra=(--entitlements "$executable_entitlements")
+      fi
       codesign --force --sign "$identity" --keychain "$keychain" --options runtime "$timestamp" \
         "${extra[@]+"${extra[@]}"}" "$file"
       codesign --verify --strict --verbose=1 "$file"

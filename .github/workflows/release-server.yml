@@ -1,0 +1,441 @@
+# Builds the server payload the Gomfeed desktop app downloads and runs: Node, the hub with its production
+# dependencies, the web server and a trimmed Postgres 18, one archive per target (macOS arm64, macOS x64,
+# Windows x64), built on that target by packaging/server/build-server-payload.sh. Signs every macOS Mach-O
+# file with the hardened runtime, archives each payload as server-<version>-<platform>.tar.zst, and writes
+# index.json signed with ed25519 by the agent's release mechanism and keys. Each archive is then unpacked on
+# its own runner and run by packaging/server/smoke-server-payload.sh, and a changed byte must be refused.
+#
+# Modes (decided by the prepare job):
+#   release  a `server-v*` tag push whose version is apps/hub/package.json's. The agent's pinned keys file
+#            must pin a key. Signing runs in the `release` environment: AGENT_MANIFEST_SIGNING_KEY signs the
+#            index, and MACOS_APP_* (Developer ID) or else MACOS_SELF_SIGNED_* sign the macOS binaries
+#            (packaging/agent/macos/signing.sh release-keychain).
+#   test     a manual run from a branch. A throwaway key signs the index, a throwaway self-signed
+#            certificate signs the macOS binaries, and artifact names end in `-test`. Nothing is published.
+# A self-signed certificate has no Team ID, so the hardened runtime would refuse every library the payload
+# loads; such a signature adds disable-library-validation (packaging/server/macos/). A Developer ID one
+# gives every file the same Team ID and adds only Node's JIT entitlements.
+#
+# Publishing creates a draft GitHub Release `server-v<version>` of this repository, in release mode only and
+# after approval in the `release` environment. Its assets are flat: index.json names each archive as
+# `<version>/server-<version>-<platform>.tar.zst`, and the desktop app downloads the asset of that file
+# name from the same release.
+#
+# No pull request can start this workflow. Every action is pinned to a commit because this workflow
+# handles signing keys.
+name: release-server
+
+on:
+  # Test mode only; a release is a tag push.
+  workflow_dispatch:
+  push:
+    tags: ['server-v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-server-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  KEYS_FILE: apps/agent/release/manifest-public-keys.txt
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      mode: ${{ steps.meta.outputs.mode }}
+      suffix: ${{ steps.meta.outputs.suffix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile --ignore-scripts --filter 'agent...'
+      - name: version and mode
+        id: meta
+        run: |
+          set -euo pipefail
+          version="$(node -p 'require("./apps/hub/package.json").version')"
+          # Same pattern as the agent's versions: the desktop app compares them the same way.
+          if ! [[ "$version" =~ ^[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,6}(-[0-9A-Za-z.-]{1,32})?$ ]]; then
+            echo "::error::apps/hub/package.json has an invalid version '$version'"
+            exit 1
+          fi
+
+          requested=false
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            if [ "$GITHUB_EVENT_NAME" != push ]; then
+              echo "::error::a manual run builds in test mode and must start from a branch, not tag $GITHUB_REF_NAME"
+              exit 1
+            fi
+            if [ "$GITHUB_REF_NAME" != "server-v$version" ]; then
+              echo "::error::tag $GITHUB_REF_NAME does not match apps/hub/package.json version $version"
+              exit 1
+            fi
+            requested=true
+          fi
+
+          # Versions only go up: every other server-v* tag must be lower.
+          others=()
+          while IFS= read -r tag; do
+            if [ -n "$tag" ] && { [ "$GITHUB_REF_TYPE" != tag ] || [ "$tag" != "$GITHUB_REF_NAME" ]; }; then
+              others+=("$tag")
+            fi
+          done < <(git tag --list 'server-v*')
+          level=warning
+          if [ "$requested" = true ]; then level=error; fi
+          # shellcheck disable=SC2016 # JavaScript, expanded by node
+          node --input-type=module -e '
+            const { compareVersions } = await import("./apps/agent/src/version.ts");
+            const [level, version, ...tags] = process.argv.slice(1);
+            let failed = false;
+            for (const tag of tags) {
+              const order = compareVersions(version, tag.slice("server-v".length));
+              if (order === null) console.log(`::warning::ignoring tag ${tag}: not a version`);
+              else if (order <= 0) {
+                console.log(`::${level}::version ${version} is not higher than existing tag ${tag}`);
+                failed = true;
+              }
+            }
+            if (failed && level === "error") process.exit(1);
+          ' "$level" "$version" "${others[@]+"${others[@]}"}"
+
+          pinned="$(sed 's/#.*//' "$KEYS_FILE" | tr -d ' \t\r' | grep -cE '^[0-9a-f]{64}$' || true)"
+          mode='test'
+          if [ "$requested" = true ] && [ "$pinned" -gt 0 ]; then
+            mode='release'
+          elif [ "$requested" = true ]; then
+            echo "::error::$KEYS_FILE pins no public key, so tag $GITHUB_REF_NAME cannot be released"
+            exit 1
+          fi
+          suffix=''
+          if [ "$mode" = test ]; then suffix='-test'; fi
+          {
+            echo "version=$version"
+            echo "mode=$mode"
+            echo "suffix=$suffix"
+          } >> "$GITHUB_OUTPUT"
+          echo "server $version, $mode mode" >> "$GITHUB_STEP_SUMMARY"
+
+  build:
+    needs: prepare
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: darwin-arm64
+            os: macos-15
+          # Intel runner label; if it is retired, the x64 payload needs another Intel Mac to build on.
+          - platform: darwin-x64
+            os: macos-15-intel
+          - platform: win32-x64
+            os: windows-latest
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      # The release tool the build script calls; the payload's own dependencies are installed by the script
+      # into its own copy of the source.
+      - run: pnpm install --frozen-lockfile --ignore-scripts --filter 'agent...'
+      - name: build the payload
+        run: packaging/server/build-server-payload.sh --out "$RUNNER_TEMP/payload"
+      # A tar keeps the execute bits that artifact uploads drop.
+      - run: tar -cf "$RUNNER_TEMP/tree.tar" -C "$RUNNER_TEMP/payload" tree
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: server-tree-${{ matrix.platform }}${{ needs.prepare.outputs.suffix }}
+          path: ${{ runner.temp }}/tree.tar
+          if-no-files-found: error
+          retention-days: 3
+
+  codesign-macos:
+    needs: [prepare, build]
+    runs-on: macos-15
+    timeout-minutes: 30
+    environment: ${{ needs.prepare.outputs.mode == 'release' && 'release' || '' }}
+    env:
+      MODE: ${{ needs.prepare.outputs.mode }}
+      SUFFIX: ${{ needs.prepare.outputs.suffix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: server-tree-darwin-*${{ needs.prepare.outputs.suffix }}
+          path: ${{ runner.temp }}/in
+      - name: signing keychain
+        env:
+          MACOS_APP_CERT_P12: ${{ needs.prepare.outputs.mode == 'release' && secrets.MACOS_APP_CERT_P12 || '' }}
+          MACOS_APP_CERT_PASSWORD: ${{ needs.prepare.outputs.mode == 'release' && secrets.MACOS_APP_CERT_PASSWORD || '' }}
+          MACOS_SELF_SIGNED_P12: ${{ needs.prepare.outputs.mode == 'release' && secrets.MACOS_SELF_SIGNED_P12 || '' }}
+          MACOS_SELF_SIGNED_PASSWORD: ${{ needs.prepare.outputs.mode == 'release' && secrets.MACOS_SELF_SIGNED_PASSWORD || '' }}
+        run: |
+          set -euo pipefail
+          KEYCHAIN_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$KEYCHAIN_PASSWORD"
+          export KEYCHAIN_PASSWORD
+          read -r identity kind < <(packaging/agent/macos/signing.sh release-keychain \
+            --keychain "$RUNNER_TEMP/signing.keychain-db" --mode "$MODE")
+          echo "IDENTITY=$identity" >> "$GITHUB_ENV"
+          echo "KIND=$kind" >> "$GITHUB_ENV"
+      - name: sign the binaries
+        run: |
+          set -euo pipefail
+          if [ "$KIND" = self-signed ]; then
+            entitlements=(--entitlements packaging/server/macos/self-signed-node-entitlements.plist
+              --executable-entitlements packaging/server/macos/self-signed-entitlements.plist)
+          else
+            # A Developer ID signature in release mode adds Apple's secure timestamp.
+            entitlements=(--entitlements packaging/agent/macos/node-entitlements.plist)
+            if [ "$MODE" = release ]; then entitlements+=(--timestamp); fi
+          fi
+          for p in darwin-arm64 darwin-x64; do
+            work="$RUNNER_TEMP/$p"
+            mkdir -p "$work" "$RUNNER_TEMP/out/$p"
+            tar -xf "$RUNNER_TEMP/in/server-tree-$p$SUFFIX/tree.tar" -C "$work"
+            packaging/agent/macos/signing.sh codesign --keychain "$RUNNER_TEMP/signing.keychain-db" \
+              --identity "$IDENTITY" "${entitlements[@]}" \
+              "$work/tree/node" "$work/tree/postgres" "$work/tree/hub" "$work/tree/web"
+            tar -cf "$RUNNER_TEMP/out/$p/tree.tar" -C "$work" tree
+          done
+      - name: delete the signing keychain
+        if: always()
+        run: packaging/agent/macos/signing.sh delete-keychain --keychain "$RUNNER_TEMP/signing.keychain-db"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: server-signed-tree-darwin-arm64${{ needs.prepare.outputs.suffix }}
+          path: ${{ runner.temp }}/out/darwin-arm64/tree.tar
+          if-no-files-found: error
+          retention-days: 3
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: server-signed-tree-darwin-x64${{ needs.prepare.outputs.suffix }}
+          path: ${{ runner.temp }}/out/darwin-x64/tree.tar
+          if-no-files-found: error
+          retention-days: 3
+
+  sign:
+    needs: [prepare, build, codesign-macos]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: ${{ needs.prepare.outputs.mode == 'release' && 'release' || '' }}
+    outputs:
+      test_public_key: ${{ steps.test-key.outputs.public_key }}
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      MODE: ${{ needs.prepare.outputs.mode }}
+      SUFFIX: ${{ needs.prepare.outputs.suffix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      # The signing key sits in this job's environment: install only the release tool's dependencies, and
+      # run none of their lifecycle scripts.
+      - run: pnpm install --frozen-lockfile --ignore-scripts --filter 'agent...'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: server-tree-win32-x64${{ needs.prepare.outputs.suffix }}
+          path: ${{ runner.temp }}/in/win32-x64
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: server-signed-tree-darwin-arm64${{ needs.prepare.outputs.suffix }}
+          path: ${{ runner.temp }}/in/darwin-arm64
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: server-signed-tree-darwin-x64${{ needs.prepare.outputs.suffix }}
+          path: ${{ runner.temp }}/in/darwin-x64
+      - name: archive and index
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/release/$VERSION"
+          for p in darwin-arm64 darwin-x64 win32-x64; do
+            mkdir -p "$RUNNER_TEMP/$p"
+            tar -xf "$RUNNER_TEMP/in/$p/tree.tar" -C "$RUNNER_TEMP/$p"
+            built="$(head -1 "$RUNNER_TEMP/$p/tree/VERSION")"
+            if [ "$built" != "$VERSION" ]; then
+              echo "::error::the $p payload is version $built, not $VERSION"
+              exit 1
+            fi
+            node packaging/server/server-release.ts archive \
+              --dir "$RUNNER_TEMP/$p/tree" --out "$RUNNER_TEMP/release/$VERSION/server-$VERSION-$p.tar.zst"
+          done
+          node packaging/server/server-release.ts index \
+            --dir "$RUNNER_TEMP/release" --version "$VERSION" --out "$RUNNER_TEMP/release/index.json"
+      # Test mode signs with a key made here and thrown away with the runner; smoke verifies against it.
+      - name: throwaway signing key
+        id: test-key
+        if: needs.prepare.outputs.mode == 'test'
+        run: |
+          set -euo pipefail
+          public_key="$(node apps/agent/scripts/release-manifest.ts keygen --out "$RUNNER_TEMP/test-key.pem")"
+          if ! [[ "$public_key" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::keygen did not print a 64-character hex public key"
+            exit 1
+          fi
+          printf '%s\n' "$public_key" > "$RUNNER_TEMP/test-public-key.txt"
+          echo "public_key=$public_key" >> "$GITHUB_OUTPUT"
+      # The key is only in the environment of this step and is never written to disk in release mode.
+      - name: sign the index
+        env:
+          AGENT_MANIFEST_SIGNING_KEY: ${{ needs.prepare.outputs.mode == 'release' && secrets.AGENT_MANIFEST_SIGNING_KEY || '' }}
+        run: |
+          set -euo pipefail
+          keys="$GITHUB_WORKSPACE/$KEYS_FILE"
+          if [ "$MODE" = test ]; then
+            AGENT_MANIFEST_SIGNING_KEY="$(cat "$RUNNER_TEMP/test-key.pem")"
+            keys="$RUNNER_TEMP/test-public-key.txt"
+          elif [ -z "$AGENT_MANIFEST_SIGNING_KEY" ]; then
+            echo "::error::the release environment has no AGENT_MANIFEST_SIGNING_KEY secret"
+            exit 1
+          fi
+          export AGENT_MANIFEST_SIGNING_KEY
+          node apps/agent/scripts/release-manifest.ts sign --key-env AGENT_MANIFEST_SIGNING_KEY \
+            --in "$RUNNER_TEMP/release/index.json" --out "$RUNNER_TEMP/release/index.json.sig"
+          # A secret that does not match the pinned key fails here, before anything is published.
+          node packaging/server/server-release.ts verify --release "$RUNNER_TEMP/release" --keys "$keys"
+          rm -f "$RUNNER_TEMP/test-key.pem"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: server-release${{ needs.prepare.outputs.suffix }}
+          path: ${{ runner.temp }}/release
+          if-no-files-found: error
+
+  smoke:
+    needs: [prepare, sign]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: darwin-arm64
+            os: macos-15
+          - platform: darwin-x64
+            os: macos-15-intel
+          - platform: win32-x64
+            os: windows-latest
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      PLATFORM: ${{ matrix.platform }}
+      MODE: ${{ needs.prepare.outputs.mode }}
+      TEST_PUBLIC_KEY: ${{ needs.sign.outputs.test_public_key }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile --ignore-scripts --filter 'agent...'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: server-release${{ needs.prepare.outputs.suffix }}
+          path: ${{ runner.temp }}/release
+      - name: verify the signed index, run the payload, refuse a changed byte
+        run: |
+          set -euo pipefail
+          keys="$GITHUB_WORKSPACE/$KEYS_FILE"
+          if [ "$MODE" = test ]; then
+            printf '%s\n' "$TEST_PUBLIC_KEY" > "$RUNNER_TEMP/test-public-key.txt"
+            keys="$RUNNER_TEMP/test-public-key.txt"
+          fi
+          node packaging/server/server-release.ts verify --release "$RUNNER_TEMP/release" --keys "$keys"
+          archive="$RUNNER_TEMP/release/$VERSION/server-$VERSION-$PLATFORM.tar.zst"
+          packaging/server/smoke-server-payload.sh --archive "$archive"
+
+          printf 'x' | dd of="$archive" bs=1 seek=1000000 conv=notrunc 2>/dev/null
+          if node packaging/server/server-release.ts verify --release "$RUNNER_TEMP/release" --keys "$keys"; then
+            echo "::error::verify accepted an archive with a changed byte"
+            exit 1
+          fi
+
+  attest:
+    needs: [prepare, sign, smoke]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: server-release${{ needs.prepare.outputs.suffix }}
+          path: ${{ runner.temp }}/release
+      - name: gather the files and write SHA256SUMS.txt
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/downloads"
+          mkdir -p "$out"
+          cp "$RUNNER_TEMP/release/index.json" "$RUNNER_TEMP/release/index.json.sig" "$RUNNER_TEMP/release/$VERSION/"*.tar.zst "$out/"
+          (cd "$out" && sha256sum -- * > SHA256SUMS.txt)
+          cat "$out/SHA256SUMS.txt"
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: ${{ runner.temp }}/downloads/*
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: server-downloads${{ needs.prepare.outputs.suffix }}
+          path: ${{ runner.temp }}/downloads
+          if-no-files-found: error
+
+  publish:
+    needs: [prepare, attest]
+    if: needs.prepare.outputs.mode == 'release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: release
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: server-downloads
+          path: ${{ runner.temp }}/downloads
+      - name: draft GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          (cd "$RUNNER_TEMP/downloads" && sha256sum -c SHA256SUMS.txt)
+          gh release create "server-v$VERSION" \
+            --repo "$GITHUB_REPOSITORY" \
+            --draft \
+            --target "$GITHUB_SHA" \
+            --title "Gomfeed server $VERSION" \
+            --notes "The server the Gomfeed desktop app downloads and runs: Node, hub, web and Postgres for macOS (arm64, x64) and Windows (x64). The app checks index.json against index.json.sig and each archive against index.json before unpacking it. Check a download by hand with SHA256SUMS.txt and 'gh attestation verify <file> --repo $GITHUB_REPOSITORY'." \
+            "$RUNNER_TEMP"/downloads/*

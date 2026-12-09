@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Node in a server payload signed with a self-signed certificate: the JIT entitlements of
+     packaging/agent/macos/node-entitlements.plist, plus loading the payload's native addons. A self-signed
+     certificate has no Team ID, so the hardened runtime's library validation refuses every addon it signed.
+     A Developer ID signature gives Node and the addons the same Team ID and uses node-entitlements.plist. -->
+<plist version="1.0">
+<dict>
+	<key>com.apple.security.cs.allow-jit</key>
+	<true/>
+	<key>com.apple.security.cs.allow-unsigned-executable-memory</key>
+	<true/>
+	<key>com.apple.security.cs.disable-library-validation</key>
+	<true/>
+</dict>
+</plist>

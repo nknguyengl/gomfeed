@@ -19,6 +19,7 @@ import {
   isSafeRelativePath,
   parsePublicKeys,
   publicKeyHex,
+  sha256File,
   signDetached,
   verifyDetached,
   verifyTree,
@@ -70,7 +71,7 @@ const keysFrom = (file: string | undefined): string[] => parsePublicKeys(readFil
 // --- deterministic tar ---------------------------------------------------------------------------
 
 /** Every regular file under `root`, `/`-separated and sorted; symlinks and special files are refused. */
-function listFiles(root: string): { rel: string; abs: string }[] {
+export function listFiles(root: string): { rel: string; abs: string }[] {
   const out: { rel: string; abs: string }[] = [];
   const visit = (dir: string, prefix: string) => {
     for (const name of readdirSync(dir).sort()) {
@@ -88,20 +89,21 @@ function listFiles(root: string): { rel: string; abs: string }[] {
 
 const octal = (value: number, width: number): string => `${value.toString(8).padStart(width - 1, '0')}\0`;
 
-/** Splits a path into ustar `prefix` (≤155) and `name` (≤100) at a `/`. */
-function splitName(rel: string): { name: string; prefix: string } {
+/** Splits a path into ustar `prefix` (≤155) and `name` (≤100) at a `/`, or null when it does not fit. */
+function splitName(rel: string): { name: string; prefix: string } | null {
   if (Buffer.byteLength(rel) <= 100) return { name: rel, prefix: '' };
   for (let i = rel.indexOf('/'); i !== -1; i = rel.indexOf('/', i + 1)) {
     const prefix = rel.slice(0, i);
     const name = rel.slice(i + 1);
     if (Buffer.byteLength(prefix) <= 155 && Buffer.byteLength(name) <= 100) return { name, prefix };
   }
-  throw new Error(`path too long for a tar entry: ${rel}`);
+  return null;
 }
 
-function tarHeader(rel: string, size: number, mode: number): Buffer {
+const padTo512 = (length: number): Buffer => Buffer.alloc((512 - (length % 512)) % 512);
+
+function ustarHeader({ name, prefix }: { name: string; prefix: string }, size: number, mode: number, type: '0' | 'x'): Buffer {
   const h = Buffer.alloc(512);
-  const { name, prefix } = splitName(rel);
   h.write(name, 0, 100, 'utf8');
   h.write(octal(mode, 8), 100, 8, 'ascii');
   h.write(octal(0, 8), 108, 8, 'ascii'); // uid
@@ -109,7 +111,7 @@ function tarHeader(rel: string, size: number, mode: number): Buffer {
   h.write(octal(size, 12), 124, 12, 'ascii');
   h.write(octal(0, 12), 136, 12, 'ascii'); // mtime
   h.write('        ', 148, 8, 'ascii'); // checksum placeholder
-  h.write('0', 156, 1, 'ascii'); // regular file
+  h.write(type, 156, 1, 'ascii'); // regular file, or a PAX header for the entry after it
   h.write('ustar\0', 257, 6, 'ascii');
   h.write('00', 263, 2, 'ascii');
   h.write(prefix, 345, 155, 'utf8');
@@ -120,33 +122,59 @@ function tarHeader(rel: string, size: number, mode: number): Buffer {
 }
 
 /**
+ * The header of one regular file. A path too long for ustar gets a PAX `path` record first (POSIX
+ * pax, read by every current tar), with a truncated ustar name after it.
+ */
+function tarHeader(rel: string, size: number, mode: number): Buffer {
+  const split = splitName(rel);
+  if (split) return ustarHeader(split, size, mode, '0');
+  const body = `path=${rel}\n`;
+  // The record length counts its own digits.
+  let length = Buffer.byteLength(body) + 2;
+  while (Buffer.byteLength(`${length} ${body}`) !== length) length += 1;
+  const record = Buffer.from(`${length} ${body}`);
+  const short = { name: rel.slice(-100), prefix: '' };
+  return Buffer.concat([ustarHeader({ name: 'PaxHeader', prefix: '' }, record.length, 0o644, 'x'), record, padTo512(record.length), ustarHeader(short, size, mode, '0')]);
+}
+
+/**
+ * The tar stream of a directory, one chunk per header or file: entries sorted by path, owner 0:0,
+ * mtime 0, mode 0755 for files with an execute bit and 0644 otherwise. The same tree always gives
+ * the same bytes. Files are read one at a time, so a large tree never sits in memory whole.
+ */
+export function* tarChunks(dir: string): Generator<Buffer> {
+  for (const { rel, abs } of listFiles(dir)) {
+    const data = readFileSync(abs);
+    const mode = statSync(abs).mode & 0o111 ? 0o755 : 0o644;
+    yield tarHeader(rel, data.length, mode);
+    yield data;
+    const pad = padTo512(data.length);
+    if (pad.length) yield pad;
+  }
+  yield Buffer.alloc(1024);
+}
+
+/**
  * The tar.gz of a version directory: entries sorted by path, owner 0:0, mtime 0, mode 0755 for files
  * with an execute bit and 0644 otherwise. The same tree always gives the same bytes.
  */
 export function createArchive(dir: string): Buffer {
-  const parts: Buffer[] = [];
-  for (const { rel, abs } of listFiles(dir)) {
-    const data = readFileSync(abs);
-    const mode = statSync(abs).mode & 0o111 ? 0o755 : 0o644;
-    parts.push(tarHeader(rel, data.length, mode), data);
-    const pad = (512 - (data.length % 512)) % 512;
-    if (pad) parts.push(Buffer.alloc(pad));
-  }
-  parts.push(Buffer.alloc(1024));
-  return gzipSync(Buffer.concat(parts), { level: 9 });
+  return gzipSync(Buffer.concat([...tarChunks(dir)]), { level: 9 });
 }
 
 export const archiveName = (version: string, platform: string): string => `agent-${version}-${platform}.tar.gz`;
 
+/** The file name of one platform's archive in a release: the agent's by default. */
+export type ArchiveName = (version: string, platform: string) => string;
+
 /** index.json for every platform archive found under `<root>/<version>/`. */
-export function buildIndex(root: string, version: string, publishedAt: string): Buffer {
+export function buildIndex(root: string, version: string, publishedAt: string, nameOf: ArchiveName = archiveName): Buffer {
   const platforms: Partial<Record<ReleasePlatform, ReleaseIndexEntry>> = {};
   for (const p of RELEASE_PLATFORMS) {
-    const archive = `${version}/${archiveName(version, p)}`;
+    const archive = `${version}/${nameOf(version, p)}`;
     const file = join(root, ...archive.split('/'));
     if (!existsSync(file)) continue;
-    const bytes = readFileSync(file);
-    platforms[p] = { archive, sha256: createHash('sha256').update(bytes).digest('hex'), size: bytes.length };
+    platforms[p] = { archive, sha256: sha256File(file), size: statSync(file).size };
   }
   if (Object.keys(platforms).length === 0) throw new Error(`no archive found under ${join(root, version)}`);
   return canonicalJson(ReleaseIndex.parse({ schema: 1, version, publishedAt, platforms }));
@@ -158,7 +186,7 @@ export function buildIndex(root: string, version: string, publishedAt: string): 
  * with the signed hash and size. Anything else in the version folder is an error, because publishing copies
  * the folder whole. Other entries of `root` are not looked at.
  */
-export function verifyRelease(root: string, keys: readonly string[]): { version: string; archives: number } {
+export function verifyRelease(root: string, keys: readonly string[], nameOf: ArchiveName = archiveName): { version: string; archives: number } {
   const indexFile = join(root, 'index.json');
   const bytes = readFileSync(indexFile);
   if (!verifyDetached(bytes, readFileSync(`${indexFile}.sig`), keys)) throw new Error(`${indexFile}.sig does not verify against a pinned key`);
@@ -167,14 +195,14 @@ export function verifyRelease(root: string, keys: readonly string[]): { version:
   for (const p of RELEASE_PLATFORMS) {
     const entry = index.platforms[p];
     if (!entry) continue;
-    const expected = `${index.version}/${archiveName(index.version, p)}`;
+    const expected = `${index.version}/${nameOf(index.version, p)}`;
     if (entry.archive !== expected) throw new Error(`index.json lists ${entry.archive} for ${p}, expected ${expected}`);
     const file = join(root, ...expected.split('/'));
     // A link is refused: the upload copies regular files only.
     if (!existsSync(file) || !lstatSync(file).isFile()) throw new Error(`${expected} is listed in index.json but is not a regular file`);
-    const archive = readFileSync(file);
-    if (archive.length !== entry.size) throw new Error(`${expected} is ${archive.length} bytes, index.json says ${entry.size}`);
-    if (createHash('sha256').update(archive).digest('hex') !== entry.sha256) throw new Error(`${expected} does not match its sha256 in index.json`);
+    const size = statSync(file).size;
+    if (size !== entry.size) throw new Error(`${expected} is ${size} bytes, index.json says ${entry.size}`);
+    if (sha256File(file) !== entry.sha256) throw new Error(`${expected} does not match its sha256 in index.json`);
     listed.add(basename(file));
   }
   if (listed.size === 0) throw new Error('index.json lists no archive');
