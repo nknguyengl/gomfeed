@@ -76,6 +76,39 @@ pub fn prestart_env(layout: &Layout, paths: &Paths, s: &Secrets, pg_port: u16) -
     out
 }
 
+/// `hub backup`: dumps the database into the data folder's backups, as the hub's owner role.
+pub fn backup_env(layout: &Layout, paths: &Paths, s: &Secrets, pg_port: u16) -> Env {
+    let mut out = base_env(Some(&layout.pg_bin));
+    out.extend(env(&[
+        (
+            "MIGRATION_DATABASE_URL",
+            db_url("hub_owner", &s.hub_owner, pg_port).into(),
+        ),
+        ("HUB_BACKUP_DIR", native(&paths.backups())),
+    ]));
+    out
+}
+
+pub fn backup_command(layout: &Layout, env: Env, keep_days: u32) -> Command {
+    let mut cmd = process::command(&layout.node);
+    cmd.arg("dist/cli.js")
+        .args(["backup", "--keep-days", &keep_days.to_string()])
+        .current_dir(&layout.hub)
+        .env_clear()
+        .envs(env);
+    cmd
+}
+
+/// The SQL that creates the hub's roles and their grants on the database, as the payload ships it.
+pub fn roles_sql(layout: &Layout) -> PathBuf {
+    layout
+        .hub
+        .join("dist")
+        .join("platform")
+        .join("db")
+        .join("roles.sql")
+}
+
 pub fn hub_env(layout: &Layout, paths: &Paths, s: &Secrets, pg_port: u16, origin: &str) -> Env {
     let mut out = base_env(Some(&layout.pg_bin));
     out.extend(env(&[

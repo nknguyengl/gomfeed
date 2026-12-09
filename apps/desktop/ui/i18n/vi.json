@@ -148,7 +148,19 @@
     "serverFiles": "Gomfeed không ghi được vào thư mục dữ liệu của mình. Xem nhật ký để biết chi tiết.",
     "badAddress": "Đây không phải địa chỉ Gomfeed. Hãy chép nguyên địa chỉ người quản trị gửi, bắt đầu bằng https://.",
     "serverUnreachable": "Không có Gomfeed nào trả lời ở địa chỉ này. Hãy kiểm tra lại địa chỉ, và máy đang chạy Gomfeed có bật không.",
-    "needAddress": "Hãy nhập địa chỉ Gomfeed người quản trị gửi cho bạn, rồi đăng nhập lại."
+    "needAddress": "Hãy nhập địa chỉ Gomfeed người quản trị gửi cho bạn, rồi đăng nhập lại.",
+    "serverAppTooOld": "Bản máy chủ Gomfeed mới cần ứng dụng mới hơn. Hãy cập nhật ứng dụng Gomfeed trước.",
+    "serverUpdateFailed": "Bản cập nhật chưa chạy được, nên Gomfeed đã quay về bản trước cùng dữ liệu cũ. Xem nhật ký để biết chi tiết.",
+    "serverRollbackFailed": "Có lỗi, và Gomfeed chưa đưa được dữ liệu cũ về. Đừng xoá thư mục dữ liệu: bản sao lưu vừa tạo vẫn nằm trong đó. Xem nhật ký để biết chi tiết.",
+    "serverRestoreFailed": "Chưa khôi phục được bản sao lưu này, nên dữ liệu đã được đưa về như trước. Xem nhật ký để biết chi tiết.",
+    "serverPgMajor": "Bản máy chủ mới dùng một phiên bản cơ sở dữ liệu mà Gomfeed chưa nâng cấp tự động được. Gomfeed vẫn chạy bản hiện tại.",
+    "serverMaintenancePending": "Một lần cập nhật hoặc khôi phục trước chưa xong hẳn. Hãy thoát Gomfeed rồi mở lại; nếu vẫn thấy thông báo này, xem nhật ký.",
+    "serverLowDisk": "Ổ đĩa sắp đầy. Gomfeed tạm dừng sao lưu và cập nhật cho tới khi có thêm chỗ trống.",
+    "serverNoBackup": "Không tìm thấy bản sao lưu này nữa. Có thể nó đã bị xoá, hoặc ổ ngoài chưa được cắm.",
+    "serverBackupFailed": "Chưa sao lưu được. Xem nhật ký để biết chi tiết.",
+    "serverBackupFolder": "Không dùng được thư mục này. Hãy chọn một thư mục bạn có quyền ghi, nằm ngoài dữ liệu của Gomfeed.",
+    "serverNotRunning": "Gomfeed cần đang chạy để làm việc này. Hãy khởi động rồi thử lại.",
+    "serverConfirm": "Từ xác nhận chưa đúng."
   },
   "actions": {
     "retry": "Thử lại",
@@ -182,7 +194,9 @@
       "database": "Đang chuẩn bị cơ sở dữ liệu…",
       "migrate": "Đang cập nhật cơ sở dữ liệu…",
       "hub": "Đang khởi động máy chủ…",
-      "web": "Đang khởi động trang web…"
+      "web": "Đang khởi động trang web…",
+      "backup": "Đang sao lưu dữ liệu hiện tại…",
+      "restore": "Đang khôi phục dữ liệu…"
     },
     "services": {
       "postgres": "Cơ sở dữ liệu",
@@ -202,6 +216,36 @@
     "start": "Khởi động",
     "collectTitle": "Thu thập trên máy này",
     "collectBody": "Cài agent ở đây để đọc nhóm và trang bằng Chrome của máy này.",
-    "collectButton": "Cài đặt"
+    "collectButton": "Cài đặt",
+    "tasks": {
+      "update": "Đang cập nhật Gomfeed lên {version}…",
+      "restore": "Đang khôi phục dữ liệu…",
+      "backup": "Đang sao lưu…",
+      "delete": "Đang xoá dữ liệu…"
+    },
+    "taskBody": "Gomfeed tạm dừng trong lúc này. Đừng thoát ứng dụng.",
+    "version": "Phiên bản máy chủ",
+    "checkUpdate": "Kiểm tra cập nhật",
+    "upToDate": "Đây là bản mới nhất.",
+    "updated": "Đã cập nhật lên {version}.",
+    "appTooOld": "Có bản máy chủ {version}, nhưng cần cập nhật ứng dụng Gomfeed trước.",
+    "lowDisk": "Ổ đĩa sắp đầy: sao lưu và cập nhật đang tạm dừng.",
+    "backupsTitle": "Bản sao lưu",
+    "backupsBody": "Gomfeed tự sao lưu mỗi ngày và giữ các bản của {days} ngày gần nhất.",
+    "noBackups": "Chưa có bản sao lưu nào.",
+    "inFolder": "trong thư mục bạn chọn",
+    "restore": "Khôi phục",
+    "restoreTitle": "Khôi phục bản sao lưu lúc {at}?",
+    "restoreBody": "Dữ liệu hiện tại sẽ được thay bằng bản này. Gomfeed sao lưu dữ liệu hiện tại trước, nên bạn vẫn quay lại được.",
+    "cancel": "Huỷ",
+    "folder": "Chép thêm vào",
+    "folderNone": "Chưa chọn thư mục",
+    "chooseFolder": "Chọn thư mục",
+    "clearFolder": "Bỏ chọn",
+    "deleteTitle": "Xoá dữ liệu Gomfeed",
+    "deleteBody": "Xoá cơ sở dữ liệu, các bản sao lưu trong thư mục dữ liệu và khoá của máy chủ trên máy này. Các bản đã chép vào thư mục bạn chọn vẫn được giữ, nhưng chúng không chứa khoá: khôi phục sau khi xoá sẽ mất các khoá bí mật đã lưu (token bot, khoá API), bạn cần nhập lại.",
+    "deleteButton": "Xoá dữ liệu…",
+    "deleteConfirm": "Gõ {word} để xác nhận",
+    "deleteForever": "Xoá vĩnh viễn"
   }
 }

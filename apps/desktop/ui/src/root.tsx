@@ -32,7 +32,9 @@ export function Root({ bridge }: { bridge: Bridge }) {
     case 'member':
       return <Wizard bridge={bridge} />;
     case 'server':
-      return <ServerView bridge={bridge} lang={state.lang} version={state.appVersion} />;
+      return (
+        <ServerView bridge={bridge} lang={state.lang} version={state.appVersion} onDeleted={() => setState({ ...state, screen: 'chooseRole' })} />
+      );
     case 'chooseRole':
       return <RoleChoice bridge={bridge} state={state} onChosen={(role) => setState({ ...state, screen: role })} />;
   }

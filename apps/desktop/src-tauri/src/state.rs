@@ -222,11 +222,23 @@ pub fn explain_server(code: &str) -> (&'static str, Action) {
         "TRANSLOCATED" => ("serverTranslocated", Action::OpenLogs),
         "DATA_DIR" | "SECRETS" | "IO" => ("serverFiles", Action::OpenLogs),
         "BUSY" => ("busy", Action::Retry),
+        "APP_TOO_OLD" => ("serverAppTooOld", Action::OpenLogs),
+        "UPDATE_FAILED" => ("serverUpdateFailed", Action::OpenLogs),
+        "ROLLBACK_FAILED" => ("serverRollbackFailed", Action::OpenLogs),
+        "RESTORE_FAILED" => ("serverRestoreFailed", Action::OpenLogs),
+        "PG_MAJOR" => ("serverPgMajor", Action::OpenLogs),
+        "LOW_DISK" => ("serverLowDisk", Action::OpenLogs),
+        "MAINTENANCE_PENDING" => ("serverMaintenancePending", Action::OpenLogs),
+        "NO_BACKUP" => ("serverNoBackup", Action::OpenLogs),
+        "BACKUP_FAILED" => ("serverBackupFailed", Action::OpenLogs),
+        "BACKUP_FOLDER" => ("serverBackupFolder", Action::OpenLogs),
+        "NOT_RUNNING" => ("serverNotRunning", Action::Retry),
+        "CONFIRM" => ("serverConfirm", Action::Retry),
         _ => ("internal", Action::OpenLogs),
     }
 }
 
-/// Every code the server's start can fail with, for the test that each one has its words.
+/// Every code the server's start and upkeep can fail with, for the test that each one has its words.
 #[cfg(test)]
 pub const SERVER_CODES: &[&str] = &[
     "DOWNLOAD",
@@ -245,6 +257,18 @@ pub const SERVER_CODES: &[&str] = &[
     "DATA_DIR",
     "SECRETS",
     "IO",
+    "APP_TOO_OLD",
+    "UPDATE_FAILED",
+    "ROLLBACK_FAILED",
+    "RESTORE_FAILED",
+    "PG_MAJOR",
+    "LOW_DISK",
+    "MAINTENANCE_PENDING",
+    "NO_BACKUP",
+    "BACKUP_FAILED",
+    "BACKUP_FOLDER",
+    "NOT_RUNNING",
+    "CONFIRM",
 ];
 
 #[cfg(test)]

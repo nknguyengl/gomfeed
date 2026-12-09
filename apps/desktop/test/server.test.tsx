@@ -1,10 +1,11 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import en from '../ui/i18n/en.json';
-import type { Bridge, ServerState, UiError, WindowState, WizardState } from '../ui/src/lib/bridge';
+import type { Bridge, ServerData, ServerState, UiError, WindowState, WizardState } from '../ui/src/lib/bridge';
 import { fill } from '../ui/src/lib/i18n';
 import { Root } from '../ui/src/root';
 import { formatBytes, SERVER_POLL_MS } from '../ui/src/server';
+import { DELETE_WORD, formatWhen } from '../ui/src/server-data';
 
 afterEach(cleanup);
 
@@ -12,8 +13,25 @@ const RUNNING: ServerState = {
   status: { phase: 'running', postgres: 'up', hub: 'up', web: 'up', url: 'http://127.0.0.1:51234', awake: false },
   starting: false,
   step: null,
+  task: null,
+  updateTo: null,
   error: null,
   dataBytes: 1_234_000_000,
+};
+
+const BACKUP_AT = '2026-12-08T02:00:00.000Z';
+const DATA: ServerData = {
+  version: '0.2.0',
+  builtFor: '0.2.0',
+  backups: [
+    { name: 'hub-2026-12-08T02-00-00-000Z.dump', at: BACKUP_AT, bytes: 12_000_000, place: 'data' },
+    { name: 'hub-2026-11-20T02-00-00-000Z.dump', at: '2026-11-20T02:00:00.000Z', bytes: 9_000_000, place: 'folder' },
+  ],
+  backupFolder: null,
+  appTooOld: null,
+  failure: null,
+  backupError: null,
+  lowDisk: false,
 };
 
 function server(over: Partial<ServerState>, status: Partial<ServerState['status']> = {}): ServerState {
@@ -49,6 +67,12 @@ function fakeBridge(window: Partial<WindowState>, states: ServerState[], over: P
     chooseRole: vi.fn(async () => {}),
     serverState: vi.fn(async () => (queue.length > 1 ? queue.shift() : queue[0]) as ServerState),
     startServerAgain: vi.fn(async () => {}),
+    serverData: vi.fn(async () => DATA),
+    checkServerUpdate: vi.fn(async () => ({ outcome: 'upToDate' })),
+    restoreBackup: vi.fn(async () => {}),
+    chooseBackupFolder: vi.fn(async () => null),
+    clearBackupFolder: vi.fn(async () => {}),
+    deleteServerData: vi.fn(async () => {}),
     wizardState: vi.fn(async () => WIZARD),
     openLink: vi.fn(async () => true),
     onServerProgress: on('server-progress'),
@@ -197,5 +221,87 @@ describe('the server on this computer', () => {
     expect(formatBytes(1_234_000_000, 'vi')).toBe('1,2 GB');
     expect(formatBytes(1_234_000_000, 'en')).toBe('1.2 GB');
     expect(formatBytes(340_400_000, 'en')).toBe('340 MB');
+  });
+});
+
+describe("the server's data", () => {
+  it('shows the version and finds a newer one', async () => {
+    const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING], {
+      checkServerUpdate: vi.fn(async () => ({ outcome: 'updated' as const, version: '0.3.0' })),
+    });
+    render(<Root bridge={bridge} />);
+    expect(await screen.findByText('0.2.0')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: en.server.checkUpdate }));
+    expect(await screen.findByText(fill(en.server.updated, { version: '0.3.0' }))).toBeTruthy();
+  });
+
+  it('says when a newer server needs a newer app, and when the disk is almost full', async () => {
+    const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING], {
+      serverData: vi.fn(async () => ({ ...DATA, appTooOld: '0.4.0', lowDisk: true })),
+    });
+    render(<Root bridge={bridge} />);
+    expect(await screen.findByText(fill(en.server.appTooOld, { version: '0.4.0' }))).toBeTruthy();
+    expect(screen.getByText(en.server.lowDisk)).toBeTruthy();
+  });
+
+  it('lists the backups and restores one only once asked again', async () => {
+    const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING]);
+    render(<Root bridge={bridge} />);
+    const when = formatWhen(BACKUP_AT, 'en');
+    expect(await screen.findByText(when)).toBeTruthy();
+    expect(screen.getByText(`· ${en.server.inFolder}`)).toBeTruthy();
+    fireEvent.click(screen.getAllByRole('button', { name: en.server.restore })[0]!);
+    expect(bridge.restoreBackup).not.toHaveBeenCalled();
+    const ask = screen.getByRole('alertdialog');
+    expect(ask.textContent).toContain(fill(en.server.restoreTitle, { at: when }));
+    fireEvent.click(within(ask).getByRole('button', { name: en.server.restore }));
+    await waitFor(() => expect(bridge.restoreBackup).toHaveBeenCalledWith('hub-2026-12-08T02-00-00-000Z.dump'));
+  });
+
+  it('shows the last failed update until it is dealt with', async () => {
+    const failure: UiError = { code: 'UPDATE_FAILED', key: 'serverUpdateFailed', action: 'openLogs', detail: 'migrate: exit 1' };
+    const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING], { serverData: vi.fn(async () => ({ ...DATA, failure })) });
+    render(<Root bridge={bridge} />);
+    expect(await screen.findByText(en.errors.serverUpdateFailed)).toBeTruthy();
+    fireEvent.click(within(screen.getByRole('alert')).getByRole('button', { name: en.actions.openLogs }));
+    expect(bridge.openLink).toHaveBeenCalledWith('logs');
+  });
+
+  it('shows the folder chosen for copies', async () => {
+    let folder: string | null = null;
+    const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING], {
+      serverData: vi.fn(async () => ({ ...DATA, backupFolder: folder })),
+      chooseBackupFolder: vi.fn(async () => (folder = '/Volumes/Ổ ngoài/Gomfeed')),
+    });
+    render(<Root bridge={bridge} />);
+    expect(await screen.findByText(en.server.folderNone)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: en.server.chooseFolder }));
+    expect(await screen.findByText('/Volumes/Ổ ngoài/Gomfeed')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: en.server.clearFolder }));
+    await waitFor(() => expect(bridge.clearBackupFolder).toHaveBeenCalled());
+  });
+
+  it('shows the update in progress instead of the data', async () => {
+    const updating = server({ task: 'update', updateTo: '0.3.0', step: { step: 'backup' } }, { phase: 'stopped', postgres: 'stopped', hub: 'stopped', web: 'stopped', url: null });
+    const { bridge } = fakeBridge({ screen: 'server' }, [updating]);
+    render(<Root bridge={bridge} />);
+    expect(await screen.findByText(fill(en.server.tasks.update, { version: '0.3.0' }), { selector: 'h1' })).toBeTruthy();
+    expect(screen.getByText(en.server.taskBody)).toBeTruthy();
+    expect(screen.getByText(en.server.steps.backup)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: en.server.start })).toBeNull();
+    expect(screen.queryByText(en.server.backupsTitle)).toBeNull();
+  });
+
+  it('deletes the data only with the word typed, then asks what the computer is for', async () => {
+    const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING]);
+    render(<Root bridge={bridge} />);
+    fireEvent.click(await screen.findByRole('button', { name: en.server.deleteButton }));
+    const forever = screen.getByRole('button', { name: en.server.deleteForever });
+    expect(forever.hasAttribute('disabled')).toBe(true);
+    fireEvent.change(screen.getByLabelText(fill(en.server.deleteConfirm, { word: DELETE_WORD })), { target: { value: 'Gomfeed' } });
+    expect(forever.hasAttribute('disabled')).toBe(false);
+    fireEvent.click(forever);
+    await waitFor(() => expect(bridge.deleteServerData).toHaveBeenCalledWith('Gomfeed'));
+    expect(await screen.findByText(en.role.title)).toBeTruthy();
   });
 });

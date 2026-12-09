@@ -102,8 +102,13 @@ describe('server-release', () => {
     const archive = join(release, '1.2.3', serverArchiveName('1.2.3', 'darwin-arm64'));
     await createServerArchive(payload(dir), archive);
 
-    expect(cli(['index', '--dir', release, '--version', '1.2.3', '--out', join(release, 'index.json'), '--published-at', '2026-12-09T00:00:00.000Z']).status).toBe(0);
+    const indexArgs = ['index', '--dir', release, '--version', '1.2.3', '--out', join(release, 'index.json'), '--published-at', '2026-12-09T00:00:00.000Z'];
+    expect(cli([...indexArgs, '--min-app-version', '']).status).toBe(2);
+    expect(cli([...indexArgs, '--min-app-version', '0.3.0']).status).toBe(0);
+    expect(ReleaseIndex.parse(JSON.parse(readFileSync(join(release, 'index.json'), 'utf8'))).minAppVersion).toBe('0.3.0');
+    expect(cli(indexArgs).status).toBe(0);
     const index = ReleaseIndex.parse(JSON.parse(readFileSync(join(release, 'index.json'), 'utf8')));
+    expect(index.minAppVersion).toBeUndefined();
     expect(index.platforms['darwin-arm64']).toMatchObject({ archive: '1.2.3/server-1.2.3-darwin-arm64.tar.zst', size: statSync(archive).size });
     writeFileSync(join(release, 'index.json.sig'), signDetached(readFileSync(join(release, 'index.json')), pem));
 

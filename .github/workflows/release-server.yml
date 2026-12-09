@@ -287,7 +287,8 @@ jobs:
               --dir "$RUNNER_TEMP/$p/tree" --out "$RUNNER_TEMP/release/$VERSION/server-$VERSION-$p.tar.zst"
           done
           node packaging/server/server-release.ts index \
-            --dir "$RUNNER_TEMP/release" --version "$VERSION" --out "$RUNNER_TEMP/release/index.json"
+            --dir "$RUNNER_TEMP/release" --version "$VERSION" --out "$RUNNER_TEMP/release/index.json" \
+            --min-app-version "$(head -1 packaging/server/min-app-version.txt)"
       # Test mode signs with a key made here and thrown away with the runner; smoke verifies against it.
       - name: throwaway signing key
         id: test-key
@@ -340,7 +341,7 @@ jobs:
           - platform: win32-x64
             os: windows-latest
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    timeout-minutes: 90
     defaults:
       run:
         shell: bash
@@ -370,7 +371,7 @@ jobs:
           set -euo pipefail
           pnpm --filter desktop build
           cargo build --manifest-path apps/desktop/src-tauri/Cargo.toml --locked
-      - name: verify the signed index, run the payload, refuse a changed byte
+      - name: verify the signed index, run the payload, update it, refuse a changed byte
         run: |
           set -euo pipefail
           keys="$GITHUB_WORKSPACE/$KEYS_FILE"
@@ -385,6 +386,11 @@ jobs:
           [ "$RUNNER_OS" != Windows ] || exe=.exe
           packaging/server/check-desktop-server.sh --release "$RUNNER_TEMP/release" --keys "$keys" \
             --app "apps/desktop/src-tauri/target/debug/gomfeed-desktop$exe"
+          # Updates to a newer release made from this one, a failed update, a restore, a cut update.
+          node packaging/server/server-release.ts extract --archive "$archive" --out "$RUNNER_TEMP/tree"
+          packaging/server/check-desktop-update.sh --tree "$RUNNER_TEMP/tree" --platform "$PLATFORM" \
+            --work "$RUNNER_TEMP/update-check" --app "apps/desktop/src-tauri/target/debug/gomfeed-desktop$exe"
+          rm -rf "$RUNNER_TEMP/tree" "$RUNNER_TEMP/update-check"
 
           printf 'x' | dd of="$archive" bs=1 seek=1000000 conv=notrunc 2>/dev/null
           if node packaging/server/server-release.ts verify --release "$RUNNER_TEMP/release" --keys "$keys"; then

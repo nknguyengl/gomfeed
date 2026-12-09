@@ -148,7 +148,19 @@
     "serverFiles": "Gomfeed cannot write to its data folder. The logs have the details.",
     "badAddress": "This is not a Gomfeed address. Copy the whole address your admin gave you, starting with https://.",
     "serverUnreachable": "No Gomfeed answered at this address. Check the address, and that the computer running Gomfeed is on.",
-    "needAddress": "Enter the Gomfeed address your admin gave you, then sign in again."
+    "needAddress": "Enter the Gomfeed address your admin gave you, then sign in again.",
+    "serverAppTooOld": "The new Gomfeed server needs a newer app. Update the Gomfeed app first.",
+    "serverUpdateFailed": "The update did not run, so Gomfeed went back to the version before, with its data. The logs have the details.",
+    "serverRollbackFailed": "Something failed, and Gomfeed could not put the earlier data back. Do not delete the data folder: the backup just taken is in it. The logs have the details.",
+    "serverRestoreFailed": "This backup could not be restored, so the data was put back as it was. The logs have the details.",
+    "serverPgMajor": "The new server uses a database version Gomfeed cannot upgrade to on its own yet. Gomfeed keeps running the current version.",
+    "serverMaintenancePending": "An earlier update or restore did not quite finish. Quit Gomfeed and open it again; if this message stays, check the logs.",
+    "serverLowDisk": "The disk is almost full. Gomfeed holds backups and updates until there is more free space.",
+    "serverNoBackup": "This backup is no longer there. It may have been deleted, or the external drive is not plugged in.",
+    "serverBackupFailed": "The backup failed. The logs have the details.",
+    "serverBackupFolder": "This folder cannot be used. Choose a folder you can write to, outside Gomfeed’s own data.",
+    "serverNotRunning": "Gomfeed needs to be running for this. Start it, then try again.",
+    "serverConfirm": "The confirmation word does not match."
   },
   "actions": {
     "retry": "Try again",
@@ -182,7 +194,9 @@
       "database": "Preparing the database…",
       "migrate": "Updating the database…",
       "hub": "Starting the server…",
-      "web": "Starting the website…"
+      "web": "Starting the website…",
+      "backup": "Backing up the current data…",
+      "restore": "Restoring the data…"
     },
     "services": {
       "postgres": "Database",
@@ -202,6 +216,36 @@
     "start": "Start",
     "collectTitle": "Collect on this computer",
     "collectBody": "Set up the agent here to read groups and pages with this computer's Chrome.",
-    "collectButton": "Set up"
+    "collectButton": "Set up",
+    "tasks": {
+      "update": "Updating Gomfeed to {version}…",
+      "restore": "Restoring the data…",
+      "backup": "Backing up…",
+      "delete": "Deleting the data…"
+    },
+    "taskBody": "Gomfeed is paused meanwhile. Do not quit the app.",
+    "version": "Server version",
+    "checkUpdate": "Check for updates",
+    "upToDate": "This is the newest version.",
+    "updated": "Updated to {version}.",
+    "appTooOld": "Server {version} is out, but the Gomfeed app needs an update first.",
+    "lowDisk": "The disk is almost full: backups and updates are on hold.",
+    "backupsTitle": "Backups",
+    "backupsBody": "Gomfeed backs up every day and keeps the last {days} days.",
+    "noBackups": "No backups yet.",
+    "inFolder": "in your folder",
+    "restore": "Restore",
+    "restoreTitle": "Restore the backup from {at}?",
+    "restoreBody": "The current data is replaced with this one. Gomfeed backs up the current data first, so you can go back.",
+    "cancel": "Cancel",
+    "folder": "Also copy to",
+    "folderNone": "No folder chosen",
+    "chooseFolder": "Choose folder",
+    "clearFolder": "Remove",
+    "deleteTitle": "Delete Gomfeed’s data",
+    "deleteBody": "Deletes the database, the backups in the data folder and the server’s keys on this computer. Copies in the folder you chose stay, but they hold no keys: restoring one after a delete loses the stored secrets (bot tokens, API keys), which you then enter again.",
+    "deleteButton": "Delete data…",
+    "deleteConfirm": "Type {word} to confirm",
+    "deleteForever": "Delete forever"
   }
 }

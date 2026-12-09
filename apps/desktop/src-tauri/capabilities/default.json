@@ -22,6 +22,12 @@
     "allow-choose-role",
     "allow-server-state",
     "allow-start-server-again",
+    "allow-server-data",
+    "allow-check-server-update",
+    "allow-restore-backup",
+    "allow-choose-backup-folder",
+    "allow-clear-backup-folder",
+    "allow-delete-server-data",
     "core:window:allow-close"
   ]
 }

@@ -1,17 +1,20 @@
 //! The window's commands for choosing what this computer is for, and for the server it runs in the
-//! server role. Like the wizard's, they take nothing or an enum: what starts and what opens is decided
-//! here.
+//! server role. Like the wizard's, they take nothing, an enum, or a name checked here against what
+//! exists: what starts, what opens and what is deleted is decided here.
 use crate::app::{self, App, UiError};
 use crate::engine;
 use crate::i18n::Lang;
-use crate::server::{self, ServerError, Source, Supervisor};
+use crate::server::backup::{self, Backup, Settings};
+use crate::server::update::{Checked, Task};
+use crate::server::{self, ServerError, Source, Supervisor, payload};
 use crate::state::{self, Role, Screen};
 use serde::Serialize;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, State};
+use tauri_plugin_dialog::DialogExt;
 
 type AppState<'a> = State<'a, Arc<App>>;
 
@@ -21,6 +24,10 @@ pub const PROGRESS_EVENT: &str = "server-progress";
 pub const CHANGED_EVENT: &str = "server-changed";
 /// The web app's page for the first account, which becomes the workspace's owner.
 const SIGN_UP_PATH: &str = "/sign-up";
+/// The word typed to confirm deleting the server's data.
+const DELETE_WORD: &str = "gomfeed";
+/// How often the scheduler looks for a due backup or update.
+const TICK_EVERY: Duration = Duration::from_secs(60);
 
 impl From<&ServerError> for UiError {
     fn from(e: &ServerError) -> Self {
@@ -81,8 +88,12 @@ pub struct ServerState {
     pub status: server::Status,
     /// A start runs, from before its first step until it ends.
     pub starting: bool,
-    /// The step of a start in progress.
+    /// The step of a start, an update or a restore in progress.
     pub step: Option<server::Step>,
+    /// The update, restore, backup or delete running now.
+    pub task: Option<Task>,
+    /// The version an update in progress moves to.
+    pub update_to: Option<String>,
     pub error: Option<UiError>,
     /// What the server keeps on this computer (the database, backups, files), in bytes.
     pub data_bytes: Option<u64>,
@@ -102,6 +113,8 @@ pub async fn server_state(state: AppState<'_>) -> Result<ServerState, ()> {
                 },
                 starting: false,
                 step: None,
+                task: None,
+                update_to: None,
                 error: Some(UiError::from(&error)),
                 data_bytes: None,
             };
@@ -114,11 +127,14 @@ pub async fn server_state(state: AppState<'_>) -> Result<ServerState, ()> {
             status.error = Some(ServerError::new("INTERNAL", "the start ended unexpectedly"));
         }
         let data_bytes = data_size(&app, sup);
+        let work = sup.work();
         ServerState {
             error: status.error.as_ref().map(UiError::from),
             status,
             starting,
             step: *app.server_step.lock().unwrap(),
+            task: work.task,
+            update_to: work.update_to,
             data_bytes: Some(data_bytes),
         }
     })
@@ -132,24 +148,45 @@ pub fn start_server_again(handle: AppHandle, state: AppState<'_>) {
     start_server(&handle, state.inner());
 }
 
-/// Starts the server on a thread of its own; a start already running is left to finish. Each step goes
-/// out as `server-progress`, the end as `server-changed`. The first time the server is up, the browser
-/// opens its sign-up page.
+/// Starts the server on a thread of its own; a start or other work already running is left to finish.
+/// The first time the server is up, the browser opens its sign-up page. A server older than the one
+/// this app was built for is then updated.
 pub fn start_server(handle: &AppHandle, app: &Arc<App>) {
-    let Some(sup) = app.server.clone() else {
-        return;
-    };
-    if app.server_starting.swap(true, Ordering::AcqRel) {
-        return;
-    }
     let handle = handle.clone();
     let app = app.clone();
     std::thread::spawn(move || {
-        // Cleared however the start ends, a panic included, or no start could run again.
-        let _starting = Starting(&app);
+        let _ = exclusive(&handle, &app, |sup, progress| {
+            sup.start(Source::Download, progress)?;
+            if app.first_server_start()
+                && let Some(url) = sup.status().url
+            {
+                app::open_url(&format!("{url}{SIGN_UP_PATH}"));
+            }
+            sup.catch_up(progress)
+        });
+    });
+}
+
+/// Runs `f` while no other start or maintenance runs (else `BUSY`). Each step goes out as
+/// `server-progress`, the end as `server-changed`.
+fn exclusive<T>(
+    handle: &AppHandle,
+    app: &Arc<App>,
+    f: impl FnOnce(&Arc<Supervisor>, &dyn Fn(server::Step)) -> Result<T, ServerError>,
+) -> Result<T, ServerError> {
+    let sup = app.server.clone().ok_or_else(|| unavailable(app))?;
+    if app.server_starting.swap(true, Ordering::AcqRel) {
+        return Err(ServerError::new(
+            "BUSY",
+            "the server is busy with other work; try again when it ends",
+        ));
+    }
+    let result = {
+        // Cleared however the work ends, a panic included, or nothing could run again.
+        let _busy = Starting(app);
         // The download reports every chunk; the window hears each whole percent.
         let last_percent = AtomicU64::new(u64::MAX);
-        let result = sup.start(Source::Download, &|step| {
+        f(&sup, &|step| {
             if let server::Step::Download { got, total } = step {
                 let percent = got * 100 / total.max(1);
                 if last_percent.swap(percent, Ordering::Relaxed) == percent {
@@ -160,17 +197,186 @@ pub fn start_server(handle: &AppHandle, app: &Arc<App>) {
             }
             *app.server_step.lock().unwrap() = Some(step);
             let _ = handle.emit(PROGRESS_EVENT, step);
-        });
-        drop(_starting);
-        if result.is_ok()
-            && app.first_server_start()
-            && let Some(url) = sup.status().url
-        {
-            app::open_url(&format!("{url}{SIGN_UP_PATH}"));
+        })
+    };
+    let _ = handle.emit(CHANGED_EVENT, ());
+    app.request_refresh(false);
+    result
+}
+
+/// Runs `f` off the window's thread and turns its error into the window's.
+async fn blocking<T: Send + 'static>(
+    f: impl FnOnce() -> Result<T, ServerError> + Send + 'static,
+) -> Result<T, UiError> {
+    tauri::async_runtime::spawn_blocking(f)
+        .await
+        .unwrap_or_else(|_| Err(ServerError::new("INTERNAL", "the work ended unexpectedly")))
+        .map_err(|e| UiError::from(&e))
+}
+
+/// The scheduler: once a minute, the daily backup when it is due, and the daily look for a newer server.
+pub fn start_scheduler(handle: AppHandle, app: Arc<App>) {
+    if app.server.is_none() {
+        return;
+    }
+    std::thread::spawn(move || {
+        loop {
+            std::thread::sleep(TICK_EVERY);
+            if app.is_server() {
+                let _ = exclusive(&handle, &app, |sup, progress| {
+                    sup.tick(progress);
+                    Ok(())
+                });
+            }
         }
-        let _ = handle.emit(CHANGED_EVENT, ());
-        app.request_refresh(false);
     });
+}
+
+/// The server's data for the window's data section.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ServerData {
+    /// The server version in use.
+    pub version: Option<String>,
+    /// The server this app was built for.
+    pub built_for: String,
+    pub backups: Vec<Backup>,
+    /// The folder each backup is also copied to.
+    pub backup_folder: Option<String>,
+    /// A newer server that needs a newer app.
+    pub app_too_old: Option<String>,
+    /// The last update, restore or check that failed.
+    pub failure: Option<UiError>,
+    /// The last scheduled backup's failure.
+    pub backup_error: Option<UiError>,
+    /// Too little free disk: backups and updates wait.
+    pub low_disk: bool,
+}
+
+#[tauri::command]
+pub async fn server_data(state: AppState<'_>) -> Result<ServerData, UiError> {
+    let app = state.inner().clone();
+    blocking(move || {
+        let sup = app.server.clone().ok_or_else(|| unavailable(&app))?;
+        let paths = sup.paths();
+        let folder = Settings::load(paths).backup_folder;
+        let work = sup.work();
+        Ok(ServerData {
+            version: payload::current_version(paths),
+            built_for: payload::SERVER_VERSION.into(),
+            backups: backup::list(paths, folder.as_deref()),
+            backup_folder: folder.map(|f| f.display().to_string()),
+            app_too_old: work.app_too_old,
+            failure: work.failure.as_ref().map(UiError::from),
+            backup_error: work.backup_error.as_ref().map(UiError::from),
+            low_disk: work.low_disk,
+        })
+    })
+    .await
+}
+
+/// Looks for a newer server and moves to it now, an update that failed before included.
+#[tauri::command]
+pub async fn check_server_update(
+    handle: AppHandle,
+    state: AppState<'_>,
+) -> Result<Checked, UiError> {
+    let app = state.inner().clone();
+    blocking(move || exclusive(&handle, &app, |sup, progress| sup.check_update(progress))).await
+}
+
+/// Replaces the server's data with the backup `name`, after a backup of the data as it is now.
+#[tauri::command]
+pub async fn restore_backup(
+    handle: AppHandle,
+    state: AppState<'_>,
+    name: String,
+) -> Result<(), UiError> {
+    let app = state.inner().clone();
+    blocking(move || exclusive(&handle, &app, |sup, progress| sup.restore(&name, progress))).await
+}
+
+/// Asks for a folder each backup is also copied to (an external drive, a synced folder).
+#[tauri::command]
+pub async fn choose_backup_folder(
+    handle: AppHandle,
+    state: AppState<'_>,
+) -> Result<Option<String>, UiError> {
+    let app = state.inner().clone();
+    blocking(move || {
+        let sup = app.server.clone().ok_or_else(|| unavailable(&app))?;
+        let Some(picked) = handle.dialog().file().blocking_pick_folder() else {
+            return Ok(None);
+        };
+        let folder = picked
+            .into_path()
+            .map_err(|e| ServerError::new("BACKUP_FOLDER", &e.to_string()))?;
+        check_backup_folder(&folder, &sup.paths().root)?;
+        Settings {
+            backup_folder: Some(folder.clone()),
+        }
+        .save(sup.paths())?;
+        Ok(Some(folder.display().to_string()))
+    })
+    .await
+}
+
+/// A folder backups can be copied to: one the app can write, outside the server's own data.
+fn check_backup_folder(folder: &Path, data: &Path) -> Result<(), ServerError> {
+    let canonical = |p: &Path| std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
+    if canonical(folder).starts_with(canonical(data)) {
+        return Err(ServerError::new(
+            "BACKUP_FOLDER",
+            "the folder is inside the server's own data, which a delete removes",
+        ));
+    }
+    let probe: PathBuf = folder.join(".gomfeed-write-test");
+    std::fs::write(&probe, b"")
+        .and_then(|_| std::fs::remove_file(&probe))
+        .map_err(|e| {
+            ServerError::new(
+                "BACKUP_FOLDER",
+                &format!("the folder cannot be written: {e}"),
+            )
+        })
+}
+
+/// Stops copying backups to another folder; the copies there stay.
+#[tauri::command]
+pub async fn clear_backup_folder(state: AppState<'_>) -> Result<(), UiError> {
+    let app = state.inner().clone();
+    blocking(move || {
+        let sup = app.server.clone().ok_or_else(|| unavailable(&app))?;
+        Settings::default().save(sup.paths())
+    })
+    .await
+}
+
+/// Stops the server and deletes its data: the database, the backups in the data folder, the files and
+/// the keys. `confirm` must be the word the window asked for. The window then asks what this computer
+/// is for again.
+#[tauri::command]
+pub async fn delete_server_data(
+    handle: AppHandle,
+    state: AppState<'_>,
+    confirm: String,
+) -> Result<(), UiError> {
+    if confirm.trim().to_lowercase() != DELETE_WORD {
+        return Err(UiError::from(&ServerError::new(
+            "CONFIRM",
+            "the confirmation word does not match",
+        )));
+    }
+    let app = state.inner().clone();
+    blocking(move || {
+        exclusive(&handle, &app, |sup, _| sup.delete_data())?;
+        app.forget_role()
+            .map_err(|e| ServerError::io("forget the role", e))?;
+        *app.server_size.lock().unwrap() = None;
+        app.request_refresh(false);
+        Ok(())
+    })
+    .await
 }
 
 /// Marks a start as over when dropped.
@@ -237,6 +443,24 @@ mod tests {
         assert_eq!(e.key, "serverDownload");
         assert_eq!(e.action, state::Action::Retry);
         assert_eq!(e.detail, "x: connection reset");
+    }
+
+    #[test]
+    fn a_backup_folder_must_be_writable_and_outside_the_data() {
+        let dir = server::test_dir("backup-folder");
+        let data = dir.join("data");
+        std::fs::create_dir_all(data.join("inner")).unwrap();
+        let mine = dir.join("Sao lưu");
+        std::fs::create_dir_all(&mine).unwrap();
+        assert!(check_backup_folder(&mine, &data).is_ok());
+        assert_eq!(
+            check_backup_folder(&data.join("inner"), &data)
+                .unwrap_err()
+                .code,
+            "BACKUP_FOLDER"
+        );
+        assert!(check_backup_folder(&dir.join("missing"), &data).is_err());
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

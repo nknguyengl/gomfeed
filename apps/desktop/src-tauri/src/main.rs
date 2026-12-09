@@ -33,6 +33,9 @@ fn main() {
     match args.first().map(String::as_str) {
         Some(server::watchdog::ARG) => std::process::exit(server::watchdog::run(&args[1..])),
         Some(server::check::ARG) => std::process::exit(server::check::run(&args[1..])),
+        Some(server::update_check::ARG) => {
+            std::process::exit(server::update_check::run(&args[1..]))
+        }
         _ => {}
     }
     let context = tauri::generate_context!();
@@ -50,6 +53,7 @@ fn main() {
             MacosLauncher::LaunchAgent,
             Some(vec![TRAY_ARG]),
         ))
+        .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             wizard::wizard_state,
             wizard::install_engine,
@@ -65,6 +69,12 @@ fn main() {
             host::choose_role,
             host::server_state,
             host::start_server_again,
+            host::server_data,
+            host::check_server_update,
+            host::restore_backup,
+            host::choose_backup_folder,
+            host::clear_backup_folder,
+            host::delete_server_data,
         ])
         .setup(move |tauri_app| {
             #[cfg(target_os = "macos")]
@@ -94,6 +104,7 @@ fn main() {
             if app.is_server() {
                 host::start_server(&handle, &app);
             }
+            host::start_scheduler(handle.clone(), app.clone());
             tray::start_poll(handle, app, started_for_tray);
             Ok(())
         })
@@ -120,7 +131,7 @@ fn main() {
             RunEvent::Exit => {
                 let app = handle.state::<Arc<App>>();
                 if let Some(server) = app.server.as_ref().filter(|_| app.is_server()) {
-                    server.stop();
+                    server.quit();
                     // A start in progress sees the stop and takes down what it started; one that
                     // finished just before it is stopped by the second call.
                     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);

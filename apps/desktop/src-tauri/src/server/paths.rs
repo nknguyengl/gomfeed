@@ -6,6 +6,10 @@
 use super::ServerError;
 use std::path::{Path, PathBuf};
 
+/// Written first by a delete and removed last: a delete cut half way is finished by the next start,
+/// never read as data.
+const DELETING: &str = "deleting";
+
 /// The app's identifier, as tauri.conf.json has it.
 #[cfg(target_os = "macos")]
 const APP_ID: &str = "com.gomfeed.desktop";
@@ -56,6 +60,9 @@ impl Paths {
     /// Creates the folder tree; a new root is made readable by the current user only.
     pub fn prepare(&self) -> Result<(), ServerError> {
         check_ascii(&self.root)?;
+        if self.root.join(DELETING).exists() {
+            self.delete()?;
+        }
         let new = !self.root.exists();
         std::fs::create_dir_all(&self.root)
             .map_err(|e| ServerError::io(&format!("create {}", self.root.display()), e))?;
@@ -73,6 +80,32 @@ impl Paths {
                 .map_err(|e| ServerError::io(&format!("create {}", dir.display()), e))?;
         }
         Ok(())
+    }
+
+    /// Deletes the whole folder. A marker goes in first and out last, so a delete that fails or is cut
+    /// half way leaves a folder the next start finishes deleting, not a database without its keys.
+    pub fn delete(&self) -> Result<(), ServerError> {
+        let fail = |e| ServerError::io("delete the server data", e);
+        let marker = self.root.join(DELETING);
+        match std::fs::write(&marker, b"") {
+            Ok(()) => {}
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+            Err(e) => return Err(fail(e)),
+        }
+        for entry in std::fs::read_dir(&self.root).map_err(fail)? {
+            let entry = entry.map_err(fail)?;
+            if entry.file_name() == DELETING {
+                continue;
+            }
+            let path = entry.path();
+            if entry.file_type().map_err(fail)?.is_dir() {
+                std::fs::remove_dir_all(&path).map_err(fail)?;
+            } else {
+                std::fs::remove_file(&path).map_err(fail)?;
+            }
+        }
+        std::fs::remove_file(&marker).map_err(fail)?;
+        std::fs::remove_dir(&self.root).map_err(fail)
     }
 }
 
@@ -217,6 +250,27 @@ mod windows {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_delete_cut_half_way_is_finished_by_the_next_start() {
+        let tmp = super::super::test_dir("delete");
+        let paths = Paths::new(tmp.join("server"));
+        paths.prepare().unwrap();
+        std::fs::write(paths.secrets(), b"{}").unwrap();
+        std::fs::create_dir_all(paths.pgdata().join("base")).unwrap();
+        // The marker is in and the keys are gone, but the database is still there.
+        std::fs::write(paths.root.join(DELETING), b"").unwrap();
+        std::fs::remove_file(paths.secrets()).unwrap();
+        paths.prepare().unwrap();
+        assert!(!paths.pgdata().exists());
+        assert!(!paths.root.join(DELETING).exists());
+        assert!(paths.logs().is_dir());
+        paths.delete().unwrap();
+        assert!(!paths.root.exists());
+        // Deleting what is not there is not an error.
+        paths.delete().unwrap();
+        std::fs::remove_dir_all(tmp).unwrap();
+    }
 
     #[test]
     fn everything_sits_under_the_root() {

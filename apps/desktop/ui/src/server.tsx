@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { type Action, type Bridge, type Health, type Lang, type ServerState, type ServerStep, asUiError, type UiError } from './lib/bridge';
 import { fill, STRINGS, StringsContext, type Strings } from './lib/i18n';
+import { ServerDataSection } from './server-data';
 import { Buttons, ErrorPanel, Frame, Pill, type Tone, Working } from './steps';
 import { Wizard } from './wizard';
 
@@ -11,10 +12,11 @@ export const SERVER_POLL_MS = 5000;
 const HEALTH_TONES: Record<Health, Tone> = { up: 'ok', starting: 'info', down: 'err', stopped: 'off' };
 const SERVICES = ['postgres', 'hub', 'web'] as const;
 
-type View = 'loading' | 'starting' | 'running' | 'failed' | 'stopped';
+type View = 'loading' | 'task' | 'starting' | 'running' | 'failed' | 'stopped';
 
 function view(state: ServerState | null): View {
   if (!state) return 'loading';
+  if (state.task) return 'task';
   if (state.starting || state.status.phase === 'starting') return 'starting';
   if (state.status.phase === 'running') return 'running';
   if (state.status.phase === 'failed') return 'failed';
@@ -37,13 +39,16 @@ function stepText(s: Strings, step: ServerStep | null, lang: Lang): string {
 }
 
 /** The server role's window: the start's progress, then each part's health, the address and what it keeps. */
-export function ServerView({ bridge, lang, version }: { bridge: Bridge; lang: Lang; version: string }) {
+export function ServerView(props: { bridge: Bridge; lang: Lang; version: string; onDeleted: () => void }) {
+  const { bridge, lang, version } = props;
   const s = STRINGS[lang];
   const [state, setState] = useState<ServerState | null>(null);
   const [step, setStep] = useState<ServerStep | null>(null);
   const [error, setError] = useState<UiError | null>(null);
   // The agent's setup, opened from here: it collects on this computer for the Gomfeed it runs.
   const [collecting, setCollecting] = useState(false);
+  // Counts the app's change events, so the data section reads its data again after each.
+  const [changes, setChanges] = useState(0);
   // One read at a time, so a slow answer never lands after a newer one; a read asked for meanwhile
   // runs once the current one ends.
   const loading = useRef(false);
@@ -75,7 +80,10 @@ export function ServerView({ bridge, lang, version }: { bridge: Bridge; lang: La
     const timer = window.setInterval(() => {
       if (!document.hidden) void load();
     }, SERVER_POLL_MS);
-    const subs = [bridge.onServerProgress((next) => setStep(next)), bridge.onServerChanged(() => void load()), bridge.onShown(() => void load())];
+    const subs = [bridge.onServerProgress((next) => setStep(next)), bridge.onServerChanged(() => {
+        setChanges((n) => n + 1);
+        void load();
+      }), bridge.onShown(() => void load())];
     return () => {
       window.clearInterval(timer);
       for (const sub of subs) void sub.then((off) => off());
@@ -98,6 +106,7 @@ export function ServerView({ bridge, lang, version }: { bridge: Bridge; lang: La
   const shownError = error ?? (at === 'failed' ? state?.error : null) ?? null;
   const headers: Record<View, [string, string]> = {
     loading: [s.app.working, ''],
+    task: [state?.task ? fill(s.server.tasks[state.task], { version: state.updateTo ?? '' }) : '', s.server.taskBody],
     starting: [s.server.startingTitle, s.server.startingBody],
     running: [s.server.runningTitle, s.server.runningBody],
     failed: [s.server.failedTitle, s.server.failedBody],
@@ -109,7 +118,7 @@ export function ServerView({ bridge, lang, version }: { bridge: Bridge; lang: La
 
   return (
     <StringsContext.Provider value={s}>
-      <Frame headline={headline} subline={subline} loading={at === 'loading' && !error} version={version}>
+      <Frame headline={headline} subline={subline} loading={(at === 'loading' && !error) || at === 'task'} version={version}>
         {/* A first read that failed has no state to show, only its message. */}
         {!state && error && (
           <div className="mt-4">
@@ -117,9 +126,11 @@ export function ServerView({ bridge, lang, version }: { bridge: Bridge; lang: La
           </div>
         )}
         {state && (
-          <div className="mt-4 flex flex-col gap-4">
+          <div className="-mx-1 mt-4 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-1 pb-4">
             {at === 'starting' && <Working text={stepText(s, step, lang)} />}
-            {shownError && <ErrorPanel error={shownError} disabled={at === 'starting'} onAction={act} />}
+            {/* The headline turns for upkeep; its steps read under it. */}
+            {at === 'task' && step && <p className="text-muted-foreground tabular-nums">{stepText(s, step, lang)}</p>}
+            {shownError && <ErrorPanel error={shownError} disabled={at === 'starting' || at === 'task'} onAction={act} />}
             <dl className="overflow-hidden rounded-xl bg-card ring-1 ring-border ring-inset [&>div+div]:border-t [&>div+div]:border-subtle">
               {SERVICES.map((name) => (
                 <div key={name} className="flex min-h-11 items-center gap-3 px-4">
@@ -152,6 +163,15 @@ export function ServerView({ bridge, lang, version }: { bridge: Bridge; lang: La
                   {s.server.collectButton}
                 </Button>
               </div>
+            )}
+            {(at === 'running' || at === 'stopped' || at === 'failed') && (
+              <ServerDataSection
+                bridge={bridge}
+                lang={lang}
+                reload={`${state.status.phase}:${changes}`}
+                formatBytes={(b) => formatBytes(b, lang)}
+                onDeleted={props.onDeleted}
+              />
             )}
             <Buttons>
               {at === 'running' && <Button onClick={() => void bridge.openLink('hub')}>{s.server.open}</Button>}

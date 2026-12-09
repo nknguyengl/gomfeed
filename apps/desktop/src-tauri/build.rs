@@ -14,6 +14,12 @@ const COMMANDS: &[&str] = &[
     "choose_role",
     "server_state",
     "start_server_again",
+    "server_data",
+    "check_server_update",
+    "restore_backup",
+    "choose_backup_folder",
+    "clear_backup_folder",
+    "delete_server_data",
 ];
 
 /// The server payload this app installs is the one released with the hub of the same source tree.
@@ -29,8 +35,23 @@ fn pin_server_version() {
     println!("cargo:rustc-env=GOMFEED_SERVER_VERSION={version}");
 }
 
+/// The app's own version (tauri.conf.json reads it from ../package.json): a server release names the
+/// oldest app that can run it.
+fn pin_app_version() {
+    let manifest = "../package.json";
+    println!("cargo:rerun-if-changed={manifest}");
+    let text = std::fs::read_to_string(manifest).expect("read apps/desktop/package.json");
+    let json: serde_json::Value =
+        serde_json::from_str(&text).expect("apps/desktop/package.json is JSON");
+    let version = json["version"]
+        .as_str()
+        .expect("apps/desktop/package.json has a version");
+    println!("cargo:rustc-env=GOMFEED_APP_VERSION={version}");
+}
+
 fn main() {
     pin_server_version();
+    pin_app_version();
     tauri_build::try_build(
         tauri_build::Attributes::new()
             .app_manifest(tauri_build::AppManifest::new().commands(COMMANDS)),

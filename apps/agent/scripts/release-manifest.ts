@@ -168,7 +168,7 @@ export const archiveName = (version: string, platform: string): string => `agent
 export type ArchiveName = (version: string, platform: string) => string;
 
 /** index.json for every platform archive found under `<root>/<version>/`. */
-export function buildIndex(root: string, version: string, publishedAt: string, nameOf: ArchiveName = archiveName): Buffer {
+export function buildIndex(root: string, version: string, publishedAt: string, nameOf: ArchiveName = archiveName, minAppVersion?: string): Buffer {
   const platforms: Partial<Record<ReleasePlatform, ReleaseIndexEntry>> = {};
   for (const p of RELEASE_PLATFORMS) {
     const archive = `${version}/${nameOf(version, p)}`;
@@ -177,7 +177,7 @@ export function buildIndex(root: string, version: string, publishedAt: string, n
     platforms[p] = { archive, sha256: sha256File(file), size: statSync(file).size };
   }
   if (Object.keys(platforms).length === 0) throw new Error(`no archive found under ${join(root, version)}`);
-  return canonicalJson(ReleaseIndex.parse({ schema: 1, version, publishedAt, platforms }));
+  return canonicalJson(ReleaseIndex.parse({ schema: 1, version, publishedAt, platforms, ...(minAppVersion ? { minAppVersion } : {}) }));
 }
 
 /**

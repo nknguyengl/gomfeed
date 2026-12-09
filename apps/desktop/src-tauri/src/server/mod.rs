@@ -1,5 +1,6 @@
 //! The Gomfeed server bundled in the app: Postgres, the hub and the web app, started in that order,
 //! watched, restarted when they fail, and stopped with the app.
+pub mod backup;
 pub mod check;
 pub mod health;
 pub mod log;
@@ -8,6 +9,8 @@ pub mod payload;
 pub mod postgres;
 pub mod secrets;
 pub mod services;
+pub mod update;
+pub mod update_check;
 pub mod watchdog;
 
 pub use paths::Paths;
@@ -98,7 +101,18 @@ pub fn base_env(pg_bin: Option<&Path>) -> Vec<(OsString, OsString)> {
 /// Runs `cmd` to its end with its output appended to `log` (never a pipe), inside `job` when given.
 /// Returns the exit code, or None when it was killed at the deadline.
 pub fn run_logged(
+    cmd: Command,
+    job: Option<&Job>,
+    log: &Path,
+    timeout: Duration,
+) -> std::io::Result<Option<i32>> {
+    run_logged_with(cmd, Stdio::null(), job, log, timeout)
+}
+
+/// `run_logged` with `stdin` as the child's input.
+pub fn run_logged_with(
     mut cmd: Command,
+    stdin: Stdio,
     job: Option<&Job>,
     log: &Path,
     timeout: Duration,
@@ -109,9 +123,7 @@ pub fn run_logged(
         let _ = std::fs::rename(log, old);
     }
     let out: File = OpenOptions::new().create(true).append(true).open(log)?;
-    cmd.stdin(Stdio::null())
-        .stdout(out.try_clone()?)
-        .stderr(out);
+    cmd.stdin(stdin).stdout(out.try_clone()?).stderr(out);
     let mut child = match job {
         Some(job) => job.spawn(&mut cmd)?,
         None => cmd.spawn()?,
@@ -152,6 +164,12 @@ pub struct Saved {
     pub web_port: Option<u16>,
     pub hub_pid: Option<u32>,
     pub web_pid: Option<u32>,
+    /// A server version an update moved to, failed with and was taken back from: not tried again on
+    /// its own, only from the window's button.
+    pub failed_update: Option<String>,
+    /// The dump of an update or restore that finished but whose marker could not be removed: a marker
+    /// naming it is not undone.
+    pub committed: Option<PathBuf>,
 }
 
 impl Saved {
@@ -219,12 +237,19 @@ impl Default for Status {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase", tag = "step")]
 pub enum Step {
-    Download { got: u64, total: u64 },
+    Download {
+        got: u64,
+        total: u64,
+    },
     Unpack,
     Database,
     Migrate,
     Hub,
     Web,
+    /// A dump of the database before it is changed.
+    Backup,
+    /// The database is being replaced.
+    Restore,
 }
 
 /// Where the payload comes from.
@@ -262,6 +287,15 @@ pub struct Supervisor {
     running: Mutex<Option<Running>>,
     stop: AtomicBool,
     monitor: Mutex<Option<thread::JoinHandle<()>>>,
+    /// Held by a start, an update, a backup, a restore and a delete, so only one of them runs.
+    maint: Mutex<()>,
+    work: Mutex<update::Work>,
+    /// When the scheduler next looks for a newer server.
+    next_check: Mutex<SystemTime>,
+    /// Before this the scheduler does not retry a failed daily backup.
+    next_backup: Mutex<SystemTime>,
+    /// The app is quitting: nothing starts any more.
+    quitting: AtomicBool,
 }
 
 /// How often the monitor looks.
@@ -279,7 +313,68 @@ impl Supervisor {
             running: Mutex::new(None),
             stop: AtomicBool::new(false),
             monitor: Mutex::new(None),
+            maint: Mutex::new(()),
+            work: Mutex::new(update::Work::default()),
+            next_check: Mutex::new(SystemTime::now() + update::FIRST_CHECK),
+            next_backup: Mutex::new(SystemTime::UNIX_EPOCH),
+            quitting: AtomicBool::new(false),
         })
+    }
+
+    /// Stops the server for good, as the app quits: what runs stops, a start or a task in progress
+    /// starts nothing more, and a Postgres a task runs on its own is stopped too. A task cut this way
+    /// is undone by the next start.
+    pub fn quit(&self) {
+        self.quitting.store(true, Ordering::SeqCst);
+        self.stop();
+        if self.maint.try_lock().is_err() {
+            let _ = self.stop_postgres();
+        }
+    }
+
+    fn quitting(&self) -> bool {
+        self.quitting.load(Ordering::SeqCst)
+    }
+
+    fn check_quitting(&self) -> Result<(), ServerError> {
+        if self.quitting() {
+            return Err(ServerError::new("NOT_RUNNING", "Gomfeed is quitting"));
+        }
+        Ok(())
+    }
+
+    /// Stops a Postgres of this data folder that runs outside `running` (a task's own, or an earlier
+    /// run's), whatever payload it came from.
+    fn stop_postgres(&self) -> Result<(), ServerError> {
+        let installed = std::fs::read_dir(self.paths.payloads())
+            .map(|entries| {
+                entries
+                    .flatten()
+                    .map(|e| e.path())
+                    .filter(|p| p.join("VERSION").is_file())
+                    .collect::<Vec<_>>()
+            })
+            .unwrap_or_default();
+        // The version in use first: its pg_ctl matches the cluster.
+        let dirs: Vec<PathBuf> = payload::current(&self.paths)
+            .into_iter()
+            .chain(installed)
+            .collect();
+        let Some(first) = dirs.first() else {
+            // No payload: nothing of this folder can run.
+            return Ok(());
+        };
+        if Postgres::new(first, &self.paths).postmaster_pid().is_none() {
+            return Ok(());
+        }
+        let mut last = Ok(());
+        for dir in &dirs {
+            match Postgres::new(dir, &self.paths).clear_stale() {
+                Ok(()) => return Ok(()),
+                Err(e) => last = Err(e),
+            }
+        }
+        last
     }
 
     pub fn status(&self) -> Status {
@@ -313,8 +408,31 @@ impl Supervisor {
     }
 
     /// Installs what is missing and starts Postgres, `hub prestart`, the hub and the web app, each
-    /// once the one before is ready. Blocks until the web app answers or a step fails.
+    /// once the one before is ready. Blocks until the web app answers or a step fails. An update or a
+    /// restore an earlier run left half done is undone first.
     pub fn start(
+        self: &Arc<Self>,
+        source: Source,
+        progress: &dyn Fn(Step),
+    ) -> Result<(), ServerError> {
+        let _guard = self.maint.lock().unwrap();
+        if self.running.lock().unwrap().is_none() {
+            self.paths.prepare()?;
+            if let Err(e) = self.recover() {
+                self.set_status(|s| {
+                    *s = Status {
+                        phase: Phase::Failed,
+                        error: Some(e.clone()),
+                        ..Status::default()
+                    }
+                });
+                return Err(e);
+            }
+        }
+        self.start_locked(source, progress)
+    }
+
+    fn start_locked(
         self: &Arc<Self>,
         source: Source,
         progress: &dyn Fn(Step),
@@ -322,6 +440,7 @@ impl Supervisor {
         if self.running.lock().unwrap().is_some() {
             return Ok(());
         }
+        self.check_quitting()?;
         self.stop.store(false, Ordering::SeqCst);
         self.set_status(|s| {
             *s = Status {
@@ -365,15 +484,27 @@ impl Supervisor {
             paths::check_not_translocated(&exe)?;
         }
         self.paths.prepare()?;
+        // The version in use stays until an update moves it: an app older than its server runs that
+        // server. The first start installs the release this app was built for; a lost pointer brings
+        // back the last version that ran when it is newer, never an older one under its data.
         let payload = match source {
-            Source::Download => {
-                payload::ensure(&self.paths, payload::SERVER_VERSION, &|got, total| {
-                    progress(Step::Download { got, total })
-                })?
-            }
+            Source::Download => match payload::current(&self.paths) {
+                Some(dir) => dir,
+                None => {
+                    let want = Saved::load(&self.paths)
+                        .version
+                        .filter(|v| payload::newer(v, payload::SERVER_VERSION))
+                        .unwrap_or_else(|| payload::SERVER_VERSION.to_string());
+                    payload::ensure(&self.paths, &want, &|got, total| {
+                        progress(Step::Download { got, total })
+                    })?
+                }
+            },
             Source::Release { dir, keys } => {
                 progress(Step::Unpack);
-                payload::install_release_dir(&self.paths, &dir, &keys)?
+                let (version, dir) = payload::install_release_dir(&self.paths, &dir, &keys)?;
+                payload::set_current(&self.paths, &version)?;
+                dir
             }
         };
         let version = std::fs::read_to_string(payload.join("VERSION"))
@@ -443,7 +574,6 @@ impl Supervisor {
             Err(e) => return Err(ServerError::io("run hub prestart", e)),
         }
 
-        progress(Step::Hub);
         let hub_port = services::hub_port();
         if !port_free(hub_port) {
             return Err(ServerError::new(
@@ -455,19 +585,22 @@ impl Supervisor {
             Some(port) => port,
             None => pick_port()?,
         };
+        // The web app first: the hub sends messages and runs jobs once it is up, so after an update
+        // it is the last step, and a failure before it puts the data back with nothing sent twice.
         // Each pid is kept as soon as it runs: if the app ends during the start, the watchdog and the
         // next start find it.
-        self.spawn_hub(run)?;
-        saved.hub_pid = run.hub.as_ref().map(Service::pid);
-        saved.save(&self.paths);
-        self.wait_ready(run, "hub")?;
-
         progress(Step::Web);
         self.spawn_web(run)?;
         saved.web_port = Some(run.web_port);
         saved.web_pid = run.web.as_ref().map(Service::pid);
         saved.save(&self.paths);
         self.wait_ready(run, "web")?;
+
+        progress(Step::Hub);
+        self.spawn_hub(run)?;
+        saved.hub_pid = run.hub.as_ref().map(Service::pid);
+        saved.save(&self.paths);
+        self.wait_ready(run, "hub")?;
         Ok(())
     }
 
@@ -724,6 +857,8 @@ mod tests {
             web_port: Some(4000),
             hub_pid: Some(1),
             web_pid: None,
+            failed_update: Some("0.2.0".into()),
+            committed: Some(tmp.join("backups").join("hub-x.dump")),
         };
         saved.save(&paths);
         assert_eq!(Saved::load(&paths), saved);

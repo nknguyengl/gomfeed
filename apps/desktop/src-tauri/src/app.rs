@@ -119,12 +119,20 @@ impl App {
         config_dir: PathBuf,
         server: Result<Arc<Supervisor>, server::ServerError>,
     ) -> Self {
-        *self.role.get_mut().unwrap() = read_role(&config_dir.join(ROLE_FILE));
+        let mut role = read_role(&config_dir.join(ROLE_FILE));
         self.config_dir = Some(config_dir);
         match server {
-            Ok(sup) => self.server = Some(sup),
+            Ok(sup) => {
+                // A server's data with no saved role: the app was removed with its settings (the
+                // Windows uninstaller deletes them) and installed again. The data says what this is.
+                if role.is_none() && sup.paths().secrets().is_file() {
+                    role = Some(Role::Server);
+                }
+                self.server = Some(sup);
+            }
             Err(e) => self.server_unavailable = Some(e),
         }
+        *self.role.get_mut().unwrap() = role;
         self
     }
 
@@ -144,6 +152,20 @@ impl App {
             std::fs::write(dir.join(ROLE_FILE), text)?;
         }
         *self.role.lock().unwrap() = Some(role);
+        Ok(())
+    }
+
+    /// Forgets the role and that the sign-up page was opened, after the server's data was deleted.
+    pub fn forget_role(&self) -> std::io::Result<()> {
+        if let Some(dir) = &self.config_dir {
+            for file in [ROLE_FILE, SIGNUP_OPENED_FILE] {
+                match std::fs::remove_file(dir.join(file)) {
+                    Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e),
+                    _ => {}
+                }
+            }
+        }
+        *self.role.lock().unwrap() = None;
         Ok(())
     }
 

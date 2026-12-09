@@ -81,18 +81,50 @@ export interface ServerStatus {
   awake: boolean;
 }
 
-/** A step of a server start; a download counts bytes. */
-export type ServerStep = { step: 'download'; got: number; total: number } | { step: 'unpack' | 'database' | 'migrate' | 'hub' | 'web' };
+/** A step of a server start, update or restore; a download counts bytes. */
+export type ServerStep =
+  | { step: 'download'; got: number; total: number }
+  | { step: 'unpack' | 'database' | 'migrate' | 'hub' | 'web' | 'backup' | 'restore' };
+
+/** Upkeep that stops the server while it runs. */
+export type ServerTask = 'update' | 'restore' | 'backup' | 'delete';
 
 export interface ServerState {
   status: ServerStatus;
   /** A start runs, from before its first step until it ends. */
   starting: boolean;
   step: ServerStep | null;
+  /** The update, restore, backup or delete running now. */
+  task: ServerTask | null;
+  /** The version an update in progress moves to. */
+  updateTo: string | null;
   error: UiError | null;
   /** What the server keeps on this computer, in bytes. */
   dataBytes: number | null;
 }
+
+export interface Backup {
+  name: string;
+  /** When it was taken (ISO). */
+  at: string;
+  bytes: number;
+  /** In the data folder, or only in the folder the user chose. */
+  place: 'data' | 'folder';
+}
+
+/** The server's version, backups and upkeep, for the data section. */
+export interface ServerData {
+  version: string | null;
+  builtFor: string;
+  backups: Backup[];
+  backupFolder: string | null;
+  appTooOld: string | null;
+  failure: UiError | null;
+  backupError: UiError | null;
+  lowDisk: boolean;
+}
+
+export type Checked = { outcome: 'upToDate' } | { outcome: 'updated'; version: string };
 
 /** A rejected command always carries a UiError; anything else becomes the generic one. */
 export function asUiError(err: unknown): UiError {
@@ -106,6 +138,15 @@ export const bridge = {
   chooseRole: (role: Role) => invoke<void>('choose_role', { role }),
   serverState: () => invoke<ServerState>('server_state'),
   startServerAgain: () => invoke<void>('start_server_again'),
+  serverData: () => invoke<ServerData>('server_data'),
+  /** Looks for a newer server and moves to it; resolves once it runs. */
+  checkServerUpdate: () => invoke<Checked>('check_server_update'),
+  restoreBackup: (name: string) => invoke<void>('restore_backup', { name }),
+  /** The folder picked, or null when the dialog was closed. */
+  chooseBackupFolder: () => invoke<string | null>('choose_backup_folder'),
+  clearBackupFolder: () => invoke<void>('clear_backup_folder'),
+  /** `confirm` is the word the window asked for; the window then asks for a role again. */
+  deleteServerData: (confirm: string) => invoke<void>('delete_server_data', { confirm }),
   onServerProgress: (cb: (step: ServerStep) => void): Promise<UnlistenFn> => listen<ServerStep>('server-progress', (e) => cb(e.payload)),
   onServerChanged: (cb: () => void): Promise<UnlistenFn> => listen('server-changed', () => cb()),
   wizardState: (networksSkipped: boolean) => invoke<WizardState>('wizard_state', { networksSkipped }),

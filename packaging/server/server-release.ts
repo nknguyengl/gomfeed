@@ -17,8 +17,9 @@ const USAGE = `usage: node packaging/server/server-release.ts <command>
   archive --dir <tree> --out <file.tar.zst>   deterministic tar of the tree's content, zstd level 19
   extract --archive <file.tar.zst> --out <dir>
                                               unpacks regular files only; refuses unsafe paths and links
-  index --dir <root> --version <v> --out <index.json> [--published-at <iso>]
-                                              index of <root>/<v>/server-<v>-<platform>.tar.zst
+  index --dir <root> --version <v> --out <index.json> [--published-at <iso>] [--min-app-version <v>]
+                                              index of <root>/<v>/server-<v>-<platform>.tar.zst; an app
+                                              older than --min-app-version asks to be updated first
   verify --release <root> [--keys <f>]        index.json.sig verifies, <root>/<v>/ holds exactly the listed archives
   prune-deps --app <dir>                      removes every installed package the app's dependency graph does not reach
   node --platform <p> --out <dir>             Node (packaging/agent/node-version.txt) checked against SHASUMS256.txt, with its LICENSE
@@ -222,6 +223,7 @@ const OPTIONS = {
   platform: { type: 'string' },
   keys: { type: 'string' },
   'published-at': { type: 'string' },
+  'min-app-version': { type: 'string' },
 } as const;
 
 const need = (value: string | undefined, flag: string): string => {
@@ -254,7 +256,11 @@ async function run(argv: string[]): Promise<void> {
       const version = need(values.version, '--version');
       if (!isSafeRelativePath(version)) throw new UsageError(`bad version ${version}`);
       const out = resolve(need(values.out, '--out'));
-      const bytes = buildIndex(resolve(need(values.dir, '--dir')), version, values['published-at'] ?? new Date().toISOString(), serverArchiveName);
+      const publishedAt = values['published-at'] ?? new Date().toISOString();
+      const minApp = values['min-app-version'];
+      // Given but empty (an empty pin file) would publish no minimum without a word.
+      if (minApp !== undefined && !minApp.trim()) throw new UsageError('--min-app-version is empty');
+      const bytes = buildIndex(resolve(need(values.dir, '--dir')), version, publishedAt, serverArchiveName, minApp?.trim());
       writeFileSync(out, bytes);
       console.log(`${out} written`);
       return;

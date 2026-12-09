@@ -75,6 +75,8 @@ export const ReleaseIndex = z.strictObject({
   version: AgentVersion,
   publishedAt: z.iso.datetime(),
   platforms: z.partialRecord(ReleasePlatform, ReleaseIndexEntry),
+  /** The oldest desktop app that can run this release (server releases only); older apps update first. */
+  minAppVersion: AgentVersion.optional(),
 });
 export type ReleaseIndex = z.infer<typeof ReleaseIndex>;
 

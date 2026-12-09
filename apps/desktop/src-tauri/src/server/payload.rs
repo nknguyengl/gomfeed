@@ -11,11 +11,16 @@ use std::io::{BufReader, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-/// The server version this build of the app runs: the hub's version when the app was built.
+/// The oldest server version this build of the app runs: the hub's version when the app was built.
 pub const SERVER_VERSION: &str = env!("GOMFEED_SERVER_VERSION");
+/// This app's version, checked against a release's `minAppVersion`.
+pub const APP_VERSION: &str = env!("GOMFEED_APP_VERSION");
 /// Keys the release index may be signed with, the same file the agent pins.
 const PUBLIC_KEYS: &str = include_str!("../../../../agent/release/manifest-public-keys.txt");
 const DEFAULT_RELEASES: &str = "https://github.com/nknguyengl/gomfeed/releases";
+/// Lists the repository's releases; server releases are the ones tagged `server-v<version>`.
+const DEFAULT_RELEASES_API: &str =
+    "https://api.github.com/repos/nknguyengl/gomfeed/releases?per_page=100";
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -27,6 +32,9 @@ pub struct Index {
     #[allow(dead_code)]
     pub published_at: String,
     pub platforms: BTreeMap<String, Entry>,
+    /// The oldest app that can run this server; older apps must be updated first.
+    #[serde(default, rename = "minAppVersion")]
+    pub min_app_version: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -75,8 +83,51 @@ pub fn to_hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
+/// Orders two versions `x.y.z[-pre]`: by the numbers, then a pre-release before its release. None when
+/// either is not such a version.
+pub fn compare(a: &str, b: &str) -> Option<std::cmp::Ordering> {
+    fn parse(v: &str) -> Option<(Vec<u64>, Option<&str>)> {
+        let (core, pre) = match v.split_once('-') {
+            Some((core, pre)) => (core, Some(pre)),
+            None => (v, None),
+        };
+        let nums = core
+            .split('.')
+            .map(|n| n.parse().ok())
+            .collect::<Option<Vec<u64>>>()?;
+        (nums.len() == 3).then_some((nums, pre))
+    }
+    let (an, ap) = parse(a)?;
+    let (bn, bp) = parse(b)?;
+    Some(an.cmp(&bn).then_with(|| match (ap, bp) {
+        (None, None) => std::cmp::Ordering::Equal,
+        (None, Some(_)) => std::cmp::Ordering::Greater,
+        (Some(_), None) => std::cmp::Ordering::Less,
+        (Some(x), Some(y)) => x.cmp(y),
+    }))
+}
+
+/// Whether `a` is a newer version than `b`.
+pub fn newer(a: &str, b: &str) -> bool {
+    compare(a, b) == Some(std::cmp::Ordering::Greater)
+}
+
+/// Refuses a release that needs a newer app than this one.
+pub fn check_app(index: &Index, app: &str) -> Result<(), ServerError> {
+    match &index.min_app_version {
+        Some(min) if compare(app, min).is_none_or(|o| o.is_lt()) => Err(bad(
+            "APP_TOO_OLD",
+            &format!(
+                "server {} needs app {min} or later; this app is {app}",
+                index.version
+            ),
+        )),
+        _ => Ok(()),
+    }
+}
+
 /// A version used as a folder name: digits, letters, dots and dashes only.
-fn safe_version(v: &str) -> bool {
+pub fn safe_version(v: &str) -> bool {
     !v.is_empty()
         && v.len() <= 64
         && v.chars().next().is_some_and(|c| c.is_ascii_digit())
@@ -145,16 +196,63 @@ pub fn release_url(version: &str) -> String {
     format!("{}/download/server-v{version}", base.trim_end_matches('/'))
 }
 
-/// The payload folder of the version in use, if one is installed.
-#[cfg(any(unix, test))]
-pub fn current(paths: &Paths) -> Option<PathBuf> {
+/// The newest server release published (not a draft or pre-release), from the repository's release
+/// list; `GOMFEED_RELEASES_API` replaces the list's address.
+pub fn latest() -> Result<Option<String>, ServerError> {
+    #[derive(Deserialize)]
+    struct Release {
+        tag_name: String,
+        #[serde(default)]
+        draft: bool,
+        #[serde(default)]
+        prerelease: bool,
+    }
+    let url = std::env::var("GOMFEED_RELEASES_API")
+        .ok()
+        .filter(|v| !v.trim().is_empty())
+        .unwrap_or_else(|| DEFAULT_RELEASES_API.to_string());
+    let mut bytes = Vec::new();
+    agent()
+        .get(&url)
+        .set("Accept", "application/vnd.github+json")
+        .call()
+        .map_err(|e| bad("DOWNLOAD", &format!("the release list: {e}")))?
+        .into_reader()
+        .take(8 << 20)
+        .read_to_end(&mut bytes)
+        .map_err(|e| bad("DOWNLOAD", &format!("the release list: {e}")))?;
+    let releases: Vec<Release> = serde_json::from_slice(&bytes)
+        .map_err(|e| bad("DOWNLOAD", &format!("the release list: {e}")))?;
+    Ok(newest_server(
+        releases
+            .iter()
+            .filter(|r| !r.draft && !r.prerelease)
+            .map(|r| r.tag_name.as_str()),
+    ))
+}
+
+/// The highest version among `server-v<version>` tags.
+fn newest_server<'a>(tags: impl Iterator<Item = &'a str>) -> Option<String> {
+    tags.filter_map(|t| t.strip_prefix("server-v"))
+        .filter(|v| safe_version(v) && compare(v, v).is_some())
+        .fold(None, |best: Option<&str>, v| match best {
+            Some(b) if !newer(v, b) => Some(b),
+            _ => Some(v),
+        })
+        .map(str::to_string)
+}
+
+/// The version in use, if its payload is installed.
+pub fn current_version(paths: &Paths) -> Option<String> {
     let version = std::fs::read_to_string(paths.current()).ok()?;
     let version = version.trim();
-    if !safe_version(version) {
-        return None;
-    }
-    let dir = paths.payload(version);
-    installed(&dir, version).then_some(dir)
+    (safe_version(version) && installed(&paths.payload(version), version))
+        .then(|| version.to_string())
+}
+
+/// The payload folder of the version in use, if one is installed.
+pub fn current(paths: &Paths) -> Option<PathBuf> {
+    current_version(paths).map(|v| paths.payload(&v))
 }
 
 /// Whether `dir` holds an unpacked payload of `version`.
@@ -163,28 +261,37 @@ fn installed(dir: &Path, version: &str) -> bool {
 }
 
 /// Makes `version` the payload in use: a temporary pointer renamed over the old one.
-fn set_current(paths: &Paths, version: &str) -> Result<(), ServerError> {
-    let tmp = paths.payloads().join("current.tmp");
-    std::fs::write(&tmp, format!("{version}\n"))
-        .and_then(|_| std::fs::rename(&tmp, paths.current()))
+pub fn set_current(paths: &Paths, version: &str) -> Result<(), ServerError> {
+    super::secrets::write_private(&paths.current(), format!("{version}\n").as_bytes())
         .map_err(|e| ServerError::io("switch the server version", e))
 }
 
 /// Progress of a download: bytes so far, bytes in all.
 pub type Progress<'a> = &'a dyn Fn(u64, u64);
 
+fn agent() -> ureq::Agent {
+    ureq::AgentBuilder::new()
+        .timeout_connect(Duration::from_secs(20))
+        .timeout_read(Duration::from_secs(60))
+        .build()
+}
+
 /// Makes sure the payload of `version` is installed and in use, downloading it when it is not.
 pub fn ensure(paths: &Paths, version: &str, progress: Progress) -> Result<PathBuf, ServerError> {
+    let dir = fetch(paths, version, progress)?;
+    set_current(paths, version)?;
+    Ok(dir)
+}
+
+/// Installs the payload of `version` beside the others, downloading it when it is not there yet,
+/// without making it the one in use. A release that needs a newer app is refused before the download.
+pub fn fetch(paths: &Paths, version: &str, progress: Progress) -> Result<PathBuf, ServerError> {
     let dir = paths.payload(version);
     if installed(&dir, version) {
-        set_current(paths, version)?;
         return Ok(dir);
     }
     let base = release_url(version);
-    let agent = ureq::AgentBuilder::new()
-        .timeout_connect(Duration::from_secs(20))
-        .timeout_read(Duration::from_secs(60))
-        .build();
+    let agent = agent();
     let fetch = |name: &str| -> Result<Vec<u8>, ServerError> {
         let mut bytes = Vec::new();
         agent
@@ -206,6 +313,7 @@ pub fn ensure(paths: &Paths, version: &str, progress: Progress) -> Result<PathBu
             &format!("the release of {version} lists version {}", index.version),
         ));
     }
+    check_app(&index, APP_VERSION)?;
     let entry = entry_for(&index, platform())?.clone();
     // Release assets are flat: the archive is published under its file name alone.
     let name = entry.archive.rsplit('/').next().unwrap_or_default();
@@ -224,26 +332,26 @@ pub fn ensure(paths: &Paths, version: &str, progress: Progress) -> Result<PathBu
     if installed.as_ref().is_ok() || installed.as_ref().is_err_and(|e| e.code == "BAD_ARCHIVE") {
         let _ = std::fs::remove_file(&archive);
     }
-    installed?;
-    Ok(dir)
+    installed
 }
 
 /// Installs the payload from a release folder on disk (`index.json`, `index.json.sig` and the archive,
-/// as a release publishes them), checked against `keys` exactly as a download is.
+/// as a release publishes them), checked against `keys` exactly as a download is, without making it the
+/// one in use. Returns its version and folder.
 pub fn install_release_dir(
     paths: &Paths,
     dir: &Path,
     keys: &[[u8; 32]],
-) -> Result<PathBuf, ServerError> {
+) -> Result<(String, PathBuf), ServerError> {
     let read = |name: &str| {
         std::fs::read(dir.join(name)).map_err(|e| ServerError::io(&format!("read {name}"), e))
     };
     let index = verify_index(&read("index.json")?, &read("index.json.sig")?, keys)?;
+    check_app(&index, APP_VERSION)?;
     let entry = entry_for(&index, platform())?;
     let installed_dir = paths.payload(&index.version);
     if installed(&installed_dir, &index.version) {
-        set_current(paths, &index.version)?;
-        return Ok(installed_dir);
+        return Ok((index.version.clone(), installed_dir));
     }
     // As the release workflow lays it out (`<version>/<archive>`), or flat as a GitHub Release holds it.
     let nested = dir.join(&entry.archive);
@@ -252,7 +360,8 @@ pub fn install_release_dir(
     } else {
         dir.join(entry.archive.rsplit('/').next().unwrap_or_default())
     };
-    install_archive(paths, &index, &archive)
+    let installed_dir = install_archive(paths, &index, &archive)?;
+    Ok((index.version.clone(), installed_dir))
 }
 
 /// The keys a release must be signed with: the ones pinned in this build.
@@ -345,8 +454,8 @@ pub fn sha256_file(path: &Path) -> std::io::Result<String> {
     Ok(to_hex(&hasher.finalize()))
 }
 
-/// Checks `archive` against the index entry for this platform, unpacks it beside the other payloads
-/// and makes it the one in use. `index` must come from `verify_index`.
+/// Checks `archive` against the index entry for this platform and unpacks it beside the other payloads.
+/// `index` must come from `verify_index`.
 pub fn install_archive(
     paths: &Paths,
     index: &Index,
@@ -380,7 +489,6 @@ pub fn install_archive(
         std::fs::remove_dir_all(&dir).map_err(|e| ServerError::io("replace the payload", e))?;
     }
     std::fs::rename(&staging, &dir).map_err(|e| ServerError::io("move the payload", e))?;
-    set_current(paths, &index.version)?;
     Ok(dir)
 }
 
@@ -533,6 +641,47 @@ mod tests {
     }
 
     #[test]
+    fn versions_are_ordered_by_number_then_release() {
+        use std::cmp::Ordering::*;
+        assert_eq!(compare("0.10.0", "0.9.9"), Some(Greater));
+        assert_eq!(compare("1.2.3", "1.2.3"), Some(Equal));
+        assert_eq!(compare("1.2.3-test", "1.2.3"), Some(Less));
+        assert_eq!(compare("1.2", "1.2.0"), None);
+        assert!(newer("0.2.0", "0.1.9") && !newer("0.1.0", "0.1.0"));
+        assert_eq!(
+            newest_server(
+                [
+                    "v9.9.9",
+                    "server-v0.2.0",
+                    "server-v0.10.0",
+                    "server-vX",
+                    "server-v0.3.0-rc"
+                ]
+                .into_iter()
+            )
+            .as_deref(),
+            Some("0.10.0")
+        );
+        assert_eq!(newest_server(["v1.0.0"].into_iter()), None);
+    }
+
+    #[test]
+    fn a_release_for_a_newer_app_is_refused() {
+        let text = String::from_utf8(index_json("1.2.3", &"a".repeat(64), 10))
+            .unwrap()
+            .replace(r#""platforms""#, r#""minAppVersion":"0.5.0","platforms""#);
+        let sig = key().sign(text.as_bytes()).to_bytes();
+        let index =
+            verify_index(text.as_bytes(), &sig, &[key().verifying_key().to_bytes()]).unwrap();
+        assert_eq!(check_app(&index, "0.4.9").unwrap_err().code, "APP_TOO_OLD");
+        assert!(check_app(&index, "0.5.0").is_ok());
+        let plain = index_json("1.2.3", &"a".repeat(64), 10);
+        let sig = key().sign(&plain).to_bytes();
+        let index = verify_index(&plain, &sig, &[key().verifying_key().to_bytes()]).unwrap();
+        assert!(check_app(&index, "0.0.1").is_ok());
+    }
+
+    #[test]
     fn release_url_follows_the_download_override() {
         assert!(release_url("1.2.3").ends_with("/download/server-v1.2.3"));
     }
@@ -663,7 +812,11 @@ mod tests {
             std::fs::read_to_string(dir.join("hub/dist/main.js")).unwrap(),
             "x"
         );
+        // Installing does not switch: the caller does, once it is ready to.
+        assert_eq!(current(&paths), None);
+        set_current(&paths, "1.2.3").unwrap();
         assert_eq!(current(&paths), Some(dir.clone()));
+        assert_eq!(current_version(&paths).as_deref(), Some("1.2.3"));
         // Installing again replaces the folder instead of failing on it.
         install_archive(&paths, &index, &archive).unwrap();
 
