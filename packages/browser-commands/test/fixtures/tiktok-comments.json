@@ -1,0 +1,11 @@
+{
+  "status_code": 0,
+  "cursor": 50,
+  "has_more": 1,
+  "total": 3,
+  "comments": [
+    { "cid": "7300000000000000101", "text": "Giá bao nhiêu vậy shop? Ib mình nhé", "create_time": 1796646000, "reply_comment_total": 1, "user": { "unique_id": "buyer.demo", "nickname": "Người Mua", "uid": "1", "sec_uid": "x" } },
+    { "cid": "7300000000000000102", "text": "   ", "create_time": 1796646100, "user": { "unique_id": "blank.demo", "nickname": "Trống" } },
+    { "text": "Không có mã", "create_time": 1796646200, "user": { "unique_id": "noid.demo" } }
+  ]
+}

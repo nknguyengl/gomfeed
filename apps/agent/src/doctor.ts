@@ -50,6 +50,7 @@ const LOGIN_COOKIES = [
   ['Threads', 'threads.com', 'sessionid'],
   ['X', 'x.com', 'auth_token'],
   ['Reddit', 'reddit.com', 'reddit_session'],
+  ['TikTok', 'tiktok.com', 'sessionid'],
 ] as const;
 
 const onDomain = (cookieDomain: string, site: string) => {

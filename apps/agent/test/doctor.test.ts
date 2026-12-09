@@ -167,7 +167,7 @@ describe('doctor', () => {
 
   describe('loggedInNetworks', () => {
     it('matches each network\'s login cookie on its own domain only', () => {
-      expect(loggedInNetworks([{ name: 'sessionid', domain: '.instagram.com' }, { name: 'sessionid', domain: 'www.threads.com' }, { name: 'reddit_session', domain: '.reddit.com' }])).toEqual(['Instagram', 'Threads', 'Reddit']);
+      expect(loggedInNetworks([{ name: 'sessionid', domain: '.instagram.com' }, { name: 'sessionid', domain: 'www.threads.com' }, { name: 'reddit_session', domain: '.reddit.com' }, { name: 'sessionid', domain: '.tiktok.com' }])).toEqual(['Instagram', 'Threads', 'Reddit', 'TikTok']);
       expect(loggedInNetworks([{ name: 'auth_token', domain: 'notx.com' }, { name: 'c_user', domain: 'facebook.com.evil' }])).toEqual([]);
     });
   });

@@ -26,6 +26,7 @@ const EXPECTED = {
   'reddit/read': 'read',
   'reddit/user-comments': 'read',
   'reddit/comment': 'write',
+  'tiktok/search-comments': 'read',
 };
 
 describe('commands', () => {

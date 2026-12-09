@@ -1,7 +1,7 @@
 // The only commands this agent runs. The hub names a feed source, never a browser command or flag;
 // every job is re-parsed here with the strict contract schemas, and a refusal never spawns the command host.
 import { z } from 'zod';
-import { Job, type FeedSourceName, type JobError, type ReadFeedInput, type SocialPlatform } from '@gomfeed/contracts/agent';
+import { Job, type FeedSourceName, type JobError, type ReadFeedInput, type WritePlatform } from '@gomfeed/contracts/agent';
 
 /** Posts opened per Instagram run for the real caption, author and time; the rest keep the grid alt text. */
 export const INSTAGRAM_DETAILS_PER_RUN = 10;
@@ -34,6 +34,7 @@ export const FEED_COMMANDS: { [S in FeedSourceName]: FeedCommand<S> } = {
     args: (_f, limit) => ({ limit, details: INSTAGRAM_DETAILS_PER_RUN }),
   },
   'x.feed': { site: 'twitter', command: 'timeline', maxLimit: 100, args: (f, limit) => ({ type: f.type, limit }) },
+  'tiktok.search': { site: 'tiktok', command: 'search-comments', maxLimit: 100, args: (f, limit) => ({ q: f.q, limit }) },
 };
 
 export function planReadFeed(input: ReadFeedInput): PlannedCommand {
@@ -47,7 +48,7 @@ export function planReadFeed(input: ReadFeedInput): PlannedCommand {
 const withSubdomains = (...domains: string[]) => domains.flatMap((d) => [d, `www.${d}`, `m.${d}`]);
 
 /** Hosts a write/verify URL may point at, per platform. */
-export const ALLOWED_HOSTS: Record<SocialPlatform, ReadonlySet<string>> = {
+export const ALLOWED_HOSTS: Record<WritePlatform, ReadonlySet<string>> = {
   facebook: new Set(withSubdomains('facebook.com')),
   threads: new Set(withSubdomains('threads.net', 'threads.com')),
   reddit: new Set(withSubdomains('reddit.com')),
@@ -55,7 +56,7 @@ export const ALLOWED_HOSTS: Record<SocialPlatform, ReadonlySet<string>> = {
   instagram: new Set(withSubdomains('instagram.com')),
 };
 
-export function isAllowedPostUrl(platform: SocialPlatform, raw: string): boolean {
+export function isAllowedPostUrl(platform: WritePlatform, raw: string): boolean {
   let url: URL;
   try {
     url = new URL(raw);

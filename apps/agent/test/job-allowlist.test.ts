@@ -14,6 +14,7 @@ describe('feed allowlist', () => {
     expect(plan({ source: 'instagram.explore' }, 70)).toEqual({ site: 'instagram', command: 'explore-feed', args: { limit: 50, details: 10 } });
     expect(plan({ source: 'x.feed' }, 100)).toEqual({ site: 'twitter', command: 'timeline', args: { type: 'for-you', limit: 100 } });
     expect(plan({ source: 'x.feed', type: 'following' }, 5).args).toEqual({ type: 'following', limit: 5 });
+    expect(plan({ source: 'tiktok.search', q: ' sơn nhà ' }, 100)).toEqual({ site: 'tiktok', command: 'search-comments', args: { q: 'sơn nhà', limit: 100 } });
   });
 
   it('accepts only https URLs on the platform hosts, without port or credentials', () => {
@@ -58,6 +59,15 @@ describe('admitJob', () => {
       const a = refused(repliesJob({ input: { ...repliesJob().input, ...over } }));
       expect(a.error).toMatchObject({ code: 'BAD_INPUT', retryable: false });
       expect(a.kind).toBe('read.replies');
+    }
+  });
+
+  it('admits a TikTok search read, and refuses a TikTok write or verify before anything runs', () => {
+    expect(admitJob(readJob({ input: { feed: { source: 'tiktok.search', q: 'sơn nhà' }, limit: 50 } }), [PROFILE]).ok).toBe(true);
+    for (const kind of ['write.comment', 'verify.comment']) {
+      const a = admitJob(writeJob({ kind, input: { ...writeJob().input, platform: 'tiktok', url: 'https://www.tiktok.com/@a/video/1' } }), [PROFILE], true);
+      if (a.ok) throw new Error('expected a refusal');
+      expect(a.error).toMatchObject({ code: 'BAD_INPUT', retryable: false });
     }
   });
 

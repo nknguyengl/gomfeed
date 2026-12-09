@@ -12,7 +12,7 @@ import { errorText, useStrings } from './lib/i18n';
 export type Busy = null | 'checking' | 'install' | 'login' | 'finish' | 'writes';
 
 /** The networks the agent recognizes a login for, in its own order (apps/agent doctor.ts). */
-export const NETWORKS = ['Facebook', 'Instagram', 'Threads', 'X', 'Reddit'] as const;
+export const NETWORKS = ['Facebook', 'Instagram', 'Threads', 'X', 'Reddit', 'TikTok'] as const;
 /** The networks step reads the profile's window this often while it is on screen. */
 export const NETWORKS_POLL_MS = 3000;
 

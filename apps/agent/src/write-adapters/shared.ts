@@ -1,6 +1,6 @@
 // What every comment adapter shares: the runner contract, the "before the submit" boundary, and the
 // comparisons used to recognise the account and a comment's text.
-import type { SocialPlatform, VerifyCommentInput, WriteCommentInput } from '@gomfeed/contracts/agent';
+import type { WritePlatform, VerifyCommentInput, WriteCommentInput } from '@gomfeed/contracts/agent';
 import { AgentError, NotPostedError, errorMessage } from '../agent-error.ts';
 import { isAllowedPostUrl } from '../job-allowlist.ts';
 import type { CommandRunner } from '../command-runner.ts';
@@ -42,7 +42,7 @@ export async function beforeSubmit<T>(step: () => Promise<T>): Promise<T> {
 }
 
 /** A comment URL worth reporting: https, on the platform's own hosts, within the contract's bound. */
-export function safeCommentUrl(platform: SocialPlatform, raw: unknown): string | null {
+export function safeCommentUrl(platform: WritePlatform, raw: unknown): string | null {
   if (typeof raw !== 'string' || raw.length > 2000) return null;
   return isAllowedPostUrl(platform, raw) ? raw : null;
 }

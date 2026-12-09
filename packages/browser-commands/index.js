@@ -17,6 +17,7 @@ import './reddit-whoami.js';
 import './reddit-read.js';
 import './reddit-user-comments.js';
 import './reddit-comment.js';
+import './tiktok-search-comments.js';
 import { registeredCommands } from './registry.js';
 
 export const commands = registeredCommands();

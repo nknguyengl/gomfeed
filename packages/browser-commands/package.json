@@ -4,7 +4,7 @@
   "private": true,
   "license": "Apache-2.0",
   "type": "module",
-  "description": "Browser commands the agent runs in a member's Chrome: facebook group-feed/home-feed, reddit home-feed, instagram explore-feed, threads home-feed; facebook/threads/instagram post-comment and find-comment; facebook/threads comment-replies; twitter timeline/profile/thread/reply; reddit whoami/read/user-comments/comment",
+  "description": "Browser commands the agent runs in a member's Chrome: facebook group-feed/home-feed, reddit home-feed, instagram explore-feed, threads home-feed; facebook/threads/instagram post-comment and find-comment; facebook/threads comment-replies; twitter timeline/profile/thread/reply; reddit whoami/read/user-comments/comment; tiktok search-comments",
   "main": "index.js",
   "exports": {
     ".": "./index.js"

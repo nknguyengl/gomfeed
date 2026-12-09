@@ -113,6 +113,7 @@ const LOGIN_PAGES = [
   ['Threads', 'https://www.threads.com/'],
   ['X', 'https://x.com/'],
   ['Reddit', 'https://www.reddit.com/'],
+  ['TikTok', 'https://www.tiktok.com/'],
 ] as const;
 
 /** Whether the profile has a Chrome directory yet; a job on one without it reports NEED_LOGIN. */

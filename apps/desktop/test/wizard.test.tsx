@@ -4,7 +4,7 @@ import en from '../ui/i18n/en.json';
 import vi_ from '../ui/i18n/vi.json';
 import type { Bridge, FinishResult, ProfileLogin, Step, WizardState } from '../ui/src/lib/bridge';
 import { fill, guessLang } from '../ui/src/lib/i18n';
-import { NETWORKS_POLL_MS } from '../ui/src/steps';
+import { NETWORKS, NETWORKS_POLL_MS } from '../ui/src/steps';
 import { Wizard } from '../ui/src/wizard';
 
 afterEach(() => {
@@ -205,11 +205,11 @@ describe('wizard', () => {
     render(<Wizard bridge={bridge} />);
     const next = await screen.findByRole('button', { name: en.app.continue });
     expect((next as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getAllByText(en.networks.unknown)).toHaveLength(5);
+    expect(screen.getAllByText(en.networks.unknown)).toHaveLength(NETWORKS.length);
 
     await act(() => vi.advanceTimersByTimeAsync(NETWORKS_POLL_MS));
     expect(screen.getByText(en.networks.seen)).toBeTruthy();
-    expect(screen.getAllByText(en.networks.notSeen)).toHaveLength(4);
+    expect(screen.getAllByText(en.networks.notSeen)).toHaveLength(NETWORKS.length - 1);
     expect((next as HTMLButtonElement).disabled).toBe(false);
 
     fireEvent.click(next);
@@ -409,7 +409,7 @@ describe('checklist', () => {
     render(<Wizard bridge={bridge} />);
     expect(await screen.findByText(en.networks.waiting)).toBeTruthy();
     expect(screen.getByRole('button', { name: en.networks.open }).dataset.variant).toBe('outline');
-    expect(screen.getAllByText(en.networks.notSeen)).toHaveLength(5);
+    expect(screen.getAllByText(en.networks.notSeen)).toHaveLength(NETWORKS.length);
   });
 
   it('while the Chrome window is closed, "Open Chrome" is the primary button', async () => {
