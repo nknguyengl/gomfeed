@@ -177,6 +177,8 @@ function installedPackages(root: string): string[] {
  */
 export function pruneDependencies(app: string): { kept: number; removed: string[] } {
   const root = resolve(app);
+  /** A folder of the app as a path relative to it, with `/` on every OS. */
+  const rel = (dir: string): string => dir.slice(root.length + 1).split(sep).join('/');
   const lookup = (name: string, from: string): string | undefined => {
     for (let dir = from; ; dir = dirname(dir)) {
       const candidate = join(dir, 'node_modules', ...name.split('/'));
@@ -197,7 +199,7 @@ export function pruneDependencies(app: string): { kept: number; removed: string[
   for (let next = queue.shift(); next; next = queue.shift()) {
     const found = lookup(next.name, next.from);
     if (!found) {
-      if (next.required) throw new Error(`${next.name}, needed by ${next.from.slice(root.length + 1) || 'the app'}, is not installed`);
+      if (next.required) throw new Error(`${next.name}, needed by ${rel(next.from) || 'the app'}, is not installed`);
       continue;
     }
     if (kept.has(found)) continue;
@@ -208,7 +210,7 @@ export function pruneDependencies(app: string): { kept: number; removed: string[
   for (const dir of installedPackages(root)) {
     if (kept.has(dir) || !existsSync(dir)) continue;
     rmSync(dir, { recursive: true });
-    removed.push(dir.slice(root.length + 1).split(sep).join('/'));
+    removed.push(rel(dir));
   }
   return { kept: kept.size, removed };
 }
