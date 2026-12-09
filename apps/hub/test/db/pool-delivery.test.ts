@@ -10,7 +10,7 @@ import type { TenantDb } from '../../src/platform/db/with-tenant.ts';
 import { TENANT_DB } from '../../src/platform/nest/db-tokens.ts';
 import { TenantTx } from '../../src/platform/nest/tenant-transaction.ts';
 import { everyTask } from '../../src/modules/llm/app/hub-models.ts';
-import type { LlmClient } from '../../src/platform/llm/llm-client.ts';
+import { LlmError, type LlmClient } from '../../src/platform/llm/llm-client.ts';
 import { createWorkspace, signUp, startTestHub, type SignedUp, type TestHub } from './hub-client.ts';
 import { addToCatalog, groupKey, headRev, newFeed, newIndustry, pickIndustry, poolPost, type PoolPost } from './pool-helpers.ts';
 import { POOL_DELIVERY_PAGE } from '../../src/modules/collect/app/pool-delivery.ts';
@@ -35,16 +35,25 @@ class ScriptedRsshub implements RsshubFetcher {
   }
 }
 
-/** Labels by keyword; counts calls. */
-let modelCalls = 0;
+/**
+ * Labels by keyword and keeps each call's system message. It is also the default model of every
+ * workspace other test files left in the database, which the `classify.tick` schedule labels
+ * meanwhile, so a test counts only the calls that name its own industry. The burst test's edit is
+ * refused: otherwise the `classify.pool-tick` schedule could label it at any minute.
+ */
+const systemMessages: string[] = [];
 const fakeLlm: LlmClient = {
   model: 'fake-model',
   complete(request) {
-    modelCalls++;
+    systemMessages.push(request.messages[0]?.content ?? '');
     const user = request.messages.at(-1)?.content ?? '';
+    if (user.includes(UNLABELLED_EDIT)) return Promise.reject(new LlmError('UPSTREAM_BROKEN', 'this edit stays unlabelled'));
     return Promise.resolve({ text: JSON.stringify({ ai: false, tech: user.includes('web'), politics: false, industryMatch: user.includes('Cần') }), inputTokens: 1, outputTokens: 1 });
   },
 };
+
+const UNLABELLED_EDIT = 'Cần burst sửa';
+const callsAbout = (industryName: string) => systemMessages.filter((m) => m.includes(`Industry: ${industryName}`)).length;
 
 const post = (id: string, text: string): DataItem => ({
   guid: `facebook:${id}`,
@@ -70,11 +79,12 @@ async function newWorkspace(label: string): Promise<Workspace> {
 }
 
 /** An industry whose catalog lists one group. */
-async function industryOf(tag: string): Promise<{ industryId: string; group: string }> {
-  const industryId = await newIndustry(systemPool, `Pool delivery ${tag} ${randomUUID().slice(0, 6)}`);
+async function industryOf(tag: string): Promise<{ industryId: string; name: string; group: string }> {
+  const name = `Pool delivery ${tag} ${randomUUID().slice(0, 6)}`;
+  const industryId = await newIndustry(systemPool, name);
   const group = `deliver-${randomUUID().slice(0, 8)}`;
   await addToCatalog(systemPool, industryId, groupKey(group));
-  return { industryId, group };
+  return { industryId, name, group };
 }
 
 /** A workspace that picked the industry, and so is subscribed to its pool. */
@@ -138,7 +148,7 @@ afterAll(async () => {
 
 describe('delivery from the pool', () => {
   it('reads a feed once for two workspaces, which both get its posts labelled, and an edit as a new version', async () => {
-    const { industryId, group } = await industryOf('e2e');
+    const { industryId, name, group } = await industryOf('e2e');
     const a = await subscriber('deliver-a', industryId);
     const b = await subscriber('deliver-b', industryId);
     const id = randomUUID().slice(0, 8);
@@ -156,7 +166,7 @@ describe('delivery from the pool', () => {
 
     expect(rsshub.readsOf(group)).toBe(1);
     // Labelled once by the hub model for the industry, not once per workspace.
-    expect(modelCalls).toBe(1);
+    expect(callsAbout(name)).toBe(1);
     for (const ws of [a, b]) {
       expect(await itemsOf(ws.id)).toEqual([{ native_id: id, text: 'Cần làm web bán hàng', industry_match: true, at_text: true, versions: 0 }]);
       expect(await classifyCalls(ws.id)).toBe(0);
@@ -216,7 +226,7 @@ describe('delivery from the pool', () => {
 
       // The pool post's text changes and is not labelled yet: it is not served with its old label.
       const edited = all.find((h) => h.text === 'Cần burst 0')!.native_id;
-      await systemPool.query(`update pool_items set text = 'Cần burst sửa', text_rev = nextval('pool_rev_seq') where native_id = $1`, [edited]);
+      await systemPool.query(`update pool_items set text = $2, text_rev = nextval('pool_rev_seq') where native_id = $1`, [edited, UNLABELLED_EDIT]);
       await makeDue(ws);
       await tick();
       expect((await itemsOf(ws.id)).find((h) => h.native_id === edited)!.text).toBe('Cần burst 0');

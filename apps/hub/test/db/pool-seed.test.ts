@@ -8,12 +8,17 @@ import type { LlmClient } from '../../src/platform/llm/llm-client.ts';
 import { createWorkspace, signUp, startTestHub, type SignedUp, type TestHub } from './hub-client.ts';
 import { addToCatalog, groupKey, headRev as feedHead, newFeed, newIndustry, pickIndustry as pick, poolPost as addPost, type PoolPost } from './pool-helpers.ts';
 
-/** Any call to it fails the seed's promise of no model calls. */
-let modelCalls = 0;
+/**
+ * Keeps each call's system message: a call that names the test's industry breaks the seed's promise
+ * of no model calls. Calls for workspaces other test files left in the database, which the
+ * `classify.tick` schedule labels with this default model meanwhile, name other industries or none.
+ */
+const systemMessages: string[] = [];
+const callsAbout = (industryName: string) => systemMessages.filter((m) => m.includes(`Industry: ${industryName}`)).length;
 const fakeLlm: LlmClient = {
   model: 'fake-model',
-  complete() {
-    modelCalls++;
+  complete(request) {
+    systemMessages.push(request.messages[0]?.content ?? '');
     return Promise.resolve({ text: '{}', inputTokens: null, outputTokens: null });
   },
 };
@@ -66,11 +71,12 @@ const classifyCalls = async (ws: Workspace) =>
   Number((await systemPool.query<{ n: string }>(`select count(*) as n from llm_calls where workspace_id = $1 and task = 'classify'`, [ws.id])).rows[0]!.n);
 
 /** An industry whose catalog lists one group, with the pool feed of that group. */
-async function industryWithFeed(tag: string): Promise<{ industryId: string; group: string; feedId: string }> {
-  const industryId = await newIndustry(systemPool, `Pool seed ${tag} ${randomUUID().slice(0, 6)}`);
+async function industryWithFeed(tag: string): Promise<{ industryId: string; name: string; group: string; feedId: string }> {
+  const name = `Pool seed ${tag} ${randomUUID().slice(0, 6)}`;
+  const industryId = await newIndustry(systemPool, name);
   const group = `seed-${randomUUID().slice(0, 8)}`;
   await addToCatalog(systemPool, industryId, groupKey(group));
-  return { industryId, group, feedId: await newFeed(systemPool, group) };
+  return { industryId, name, group, feedId: await newFeed(systemPool, group) };
 }
 
 beforeAll(async () => {
@@ -85,12 +91,11 @@ afterAll(async () => {
 
 describe('seeding from the pool', () => {
   it('gives a workspace that picks an industry its newest matching posts, labelled, with no model call', async () => {
-    const { industryId, feedId } = await industryWithFeed('newest');
+    const { industryId, name, feedId } = await industryWithFeed('newest');
     for (let i = 0; i < POOL_SEED_MAX + 5; i++) await poolPost(feedId, industryId, { text: `Cần thiết kế ${i}`, ageDays: 1 + i / 100, match: true });
     await poolPost(feedId, industryId, { text: 'Không liên quan', ageDays: 0.5, match: false });
     await poolPost(feedId, industryId, { text: 'Cũ quá', ageDays: POOL_SEED_DAYS + 1, match: true });
     const ws = await newWorkspace('seed-newest');
-    const callsBefore = modelCalls;
 
     await pickIndustry(ws, industryId);
 
@@ -102,7 +107,7 @@ describe('seeding from the pool', () => {
     }
     // The newest ones.
     expect(seeded.map((i) => Number(i.text.split(' ').at(-1))).toSorted((a, b) => a - b)).toEqual([...Array(POOL_SEED_MAX).keys()]);
-    expect(modelCalls).toBe(callsBefore);
+    expect(callsAbout(name)).toBe(0);
     expect(await classifyCalls(ws)).toBe(0);
     expect(await subscriptionRev(ws)).toBe(await headRev(feedId, industryId));
     expect((await ws.owner.browser.getJson<ItemMatchCount>(`/api/w/${ws.id}/items/matches`)).industry).toBe(POOL_SEED_MAX);
