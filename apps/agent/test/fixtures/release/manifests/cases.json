@@ -1,0 +1,87 @@
+{
+ "cases": [
+  {
+   "dir": "valid/1.2.3",
+   "expect": "OK",
+   "files": 4,
+   "name": "valid",
+   "platform": "darwin-arm64",
+   "version": "1.2.3"
+  },
+  {
+   "dir": "valid/1.2.3",
+   "expect": "PLATFORM_MISMATCH",
+   "name": "wrong platform",
+   "platform": "win32-x64",
+   "version": "1.2.3"
+  },
+  {
+   "dir": "hash-mismatch/1.2.3",
+   "expect": "HASH_MISMATCH",
+   "name": "a file changed after signing",
+   "platform": "darwin-arm64",
+   "version": "1.2.3"
+  },
+  {
+   "dir": "version-mismatch/1.2.4",
+   "expect": "VERSION_MISMATCH",
+   "name": "directory name differs from the manifest version",
+   "platform": "darwin-arm64",
+   "version": "1.2.4"
+  },
+  {
+   "dir": "bad-signature/1.2.3",
+   "expect": "BAD_SIGNATURE",
+   "name": "signed with a key that is not pinned",
+   "platform": "darwin-arm64",
+   "version": "1.2.3"
+  },
+  {
+   "dir": "unsigned/1.2.3",
+   "expect": "MISSING",
+   "name": "no signature file",
+   "platform": "darwin-arm64",
+   "version": "1.2.3"
+  },
+  {
+   "dir": "extra/1.2.3",
+   "expect": "EXTRA",
+   "name": "a file the manifest does not list",
+   "platform": "darwin-arm64",
+   "version": "1.2.3"
+  },
+  {
+   "dir": "missing/1.2.3",
+   "expect": "MISSING",
+   "name": "a listed file is missing",
+   "platform": "darwin-arm64",
+   "version": "1.2.3"
+  },
+  {
+   "dir": "bad-manifest/1.2.3",
+   "expect": "BAD_MANIFEST",
+   "name": "a manifest path escapes the directory",
+   "platform": "darwin-arm64",
+   "version": "1.2.3"
+  },
+  {
+   "dir": "path-collision/1.2.3",
+   "expect": "PATH_COLLISION",
+   "name": "two manifest paths differ only by case",
+   "platform": "darwin-arm64",
+   "version": "1.2.3"
+  }
+ ],
+ "note": "verify <dir> as version <version> on <platform> with the key in test-public-key.txt; expect OK or the error code",
+ "symlinkRootNote": "create a symlink named <version> in a temporary directory pointing at manifests/<target>, verify the link as above; expect the error code for the manifest path <path>",
+ "symlinkRoots": [
+  {
+   "expect": "NOT_REGULAR",
+   "name": "the release directory is a symlink to a valid tree",
+   "path": ".",
+   "platform": "darwin-arm64",
+   "target": "valid/1.2.3",
+   "version": "1.2.3"
+  }
+ ]
+}

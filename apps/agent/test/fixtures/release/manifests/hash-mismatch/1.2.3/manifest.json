@@ -1,0 +1,11 @@
+{
+ "files": {
+  "agent.mjs": "035b6932b33e314bf59acd79dd2989758b9420543be87a457966ffb90ea37b9b",
+  "browser-commands/index.js": "b99b4244ec5216e33ed98cad967ff62e24fccdaa96b9847dc847896697e08103",
+  "command-host.mjs": "ddedd35c7cd8696c89db5487243db43621c7c83b7352610df3abc738ce4a26c8",
+  "node": "ae47729a6f1c1e25d38e555156046be406e738c4dbcc1c466e397d76c564a640"
+ },
+ "platform": "darwin-arm64",
+ "schema": 1,
+ "version": "1.2.3"
+}

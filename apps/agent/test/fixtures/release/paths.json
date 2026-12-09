@@ -1,0 +1,103 @@
+{
+ "manifestPaths": {
+  "invalid": [
+   "",
+   "/agent.mjs",
+   "a//b",
+   "a/./b",
+   "a/../b",
+   "..",
+   ".",
+   "a\\b",
+   "C:/x",
+   "a:b",
+   "dir/",
+   "trail.",
+   "trail ",
+   "tab\there",
+   "café"
+  ],
+  "valid": [
+   "agent.mjs",
+   "node",
+   "node.exe",
+   "command-host.mjs",
+   "browser-commands/index.js",
+   "a b/c-d_e.f~g",
+   ".hidden/x"
+  ]
+ },
+ "note": "dataDir, localDir and updatesDir for each environment; Windows separators are backslashes",
+ "updateDirs": [
+  {
+   "env": {},
+   "expect": {
+    "browsersDir": "/Users/me/Library/Application Support/gomfeed-agent/browsers",
+    "dataDir": "/Users/me/Library/Application Support/gomfeed-agent",
+    "localDir": "/Users/me/Library/Application Support/gomfeed-agent",
+    "updatesDir": "/Users/me/Library/Application Support/gomfeed-agent/updates"
+   },
+   "home": "/Users/me",
+   "name": "macOS default",
+   "platform": "darwin"
+  },
+  {
+   "env": {
+    "GOMFEED_AGENT_HOME": " /srv/agent "
+   },
+   "expect": {
+    "browsersDir": "/srv/agent/browsers",
+    "dataDir": "/srv/agent",
+    "localDir": "/srv/agent",
+    "updatesDir": "/srv/agent/updates"
+   },
+   "home": "/Users/me",
+   "name": "macOS with GOMFEED_AGENT_HOME",
+   "platform": "darwin"
+  },
+  {
+   "env": {
+    "APPDATA": "C:\\Users\\me\\AppData\\Roaming",
+    "LOCALAPPDATA": "D:\\Local"
+   },
+   "expect": {
+    "browsersDir": "D:\\Local\\gomfeed-agent\\browsers",
+    "dataDir": "C:\\Users\\me\\AppData\\Roaming\\gomfeed-agent",
+    "localDir": "D:\\Local\\gomfeed-agent",
+    "updatesDir": "D:\\Local\\gomfeed-agent\\updates"
+   },
+   "home": "C:\\Users\\me",
+   "name": "Windows with APPDATA and LOCALAPPDATA",
+   "platform": "win32"
+  },
+  {
+   "env": {
+    "LOCALAPPDATA": "  "
+   },
+   "expect": {
+    "browsersDir": "C:\\Users\\me\\AppData\\Local\\gomfeed-agent\\browsers",
+    "dataDir": "C:\\Users\\me\\AppData\\Roaming\\gomfeed-agent",
+    "localDir": "C:\\Users\\me\\AppData\\Local\\gomfeed-agent",
+    "updatesDir": "C:\\Users\\me\\AppData\\Local\\gomfeed-agent\\updates"
+   },
+   "home": "C:\\Users\\me",
+   "name": "Windows without APPDATA or LOCALAPPDATA",
+   "platform": "win32"
+  },
+  {
+   "env": {
+    "GOMFEED_AGENT_HOME": "E:\\agent",
+    "LOCALAPPDATA": "D:\\Local"
+   },
+   "expect": {
+    "browsersDir": "E:\\agent\\browsers",
+    "dataDir": "E:\\agent",
+    "localDir": "E:\\agent",
+    "updatesDir": "E:\\agent\\updates"
+   },
+   "home": "C:\\Users\\me",
+   "name": "Windows with GOMFEED_AGENT_HOME",
+   "platform": "win32"
+  }
+ ]
+}

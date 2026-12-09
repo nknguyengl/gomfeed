@@ -1,0 +1,10 @@
+# Ed25519 public keys a packaged agent and the launcher trust for release manifests and indexes.
+# One key per line: the 64 hex characters of the raw 32-byte public key. Blank lines and text after
+# `#` are ignored. Two lines are allowed while a key is being rotated: ship an installer that trusts
+# both keys first, then start signing with the new one.
+#
+# A key is made with `node apps/agent/scripts/release-manifest.ts keygen --out <file>`; its private half
+# signs in the release workflow's `release` environment and never enters the repository.
+
+# Release signing key, created 2026-11-28.
+250dcbf3b0cd038f02282975b32898958f6dc4ad893b8e820c9f1bb48d37fdcf

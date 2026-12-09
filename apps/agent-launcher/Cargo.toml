@@ -1,0 +1,65 @@
+[package]
+name = "agent-launcher"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+publish = false
+license = "Apache-2.0"
+description = "Stable service entry and CLI front for the packaged Gomfeed agent"
+
+[lib]
+name = "agent_launcher"
+path = "src/lib.rs"
+
+[[bin]]
+name = "launcher"
+path = "src/main.rs"
+
+[[bin]]
+name = "gomfeed"
+path = "src/bin/gomfeed.rs"
+
+# Test double for `node`: exits with a scripted code after a scripted delay.
+[[bin]]
+name = "fake-node"
+path = "src/bin/fake-node.rs"
+required-features = ["test-support"]
+
+[[test]]
+name = "supervise"
+path = "tests/supervise.rs"
+required-features = ["test-support"]
+
+[features]
+# Test-only: lets AGENT_LAUNCHER_TEST_KEYS replace the pinned keys and builds `fake-node`.
+# Release builds must never enable it.
+test-support = []
+
+# Pure-Rust deps only: no TLS, no SQLite, so the launcher cross-builds without a C toolchain.
+[dependencies]
+ed25519-dalek = "2"
+sha2 = "0.11"
+serde_json = "1"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+signal-hook = "0.3"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_System_Console",
+  "Win32_System_JobObjects",
+  "Win32_System_Threading",
+] }
+
+[dev-dependencies]
+ed25519-dalek = "2"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

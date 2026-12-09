@@ -1,0 +1,30 @@
+{
+  "name": "agent",
+  "version": "0.1.6",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "Agent on a member's machine: runs hub jobs in a Chrome profile it manages for each agent profile",
+  "type": "module",
+  "bin": {
+    "gomfeed": "src/main.ts"
+  },
+  "engines": {
+    "node": "^26.13.0"
+  },
+  "scripts": {
+    "gomfeed": "node src/main.ts",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@gomfeed/contracts": "workspace:*",
+    "playwright-core": "1.65.2",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "esbuild": "0.28.2",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.1"
+  }
+}

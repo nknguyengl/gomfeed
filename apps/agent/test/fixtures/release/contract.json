@@ -1,0 +1,68 @@
+{
+ "bootFailureLimit": 3,
+ "dataFiles": {
+  "agentLock": "agent.lock",
+  "drainRequest": "drain-request"
+ },
+ "exitCodes": {
+  "integrityFailed": 65,
+  "notReady": 78,
+  "restartForUpdate": 75,
+  "stopped": 0
+ },
+ "integrityCodes": [
+  "BAD_SIGNATURE",
+  "BAD_MANIFEST",
+  "VERSION_MISMATCH",
+  "PLATFORM_MISMATCH",
+  "NOT_REGULAR",
+  "MISSING",
+  "EXTRA",
+  "HASH_MISMATCH",
+  "PATH_COLLISION"
+ ],
+ "launcherEnv": {
+  "home": "GOMFEED_AGENT_HOME",
+  "installRoot": "AGENT_INSTALL_ROOT",
+  "version": "AGENT_VERSION"
+ },
+ "launcherStateExample": {
+  "bad": [
+   "1.2.4"
+  ],
+  "bootFailures": {
+   "count": 3,
+   "version": "1.2.4"
+  },
+  "lastRollback": {
+   "at": "2026-12-01T08:00:00.000Z",
+   "from": "1.2.4",
+   "reason": "crashed 3 times at startup (last exit 1)",
+   "to": "1.2.3"
+  },
+  "schema": 1
+ },
+ "manifestFiles": {
+  "manifest": "manifest.json",
+  "signature": "manifest.sig"
+ },
+ "platforms": [
+  "darwin-arm64",
+  "darwin-x64",
+  "win32-x64"
+ ],
+ "pointerFile": "one version name followed by a newline; readers trim surrounding whitespace",
+ "rollbackAck": "the `at` of the acknowledged lastRollback followed by a newline",
+ "startupWindowSeconds": 120,
+ "updateFiles": {
+  "current": "current",
+  "launcherLock": "launcher.lock",
+  "launcherState": "launcher-state.json",
+  "next": "next",
+  "previous": "previous",
+  "rollbackAck": "rollback-ack",
+  "stagingPrefix": "staging-",
+  "versionsDir": "versions"
+ },
+ "versionPattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}(-[0-9A-Za-z.-]{1,32})?$"
+}
