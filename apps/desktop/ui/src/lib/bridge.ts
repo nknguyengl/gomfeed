@@ -109,6 +109,8 @@ export interface ServerState {
   error: UiError | null;
   /** What the server keeps on this computer, in bytes. */
   dataBytes: number | null;
+  /** The server is shared on the internet now. */
+  sharing: boolean;
 }
 
 export interface Backup {

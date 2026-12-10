@@ -24,12 +24,14 @@ export function formatWhen(iso: string, lang: Lang): string {
 }
 
 /**
- * The server's version and updates, its backups and where they are copied, a restore, and deleting the
- * data. `reload` changes when the server's state changes, so this reads its data again.
+ * The server's version and updates (`part` "version"), or its backups and where they are copied, a
+ * restore, and deleting the data (`part` "backups"). `reload` changes when the server's state changes,
+ * so this reads its data again.
  */
 export function ServerDataSection(props: {
   bridge: Bridge;
   lang: Lang;
+  part: 'version' | 'backups';
   reload: string;
   formatBytes: (bytes: number) => string;
   onDeleted: () => void;
@@ -90,11 +92,19 @@ export function ServerDataSection(props: {
 
   if (!data) return null;
   // The failure of the last update or restore, unless one this window started says it already.
-  const failure = error ?? data.failure ?? data.backupError;
+  const failure = error ?? (props.part === 'version' ? data.failure : (data.backupError ?? data.failure));
   const deleteLabel = fill(s.deleteConfirm, { word: DELETE_WORD });
+  const failurePanel = failure && (
+    <ErrorPanel
+      error={failure}
+      disabled={busy !== null}
+      onAction={(action) => (action === 'openLogs' ? void bridge.openLink('logs') : setError(null))}
+    />
+  );
 
-  return (
-    <>
+  if (props.part === 'version') {
+    return (
+      <>
       <section aria-labelledby={`${id}-version`} className={`${CARD} flex flex-col gap-2 px-4 py-3.5`}>
         <div className="flex items-center gap-4">
           <div className="min-w-0 flex-1">
@@ -115,14 +125,14 @@ export function ServerDataSection(props: {
         </div>
         {data.lowDisk && <p className="text-sm text-warn">{s.lowDisk}</p>}
       </section>
+      {failurePanel}
+      </>
+    );
+  }
 
-      {failure && (
-        <ErrorPanel
-          error={failure}
-          disabled={busy !== null}
-          onAction={(action) => (action === 'openLogs' ? void bridge.openLink('logs') : setError(null))}
-        />
-      )}
+  return (
+    <>
+      {failurePanel}
 
       <section aria-labelledby={`${id}-backups`} className={CARD}>
         <div className="px-4 pt-3.5 pb-2">

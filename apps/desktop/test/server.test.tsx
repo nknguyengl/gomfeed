@@ -18,6 +18,7 @@ const RUNNING: ServerState = {
   updateTo: null,
   error: null,
   dataBytes: 1_234_000_000,
+  sharing: false,
 };
 
 const BACKUP_AT = '2026-12-08T02:00:00.000Z';
@@ -103,6 +104,11 @@ function fakeBridge(window: Partial<WindowState>, states: ServerState[], over: P
   return { bridge, fire: (name: string, arg?: unknown) => listeners[name]?.(arg) };
 }
 
+/** Opens one of the server window's tabs from the sidebar; its mark may follow the name. */
+async function openTab(tab: keyof typeof en.control.nav) {
+  fireEvent.click(await screen.findByRole('button', { name: new RegExp(`^${en.control.nav[tab]}`) }));
+}
+
 describe('choosing what this computer is for', () => {
   it('asks a new computer, then shows the server getting ready', async () => {
     const { bridge } = fakeBridge({}, [server({ starting: true }, { phase: 'stopped', postgres: 'stopped', hub: 'stopped', web: 'stopped', url: null })]);
@@ -110,7 +116,7 @@ describe('choosing what this computer is for', () => {
     expect(await screen.findByText(en.role.title)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: en.role.serverButton }));
     expect(bridge.chooseRole).toHaveBeenCalledWith('server');
-    expect(await screen.findByText(en.server.startingTitle, { selector: 'h1' })).toBeTruthy();
+    expect(await screen.findByText(en.server.startingTitle, { selector: 'h2' })).toBeTruthy();
     // A start that has not reported a step yet shows no Start button.
     expect(screen.queryByRole('button', { name: en.server.start })).toBeNull();
   });
@@ -159,7 +165,7 @@ describe('the server on this computer', () => {
     render(<Root bridge={bridge} />);
     await screen.findByText(en.server.runningTitle);
     for (const name of Object.values(en.server.services)) expect(screen.getByText(name)).toBeTruthy();
-    expect(screen.getAllByText(en.server.health.up)).toHaveLength(3);
+    expect(within(screen.getByRole('main')).getAllByText(en.server.health.up)).toHaveLength(3);
     expect(screen.getByText('http://127.0.0.1:51234')).toBeTruthy();
     expect(screen.getByText('1.2 GB')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: en.server.open }));
@@ -234,6 +240,27 @@ describe('the server on this computer', () => {
     }
   });
 
+  it('moves between the tabs from the sidebar, with the keys and the page marked', async () => {
+    const { bridge } = fakeBridge({ screen: 'server' }, [server({ sharing: true })]);
+    render(<Root bridge={bridge} />);
+    await screen.findByText(en.server.runningTitle);
+    const nav = screen.getByRole('navigation', { name: en.control.navLabel });
+    const status = within(nav).getByRole('button', { name: en.control.nav.status });
+    expect(status.getAttribute('aria-current')).toBe('page');
+    expect(within(nav).getByRole('button', { name: `${en.control.nav.share} ${en.control.badge.on}` })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: en.control.head.status.title })).toBeTruthy();
+    status.focus();
+    fireEvent.keyDown(status, { key: 'ArrowDown' });
+    const env = within(nav).getByRole('button', { name: en.control.nav.env });
+    expect(document.activeElement).toBe(env);
+    fireEvent.click(env);
+    expect(env.getAttribute('aria-current')).toBe('page');
+    expect(status.getAttribute('aria-current')).toBeNull();
+    expect(screen.getByRole('heading', { level: 1, name: en.control.head.env.title })).toBeTruthy();
+    expect(await screen.findByText(en.server.integrations.title)).toBeTruthy();
+    expect(screen.queryByText(en.server.services.hub)).toBeNull();
+  });
+
   it('writes sizes the way each language reads them', () => {
     expect(formatBytes(1_234_000_000, 'vi')).toBe('1,2 GB');
     expect(formatBytes(1_234_000_000, 'en')).toBe('1.2 GB');
@@ -247,6 +274,7 @@ describe("the server's data", () => {
       checkServerUpdate: vi.fn(async () => ({ outcome: 'updated' as const, version: '0.3.0' })),
     });
     render(<Root bridge={bridge} />);
+    await openTab('update');
     expect(await screen.findByText('0.2.0')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: en.server.checkUpdate }));
     expect(await screen.findByText(fill(en.server.updated, { version: '0.3.0' }))).toBeTruthy();
@@ -257,6 +285,7 @@ describe("the server's data", () => {
       serverData: vi.fn(async () => ({ ...DATA, appTooOld: '0.4.0', lowDisk: true })),
     });
     render(<Root bridge={bridge} />);
+    await openTab('update');
     expect(await screen.findByText(fill(en.server.appTooOld, { version: '0.4.0' }))).toBeTruthy();
     expect(screen.getByText(en.server.lowDisk)).toBeTruthy();
   });
@@ -264,6 +293,7 @@ describe("the server's data", () => {
   it('lists the backups and restores one only once asked again', async () => {
     const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING]);
     render(<Root bridge={bridge} />);
+    await openTab('backup');
     const when = formatWhen(BACKUP_AT, 'en');
     expect(await screen.findByText(when)).toBeTruthy();
     expect(screen.getByText(`· ${en.server.inFolder}`)).toBeTruthy();
@@ -279,6 +309,7 @@ describe("the server's data", () => {
     const failure: UiError = { code: 'UPDATE_FAILED', key: 'serverUpdateFailed', action: 'openLogs', detail: 'migrate: exit 1' };
     const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING], { serverData: vi.fn(async () => ({ ...DATA, failure })) });
     render(<Root bridge={bridge} />);
+    await openTab('update');
     expect(await screen.findByText(en.errors.serverUpdateFailed)).toBeTruthy();
     fireEvent.click(within(screen.getByRole('alert')).getByRole('button', { name: en.actions.openLogs }));
     expect(bridge.openLink).toHaveBeenCalledWith('logs');
@@ -291,6 +322,7 @@ describe("the server's data", () => {
       chooseBackupFolder: vi.fn(async () => (folder = '/Volumes/Ổ ngoài/Gomfeed')),
     });
     render(<Root bridge={bridge} />);
+    await openTab('backup');
     expect(await screen.findByText(en.server.folderNone)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: en.server.chooseFolder }));
     expect(await screen.findByText('/Volumes/Ổ ngoài/Gomfeed')).toBeTruthy();
@@ -302,16 +334,18 @@ describe("the server's data", () => {
     const updating = server({ task: 'update', updateTo: '0.3.0', step: { step: 'backup' } }, { phase: 'stopped', postgres: 'stopped', hub: 'stopped', web: 'stopped', url: null });
     const { bridge } = fakeBridge({ screen: 'server' }, [updating]);
     render(<Root bridge={bridge} />);
-    expect(await screen.findByText(fill(en.server.tasks.update, { version: '0.3.0' }), { selector: 'h1' })).toBeTruthy();
+    await openTab('update');
+    expect(await screen.findByText(fill(en.server.tasks.update, { version: '0.3.0' }), { selector: 'h2' })).toBeTruthy();
     expect(screen.getByText(en.server.taskBody)).toBeTruthy();
     expect(screen.getByText(en.server.steps.backup)).toBeTruthy();
     expect(screen.queryByRole('button', { name: en.server.start })).toBeNull();
-    expect(screen.queryByText(en.server.backupsTitle)).toBeNull();
+    expect(within(screen.getByRole('main')).queryByText(en.server.backupsTitle)).toBeNull();
   });
 
   it('deletes the data only with the word typed, then asks what the computer is for', async () => {
     const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING]);
     render(<Root bridge={bridge} />);
+    await openTab('backup');
     fireEvent.click(await screen.findByRole('button', { name: en.server.deleteButton }));
     const forever = screen.getByRole('button', { name: en.server.deleteForever });
     expect(forever.hasAttribute('disabled')).toBe(true);
@@ -332,6 +366,7 @@ describe('sharing the server on the internet', () => {
       shareState: vi.fn(async () => (shares.length > 1 ? shares.shift() : shares[0]) as ShareState),
     });
     render(<Root bridge={bridge} />);
+    await openTab('share');
     expect(await screen.findByText(en.server.share.public)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: en.server.share.turnOn }));
     expect(await screen.findByText(PUBLIC)).toBeTruthy();
@@ -349,6 +384,7 @@ describe('sharing the server on the internet', () => {
       shareState: vi.fn(async (): Promise<ShareState> => ({ ...SHARE_OFF, step: 'login', hasLink: true })),
     });
     render(<Root bridge={bridge} />);
+    await openTab('share');
     expect(await screen.findByText(en.server.share.login)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: en.server.share.openPage }));
     expect(bridge.openLink).toHaveBeenCalledWith('shareLink');
@@ -361,6 +397,7 @@ describe('sharing the server on the internet', () => {
       shareState: vi.fn(async (): Promise<ShareState> => ({ ...SHARE_OFF, step: 'connect', hasLink: true, pending: true })),
     });
     render(<Root bridge={bridge} />);
+    await openTab('share');
     expect(await screen.findByText(en.server.share.connect)).toBeTruthy();
     expect(screen.queryByRole('button', { name: en.server.share.openPage })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: en.server.share.openMachines }));
@@ -375,6 +412,7 @@ describe('sharing the server on the internet', () => {
       shareState: vi.fn(async (): Promise<ShareState> => ({ ...SHARE_OFF, error: broken })),
     });
     render(<Root bridge={bridge} />);
+    await openTab('share');
     const alert = (await screen.findByText(en.errors.serverShareBroken)).closest('[role="alert"]') as HTMLElement;
     fireEvent.click(within(alert).getByRole('button', { name: en.actions.openLogs }));
     expect(bridge.openLink).toHaveBeenCalledWith('logs');
@@ -386,6 +424,7 @@ describe('sharing the server on the internet', () => {
       shareState: vi.fn(async () => (shares.length > 1 ? shares.shift() : shares[0]) as ShareState),
     });
     render(<Root bridge={bridge} />);
+    await openTab('share');
     fireEvent.click(await screen.findByRole('button', { name: en.server.share.signOut }));
     const ask = screen.getByRole('alertdialog');
     expect(within(ask).getByText(en.server.share.signOutBody)).toBeTruthy();
@@ -404,6 +443,7 @@ describe('sharing the server on the internet', () => {
       shareState: vi.fn(async (): Promise<ShareState> => ({ ...SHARE_ON, signedIn: true })),
     });
     const { unmount } = render(<Root bridge={bridge} />);
+    await openTab('share');
     fireEvent.click(await screen.findByRole('button', { name: en.server.share.signOut }));
     fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: en.server.share.cancel }));
     expect(screen.queryByRole('alertdialog')).toBeNull();
@@ -414,6 +454,7 @@ describe('sharing the server on the internet', () => {
       shareState: vi.fn(async (): Promise<ShareState> => ({ ...SHARE_OFF, step: 'working', pending: true, signedIn: true })),
     });
     render(<Root bridge={turning.bridge} />);
+    await openTab('share');
     expect((await screen.findByRole('button', { name: en.server.share.signOut })).hasAttribute('disabled')).toBe(true);
   });
 
@@ -429,6 +470,7 @@ describe('sharing the server on the internet', () => {
       shareSignOut: signOut,
     });
     render(<Root bridge={bridge} />);
+    await openTab('share');
     fireEvent.click(await screen.findByRole('button', { name: en.server.share.signOut }));
     fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: en.server.share.signOutConfirm }));
     await waitFor(() => expect(screen.getByRole('button', { name: en.server.share.turnOff }).hasAttribute('disabled')).toBe(true));
@@ -449,6 +491,7 @@ describe('sharing the server on the internet', () => {
       shareState: vi.fn(async (): Promise<ShareState> => ({ ...SHARE_ON, step: 'lost', hasLink: true })),
     });
     render(<Root bridge={bridge} />);
+    await openTab('share');
     fireEvent.click(await screen.findByRole('button', { name: en.server.share.openPage }));
     expect(bridge.openLink).toHaveBeenCalledWith('shareLink');
   });
@@ -458,6 +501,7 @@ describe('sharing the server on the internet', () => {
       shareState: vi.fn(async (): Promise<ShareState> => ({ ...SHARE_OFF, step: 'approve', hasLink: true })),
     });
     render(<Root bridge={bridge} />);
+    await openTab('share');
     expect(await screen.findByText(en.server.share.approve)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: en.server.share.openPage }));
     expect(bridge.openLink).toHaveBeenCalledWith('shareLink');
@@ -470,6 +514,7 @@ describe('sharing the server on the internet', () => {
       shareState: vi.fn(async (): Promise<ShareState> => ({ ...SHARE_ON, keyDays: 5 })),
     });
     render(<Root bridge={bridge} />);
+    await openTab('share');
     expect(await screen.findByText(fill(en.server.share.keyDays, { days: 5 }))).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: en.server.share.openMachines }));
     expect(bridge.openLink).toHaveBeenCalledWith('tailscaleAdmin');
@@ -481,6 +526,7 @@ describe('sharing the server on the internet', () => {
       shareState: vi.fn(async (): Promise<ShareState> => ({ ...SHARE_ON, step: 'lost', error: lost })),
     });
     render(<Root bridge={bridge} />);
+    await openTab('share');
     expect(await screen.findByText(en.errors.serverShareLost)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: en.actions.retry }));
     await waitFor(() => expect(bridge.shareOn).toHaveBeenCalledTimes(1));
@@ -492,6 +538,7 @@ describe('sharing the server on the internet', () => {
       shareState: vi.fn(async (): Promise<ShareState> => ({ ...SHARE_ON, step: 'lost', error: down })),
     });
     render(<Root bridge={bridge} />);
+    await openTab('share');
     fireEvent.click(await screen.findByRole('button', { name: en.server.share.retry }));
     await waitFor(() => expect(bridge.shareOn).toHaveBeenCalledTimes(1));
   });
@@ -501,6 +548,7 @@ describe('sharing the server on the internet', () => {
       shareState: vi.fn(async (): Promise<ShareState> => ({ ...SHARE_OFF, step: 'login', hasLink: true, pending: true })),
     });
     render(<Root bridge={bridge} />);
+    await openTab('share');
     fireEvent.click(await screen.findByRole('button', { name: en.server.share.cancel }));
     await waitFor(() => expect(bridge.shareOff).toHaveBeenCalledTimes(1));
     expect(screen.queryByRole('button', { name: en.server.share.retry })).toBeNull();
@@ -509,6 +557,7 @@ describe('sharing the server on the internet', () => {
   it('is not offered until the server runs', async () => {
     const { bridge } = fakeBridge({ screen: 'server' }, [server({}, { phase: 'stopped' })]);
     render(<Root bridge={bridge} />);
+    await openTab('share');
     await screen.findByText(en.server.stoppedTitle);
     expect(screen.queryByText(en.server.share.title)).toBeNull();
   });
@@ -528,6 +577,7 @@ describe('the services Gomfeed is connected to', () => {
       integrationsState: vi.fn(async (): Promise<Integrations> => ({ values: { mailFrom: 'Gomfeed <no-reply@example.com>' }, keysSet: ['youtubeKey'], admins: [] })),
     });
     render(<Root bridge={bridge} />);
+    await openTab('env');
     await screen.findByText(I.title);
     expect(within(service(I.youtube.title)).getByText(I.set)).toBeTruthy();
     expect(within(service(I.mail.title)).getByText(I.notSet)).toBeTruthy();
@@ -552,6 +602,7 @@ describe('the services Gomfeed is connected to', () => {
       }),
     });
     render(<Root bridge={bridge} />);
+    await openTab('env');
     await screen.findByText(I.title);
     fireEvent.change(within(service(I.youtube.title)).getByLabelText(I.key), { target: { value: ' AIzaNewKey ' } });
     expect(screen.getByText(I.restartNote)).toBeTruthy();
@@ -567,6 +618,7 @@ describe('the services Gomfeed is connected to', () => {
       saveIntegrations: vi.fn(async () => ({ issues: [{ field: 'mailFrom' as const, reason: 'required' as const }] })),
     });
     render(<Root bridge={bridge} />);
+    await openTab('env');
     await screen.findByText(I.title);
     fireEvent.change(within(service(I.mail.title)).getByLabelText(I.key), { target: { value: 're_key' } });
     // A stopped server restarts nothing.
@@ -583,6 +635,7 @@ describe('the services Gomfeed is connected to', () => {
       integrationsState: vi.fn(async (): Promise<Integrations> => ({ values: {}, keysSet: ['youtubeKey'], admins: [] })),
     });
     render(<Root bridge={bridge} />);
+    await openTab('env');
     await screen.findByText(I.title);
     const youtube = service(I.youtube.title);
     fireEvent.click(within(youtube).getByRole('button', { name: I.remove }));
@@ -602,6 +655,7 @@ describe('the services Gomfeed is connected to', () => {
       ),
     });
     render(<Root bridge={bridge} />);
+    await openTab('env');
     await screen.findByText(I.title);
     const llm = service(I.llm.title);
     expect(within(llm).getByLabelText(I.llm.baseUrl)).toBeTruthy();
@@ -618,6 +672,7 @@ describe('the services Gomfeed is connected to', () => {
   it('keeps Firecrawl and Serper folded under Advanced until asked', async () => {
     const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING]);
     render(<Root bridge={bridge} />);
+    await openTab('env');
     await screen.findByText(I.title);
     expect(screen.queryByText(I.firecrawl.title)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: I.advanced }));
@@ -633,6 +688,7 @@ describe('the services Gomfeed is connected to', () => {
       }),
     });
     render(<Root bridge={bridge} />);
+    await openTab('env');
     await screen.findByText(I.title);
     const mail = service(I.mail.title);
     fireEvent.change(within(mail).getByLabelText(I.key), { target: { value: 're_key' } });
@@ -646,11 +702,13 @@ describe('the services Gomfeed is connected to', () => {
   it('can still be set while the server is stopped, not while it starts', async () => {
     const stopped = fakeBridge({ screen: 'server' }, [server({}, { phase: 'stopped' })]);
     render(<Root bridge={stopped.bridge} />);
+    await openTab('env');
     expect(await screen.findByText(I.title)).toBeTruthy();
     cleanup();
     const starting = fakeBridge({ screen: 'server' }, [server({ starting: true }, { phase: 'stopped' })]);
     render(<Root bridge={starting.bridge} />);
-    await screen.findByText(en.server.startingTitle, { selector: 'h1' });
+    await openTab('env');
+    await screen.findByText(en.server.startingTitle, { selector: 'h2' });
     expect(screen.queryByText(I.title)).toBeNull();
   });
 
@@ -671,6 +729,7 @@ describe('integrations that cannot be read', () => {
       integrationsState: vi.fn(async () => Promise.reject(unreadable)),
     });
     render(<Root bridge={bridge} />);
+    await openTab('env');
     const section = (await screen.findByRole('heading', { name: I.title })).closest('section') as HTMLElement;
     expect(within(section).getByText(en.errors.serverIntegrationsFile)).toBeTruthy();
     fireEvent.click(within(section).getByRole('button', { name: en.actions.openLogs }));
@@ -684,6 +743,7 @@ describe('the accounts on this server', () => {
       serverAccounts: vi.fn(async (): Promise<Accounts> => ({ accounts: [ADA, BO], adminsMax: 20 })),
     });
     render(<Root bridge={bridge} />);
+    await openTab('accounts');
     expect(await screen.findByText(BO.email)).toBeTruthy();
     const row = screen.getByText(BO.email).closest('li') as HTMLElement;
     expect(screen.queryByRole('button', { name: A.saveAdmins })).toBeNull();
@@ -698,6 +758,7 @@ describe('the accounts on this server', () => {
       serverAccounts: vi.fn(async (): Promise<Accounts> => ({ accounts: [ADA, BO], adminsMax: 20 })),
     });
     render(<Root bridge={bridge} />);
+    await openTab('accounts');
     const row = (await screen.findByText(BO.email)).closest('li') as HTMLElement;
     fireEvent.click(within(row).getByLabelText(A.admin));
     const reads = vi.mocked(bridge.serverAccounts).mock.calls.length;
@@ -715,6 +776,7 @@ describe('the accounts on this server', () => {
       serverAccounts: vi.fn(async (): Promise<Accounts> => ({ accounts: [ADA, BO], adminsMax: 1 })),
     });
     render(<Root bridge={bridge} />);
+    await openTab('accounts');
     const row = (await screen.findByText(BO.email)).closest('li') as HTMLElement;
     expect((within(row).getByLabelText(A.admin) as HTMLInputElement).disabled).toBe(true);
     expect(screen.getByText(fill(A.adminsMax, { max: 1 }))).toBeTruthy();
@@ -725,6 +787,7 @@ describe('the accounts on this server', () => {
       serverAccounts: vi.fn(async (): Promise<Accounts> => ({ accounts: [ADA, BO], adminsMax: 20 })),
     });
     render(<Root bridge={bridge} />);
+    await openTab('accounts');
     const row = (await screen.findByText(BO.email)).closest('li') as HTMLElement;
     fireEvent.click(within(row).getByRole('button', { name: A.reset }));
     expect(bridge.openResetLink).not.toHaveBeenCalled();
@@ -737,12 +800,14 @@ describe('the accounts on this server', () => {
   it('says how to make the first account, and is not offered until the server runs', async () => {
     const running = fakeBridge({ screen: 'server' }, [RUNNING]);
     render(<Root bridge={running.bridge} />);
+    await openTab('accounts');
     expect(await screen.findByText(A.none)).toBeTruthy();
     cleanup();
     const stopped = fakeBridge({ screen: 'server' }, [server({}, { phase: 'stopped' })]);
     render(<Root bridge={stopped.bridge} />);
+    await openTab('accounts');
     await screen.findByText(en.server.stoppedTitle);
-    expect(screen.queryByText(A.title)).toBeNull();
+    expect(screen.queryByRole('heading', { name: A.title, level: 2 })).toBeNull();
     expect(stopped.bridge.serverAccounts).not.toHaveBeenCalled();
   });
 });

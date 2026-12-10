@@ -361,5 +361,67 @@
       "guide": "Guide",
       "cancel": "Cancel"
     }
+  },
+  "control": {
+    "title": "Control center",
+    "navLabel": "Server control center",
+    "nav": {
+      "status": "Server status",
+      "env": "Environment",
+      "accounts": "Accounts",
+      "update": "Updates",
+      "backup": "Backups",
+      "share": "Sharing"
+    },
+    "badge": {
+      "new": "New",
+      "on": "On"
+    },
+    "state": {
+      "loading": "Reading…",
+      "running": "Running",
+      "starting": "Starting",
+      "failed": "Not running",
+      "stopped": "Stopped",
+      "task": "Maintenance"
+    },
+    "foot": {
+      "version": "Version",
+      "data": "Data"
+    },
+    "head": {
+      "status": {
+        "title": "Server status",
+        "body": "The Gomfeed server runs on this computer. Your team opens Gomfeed at the address below while it is on."
+      },
+      "env": {
+        "title": "Environment",
+        "body": "Keys and settings of the services Gomfeed uses. Keys stay on this computer; the server restarts to use them."
+      },
+      "accounts": {
+        "title": "Accounts",
+        "body": "The accounts signed up on this server: who administers it, and a new password for someone locked out."
+      },
+      "update": {
+        "title": "Updates",
+        "body": "An update covers the server and its database. The data is backed up before it installs."
+      },
+      "backup": {
+        "title": "Backups",
+        "body": "Back up the database to a file, and restore it when needed."
+      },
+      "share": {
+        "title": "Sharing",
+        "body": "Let members elsewhere open Gomfeed at an https address, with no router port to open. Uses the Tailscale built into the app."
+      }
+    },
+    "savebar": {
+      "label": "Unsaved changes",
+      "count": "{count} unsaved changes.",
+      "restarts": "The server restarts, which takes about 10 seconds.",
+      "discard": "Discard changes",
+      "save": "Save",
+      "saveRestart": "Save and restart"
+    }
   }
 }

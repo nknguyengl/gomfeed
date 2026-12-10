@@ -14,7 +14,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Emitter, LogicalSize, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
 type AppState<'a> = State<'a, Arc<App>>;
@@ -73,10 +73,50 @@ pub fn choose_role(handle: AppHandle, state: AppState<'_>, role: Role) -> Result
     app.set_role(role)
         .map_err(|e| UiError::from(&ServerError::io("save the choice", e)))?;
     if role == Role::Server {
+        fit_window(&handle, role);
         start_server(&handle, &app);
     }
     app.request_refresh(false);
     Ok(())
+}
+
+/// The control center of the server role: room for its sidebar and its tables.
+const SERVER_SIZE: (f64, f64) = (1180.0, 780.0);
+const SERVER_MIN: (f64, f64) = (900.0, 600.0);
+/// Space kept free around a window shrunk to a small screen (the menu bar, the Dock, the taskbar).
+const SCREEN_MARGIN: f64 = 48.0;
+
+/// Sizes the window for the role: the server's control center is large, centred on its screen. The
+/// role question and the member wizard keep the size of `tauri.conf.json`.
+pub fn fit_window(handle: &AppHandle, role: Role) {
+    if role != Role::Server {
+        return;
+    }
+    let Some(window) = handle.get_webview_window("main") else {
+        return;
+    };
+    let screen = window.current_monitor().ok().flatten().map(|m| {
+        let size = m.size().to_logical::<f64>(m.scale_factor());
+        (size.width, size.height)
+    });
+    let (size, min) = fitted(SERVER_SIZE, SERVER_MIN, screen);
+    let _ = window.set_min_size(Some(LogicalSize::new(min.0, min.1)));
+    let _ = window.set_size(LogicalSize::new(size.0, size.1));
+    let _ = window.center();
+}
+
+/// The wanted size and minimum, each no larger than the screen less its margin.
+fn fitted(
+    wanted: (f64, f64),
+    min: (f64, f64),
+    screen: Option<(f64, f64)>,
+) -> ((f64, f64), (f64, f64)) {
+    let Some((w, h)) = screen else {
+        return (wanted, min);
+    };
+    let room = ((w - SCREEN_MARGIN).max(0.0), (h - SCREEN_MARGIN).max(0.0));
+    let size = (wanted.0.min(room.0), wanted.1.min(room.1));
+    (size, (min.0.min(size.0), min.1.min(size.1)))
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -94,6 +134,8 @@ pub struct ServerState {
     pub error: Option<UiError>,
     /// What the server keeps on this computer (the database, backups, files), in bytes.
     pub data_bytes: Option<u64>,
+    /// The server is shared on the internet now, for the sidebar's mark.
+    pub sharing: bool,
 }
 
 #[tauri::command]
@@ -114,6 +156,7 @@ pub async fn server_state(state: AppState<'_>) -> Result<ServerState, ()> {
                 update_to: None,
                 error: Some(UiError::from(&error)),
                 data_bytes: None,
+                sharing: false,
             };
         };
         let starting = app.server_starting.load(Ordering::Acquire);
@@ -133,6 +176,7 @@ pub async fn server_state(state: AppState<'_>) -> Result<ServerState, ()> {
             task: work.task,
             update_to: work.update_to,
             data_bytes: Some(data_bytes),
+            sharing: sup.share().step == ShareStep::On,
         }
     })
     .await
@@ -696,5 +740,22 @@ mod tests {
         assert_eq!(dir_size(&dir), 15);
         assert_eq!(dir_size(&dir.join("missing")), 0);
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn the_server_window_shrinks_to_a_small_screen() {
+        let wanted = (1180.0, 780.0);
+        let min = (900.0, 600.0);
+        assert_eq!(fitted(wanted, min, None), (wanted, min));
+        assert_eq!(fitted(wanted, min, Some((1920.0, 1080.0))), (wanted, min));
+        // A 1280×720 laptop screen: the height gives way, the minimum follows it.
+        assert_eq!(
+            fitted(wanted, min, Some((1280.0, 720.0))),
+            ((1180.0, 672.0), (900.0, 600.0))
+        );
+        assert_eq!(
+            fitted(wanted, min, Some((800.0, 600.0))),
+            ((752.0, 552.0), (752.0, 552.0))
+        );
     }
 }

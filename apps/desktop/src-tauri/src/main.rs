@@ -111,6 +111,8 @@ fn main() {
             }
             tray::create(&handle, &app)?;
             if app.is_server() {
+                // Before the window first shows, so it does not open small and then grow.
+                host::fit_window(&handle, state::Role::Server);
                 host::start_server(&handle, &app);
             }
             host::start_scheduler(handle.clone(), app.clone());

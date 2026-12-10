@@ -361,5 +361,67 @@
       "guide": "Hướng dẫn",
       "cancel": "Huỷ"
     }
+  },
+  "control": {
+    "title": "Trung tâm điều khiển",
+    "navLabel": "Trung tâm điều khiển máy chủ",
+    "nav": {
+      "status": "Trạng thái máy chủ",
+      "env": "Biến môi trường",
+      "accounts": "Tài khoản",
+      "update": "Cập nhật",
+      "backup": "Sao lưu",
+      "share": "Chia sẻ"
+    },
+    "badge": {
+      "new": "Mới",
+      "on": "Bật"
+    },
+    "state": {
+      "loading": "Đang đọc…",
+      "running": "Đang chạy",
+      "starting": "Đang khởi động",
+      "failed": "Chưa chạy được",
+      "stopped": "Đã dừng",
+      "task": "Đang bảo trì"
+    },
+    "foot": {
+      "version": "Phiên bản",
+      "data": "Dữ liệu"
+    },
+    "head": {
+      "status": {
+        "title": "Trạng thái máy chủ",
+        "body": "Máy chủ Gomfeed chạy ngay trên máy này. Cả nhóm mở Gomfeed qua địa chỉ bên dưới khi máy đang bật."
+      },
+      "env": {
+        "title": "Biến môi trường",
+        "body": "Khoá và cấu hình của các dịch vụ Gomfeed dùng. Khoá chỉ lưu trên máy này; máy chủ khởi động lại để áp dụng."
+      },
+      "accounts": {
+        "title": "Tài khoản",
+        "body": "Các tài khoản đã đăng ký trên máy chủ này: ai là quản trị viên, và đặt lại mật khẩu khi có người quên."
+      },
+      "update": {
+        "title": "Cập nhật",
+        "body": "Bản cập nhật gồm cả máy chủ và cơ sở dữ liệu. Dữ liệu được sao lưu trước khi cài."
+      },
+      "backup": {
+        "title": "Sao lưu",
+        "body": "Sao lưu cơ sở dữ liệu ra file, và khôi phục khi cần."
+      },
+      "share": {
+        "title": "Chia sẻ",
+        "body": "Cho thành viên ở xa mở Gomfeed bằng một địa chỉ https, không cần mở cổng router. Dùng Tailscale tích hợp sẵn trong ứng dụng."
+      }
+    },
+    "savebar": {
+      "label": "Thay đổi chưa lưu",
+      "count": "{count} thay đổi chưa lưu.",
+      "restarts": "Máy chủ sẽ khởi động lại, mất khoảng 10 giây.",
+      "discard": "Huỷ thay đổi",
+      "save": "Lưu",
+      "saveRestart": "Lưu và khởi động lại"
+    }
   }
 }

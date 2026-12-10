@@ -59,12 +59,13 @@ const TONES: Record<Tone, string> = {
   off: 'bg-off-bg text-off',
 };
 
-/** A status word on its tint, led by a dot of the same colour. */
-export function Pill({ tone, children }: { tone: Tone; children: ReactNode }) {
+/** A status word on its tint, led by a dot of the same colour unless `dot` is false. */
+export function Pill({ tone, dot = true, children }: { tone: Tone; dot?: boolean; children: ReactNode }) {
   return (
     <span
       className={cn(
-        'inline-flex h-[22px] shrink-0 items-center gap-1.5 rounded-full px-2 text-xs whitespace-nowrap tabular-nums before:size-[5px] before:rounded-full before:bg-current',
+        'inline-flex h-[22px] shrink-0 items-center gap-1.5 rounded-full px-2 text-xs whitespace-nowrap tabular-nums',
+        dot && 'before:size-[5px] before:rounded-full before:bg-current',
         TONES[tone],
       )}
     >
