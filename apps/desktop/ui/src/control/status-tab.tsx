@@ -108,7 +108,7 @@ export function useServerPrefs(bridge: Bridge, s: Strings, onSaved: () => void) 
 }
 
 /** Asks once before an action that leaves people without Gomfeed for a while. */
-function Confirm(props: {
+export function Confirm(props: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;

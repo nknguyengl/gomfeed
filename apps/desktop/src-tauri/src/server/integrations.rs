@@ -18,7 +18,7 @@ use std::time::Duration;
 pub const ADMINS_MAX: usize = 20;
 
 /// The hub's variable for the administrators' account ids, comma-separated.
-const ADMINS_VAR: &str = "HUB_SYSTEM_ADMINS";
+pub const ADMINS_VAR: &str = "HUB_SYSTEM_ADMINS";
 
 /// One setting the window can change.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -238,6 +238,29 @@ impl Integrations {
         }
     }
 
+    /// These settings with those a `.env` file sets (`vars`, as `env_vars` reads them) put over them:
+    /// each field it sets, and its administrators when it names any.
+    pub fn with_env(&self, vars: &[(String, String)]) -> Self {
+        let mut out = self.clone();
+        for (name, value) in vars {
+            if value.is_empty() {
+                continue;
+            }
+            if name == ADMINS_VAR {
+                let mut list: Vec<String> = Vec::new();
+                for id in value.split(',').map(|id| id.trim().to_lowercase()) {
+                    if is_user_id(&id) && !list.contains(&id) && list.len() < ADMINS_MAX {
+                        list.push(id);
+                    }
+                }
+                out.admins = list;
+            } else if let Some(field) = Field::of_var(name) {
+                out.values.insert(field, value.clone());
+            }
+        }
+        out
+    }
+
     /// These settings with `change` made: what is offered to the hub's check.
     pub fn changed(&self, change: &Change) -> Self {
         let mut out = self.clone();
@@ -380,6 +403,21 @@ fn env_value(raw: &str) -> Result<String, char> {
 /// `Field` are taken; the others, and those left empty, are named in `skipped`. A line that is no
 /// assignment is passed over without a word: it may be part of a key.
 pub fn parse_env_file(text: &str) -> EnvImport {
+    let mut out = EnvImport::default();
+    for (name, value) in env_vars(text) {
+        match Field::of_var(&name) {
+            Some(field) if !value.is_empty() => {
+                out.values.insert(field, value);
+            }
+            _ => out.skipped.push(name),
+        }
+    }
+    out
+}
+
+/// Every variable a `.env` file sets, in the order first seen, each with its last value, trimmed: empty
+/// for one left empty or whose quote the file never closes.
+pub fn env_vars(text: &str) -> Vec<(String, String)> {
     let mut seen: Vec<(String, Option<String>)> = Vec::new();
     // The quote of a value still open from an earlier line: its lines are the value, not variables.
     let mut open: Option<char> = None;
@@ -417,21 +455,24 @@ pub fn parse_env_file(text: &str) -> EnvImport {
             None => seen.push((name.to_string(), value)),
         }
     }
-    let mut out = EnvImport::default();
-    for (name, value) in seen {
-        let value = value.map(|v| v.trim().to_string()).unwrap_or_default();
-        match Field::of_var(&name) {
-            Some(field) if !value.is_empty() => {
-                out.values.insert(field, value);
-            }
-            _ => out.skipped.push(name),
-        }
-    }
-    out
+    seen.into_iter()
+        .map(|(name, value)| {
+            (
+                name,
+                value.map(|v| v.trim().to_string()).unwrap_or_default(),
+            )
+        })
+        .collect()
 }
 
 /// Reads the `.env` file at `path` for its settings. Its failures name the file, never what it holds.
 pub fn read_env_file(path: &Path) -> Result<EnvImport, ServerError> {
+    read_env_text(path).map(|text| parse_env_file(&text))
+}
+
+/// The text of the `.env` file at `path`, refused when too large to be one. Its failures name the
+/// file, never what it holds.
+pub fn read_env_text(path: &Path) -> Result<String, ServerError> {
     use std::io::Read;
     let failed = |why: String| ServerError::new("ENV_FILE", &format!("{}: {why}", path.display()));
     let file = std::fs::File::open(path).map_err(|e| failed(e.to_string()))?;
@@ -444,8 +485,7 @@ pub fn read_env_file(path: &Path) -> Result<EnvImport, ServerError> {
             "larger than {ENV_FILE_MAX} bytes, not a .env file"
         )));
     }
-    let text = String::from_utf8(bytes).map_err(|_| failed("not a text file".into()))?;
-    Ok(parse_env_file(&text))
+    String::from_utf8(bytes).map_err(|_| failed("not a text file".into()))
 }
 
 /// Why `hub llm check` found the hub's model not usable.

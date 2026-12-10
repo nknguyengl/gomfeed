@@ -6,6 +6,8 @@ use crate::i18n::Lang;
 use crate::prefs::Prefs;
 use crate::server::backup::{self, Backup, Kind, Place, Settings};
 use crate::server::bundle::{self, Manifest};
+use crate::server::docker_import::{self, DockerEnv};
+use crate::server::history::{self, Entry};
 use crate::server::integrations::{
     self, Account, Applied, Change, EnvImport, Integrations, Issue, KeyCheck, View,
 };
@@ -13,11 +15,10 @@ use crate::server::logs::{self, Level, Line};
 use crate::server::memory::{self, Probe};
 use crate::server::remote::{ShareStep, Tailnet};
 use crate::server::schedule::Schedule;
-use crate::server::history::{self, Entry};
 use crate::server::update::{Available, Bundled, Checked, Restored, Task};
 use crate::server::{self, Part, ServerError, Source, Supervisor, payload, services};
 use crate::state::{self, Role, Screen};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -440,7 +441,12 @@ pub async fn check_for_update(
 ) -> Result<Option<Available>, UiError> {
     let app = state.inner().clone();
     blocking(move || {
-        let channel = app.config_dir.as_deref().map(Prefs::load).unwrap_or_default().channel;
+        let channel = app
+            .config_dir
+            .as_deref()
+            .map(Prefs::load)
+            .unwrap_or_default()
+            .channel;
         exclusive(&handle, &app, |sup, _| sup.check_for_update(channel))
     })
     .await
@@ -715,6 +721,146 @@ pub fn reveal_backup(state: AppState<'_>, name: String) -> Result<(), UiError> {
     })?;
     app::reveal_file(&file);
     Ok(())
+}
+
+/// The files of a Docker install chosen to move in, kept here: the window names no path, and their
+/// keys are read again when the move runs, never kept.
+#[derive(Debug, Default)]
+struct DockerFiles {
+    dump: Option<PathBuf>,
+    env: Option<PathBuf>,
+    key_file: Option<PathBuf>,
+}
+
+static DOCKER_FILES: std::sync::Mutex<DockerFiles> = std::sync::Mutex::new(DockerFiles {
+    dump: None,
+    env: None,
+    key_file: None,
+});
+
+/// One of a Docker install's files to choose.
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum DockerPart {
+    Dump,
+    Env,
+    /// The file the `.env` takes its encryption key from.
+    KeyFile,
+}
+
+/// The Docker install's files chosen so far, by name, and what its `.env` gives.
+#[derive(Debug, Clone, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DockerChoice {
+    pub dump: Option<String>,
+    pub env: Option<String>,
+    pub key_file: Option<String>,
+    /// The file the `.env` takes its encryption key from, as it names it.
+    pub key_file_named: Option<String>,
+    /// The variables of the `.env` taken as this server's settings.
+    pub settings: Vec<String>,
+    /// Why the `.env` cannot be used: a key missing or not valid.
+    pub problem: Option<UiError>,
+    /// The move can run.
+    pub ready: bool,
+}
+
+/// The keys and settings of the chosen `.env`, with the key file when it names one.
+fn docker_env(files: &DockerFiles) -> Option<Result<DockerEnv, ServerError>> {
+    let env = files.env.as_ref()?;
+    let read = || {
+        let text = integrations::read_env_text(env)?;
+        let key = match (&files.key_file, DockerEnv::kek_file_named(&text)) {
+            (Some(file), Some(_)) => Some(docker_import::read_kek_file(file)?),
+            _ => None,
+        };
+        DockerEnv::parse(&text, key.as_deref())
+    };
+    Some(read())
+}
+
+fn docker_choice_of(files: &DockerFiles) -> DockerChoice {
+    let named = files
+        .env
+        .as_ref()
+        .and_then(|e| integrations::read_env_text(e).ok())
+        .and_then(|text| DockerEnv::kek_file_named(&text));
+    let mut choice = DockerChoice {
+        dump: files.dump.as_deref().map(name_of),
+        env: files.env.as_deref().map(name_of),
+        key_file: files.key_file.as_deref().map(name_of),
+        key_file_named: named,
+        ..DockerChoice::default()
+    };
+    match docker_env(files) {
+        Some(Ok(env)) => {
+            choice.settings = env.settings();
+            choice.ready = files.dump.is_some();
+        }
+        // A key file still to choose is the next step, not a problem.
+        Some(Err(e)) if e.code == "DOCKER_KEK_FILE" => {}
+        Some(Err(e)) => choice.problem = Some(UiError::from(&e)),
+        None => {}
+    }
+    choice
+}
+
+/// The Docker install's files chosen so far.
+#[tauri::command]
+pub async fn docker_choice() -> Result<DockerChoice, UiError> {
+    blocking(|| Ok(docker_choice_of(&DOCKER_FILES.lock().unwrap()))).await
+}
+
+/// Asks for one of the Docker install's files: its database dump, its `.env`, or the file the `.env`
+/// takes its encryption key from. A closed dialog keeps what was chosen.
+#[tauri::command]
+pub async fn choose_docker_file(
+    handle: AppHandle,
+    part: DockerPart,
+) -> Result<DockerChoice, UiError> {
+    blocking(move || {
+        if let Some(picked) = handle.dialog().file().blocking_pick_file() {
+            let path = picked
+                .into_path()
+                .map_err(|e| ServerError::new("ENV_FILE", &e.to_string()))?;
+            let mut files = DOCKER_FILES.lock().unwrap();
+            match part {
+                DockerPart::Dump => files.dump = Some(path),
+                DockerPart::Env => {
+                    files.env = Some(path);
+                    files.key_file = None;
+                }
+                DockerPart::KeyFile => files.key_file = Some(path),
+            }
+        }
+        Ok(docker_choice_of(&DOCKER_FILES.lock().unwrap()))
+    })
+    .await
+}
+
+/// Replaces the server's data with the chosen Docker install's, after a backup of the data as it is
+/// now: its database, its keys and its settings.
+#[tauri::command]
+pub async fn import_docker(handle: AppHandle, state: AppState<'_>) -> Result<Restored, UiError> {
+    let app = state.inner().clone();
+    blocking(move || {
+        let (dump, env) = {
+            let files = DOCKER_FILES.lock().unwrap();
+            let dump = files
+                .dump
+                .clone()
+                .ok_or_else(|| ServerError::new("NO_BACKUP", "no dump was chosen"))?;
+            let env = docker_env(&files)
+                .ok_or_else(|| ServerError::new("DOCKER_KEYS", "no .env was chosen"))??;
+            (dump, env)
+        };
+        let restored = exclusive(&handle, &app, |sup, progress| {
+            sup.import_docker(&dump, &env, progress)
+        })?;
+        *DOCKER_FILES.lock().unwrap() = DockerFiles::default();
+        Ok(restored)
+    })
+    .await
 }
 
 /// The name of a file, for the window.

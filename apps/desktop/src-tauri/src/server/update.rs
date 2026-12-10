@@ -9,7 +9,9 @@
 //! the next start does not undo finished work.
 use super::backup::{self, Config, Kind, Settings};
 use super::bundle;
+use super::docker_import::{self, DockerEnv};
 use super::history::{self, Change};
+use super::integrations::Integrations;
 use super::payload::Channel;
 use super::postgres::Postgres;
 use super::secrets::{self, Secrets};
@@ -104,6 +106,8 @@ pub enum Task {
     Download,
     Update,
     Restore,
+    /// Moving a Docker install's data in.
+    Import,
     Backup,
     Delete,
 }
@@ -626,7 +630,10 @@ impl Supervisor {
         let own = payload::SERVER_VERSION;
         let mut too_old = None;
         let mut found = None;
-        if let Some(p) = published.as_ref().filter(|p| payload::newer(&p.version, &current)) {
+        if let Some(p) = published
+            .as_ref()
+            .filter(|p| payload::newer(&p.version, &current))
+        {
             match payload::release_size(&p.version) {
                 Err(e) if e.code == "APP_TOO_OLD" => too_old = Some(p.version.clone()),
                 size => {
@@ -709,7 +716,10 @@ impl Supervisor {
 
     /// Moves to the downloaded server now, or the one the last check found (downloading it first). The
     /// database is dumped first: a failure puts it and the version before back.
-    pub fn install_update(self: &Arc<Self>, progress: &dyn Fn(Step)) -> Result<Checked, ServerError> {
+    pub fn install_update(
+        self: &Arc<Self>,
+        progress: &dyn Fn(Step),
+    ) -> Result<Checked, ServerError> {
         let _guard = self.maint.lock().unwrap();
         let want = self
             .downloaded_update()
@@ -723,13 +733,14 @@ impl Supervisor {
 
     /// Installs the downloaded server at the next start, after the app quits; off forgets it.
     pub fn install_on_quit(&self, on: bool) -> Result<(), ServerError> {
-        let want = if on {
-            Some(self.downloaded_update().ok_or_else(|| {
-                ServerError::new("NO_UPDATE", "no newer server is downloaded")
-            })?)
-        } else {
-            None
-        };
+        let want =
+            if on {
+                Some(self.downloaded_update().ok_or_else(|| {
+                    ServerError::new("NO_UPDATE", "no newer server is downloaded")
+                })?)
+            } else {
+                None
+            };
         self.edit_saved(|s| s.install_on_quit = want);
         Ok(())
     }
@@ -931,7 +942,7 @@ impl Supervisor {
             .as_ref()
             .map_or_else(|| file.to_path_buf(), |u| u.dump.path().to_path_buf());
         self.set_work(|w| w.task = Some(Task::Restore));
-        let result = self.restore_from(&current, &dump, config.as_ref(), progress);
+        let result = self.restore_from(&current, &dump, config.as_ref(), Change::Restore, progress);
         drop(unpacked);
         self.set_work(|w| {
             w.task = None;
@@ -945,6 +956,7 @@ impl Supervisor {
         current: &str,
         file: &Path,
         config: Option<&Config>,
+        change: Change,
         progress: &dyn Fn(Step),
     ) -> Result<Restored, ServerError> {
         self.note(&format!("restoring {}", file.display()));
@@ -961,7 +973,7 @@ impl Supervisor {
         match restored {
             Ok(()) => {
                 self.commit(&before);
-                if let Err(e) = history::record(&self.paths, current, Change::Restore, None) {
+                if let Err(e) = history::record(&self.paths, current, change, None) {
                     self.note(&format!("the version history was not written: {e}"));
                 }
                 let keys = self.check_keys();
@@ -985,6 +997,45 @@ impl Supervisor {
                 progress,
             )),
         }
+    }
+
+    /// Replaces the database with a Docker install's `dump` and the configuration with its keys and
+    /// settings, after a backup of the data as it is now. A dump this server cannot take changes
+    /// nothing.
+    pub fn import_docker(
+        self: &Arc<Self>,
+        dump: &Path,
+        env: &DockerEnv,
+        progress: &dyn Fn(Step),
+    ) -> Result<Restored, ServerError> {
+        let _guard = self.maint.lock().unwrap();
+        let current = payload::current_version(&self.paths)
+            .ok_or_else(|| ServerError::new("NO_PAYLOAD", "no server is installed"))?;
+        self.check_no_marker()?;
+        if backup::content_of(dump)? != backup::Content::Dump {
+            return Err(ServerError::new(
+                "BACKUP_CORRUPT",
+                "this file is not a database dump",
+            ));
+        }
+        backup::check_space(&self.paths, file_len(dump))?;
+        let payload = self.paths.payload(&current);
+        let pg_restore = Postgres::new(&payload, &self.paths).tool("pg_restore");
+        docker_import::check_dump(&pg_restore, dump, &payload, &self.job)?;
+        let config = env.config(&Integrations::load(&self.paths.integrations())?);
+        self.set_work(|w| w.task = Some(Task::Import));
+        let result = self.restore_from(
+            &current,
+            dump,
+            Some(&config),
+            Change::DockerImport,
+            progress,
+        );
+        self.set_work(|w| {
+            w.task = None;
+            w.failure = result.as_ref().err().cloned();
+        });
+        result
     }
 
     /// Before a restore replaces the configuration: keeps this computer's beside `before`, the dump of its

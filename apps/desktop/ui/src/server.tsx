@@ -6,6 +6,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { AccountsTab } from './control/accounts-tab';
 import { EnvTab } from './control/env-tab';
 import { ShareTab } from './control/share-tab';
+import { BackupTab } from './control/backup-tab';
 import { UpdateTab } from './control/update-tab';
 import { ControlShell, PageHead } from './control/shell';
 import { HeroActions, HeroAddresses, StatusTab, useServerPrefs } from './control/status-tab';
@@ -21,7 +22,6 @@ import {
   type UiError,
 } from './lib/bridge';
 import { errorText, fill, STRINGS, StringsContext, type Strings } from './lib/i18n';
-import { ServerDataSection } from './server-data';
 import { ErrorPanel, Pill, type Tone, Working } from './steps';
 import { Wizard } from './wizard';
 
@@ -33,7 +33,7 @@ const STATE_TONES: Record<View, Tone> = { loading: 'off', task: 'warn', starting
 
 function view(state: ServerState | null): View {
   if (!state) return 'loading';
-  // A check or a download runs beside the server: it reads as the server's own state.
+  // A check, a download or a backup runs beside the server: it reads as the server's own state.
   const quiet = state.task !== null && QUIET_TASKS.includes(state.task);
   if (state.task && !quiet) return 'task';
   if ((state.starting && !quiet) || state.status.phase === 'starting') return 'starting';
@@ -215,7 +215,16 @@ export function ServerView(props: { bridge: Bridge; lang: Lang; version: string;
       />
     ),
     backup: () => (
-      <ServerDataSection bridge={bridge} lang={lang} reload={reload} formatBytes={(b) => formatBytes(b, lang)} onDeleted={props.onDeleted} />
+      <BackupTab
+        bridge={bridge}
+        lang={lang}
+        reload={reload}
+        task={state?.task ?? null}
+        working={state?.task != null || at === 'starting'}
+        running={at === 'running'}
+        formatBytes={(b) => formatBytes(b, lang)}
+        onDeleted={props.onDeleted}
+      />
     ),
     share: () => (
       <ShareTab

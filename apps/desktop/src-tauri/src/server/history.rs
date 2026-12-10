@@ -55,7 +55,9 @@ pub fn record(
     change: Change,
     from: Option<&str>,
 ) -> Result<(), ServerError> {
-    let before = from.map(str::to_string).or_else(|| payload::current_version(paths));
+    let before = from
+        .map(str::to_string)
+        .or_else(|| payload::current_version(paths));
     let mut entries = read(paths).unwrap_or_else(|| first(paths, before).into_iter().collect());
     entries.push(Entry {
         version: version.into(),
@@ -75,7 +77,9 @@ pub fn keep_first(paths: &Paths) -> Result<(), ServerError> {
     if read(paths).is_some() {
         return Ok(());
     }
-    let entries: Vec<Entry> = first(paths, payload::current_version(paths)).into_iter().collect();
+    let entries: Vec<Entry> = first(paths, payload::current_version(paths))
+        .into_iter()
+        .collect();
     write(paths, &entries)
 }
 

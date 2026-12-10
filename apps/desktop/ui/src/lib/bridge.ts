@@ -95,10 +95,10 @@ export type ServerStep =
   | { step: 'unpack' | 'database' | 'migrate' | 'hub' | 'web' | 'backup' | 'restore' };
 
 /** Upkeep: a check or a download leaves the server running, the others stop it while they run. */
-export type ServerTask = 'check' | 'download' | 'update' | 'restore' | 'backup' | 'delete';
+export type ServerTask = 'check' | 'download' | 'update' | 'restore' | 'import' | 'backup' | 'delete';
 
 /** Tasks that leave the server running. */
-export const QUIET_TASKS: readonly ServerTask[] = ['check', 'download'];
+export const QUIET_TASKS: readonly ServerTask[] = ['check', 'download', 'backup'];
 
 export interface ServerState {
   status: ServerStatus;
@@ -223,6 +223,77 @@ export interface Backup {
   bytes: number;
   /** In the data folder, or only in the folder the user chose. */
   place: 'data' | 'folder';
+  kind: BackupKind;
+  /** The server that made it, when known. */
+  serverVersion: string | null;
+  /** A bundle that needs its password to be restored. */
+  encrypted: boolean;
+}
+
+/** Who made a backup: the schedule, the app before an update or a restore, or the person. */
+export type BackupKind = 'auto' | 'beforeUpdate' | 'manual';
+
+/** When the automatic backup runs, in the computer's own time. */
+export interface Schedule {
+  enabled: boolean;
+  every: 'daily' | 'weekly';
+  /** For `weekly`: 1 is Monday, 7 is Sunday. */
+  weekday: number;
+  /** `HH:MM`, 24-hour. */
+  at: string;
+}
+
+export interface BackupSettings {
+  /** The folder each backup is also copied to. */
+  folder: string | null;
+  schedule: Schedule;
+  /** How many automatic backups are kept. */
+  keep: number;
+  keepMax: number;
+  /** Whether an automatic backup's copy holds the configuration and keys. */
+  withConfig: boolean;
+  /** When the next automatic backup runs, none while the schedule is off. */
+  nextAt: string | null;
+}
+
+/** What a backup bundle says about itself. */
+export interface Manifest {
+  format: number;
+  kind: BackupKind;
+  createdAt: string;
+  serverVersion: string;
+  appVersion: string;
+  withConfig: boolean;
+}
+
+/** A backup file chosen on the disk. */
+export interface ChosenBackup {
+  name: string;
+  /** It needs its password, which also hides what it holds. */
+  encrypted: boolean;
+  /** None for a bare dump or a bundle with a password. */
+  manifest: Manifest | null;
+}
+
+/** What a restore did: whether the key reads the restored secrets, and the backup of the data it replaced. */
+export interface Restored {
+  keys: 'readable' | 'unreadable' | 'unchecked';
+  before: string;
+}
+
+export type DockerPart = 'dump' | 'env' | 'keyFile';
+
+/** A Docker install's files chosen so far, by name, and what its `.env` gives; never a key. */
+export interface DockerChoice {
+  dump: string | null;
+  env: string | null;
+  keyFile: string | null;
+  /** The file the `.env` takes its encryption key from, as it names it. */
+  keyFileNamed: string | null;
+  /** The variables of the `.env` taken as this server's settings. */
+  settings: string[];
+  problem: UiError | null;
+  ready: boolean;
 }
 
 /** The server's version, backups and upkeep, for the data section. */
@@ -362,7 +433,27 @@ export const bridge = {
   installUpdate: () => invoke<Checked>('install_update'),
   /** Installs the downloaded server at the next start, or forgets that choice. */
   installUpdateOnQuit: (on: boolean) => invoke<void>('install_update_on_quit', { on }),
-  restoreBackup: (name: string) => invoke<void>('restore_backup', { name }),
+  /** Backs the data up first; a backup with a password needs it. */
+  restoreBackup: (name: string, password: string | null) => invoke<Restored>('restore_backup', { name, password }),
+  /** Resolves with the new backup's name. The password is never kept. */
+  backUpNow: (withConfig: boolean, password: string | null) => invoke<string>('back_up_now', { withConfig, password }),
+  deleteBackup: (name: string) => invoke<void>('delete_backup', { name }),
+  backupSettings: () => invoke<BackupSettings>('backup_settings'),
+  saveBackupSettings: (schedule: Schedule, keep: number, withConfig: boolean) =>
+    invoke<void>('save_backup_settings', { schedule, keep, withConfig }),
+  /** Null when the dialog was closed. */
+  chooseBackupFile: () => invoke<ChosenBackup | null>('choose_backup_file'),
+  /** Restores the file `chooseBackupFile` picked. */
+  restoreFromFile: (password: string | null) => invoke<Restored>('restore_from_file', { password }),
+  /** Resolves with the file written, or null when no folder was picked. */
+  exportBackup: (name: string, withConfig: boolean, password: string | null) =>
+    invoke<string | null>('export_backup', { name, withConfig, password }),
+  revealBackup: (name: string) => invoke<void>('reveal_backup', { name }),
+  dockerChoice: () => invoke<DockerChoice>('docker_choice'),
+  /** A closed dialog keeps what was chosen. */
+  chooseDockerFile: (part: DockerPart) => invoke<DockerChoice>('choose_docker_file', { part }),
+  /** Backs the data up, then replaces it with the Docker install's. */
+  importDocker: () => invoke<Restored>('import_docker'),
   /** The folder picked, or null when the dialog was closed. */
   chooseBackupFolder: () => invoke<string | null>('choose_backup_folder'),
   clearBackupFolder: () => invoke<void>('clear_backup_folder'),

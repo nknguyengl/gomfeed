@@ -286,7 +286,9 @@ fn newest_release(releases: &[Release], channel: Channel) -> Option<Published> {
         .iter()
         .filter(|r| !r.draft && (channel == Channel::Beta || !r.prerelease));
     let version = newest_server(usable.clone().map(|r| r.tag_name.as_str()))?;
-    let release = usable.into_iter().find(|r| r.tag_name == format!("server-v{version}"))?;
+    let release = usable
+        .into_iter()
+        .find(|r| r.tag_name == format!("server-v{version}"))?;
     let notes = release.body.as_deref().unwrap_or_default().trim();
     Some(Published {
         notes: notes.chars().take(NOTES_MAX).collect(),

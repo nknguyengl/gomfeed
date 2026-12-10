@@ -3,6 +3,7 @@
 pub mod backup;
 pub mod bundle;
 pub mod check;
+pub mod docker_import;
 pub mod health;
 pub mod history;
 pub mod integrations;
@@ -1327,7 +1328,10 @@ mod tests {
         assert!(!sup.set_lan_access(true));
         // Offline machines have no such address; when there is one it is the web app's port.
         if let Some(url) = sup.lan_url() {
-            assert!(url.starts_with("http://") && url.ends_with(":4321"), "{url}");
+            assert!(
+                url.starts_with("http://") && url.ends_with(":4321"),
+                "{url}"
+            );
             assert!(!url.contains("127.0.0.1"));
         }
         assert!(sup.set_lan_access(false));

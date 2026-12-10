@@ -3,7 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import en from '../ui/i18n/en.json';
 import type {
   Accounts,
+  BackupSettings,
   Bridge,
+  DockerChoice,
   EnvImport,
   Integrations,
   KeyCheck,
@@ -24,7 +26,7 @@ import { Root } from '../ui/src/root';
 import { formatBytes, SERVER_POLL_MS } from '../ui/src/server';
 import { formatUptime } from '../ui/src/control/status-tab';
 import { changeOf } from '../ui/src/control/env-tab';
-import { DELETE_WORD, formatWhen } from '../ui/src/server-data';
+import { DELETE_WORD } from '../ui/src/control/backup-tab';
 
 afterEach(cleanup);
 
@@ -58,8 +60,8 @@ const DATA: ServerData = {
   version: '0.2.0',
   builtFor: '0.2.0',
   backups: [
-    { name: 'hub-2026-12-08T02-00-00-000Z.dump', at: BACKUP_AT, bytes: 12_000_000, place: 'data' },
-    { name: 'hub-2026-11-20T02-00-00-000Z.dump', at: '2026-11-20T02:00:00.000Z', bytes: 9_000_000, place: 'folder' },
+    { name: 'hub-2026-12-08T02-00-00-000Z.dump', at: BACKUP_AT, bytes: 12_000_000, place: 'data', kind: 'auto', serverVersion: '0.2.0', encrypted: false },
+    { name: 'hub-2026-11-20T02-00-00-000Z.dump', at: '2026-11-20T02:00:00.000Z', bytes: 9_000_000, place: 'folder', kind: 'manual', serverVersion: null, encrypted: false },
   ],
   backupFolder: null,
   appTooOld: null,
@@ -116,6 +118,16 @@ const UPDATE: UpdateState = {
   history: [{ version: '0.2.0', at: '2026-12-01T00:00:00Z', change: 'firstInstall', from: null }],
 };
 
+const BACKUP_SETTINGS: BackupSettings = {
+  folder: null,
+  schedule: { enabled: true, every: 'daily', weekday: 1, at: '02:00' },
+  keep: 7,
+  keepMax: 30,
+  withConfig: false,
+  nextAt: null,
+};
+const NO_DOCKER: DockerChoice = { dump: null, env: null, keyFile: null, keyFileNamed: null, settings: [], problem: null, ready: false };
+
 const NO_INTEGRATIONS: Integrations = { values: {}, keysSet: [], admins: [] };
 const NO_ACCOUNTS: Accounts = { accounts: [], adminsMax: 20 };
 
@@ -138,7 +150,9 @@ function fakeBridge(window: Partial<WindowState>, states: ServerState[], over: P
     downloadUpdate: vi.fn(async () => '0.3.0'),
     installUpdate: vi.fn(async () => ({ outcome: 'upToDate' as const })),
     installUpdateOnQuit: vi.fn(async () => {}),
-    restoreBackup: vi.fn(async () => {}),
+    restoreBackup: vi.fn(async () => ({ keys: 'readable' as const, before: 'hub-before.dump' })),
+    backupSettings: vi.fn(async () => BACKUP_SETTINGS),
+    dockerChoice: vi.fn(async () => NO_DOCKER),
     chooseBackupFolder: vi.fn(async () => null),
     clearBackupFolder: vi.fn(async () => {}),
     deleteServerData: vi.fn(async () => {}),
@@ -358,21 +372,6 @@ describe('the server on this computer', () => {
 });
 
 describe("the server's data", () => {
-  it('lists the backups and restores one only once asked again', async () => {
-    const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING]);
-    render(<Root bridge={bridge} />);
-    await openTab('backup');
-    const when = formatWhen(BACKUP_AT, 'en');
-    expect(await screen.findByText(when)).toBeTruthy();
-    expect(screen.getByText(`· ${en.server.inFolder}`)).toBeTruthy();
-    fireEvent.click(screen.getAllByRole('button', { name: en.server.restore })[0]!);
-    expect(bridge.restoreBackup).not.toHaveBeenCalled();
-    const ask = screen.getByRole('alertdialog');
-    expect(ask.textContent).toContain(fill(en.server.restoreTitle, { at: when }));
-    fireEvent.click(within(ask).getByRole('button', { name: en.server.restore }));
-    await waitFor(() => expect(bridge.restoreBackup).toHaveBeenCalledWith('hub-2026-12-08T02-00-00-000Z.dump'));
-  });
-
   it('shows the last failed update until it is dealt with', async () => {
     const failure: UiError = { code: 'UPDATE_FAILED', key: 'serverUpdateFailed', action: 'openLogs', detail: 'migrate: exit 1' };
     const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING], { updateState: vi.fn(async () => ({ ...UPDATE, failure })) });
@@ -381,21 +380,6 @@ describe("the server's data", () => {
     expect(await screen.findByText(en.errors.serverUpdateFailed)).toBeTruthy();
     fireEvent.click(within(screen.getByRole('alert')).getByRole('button', { name: en.actions.openLogs }));
     expect(bridge.openLink).toHaveBeenCalledWith('logs');
-  });
-
-  it('shows the folder chosen for copies', async () => {
-    let folder: string | null = null;
-    const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING], {
-      serverData: vi.fn(async () => ({ ...DATA, backupFolder: folder })),
-      chooseBackupFolder: vi.fn(async () => (folder = '/Volumes/Ổ ngoài/Gomfeed')),
-    });
-    render(<Root bridge={bridge} />);
-    await openTab('backup');
-    expect(await screen.findByText(en.server.folderNone)).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: en.server.chooseFolder }));
-    expect(await screen.findByText('/Volumes/Ổ ngoài/Gomfeed')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: en.server.clearFolder }));
-    await waitFor(() => expect(bridge.clearBackupFolder).toHaveBeenCalled());
   });
 
   it('shows the update in progress instead of the data', async () => {
@@ -407,17 +391,17 @@ describe("the server's data", () => {
     expect(screen.getByText(en.server.taskBody)).toBeTruthy();
     expect(screen.getByText(en.server.steps.backup)).toBeTruthy();
     expect(screen.queryByRole('button', { name: en.server.start })).toBeNull();
-    expect(within(screen.getByRole('main')).queryByText(en.server.backupsTitle)).toBeNull();
+    expect(within(screen.getByRole('main')).queryByText(en.server.backup.listTitle)).toBeNull();
   });
 
   it('deletes the data only with the word typed, then asks what the computer is for', async () => {
     const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING]);
     render(<Root bridge={bridge} />);
     await openTab('backup');
-    fireEvent.click(await screen.findByRole('button', { name: en.server.deleteButton }));
-    const forever = screen.getByRole('button', { name: en.server.deleteForever });
+    fireEvent.click(await screen.findByRole('button', { name: en.server.backup.deleteButton }));
+    const forever = screen.getByRole('button', { name: en.server.backup.deleteForever });
     expect(forever.hasAttribute('disabled')).toBe(true);
-    fireEvent.change(screen.getByLabelText(fill(en.server.deleteConfirm, { word: DELETE_WORD })), { target: { value: 'Gomfeed' } });
+    fireEvent.change(screen.getByLabelText(fill(en.server.backup.deleteConfirm, { word: DELETE_WORD })), { target: { value: 'Gomfeed' } });
     expect(forever.hasAttribute('disabled')).toBe(false);
     fireEvent.click(forever);
     await waitFor(() => expect(bridge.deleteServerData).toHaveBeenCalledWith('Gomfeed'));

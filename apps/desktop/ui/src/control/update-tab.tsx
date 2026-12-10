@@ -17,7 +17,7 @@ import {
   type UpdateState,
 } from '../lib/bridge';
 import { fill, type Strings, useStrings } from '../lib/i18n';
-import { formatWhen } from '../server-data';
+import { formatWhen } from './backup-tab';
 import { Buttons, ErrorPanel, Pill } from '../steps';
 import { Logo } from './sidebar';
 import { PrefSwitch } from './status-tab';
