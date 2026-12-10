@@ -649,7 +649,8 @@ export function StatusTab(props: {
   );
 }
 
-function PrefSwitch(props: { label: string; body: string; checked: boolean | undefined; disabled: boolean; onChange: (on: boolean) => void }) {
+/** A choice of the app's own, saved at once: its name and what it does at the left, its switch at the right. */
+export function PrefSwitch(props: { label: string; body: string; checked: boolean | undefined; disabled: boolean; onChange: (on: boolean) => void }) {
   const id = useId();
   return (
     <div className="flex items-center gap-3 border-t border-subtle px-4 py-3">

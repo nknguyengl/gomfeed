@@ -154,6 +154,8 @@ export interface ServerPrefs {
   openAtLogin: boolean;
   keepRunning: boolean;
   lanAccess: boolean;
+  /** Sharing that was on when the app quit turns on again at its next start. */
+  shareOnStart: boolean;
 }
 
 export interface Backup {
@@ -180,6 +182,16 @@ export interface ServerData {
 /** Where turning sharing on stands: each step the person takes, then on, or lost once it stopped working. */
 export type ShareStep = 'off' | 'login' | 'connect' | 'approve' | 'working' | 'on' | 'lost';
 
+/** The tunnel's computer on the tailnet, as its last report named it. */
+export interface Tailnet {
+  /** Its name on the tailnet: the first part of the public address's host. */
+  machine: string;
+  /** The Tailscale account it is signed in to; an older tunnel does not say. */
+  account: string | null;
+  /** When its key expires (RFC 3339), or null when it never does. */
+  keyExpiry: string | null;
+}
+
 /** Sharing the server on the internet through Tailscale. */
 export interface ShareState {
   step: ShareStep;
@@ -194,6 +206,8 @@ export interface ShareState {
   pending: boolean;
   /** The tunnel has a Tailscale sign-in to forget (`shareSignOut`). */
   signedIn: boolean;
+  /** The tunnel's computer while sharing is on or lost. The window reads a missing one as null. */
+  node: Tailnet | null;
 }
 
 export type Checked = { outcome: 'upToDate' } | { outcome: 'updated'; version: string };

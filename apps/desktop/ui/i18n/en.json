@@ -259,8 +259,6 @@
     "deleteConfirm": "Type {word} to confirm",
     "deleteForever": "Delete forever",
     "share": {
-      "title": "Use from other devices",
-      "body": "Gomfeed gets an https address through Tailscale Funnel that phones and other computers can open. Nothing to install: a Tailscale account is enough.",
       "public": "This address is public on the internet. Anyone who has it can open the sign-in page and create their own account and workspace.",
       "turnOn": "Turn sharing on",
       "turnOff": "Turn sharing off",
@@ -273,14 +271,76 @@
       "openPage": "Open the page again",
       "working": "Turning sharing on…",
       "address": "Public address",
-      "copy": "Copy",
+      "copy": "Copy address",
       "copied": "Copied",
       "qr": "QR code of the public address",
       "signInAgain": "Each time sharing is turned on or off, everyone signs in again.",
       "keyDays": "Gomfeed's Tailscale key expires in {days} days, and sharing stops then. On Tailscale's machines page, turn off key expiry for Gomfeed's computer.",
       "signOut": "Sign out of Tailscale",
       "signOutBody": "Signing out turns sharing off and forgets Gomfeed's Tailscale sign-in. Next time you sign in again, and while the old computer is still in your tailnet the address becomes gomfeed-1. Remove the old computer on Tailscale's machines page to keep the name gomfeed.",
-      "signOutConfirm": "Sign out"
+      "signOutConfirm": "Sign out",
+      "cardTitle": "Share on the internet",
+      "cardBody": "Members elsewhere can open Gomfeed only while this computer is on.",
+      "states": {
+        "off": "Off",
+        "login": "Waiting for you",
+        "connect": "Waiting for approval",
+        "approve": "Waiting for permission",
+        "working": "Working",
+        "on": "On",
+        "lost": "Lost"
+      },
+      "howTo": {
+        "login": "Sign in to Tailscale in your browser. No account yet? Create one for free.",
+        "connect": "If your tailnet asks for it, an admin approves this computer.",
+        "approve": "Allow HTTPS and Funnel to get a public address."
+      },
+      "stepsLabel": "Steps to turn sharing on",
+      "steps": {
+        "login": "Sign in to Tailscale",
+        "connect": "Approve the computer",
+        "approve": "Allow HTTPS"
+      },
+      "stepTitles": {
+        "login": "Sign in to Tailscale in your browser",
+        "connect": "A tailnet admin needs to approve the computer",
+        "approve": "Allow HTTPS and Funnel"
+      },
+      "waiting": {
+        "login": "Waiting for your sign-in…",
+        "connect": "Waiting for the approval…",
+        "approve": "Waiting for the permission…"
+      },
+      "qrCaption": "Open on a phone",
+      "onNote": "Send this address to members elsewhere.",
+      "openPublic": "Open it",
+      "lostRetrying": "Gomfeed tries again every minute. Members on the local network keep working as usual.",
+      "signOutTitle": "Sign out of Tailscale?",
+      "account": {
+        "title": "Tailscale account",
+        "signedOut": "Not signed in. Gomfeed asks you to sign in the first time you turn sharing on.",
+        "account": "Account",
+        "machine": "Computer name",
+        "keyExpiry": "Key expires",
+        "never": "Never",
+        "unknown": "—",
+        "machines": "Machines page",
+        "shareOnStart": "Turn back on when the app opens",
+        "shareOnStartBody": "Sharing that was on when the app quit turns on again when it opens. Off: each start begins with sharing off, still signed in to Tailscale."
+      },
+      "facts": {
+        "title": "Good to know before sharing",
+        "works": "This computer stays the server.",
+        "worksBody": "Tailscale Funnel carries visits from the internet to this computer over an encrypted connection. Tailscale keeps none of Gomfeed's data.",
+        "public": "The address is public.",
+        "publicBody": "Anyone who has it can open the sign-in page. Names under *.ts.net appear in public certificate logs, so keep private details out of the computer's name.",
+        "signIn": "Signing in to Gomfeed is the protection.",
+        "signInBody": "Each member sees only the data of their own workspaces. Each time sharing is turned on or off, everyone signs in again.",
+        "links": "Only login.tailscale.com links open.",
+        "linksBody": "Gomfeed never opens a sign-in link from anywhere else.",
+        "logs": "Logs stay on this computer.",
+        "logsBody": "Gomfeed sends no logs to Tailscale."
+      }
     },
     "integrations": {
       "set": "Set",
