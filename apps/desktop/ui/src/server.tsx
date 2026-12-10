@@ -3,6 +3,8 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
+import { AccountsTab } from './control/accounts-tab';
+import { EnvTab } from './control/env-tab';
 import { ControlShell, PageHead } from './control/shell';
 import { HeroActions, HeroAddresses, StatusTab, useServerPrefs } from './control/status-tab';
 import type { NavBadge, Tab } from './control/sidebar';
@@ -16,8 +18,6 @@ import {
   type UiError,
 } from './lib/bridge';
 import { errorText, fill, STRINGS, StringsContext, type Strings } from './lib/i18n';
-import { AccountsSection } from './accounts';
-import { IntegrationsSection } from './integrations';
 import { ServerDataSection } from './server-data';
 import { ShareSection } from './share';
 import { ErrorPanel, Pill, type Tone, Working } from './steps';
@@ -196,10 +196,8 @@ export function ServerView(props: { bridge: Bridge; lang: Lang; version: string;
           onChanged={() => void load()}
         />
       ),
-    env: () => (
-      <IntegrationsSection bridge={bridge} lang={lang} running={at === 'running'} reload={`${reload}:${saves}`} onSaved={onSaved} />
-    ),
-    accounts: () => <AccountsSection bridge={bridge} lang={lang} reload={`${state?.status.phase}:${saves}`} onSaved={onSaved} />,
+    env: () => <EnvTab bridge={bridge} running={at === 'running'} reload={`${reload}:${saves}`} onSaved={onSaved} />,
+    accounts: () => <AccountsTab bridge={bridge} reload={`${state?.status.phase}:${saves}`} onSaved={onSaved} />,
     update: () => (
       <ServerDataSection bridge={bridge} lang={lang} part="version" reload={reload} formatBytes={(b) => formatBytes(b, lang)} onDeleted={props.onDeleted} />
     ),

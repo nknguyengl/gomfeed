@@ -1,16 +1,43 @@
-import type { ReactNode } from 'react';
+import { createContext, type ReactNode, useContext, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Toaster } from '@/components/ui/sonner';
 import { Sidebar, type NavBadge, type Tab } from './sidebar';
 
+/** Where a tab's body puts what it shows outside its scrolling part: head actions, a save bar. */
+interface Slots {
+  actions: HTMLElement | null;
+  foot: HTMLElement | null;
+  setActions: (el: HTMLElement | null) => void;
+  setFoot: (el: HTMLElement | null) => void;
+}
+
+const SlotsContext = createContext<Slots>({ actions: null, foot: null, setActions: () => {}, setFoot: () => {} });
+
+/** Buttons a tab's body adds to the page head, next to the head's own. */
+export function TabActions({ children }: { children: ReactNode }) {
+  const el = useContext(SlotsContext).actions;
+  return el ? createPortal(children, el) : null;
+}
+
+/** What a tab's body shows at the window's foot, under the scrolling part: its save bar. */
+export function TabFoot({ children }: { children: ReactNode }) {
+  const el = useContext(SlotsContext).foot;
+  return el ? createPortal(children, el) : null;
+}
+
 /** A tab's title, what it is for, and its actions at the right. */
 export function PageHead(props: { title: string; body: string; actions?: ReactNode }) {
+  const { setActions } = useContext(SlotsContext);
   return (
     <header className="flex flex-wrap items-end justify-between gap-4 px-8 pt-6 pb-4">
       <div className="flex min-w-0 flex-col gap-1">
         <h1 className="text-h1 font-medium tracking-[-0.01em]">{props.title}</h1>
         <p className="max-w-[64ch] text-sm text-muted-foreground">{props.body}</p>
       </div>
-      {props.actions && <div className="flex shrink-0 items-center gap-2">{props.actions}</div>}
+      <div className="flex shrink-0 items-center gap-2">
+        {props.actions}
+        <div ref={setActions} className="contents" />
+      </div>
     </header>
   );
 }
@@ -27,11 +54,12 @@ export function ControlShell(props: {
   version: string;
   data: string | null;
   head: ReactNode;
-  savebar?: ReactNode;
   children: ReactNode;
 }) {
+  const [actions, setActions] = useState<HTMLElement | null>(null);
+  const [foot, setFoot] = useState<HTMLElement | null>(null);
   return (
-    <>
+    <SlotsContext.Provider value={{ actions, foot, setActions, setFoot }}>
       {/* One row the window's height: the toasts stay out of the grid, or they would take a second. */}
       <div className="grid h-svh grid-cols-[232px_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] overflow-hidden bg-background">
       <Sidebar tab={props.tab} onTab={props.onTab} status={props.status} badges={props.badges} version={props.version} data={props.data} />
@@ -42,10 +70,10 @@ export function ControlShell(props: {
             {props.children}
           </div>
         </div>
-        {props.savebar}
+        <div ref={setFoot} />
       </main>
       </div>
       <Toaster />
-    </>
+    </SlotsContext.Provider>
   );
 }

@@ -6,7 +6,9 @@ use crate::i18n::Lang;
 use crate::prefs::Prefs;
 use crate::server::backup::{self, Backup, Kind, Place, Settings};
 use crate::server::bundle::{self, Manifest};
-use crate::server::integrations::{self, Account, Applied, Change, Integrations, Issue, View};
+use crate::server::integrations::{
+    self, Account, Applied, Change, EnvImport, Integrations, Issue, KeyCheck, View,
+};
 use crate::server::logs::{self, Level, Line};
 use crate::server::memory::{self, Probe};
 use crate::server::remote::ShareStep;
@@ -857,6 +859,34 @@ pub async fn save_integrations(
                 Applied::Refused(issues) => issues,
             },
         })
+    })
+    .await
+}
+
+/// Asks the provider of the hub's model whether it answers to the settings `change` would save (a key
+/// left empty is the saved one). Saves nothing; the key goes to the check's environment only.
+#[tauri::command]
+pub async fn check_llm_key(state: AppState<'_>, change: Change) -> Result<KeyCheck, UiError> {
+    let app = state.inner().clone();
+    blocking(move || {
+        let sup = app.server.clone().ok_or_else(|| unavailable(&app))?;
+        sup.check_llm(&change)
+    })
+    .await
+}
+
+/// Asks for a `.env` file and reads the settings it holds, for the window to offer as unsaved
+/// changes. None when the owner closes the picker. Saves nothing.
+#[tauri::command]
+pub async fn import_env_file(handle: AppHandle) -> Result<Option<EnvImport>, UiError> {
+    blocking(move || {
+        let Some(picked) = handle.dialog().file().blocking_pick_file() else {
+            return Ok(None);
+        };
+        let path = picked
+            .into_path()
+            .map_err(|e| ServerError::new("ENV_FILE", &e.to_string()))?;
+        integrations::read_env_file(&path).map(Some)
     })
     .await
 }

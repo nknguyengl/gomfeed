@@ -256,6 +256,18 @@ export interface Accounts {
   adminsMax: number;
 }
 
+/** Why the hub's model did not answer to a key check (`integrations::KeyProblem`). */
+export type KeyProblem = 'AUTH' | 'BLOCKED' | 'TIMEOUT' | 'UNREACHABLE' | 'CONFIG' | 'FAILED';
+
+/** What a key check of the hub's model found. */
+export type KeyCheck = { ok: true } | { ok: false; code: KeyProblem };
+
+/** The settings a `.env` file holds, and the names of its variables left out (never their values). */
+export interface EnvImport {
+  values: Partial<Record<Field, string>>;
+  skipped: string[];
+}
+
 /** A rejected command always carries a UiError; anything else becomes the generic one. */
 export function asUiError(err: unknown): UiError {
   if (err && typeof err === 'object' && 'key' in err && 'action' in err) return err as UiError;
@@ -289,6 +301,10 @@ export const bridge = {
   integrationsState: () => invoke<Integrations>('integrations_state'),
   /** Saved once the hub accepts it, the hub restarted with it; else what the hub refused, nothing saved. */
   saveIntegrations: (change: IntegrationsChange) => invoke<{ issues: Issue[] }>('save_integrations', { change }),
+  /** Asks the hub's model, set as the change would set it, whether it answers; saves nothing. */
+  checkLlmKey: (change: IntegrationsChange) => invoke<KeyCheck>('check_llm_key', { change }),
+  /** Reads a `.env` file the person picks; null when the picker was closed. Saves nothing. */
+  importEnvFile: () => invoke<EnvImport | null>('import_env_file'),
   serverAccounts: () => invoke<Accounts>('server_accounts'),
   /** Opens the browser on a one-time page to set the account's new password; the link never reaches the window. */
   openResetLink: (userId: string) => invoke<void>('open_reset_link', { userId }),
