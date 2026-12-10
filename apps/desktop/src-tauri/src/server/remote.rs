@@ -1,33 +1,44 @@
-//! Sharing the server on the internet through Tailscale Funnel. Tailscale's own command line tool does
-//! the work: this module finds it, reads where it stands, turns the public address on and off, and
-//! checks that it still serves the web app. While sharing is on, the public address is the hub's
-//! origin, so sign-in cookies and the links in emails name it.
+//! Sharing the server on the internet through Tailscale Funnel. The app's own tunnel, `gomfeed-tunnel`,
+//! ships next to the app's binary. It joins the person's tailnet as a computer of its own and passes
+//! what reaches its public address to the web app on this computer. This module starts it, reads the
+//! events it prints, stops it, and checks once a minute that it still serves. While sharing is on, the
+//! public address is the hub's origin, so sign-in cookies and the links in emails name it.
 //!
-//! Funnel takes the whole of port 443 on this computer's Tailscale name: turning sharing on or off
-//! replaces whatever else was served there.
-use super::{ServerError, Supervisor};
-use crate::process::{self, Stream};
+//! The public address lives as long as the tunnel's process. That process runs only while sharing is
+//! on (or being turned on) and the server runs, and it stops with either. Its tailnet sign-in stays in
+//! `<data>/tunnel` until the person signs out.
+use super::{Paths, ServerError, Supervisor, base_env, log, run_captured};
+use crate::process::{self, Job};
 use serde::{Deserialize, Serialize};
-use std::cell::Cell;
-use std::collections::HashMap;
-use std::path::PathBuf;
+use std::io::{BufRead, BufReader};
+use std::path::{Path, PathBuf};
+use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::atomic::Ordering;
-use std::time::{Duration, SystemTime};
+use std::sync::{Arc, Mutex};
+use std::thread;
+use std::time::{Duration, Instant, SystemTime};
 
-/// Where Tailscale is downloaded.
-pub const DOWNLOAD: &str = "https://tailscale.com/download";
 /// The tailnet's list of computers, where a new one is approved and a key renewed.
 pub const MACHINES: &str = "https://login.tailscale.com/admin/machines";
-/// Links Tailscale prints for a person to open: a sign-in, the tailnet admin's approval.
+/// Pages the tunnel gives for a person to open: a sign-in, the tailnet admin's approval.
 const LINK_PREFIX: &str = "https://login.tailscale.com/";
-/// How long the person has to sign in or approve once the link opened.
-const APPROVE_WITHIN: Duration = Duration::from_secs(15 * 60);
-/// How long a command that waits for nobody may take.
-const QUICK: Duration = Duration::from_secs(20);
-/// From this many days before this computer's Tailscale key expires, the window warns.
+/// How long the person has to sign in or approve once sharing is being turned on.
+pub(super) const APPROVE_WITHIN: Duration = Duration::from_secs(15 * 60);
+/// How long a check waits for a tunnel it just started to say where it stands.
+const SETTLE_WITHIN: Duration = Duration::from_secs(20);
+/// How long a sign-out may take; the tunnel's own limit is 30 seconds.
+const LOGOUT_WITHIN: Duration = Duration::from_secs(45);
+/// How long the tunnel has to end on its own once its input closes.
+const STOP_GRACE: Duration = Duration::from_secs(5);
+/// From this many days before the tunnel's Tailscale key expires, the window warns.
 const KEY_WARN_DAYS: i64 = 14;
-/// Failed checks in a row before sharing shows as broken (a check runs once a minute).
+/// Checks in a row that found the tunnel not connected before sharing shows as broken (a check runs
+/// once a minute).
 const LOST_AFTER: u32 = 2;
+/// The tunnel's program name, without the platform's suffix.
+const TUNNEL: &str = "gomfeed-tunnel";
+/// The file in the tunnel's folder that holds its tailnet sign-in.
+pub const STATE_FILE: &str = "tailscaled.state";
 
 /// Where sharing stands, for the window.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize)]
@@ -36,11 +47,9 @@ pub enum ShareStep {
     /// Not shared: the server answers on this computer only.
     #[default]
     Off,
-    /// Tailscale is not installed.
-    Install,
-    /// Tailscale is installed but not signed in; `link` is its sign-in page once known.
+    /// The tunnel is not signed in to Tailscale; `link` is its sign-in page once known.
     Login,
-    /// Tailscale is signed in but not connected, or the tailnet has not approved this computer.
+    /// The tailnet has not approved the tunnel's computer yet; `link` is the tailnet's computers.
     Connect,
     /// Waiting for the tailnet's admin to allow Funnel at `link`.
     Approve,
@@ -60,7 +69,7 @@ pub struct Share {
     pub url: Option<String>,
     /// The page the step needs opened: Tailscale's sign-in, the approval, the tailnet's computers.
     pub link: Option<String>,
-    /// Days until this computer's Tailscale key expires, once few are left; sharing stops then.
+    /// Days until the tunnel's Tailscale key expires, once few are left; sharing stops then.
     pub key_days: Option<i64>,
     pub error: Option<ServerError>,
 }
@@ -81,44 +90,11 @@ impl Share {
     }
 }
 
-/// Where Tailscale's command line tool may be, in the order looked at. On macOS the app's own binary
-/// is the tool; the App Store and the standalone app both put it there.
-#[cfg_attr(test, allow(dead_code))]
-fn candidates() -> Vec<PathBuf> {
-    #[cfg(target_os = "macos")]
-    {
-        [
-            "/Applications/Tailscale.app/Contents/MacOS/Tailscale",
-            "/opt/homebrew/bin/tailscale",
-            "/usr/local/bin/tailscale",
-        ]
-        .into_iter()
-        .map(PathBuf::from)
-        .collect()
-    }
-    #[cfg(windows)]
-    {
-        let program_files = std::env::var_os("ProgramFiles")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| "C:\\Program Files".into());
-        vec![program_files.join("Tailscale").join("tailscale.exe")]
-    }
-    #[cfg(not(any(target_os = "macos", windows)))]
-    {
-        ["/usr/bin/tailscale", "/usr/local/bin/tailscale"]
-            .into_iter()
-            .map(PathBuf::from)
-            .collect()
-    }
-}
-
-/// What `tailscale status --json` says of this computer.
+/// The tunnel's computer on the tailnet, as its `serving` event names it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Node {
-    /// `Running`, `NeedsLogin`, `NeedsMachineAuth`, `Stopped`, `Starting` or `NoState`.
-    pub state: String,
-    /// Its name on the tailnet, without the final dot.
-    pub host: Option<String>,
+    /// Its name on the tailnet: the public address's host.
+    pub host: String,
     /// When its key expires (RFC 3339), unless it never does.
     pub key_expiry: Option<String>,
 }
@@ -130,91 +106,10 @@ impl Node {
         let today = now.duration_since(SystemTime::UNIX_EPOCH).ok()?.as_secs() as i64 / 86_400;
         Some(expiry - today).filter(|d| *d <= KEY_WARN_DAYS)
     }
-}
 
-#[derive(Deserialize)]
-struct RawStatus {
-    #[serde(rename = "BackendState", default)]
-    backend_state: String,
-    #[serde(rename = "Self")]
-    me: Option<RawSelf>,
-}
-
-#[derive(Deserialize)]
-struct RawSelf {
-    #[serde(rename = "DNSName", default)]
-    dns_name: String,
-    #[serde(rename = "KeyExpiry")]
-    key_expiry: Option<String>,
-}
-
-pub fn parse_status(json: &str) -> Result<Node, ServerError> {
-    let raw: RawStatus = serde_json::from_str(json)
-        .map_err(|e| ServerError::new("TAILSCALE", &format!("tailscale status: {e}")))?;
-    let me = raw.me;
-    Ok(Node {
-        state: raw.backend_state,
-        host: me
-            .as_ref()
-            .map(|m| m.dns_name.trim_end_matches('.').to_string())
-            .filter(|h| !h.is_empty()),
-        key_expiry: me.and_then(|m| m.key_expiry),
-    })
-}
-
-#[derive(Deserialize, Default)]
-struct RawServe {
-    #[serde(rename = "Web", default)]
-    web: HashMap<String, RawWeb>,
-    #[serde(rename = "AllowFunnel", default)]
-    allow_funnel: HashMap<String, bool>,
-}
-
-#[derive(Deserialize)]
-struct RawWeb {
-    #[serde(rename = "Handlers", default)]
-    handlers: HashMap<String, RawHandler>,
-}
-
-#[derive(Deserialize)]
-struct RawHandler {
-    #[serde(rename = "Proxy", default)]
-    proxy: String,
-}
-
-/// Whether `tailscale funnel status --json` shows `host`'s public address passing everything to the
-/// web app on `port`.
-pub fn serves(json: &str, host: &str, port: u16) -> bool {
-    let raw: RawServe = serde_json::from_str(json).unwrap_or_default();
-    let site = format!("{host}:443");
-    let target = raw
-        .web
-        .get(&site)
-        .and_then(|w| w.handlers.get("/"))
-        .map(|h| h.proxy.trim_end_matches('/'));
-    raw.allow_funnel.get(&site) == Some(&true)
-        && [
-            format!("http://127.0.0.1:{port}"),
-            format!("http://localhost:{port}"),
-        ]
-        .iter()
-        .any(|want| target == Some(want.as_str()))
-}
-
-/// Whether Funnel still puts this computer's port 443 on the public internet. A Funnel the person set
-/// up on another port is theirs, and stays.
-fn funnels_443(json: &str) -> bool {
-    serde_json::from_str::<RawServe>(json)
-        .unwrap_or_default()
-        .allow_funnel
-        .iter()
-        .any(|(site, on)| *on && site.ends_with(":443"))
-}
-
-/// The sign-in or approval link a line of Tailscale's output carries.
-pub fn find_link(line: &str) -> Option<&str> {
-    let start = line.find(LINK_PREFIX)?;
-    line[start..].split_whitespace().next()
+    fn origin(&self) -> String {
+        format!("https://{}", self.host)
+    }
 }
 
 /// Days since 1970-01-01 of the date an RFC 3339 time starts with.
@@ -235,149 +130,230 @@ fn days_since_epoch(rfc3339: &str) -> Option<i64> {
     Some(era * 146_097 + doe - 719_468)
 }
 
-/// Tailscale's command line tool.
-pub struct Tailscale {
-    exe: PathBuf,
+/// One line the tunnel prints. Fields an event does not carry are empty.
+#[derive(Deserialize)]
+struct Event {
+    event: String,
+    #[serde(default)]
+    state: String,
+    #[serde(default, rename = "authUrl")]
+    auth_url: String,
+    #[serde(default)]
+    url: String,
+    #[serde(default)]
+    host: String,
+    #[serde(default, rename = "keyExpiry")]
+    key_expiry: String,
+    #[serde(default)]
+    code: String,
+    #[serde(default)]
+    message: String,
 }
 
-impl Tailscale {
-    #[cfg_attr(test, allow(dead_code))]
-    pub fn find() -> Option<Self> {
-        candidates()
-            .into_iter()
-            .find(|p| p.is_file())
-            .map(|exe| Self { exe })
-    }
+/// What a tunnel has said so far. Each tunnel has its own, so nothing an earlier one printed reaches
+/// the next.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+struct Heard {
+    /// Its node's state: `NeedsLogin`, `NeedsMachineAuth`, `Starting`, `Running`...
+    state: String,
+    /// The sign-in page, while it needs a login.
+    auth_url: Option<String>,
+    /// The page where the tailnet's admin turns Funnel on, while that is waited for.
+    enable: Option<String>,
+    /// The node the public address is served from, while it is.
+    serving: Option<Node>,
+    /// Why it stopped for good: its code and words.
+    error: Option<(String, String)>,
+    /// Its output ended: it exited or is about to.
+    ended: bool,
+}
 
-    #[cfg(test)]
-    pub fn at(exe: PathBuf) -> Self {
-        Self { exe }
-    }
+/// Where sharing stands from what a tunnel said.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Seen {
+    /// The person has a step to take, or the tunnel is getting there (`Working`): the step and its page.
+    Waiting(ShareStep, Option<String>),
+    Serving(Node),
+    Failed(ServerError),
+}
 
-    /// Runs the tool to the end or `within`. A link it prints goes to `on_link` once; the pid to
-    /// `on_spawn`, for a cancel.
-    fn run(
-        &self,
-        args: &[&str],
-        within: Duration,
-        on_spawn: impl FnOnce(u32),
-        mut on_link: impl FnMut(&str),
-    ) -> Result<String, ServerError> {
-        let mut cmd = process::command(&self.exe);
-        cmd.args(args);
-        // A stop or a cancel then reaches whatever the command started.
-        process::own_group(&mut cmd);
-        let mut linked = false;
-        let out = process::run(cmd, within, on_spawn, |_: Stream, line| {
-            if !linked && let Some(link) = find_link(line) {
-                linked = true;
-                on_link(link);
-            }
-        })
-        .map_err(|e| ServerError::io("run tailscale", e))?;
-        let what = format!("tailscale {}", args.join(" "));
-        if out.timed_out {
-            return Err(ServerError::new(
-                "SHARE_TIMEOUT",
-                &format!(
-                    "{what}: nothing happened in {} minutes",
-                    within.as_secs() / 60
-                ),
-            ));
-        }
-        if out.code != Some(0) {
-            let said = [out.stderr.trim(), out.stdout.trim()]
-                .into_iter()
-                .find(|s| !s.is_empty())
-                .unwrap_or("no output");
-            return Err(ServerError::new("TAILSCALE", &format!("{what}: {said}")));
-        }
-        Ok(out.stdout)
-    }
-
-    fn quick(&self, args: &[&str]) -> Result<String, ServerError> {
-        self.run(args, QUICK, |_| {}, |_| {})
-    }
-
-    pub fn status(&self) -> Result<Node, ServerError> {
-        parse_status(&self.quick(&["status", "--json"])?)
-    }
-
-    pub fn serves(&self, host: &str, port: u16) -> Result<bool, ServerError> {
-        Ok(serves(
-            &self.quick(&["funnel", "status", "--json"])?,
-            host,
-            port,
-        ))
-    }
-
-    /// Serves the web app on `port` at the public address, in the background. When the tailnet has
-    /// not allowed Funnel yet, Tailscale prints the admin's approval link and waits up to `within`.
-    pub fn funnel_on(
-        &self,
-        port: u16,
-        within: Duration,
-        on_spawn: impl FnOnce(u32),
-        on_link: impl FnMut(&str),
-    ) -> Result<(), ServerError> {
-        let port = port.to_string();
-        self.run(
-            &["funnel", "--bg", "--yes", &port],
-            within,
-            on_spawn,
-            on_link,
-        )
-        .map(|_| ())
-    }
-
-    /// `funnel_on` where nobody waits: a link to approve ends it at once, as a failure.
-    pub fn funnel_on_now(&self, port: u16) -> Result<(), ServerError> {
-        let pid = Cell::new(None);
-        let asked = Cell::new(false);
-        let res = self.funnel_on(
-            port,
-            QUICK,
-            |p| pid.set(Some(p)),
-            |_| {
-                asked.set(true);
-                if let Some(p) = pid.get() {
-                    process::kill_tree(p);
+impl Heard {
+    /// Takes in one line of the tunnel's output. A line that is no event is skipped, as are events
+    /// this app does not know.
+    fn hear(&mut self, line: &str) {
+        let Ok(ev) = serde_json::from_str::<Event>(line) else {
+            return;
+        };
+        let some = |s: String| Some(s).filter(|s| !s.is_empty());
+        match ev.event.as_str() {
+            "state" => {
+                if ev.state != "Running" {
+                    self.serving = None;
+                    self.enable = None;
                 }
-            },
-        );
-        if asked.get() {
-            return Err(ServerError::new(
-                "SHARE_LOST",
-                "the tailnet no longer allows Funnel for this computer",
+                self.state = ev.state;
+                self.auth_url = some(ev.auth_url);
+            }
+            "enable" => self.enable = some(ev.url),
+            "serving" => {
+                self.enable = None;
+                self.serving = Some(Node {
+                    host: ev.host,
+                    key_expiry: some(ev.key_expiry),
+                });
+            }
+            "error" => self.error = Some((ev.code, ev.message)),
+            _ => {}
+        }
+    }
+
+    fn seen(&self) -> Seen {
+        if let Some((code, message)) = &self.error {
+            let code = match code.as_str() {
+                "SHARE_NOT_ALLOWED" => "SHARE_NOT_ALLOWED",
+                _ => "TAILSCALE",
+            };
+            return Seen::Failed(ServerError::new(code, message));
+        }
+        if self.ended {
+            return Seen::Failed(ServerError::new(
+                "TAILSCALE",
+                "the tunnel ended; tunnel.log says why",
             ));
         }
-        res
-    }
-
-    /// Takes the public address down. Done when port 443 is funneled no more, whatever the command said
-    /// (it fails when there was nothing to remove).
-    pub fn funnel_off(&self) -> Result<(), ServerError> {
-        let off = self.quick(&["funnel", "--https=443", "off"]);
-        if funnels_443(&self.quick(&["funnel", "status", "--json"])?) {
-            return Err(off.err().unwrap_or_else(|| {
-                ServerError::new(
-                    "TAILSCALE",
-                    "the public address is still on after turning it off",
-                )
-            }));
+        let links = [&self.auth_url, &self.enable];
+        if links
+            .into_iter()
+            .flatten()
+            .any(|l| !l.starts_with(LINK_PREFIX))
+        {
+            return Seen::Failed(ServerError::new(
+                "TAILSCALE",
+                "the tunnel gave a page that is not on login.tailscale.com",
+            ));
         }
-        Ok(())
+        if let Some(node) = &self.serving {
+            return Seen::Serving(node.clone());
+        }
+        match self.state.as_str() {
+            "NeedsLogin" => Seen::Waiting(ShareStep::Login, self.auth_url.clone()),
+            "NeedsMachineAuth" => Seen::Waiting(ShareStep::Connect, Some(MACHINES.into())),
+            "Running" if self.enable.is_some() => {
+                Seen::Waiting(ShareStep::Approve, self.enable.clone())
+            }
+            _ => Seen::Waiting(ShareStep::Working, None),
+        }
+    }
+}
+
+/// The tunnel's program: next to the app's own binary, where the app's bundle puts it.
+pub fn tunnel_exe() -> PathBuf {
+    let dir = std::env::current_exe()
+        .ok()
+        .and_then(|exe| exe.parent().map(Path::to_path_buf))
+        .unwrap_or_default();
+    dir.join(format!("{TUNNEL}{}", std::env::consts::EXE_SUFFIX))
+}
+
+/// A command of the tunnel on the node kept in `paths`. It inherits only the variables every child
+/// does: none of the hub's secrets.
+fn tunnel_command(exe: &Path, what: &str, paths: &Paths) -> Command {
+    let mut cmd = process::command(exe);
+    cmd.arg(what)
+        .arg("--dir")
+        .arg(paths.tunnel())
+        .env_clear()
+        .envs(base_env(None))
+        // Tailscale's logging service gets nothing from this app.
+        .env("TS_NO_LOGS_NO_SUPPORT", "true");
+    cmd
+}
+
+/// A running tunnel.
+pub(super) struct Tunnel {
+    child: Child,
+    /// Its input: closing it tells the tunnel to stop.
+    stdin: Option<ChildStdin>,
+    heard: Arc<Mutex<Heard>>,
+}
+
+impl Tunnel {
+    /// Starts the tunnel to the web app on `web_port`, inside `job`, so it ends with the app. Its
+    /// events are read by a thread of their own; what it logs goes to `tunnel.log`.
+    fn spawn(exe: &Path, paths: &Paths, web_port: u16, job: &Job) -> Result<Self, ServerError> {
+        let broken = |why: String| ServerError::new("SHARE_BROKEN", &why);
+        if !exe.is_file() {
+            return Err(broken(format!(
+                "{} is missing; install Gomfeed again",
+                exe.display()
+            )));
+        }
+        let mut cmd = tunnel_command(exe, "serve", paths);
+        cmd.arg("--target")
+            .arg(format!("127.0.0.1:{web_port}"))
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped());
+        let mut child = job
+            .spawn(&mut cmd)
+            .map_err(|e| broken(format!("{} did not start: {e}", exe.display())))?;
+        if let Some(err) = child.stderr.take() {
+            log::pump(err, log::shared(paths.logs().join("tunnel.log")));
+        }
+        let heard = Arc::new(Mutex::new(Heard::default()));
+        let out = child.stdout.take();
+        let into = Arc::clone(&heard);
+        thread::spawn(move || {
+            if let Some(out) = out {
+                let mut reader = BufReader::new(out);
+                let mut raw = Vec::new();
+                loop {
+                    raw.clear();
+                    match reader.read_until(b'\n', &mut raw) {
+                        Ok(0) | Err(_) => break,
+                        Ok(_) => into
+                            .lock()
+                            .unwrap()
+                            .hear(String::from_utf8_lossy(&raw).trim()),
+                    }
+                }
+            }
+            into.lock().unwrap().ended = true;
+        });
+        Ok(Self {
+            stdin: child.stdin.take(),
+            child,
+            heard,
+        })
     }
 
-    /// Signs this computer in to Tailscale: the sign-in link goes to `on_link`, then it waits.
-    pub fn login(
-        &self,
-        on_spawn: impl FnOnce(u32),
-        on_link: impl FnMut(&str),
-    ) -> Result<(), ServerError> {
-        self.run(&["login"], APPROVE_WITHIN, on_spawn, on_link)
-            .map(|_| ())
+    fn pid(&self) -> u32 {
+        self.child.id()
     }
+
+    fn alive(&mut self) -> bool {
+        matches!(self.child.try_wait(), Ok(None))
+    }
+
+    /// Closes its input, which tells it to stop, waits a little, then kills whatever is left.
+    pub(super) fn stop(mut self) {
+        drop(self.stdin.take());
+        let deadline = Instant::now() + STOP_GRACE;
+        while self.alive() && Instant::now() < deadline {
+            thread::sleep(Duration::from_millis(50));
+        }
+        if self.alive() {
+            process::kill_tree(self.child.id());
+            let _ = self.child.kill();
+        }
+        let _ = self.child.wait();
+    }
+}
+
+/// Whether a failure needs the person before the tunnel is tried again: a broken install, or a
+/// tailnet that does not allow Funnel. Retried only when they turn sharing on again.
+fn halts(e: &ServerError) -> bool {
+    matches!(e.code.as_str(), "SHARE_BROKEN" | "SHARE_NOT_ALLOWED")
 }
 
 /// Marks the turning on of sharing as over when dropped.
@@ -398,15 +374,19 @@ impl Supervisor {
         f(&mut self.share.lock().unwrap());
     }
 
-    fn tailscale(&self) -> Option<Tailscale> {
+    pub(super) fn tunnel_program(&self) -> PathBuf {
         #[cfg(test)]
-        {
-            self.tailscale.lock().unwrap().clone().map(Tailscale::at)
+        if let Some(fake) = self.fake_tunnel.lock().unwrap().clone() {
+            return fake;
         }
+        tunnel_exe()
+    }
+
+    fn approve_within(&self) -> Duration {
+        #[cfg(test)]
+        return *self.approve_within.lock().unwrap();
         #[cfg(not(test))]
-        {
-            Tailscale::find()
-        }
+        APPROVE_WITHIN
     }
 
     /// A turning on of sharing runs.
@@ -456,34 +436,89 @@ impl Supervisor {
         Ok(())
     }
 
-    /// Stops a sign-in or an approval being waited for; a turning on still to spawn its next command
-    /// sees the cancel first.
+    /// Ends a wait for a sign-in or an approval: the turning on sees it within a moment and stops the
+    /// tunnel it started.
     pub fn cancel_share(&self) {
-        let mut pid = self.share_pid.lock().unwrap();
         self.share_cancel.store(true, Ordering::SeqCst);
-        if let Some(pid) = pid.take() {
-            process::kill_tree(pid);
+    }
+
+    /// What the running tunnel has said, starting one first when none runs. Done with the running
+    /// server held, so there is never more than one. Nothing starts while the server is not running,
+    /// while the app quits, or once sharing is neither on nor being turned on.
+    fn ensure_tunnel(&self) -> Result<Arc<Mutex<Heard>>, ServerError> {
+        let mut guard = self.running.lock().unwrap();
+        let run = guard
+            .as_mut()
+            .ok_or_else(|| ServerError::new("NOT_RUNNING", "Gomfeed is not running"))?;
+        self.check_quitting()?;
+        let wanted = match self.share_pending() {
+            true => !self.share_cancelled(),
+            false => self.public_origin().is_some(),
+        };
+        if !wanted {
+            return Err(ServerError::new("CANCELLED", "sharing is off"));
+        }
+        if let Some(tunnel) = run.tunnel.as_mut() {
+            if tunnel.alive() {
+                return Ok(Arc::clone(&tunnel.heard));
+            }
+            if let Some(ended) = run.tunnel.take() {
+                ended.stop();
+            }
+        }
+        let tunnel = Tunnel::spawn(&self.tunnel_program(), &self.paths, run.web_port, &self.job)?;
+        let heard = Arc::clone(&tunnel.heard);
+        let pid = tunnel.pid();
+        run.tunnel = Some(tunnel);
+        self.edit_saved(|s| s.tunnel_pid = Some(pid));
+        self.note("the tunnel started");
+        Ok(heard)
+    }
+
+    /// What the tunnel has said, while one runs.
+    fn live_tunnel(&self) -> Option<Arc<Mutex<Heard>>> {
+        let mut guard = self.running.lock().unwrap();
+        let tunnel = guard.as_mut()?.tunnel.as_mut()?;
+        tunnel.alive().then(|| Arc::clone(&tunnel.heard))
+    }
+
+    /// Stops the tunnel and waits for it to end. The public address goes down with it.
+    pub(super) fn stop_tunnel(&self) {
+        let tunnel = self
+            .running
+            .lock()
+            .unwrap()
+            .as_mut()
+            .and_then(|run| run.tunnel.take());
+        if let Some(tunnel) = tunnel {
+            let pid = tunnel.pid();
+            tunnel.stop();
+            self.edit_saved(|s| {
+                if s.tunnel_pid == Some(pid) {
+                    s.tunnel_pid = None;
+                }
+            });
+            self.note("the tunnel stopped");
         }
     }
 
-    /// Keeps the pid of a command that waits for the person, to stop it; one spawned after a cancel
-    /// stops at once.
-    fn track(&self, pid: u32) {
-        let mut held = self.share_pid.lock().unwrap();
+    /// Shows a step of a turning on, unless it was cancelled.
+    fn show_step(&self, step: ShareStep, link: Option<&str>) {
         if self.share_cancelled() {
-            process::kill_tree(pid);
-        } else {
-            *held = Some(pid);
+            return;
         }
+        self.set_share(|s| {
+            s.step = step;
+            s.link = link.map(str::to_string);
+            s.error = None;
+        });
     }
 
-    fn untrack(&self) {
-        *self.share_pid.lock().unwrap() = None;
-    }
-
-    /// Notes why sharing did not turn on, and shows it: lost while sharing stays on, off otherwise.
+    /// Notes why sharing did not turn on, stops the tunnel, and shows it: lost while sharing stays on,
+    /// off otherwise.
     pub fn share_failed(&self, e: &ServerError) {
         self.note(&format!("sharing did not turn on: {e}"));
+        self.stop_tunnel();
         let on = self.public_origin();
         self.set_share(|s| {
             s.step = if on.is_some() {
@@ -497,153 +532,96 @@ impl Supervisor {
         });
     }
 
-    /// Takes sharing as far as it goes without the person: reads Tailscale, signs in, and waits for the
-    /// tailnet admin's approval, each link going to `open`. Returns the public origin once Funnel
-    /// serves the web app. A step the person must take in Tailscale (install it, connect) is left in
-    /// `share()` and gives None, as does `cancel_share` while this waits. Runs inside `begin_share`.
+    /// Takes sharing as far as it goes: starts the tunnel (or uses the one running) and waits until it
+    /// serves, showing each step the person takes and sending each new page to `open`: Tailscale's
+    /// sign-in, the tailnet admin's approval. Returns the public origin once it serves, None after
+    /// `cancel_share`. Every way out but serving stops the tunnel. Runs inside `begin_share`.
     pub fn prepare_share(&self, open: &dyn Fn(&str)) -> Result<Option<String>, ServerError> {
+        // Turning sharing on is how the person retries after a failure that waits for them.
+        self.share_halted.store(false, Ordering::SeqCst);
+        self.share_backoff.lock().unwrap().reset();
         let res = self.prepare_share_inner(open);
-        self.untrack();
         if self.share_cancelled() {
             self.abandon_share();
             return Ok(None);
         }
         match res {
+            Ok(origin) => Ok(Some(origin)),
             Err(e) => {
+                if halts(&e) {
+                    self.share_halted.store(true, Ordering::SeqCst);
+                }
                 self.share_failed(&e);
                 Err(e)
             }
-            ok => ok,
         }
     }
 
-    fn prepare_share_inner(&self, open: &dyn Fn(&str)) -> Result<Option<String>, ServerError> {
-        let port = self
-            .web_port()
-            .ok_or_else(|| ServerError::new("NOT_RUNNING", "Gomfeed is not running"))?;
-        let step = |step: ShareStep, link: Option<&str>| {
-            if self.share_cancelled() {
-                return;
-            }
-            self.set_share(|s| {
-                s.step = step;
-                s.link = link.map(str::to_string);
-                s.error = None;
-            })
-        };
-        let Some(ts) = self.tailscale() else {
-            step(ShareStep::Install, None);
-            return Ok(None);
-        };
-        step(ShareStep::Working, None);
-        let mut node = ts.status()?;
-        if node.state == "NeedsLogin" {
-            step(ShareStep::Login, None);
+    fn prepare_share_inner(&self, open: &dyn Fn(&str)) -> Result<String, ServerError> {
+        self.show_step(ShareStep::Working, None);
+        let heard = self.ensure_tunnel()?;
+        let until = Instant::now() + self.approve_within();
+        let mut opened: Option<String> = None;
+        loop {
             self.check_cancelled()?;
-            let signed_in = ts.login(
-                |pid| self.track(pid),
-                |link| {
-                    step(ShareStep::Login, Some(link));
-                    open(link);
-                },
-            );
-            self.untrack();
-            signed_in?;
-            step(ShareStep::Working, None);
-            node = ts.status()?;
+            let seen = heard.lock().unwrap().seen();
+            match seen {
+                Seen::Serving(node) => {
+                    self.set_share(|s| s.key_days = node.key_days(SystemTime::now()));
+                    return Ok(node.origin());
+                }
+                Seen::Failed(e) => return Err(e),
+                Seen::Waiting(step, link) => {
+                    self.show_step(step, link.as_deref());
+                    // The tailnet's computers are for its admin: shown, not opened.
+                    if step != ShareStep::Connect
+                        && let Some(link) = link
+                        && opened.as_ref() != Some(&link)
+                    {
+                        open(&link);
+                        opened = Some(link);
+                    }
+                }
+            }
+            if Instant::now() >= until {
+                return Err(ServerError::new(
+                    "SHARE_TIMEOUT",
+                    &format!(
+                        "the step in Tailscale was not finished in {} minutes",
+                        self.approve_within().as_secs() / 60
+                    ),
+                ));
+            }
+            thread::sleep(Duration::from_millis(200));
         }
-        let waiting = match node.state.as_str() {
-            "Running" => None,
-            "NeedsLogin" => Some((ShareStep::Login, None)),
-            "NeedsMachineAuth" => Some((ShareStep::Connect, Some(MACHINES))),
-            _ => Some((ShareStep::Connect, None)),
-        };
-        if let Some((next, link)) = waiting {
-            step(next, link);
-            return Ok(None);
-        }
-        let host = node.host.clone().ok_or_else(|| {
-            ServerError::new("TAILSCALE", "Tailscale did not say this computer's name")
-        })?;
-        self.set_share(|s| s.key_days = node.key_days(SystemTime::now()));
-        self.check_cancelled()?;
-        // Kept first: a Funnel turned on and then left by a cancel or a quit is still taken down.
-        self.record_funnel(port);
-        ts.funnel_on(
-            port,
-            APPROVE_WITHIN,
-            |pid| self.track(pid),
-            |link| {
-                step(ShareStep::Approve, Some(link));
-                open(link);
-            },
-        )?;
-        self.untrack();
-        step(ShareStep::Working, None);
-        if !ts.serves(&host, port)? {
-            return Err(ServerError::new(
-                "TAILSCALE",
-                "Funnel was turned on but does not serve Gomfeed",
-            ));
-        }
-        Ok(Some(format!("https://{host}")))
     }
 
-    /// After a cancel: takes down what came on, and shows sharing as it stands without the turning on.
+    /// After a cancel: stops the tunnel, and shows sharing as it stands without the turning on.
     pub fn abandon_share(&self) {
-        let _ = self.take_funnel_down();
+        self.stop_tunnel();
         let origin = self.public_origin();
         self.set_share(|s| *s = Share::from_intent(origin));
     }
 
-    /// Takes down a Funnel this app turned on and has not seen off. Safe to call when there is none.
-    pub fn take_funnel_down(&self) -> Result<(), ServerError> {
-        let Some(port) = super::Saved::load(&self.paths).funnel else {
-            return Ok(());
-        };
-        // Without the tool there is no Funnel to take down.
-        if let Some(ts) = self.tailscale() {
-            // Only a Funnel to Gomfeed comes down: one the person has put on the address since stays.
-            let res = ts.status().and_then(|node| {
-                let host = node.host.ok_or_else(|| {
-                    ServerError::new("TAILSCALE", "this computer is not signed in to Tailscale")
-                })?;
-                match ts.serves(&host, port)? {
-                    true => ts.funnel_off(),
-                    false => Ok(()),
-                }
-            });
-            if let Err(e) = res {
-                self.note(&format!("the public address could not be taken down: {e}"));
-                return Err(e);
-            }
-        }
-        self.edit_saved(|s| s.funnel = None);
-        Ok(())
-    }
-
-    /// Notes that a Funnel to the web app on `port` is, or is about to be, this app's to take down.
-    fn record_funnel(&self, port: u16) {
-        if super::Saved::load(&self.paths).funnel != Some(port) {
-            self.edit_saved(|s| s.funnel = Some(port));
-        }
-    }
-
-    /// Turns sharing off: the public address goes down and the hub gets this computer's address back.
-    /// A Funnel that cannot be taken down now (Tailscale not running) is taken down by a later check.
+    /// Turns sharing off: the tunnel stops, which takes the public address down, and the hub gets this
+    /// computer's address back.
     pub fn unshare(&self) -> Result<(), ServerError> {
-        let _ = self.take_funnel_down();
         self.use_share(None)
     }
 
-    /// Makes `origin` the hub's and restarts the hub when it changed; None goes back to this computer's
-    /// address. Everyone signs in again after a change: the cookies were made for the other address.
+    /// Makes `origin` the hub's and restarts the hub when it changed; None stops the tunnel and goes
+    /// back to this computer's address. Everyone signs in again after a change: the cookies were made
+    /// for the other address.
     pub fn use_share(&self, origin: Option<String>) -> Result<(), ServerError> {
         let changed = self.edit_saved(|s| {
             let changed = s.share != origin;
             s.share = origin.clone();
             changed
         });
+        // After the intent is gone, so a check cannot start it again.
+        if origin.is_none() {
+            self.stop_tunnel();
+        }
         self.share_misses.store(0, Ordering::SeqCst);
         self.set_share(|s| {
             *s = Share {
@@ -667,55 +645,99 @@ impl Supervisor {
         Ok(())
     }
 
-    /// After a start and once a minute. While sharing is on, the public address serves this run's web
-    /// app, turned on again when it does not; after a few failures in a row it shows as lost. While it
-    /// is off, a Funnel this app left behind is taken down. Leaves a turning on alone.
+    /// Signs the tunnel out of Tailscale and forgets its computer: sharing goes off, and the next
+    /// turning on signs in again, to whichever account the person picks.
+    pub fn sign_out(&self) -> Result<(), ServerError> {
+        let _flight = self.begin_share()?;
+        self.stop_tunnel();
+        if self.paths.tunnel().join(STATE_FILE).exists() {
+            self.log_out_tunnel();
+        }
+        match std::fs::remove_dir_all(self.paths.tunnel()) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
+                return Err(ServerError::io("forget the tunnel's sign-in", e));
+            }
+            _ => {}
+        }
+        self.share_halted.store(false, Ordering::SeqCst);
+        self.share_backoff.lock().unwrap().reset();
+        self.note("signed out of Tailscale");
+        self.use_share(None)
+    }
+
+    /// Tells Tailscale the tunnel's computer signs out, so it leaves the tailnet's list. A failure
+    /// (no network) is noted and passed over: the sign-in is forgotten on this computer either way.
+    pub(super) fn log_out_tunnel(&self) {
+        let exe = self.tunnel_program();
+        if !exe.is_file() {
+            return;
+        }
+        let cmd = tunnel_command(&exe, "logout", &self.paths);
+        match run_captured(cmd, &self.job, LOGOUT_WITHIN) {
+            Ok(Some(out)) if out.code == Some(0) => {}
+            Ok(Some(out)) => self.note(&format!(
+                "the tunnel did not sign out of Tailscale (exit code {:?}); tunnel.log may say why",
+                out.code
+            )),
+            Ok(None) => self.note("the tunnel did not sign out of Tailscale in time"),
+            Err(e) => self.note(&format!("the tunnel's sign-out did not start: {e}")),
+        }
+    }
+
+    /// After a start and once a minute. While sharing is on, the tunnel runs and serves this run's web
+    /// app: one that ended starts again, with backoff. One that waits for a sign-in or an approval is
+    /// left waiting, and sharing shows as lost with the page to open. While sharing is off, no tunnel
+    /// runs. Leaves a turning on alone.
     pub fn keep_share(&self) {
-        if self.share_busy.load(Ordering::SeqCst) {
+        if self.share_pending() {
             return;
         }
         let Some(origin) = self.public_origin() else {
-            let _ = self.take_funnel_down();
+            self.stop_tunnel();
             return;
         };
-        let Some(port) = self.web_port() else {
+        if self.web_port().is_none() || self.share_halted.load(Ordering::SeqCst) {
             return;
-        };
-        let res = (|| {
-            let ts = self
-                .tailscale()
-                .ok_or_else(|| ServerError::new("SHARE_LOST", "Tailscale is not installed"))?;
-            let node = ts.status()?;
-            if node.state != "Running" {
-                return Err(ServerError::new(
-                    "SHARE_LOST",
-                    &format!("Tailscale is not connected ({})", node.state),
-                ));
-            }
-            let host = node.host.clone().unwrap_or_default();
-            if format!("https://{host}") != origin {
-                return Err(ServerError::new(
-                    "SHARE_LOST",
-                    &format!("this computer's Tailscale name is now {host}"),
-                ));
-            }
-            // Noted even when it already serves: a stop during a turning on may have dropped the note.
-            self.record_funnel(port);
-            if !ts.serves(&host, port)? {
-                ts.funnel_on_now(port)?;
-                if !ts.serves(&host, port)? {
-                    return Err(ServerError::new(
-                        "SHARE_LOST",
-                        "Funnel does not serve Gomfeed",
-                    ));
+        }
+        let heard = match self.live_tunnel() {
+            Some(heard) => heard,
+            None => {
+                if !self
+                    .share_backoff
+                    .lock()
+                    .unwrap()
+                    .try_restart(Instant::now())
+                {
+                    return self.share_missed(
+                        origin,
+                        ServerError::new("SHARE_LOST", "the tunnel stopped; it starts again soon"),
+                    );
                 }
-                self.note("the public address was set up again");
+                match self.ensure_tunnel() {
+                    Ok(heard) => heard,
+                    Err(e) if e.code == "CANCELLED" || e.code == "NOT_RUNNING" => return,
+                    Err(e) => return self.share_broke(origin, e),
+                }
             }
-            Ok(node.key_days(SystemTime::now()))
-        })();
-        match res {
-            Ok(key_days) => {
+        };
+        // A tunnel that just started takes a few seconds to say where it stands.
+        let until = Instant::now() + SETTLE_WITHIN;
+        let seen = loop {
+            let seen = heard.lock().unwrap().seen();
+            let settled = seen != Seen::Waiting(ShareStep::Working, None);
+            if settled || Instant::now() >= until || self.share_pending() || self.quitting() {
+                break seen;
+            }
+            thread::sleep(Duration::from_millis(200));
+        };
+        if self.share_pending() {
+            return;
+        }
+        match seen {
+            Seen::Serving(node) if node.origin() == origin => {
                 self.share_misses.store(0, Ordering::SeqCst);
+                self.share_backoff.lock().unwrap().healthy(Instant::now());
+                let key_days = node.key_days(SystemTime::now());
                 self.set_share(|s| {
                     *s = Share {
                         step: ShareStep::On,
@@ -725,19 +747,60 @@ impl Supervisor {
                     }
                 });
             }
-            Err(e) => {
-                let misses = self.share_misses.fetch_add(1, Ordering::SeqCst) + 1;
-                self.note(&format!("the public address does not work: {e}"));
-                if misses >= LOST_AFTER {
-                    self.set_share(|s| {
-                        s.step = ShareStep::Lost;
-                        s.url = Some(origin);
-                        s.link = None;
-                        s.error = Some(e);
-                    });
-                }
-            }
+            Seen::Serving(node) => self.share_lost(
+                origin,
+                None,
+                ServerError::new(
+                    "SHARE_LOST",
+                    &format!("the tunnel's Tailscale name is now {}", node.host),
+                ),
+            ),
+            Seen::Waiting(ShareStep::Working, _) => self.share_missed(
+                origin,
+                ServerError::new("SHARE_LOST", "the tunnel is not connected to Tailscale"),
+            ),
+            Seen::Waiting(step, link) => self.share_lost(
+                origin,
+                link,
+                ServerError::new(
+                    "SHARE_LOST",
+                    &format!("the tunnel waits for the person ({step:?})"),
+                ),
+            ),
+            Seen::Failed(e) => self.share_broke(origin, e),
         }
+    }
+
+    /// A check found the tunnel failed: it stops, and starts again at a later check unless the failure
+    /// waits for the person.
+    fn share_broke(&self, origin: String, e: ServerError) {
+        if halts(&e) {
+            self.share_halted.store(true, Ordering::SeqCst);
+        }
+        self.stop_tunnel();
+        self.share_lost(origin, None, e);
+    }
+
+    /// A check found the public address not working; it shows as lost after a few in a row.
+    fn share_missed(&self, origin: String, e: ServerError) {
+        let misses = self.share_misses.fetch_add(1, Ordering::SeqCst) + 1;
+        if misses >= LOST_AFTER {
+            self.share_lost(origin, None, e);
+        } else {
+            self.note(&format!("the public address does not work: {e}"));
+        }
+    }
+
+    /// Shows sharing as lost, with the page that brings it back when there is one. The page is kept
+    /// for the window's button, never opened from here.
+    fn share_lost(&self, origin: String, link: Option<String>, e: ServerError) {
+        self.note(&format!("the public address does not work: {e}"));
+        self.set_share(|s| {
+            s.step = ShareStep::Lost;
+            s.url = Some(origin);
+            s.link = link;
+            s.error = Some(e);
+        });
     }
 }
 
@@ -746,26 +809,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn reads_this_computer_from_the_status() {
-        let json = r#"{"Version":"1.104.7","BackendState":"Running","Self":{"DNSName":"mini.tail1.ts.net.","KeyExpiry":"2027-03-31T10:23:38Z"},"CertDomains":["mini.tail1.ts.net"]}"#;
-        let node = parse_status(json).unwrap();
-        assert_eq!(node.state, "Running");
-        assert_eq!(node.host.as_deref(), Some("mini.tail1.ts.net"));
-        let logged_out = parse_status(r#"{"BackendState":"NeedsLogin","Self":{"DNSName":""}}"#);
-        assert_eq!(logged_out.unwrap().host, None);
-        assert_eq!(parse_status("{}").unwrap().state, "");
-        assert_eq!(parse_status("not json").unwrap_err().code, "TAILSCALE");
-    }
-
-    #[test]
     fn warns_of_a_key_that_expires_soon() {
         let at = |date: &str| {
             SystemTime::UNIX_EPOCH
                 + Duration::from_secs(days_since_epoch(date).unwrap() as u64 * 86_400 + 3_600)
         };
         let node = Node {
-            state: "Running".into(),
-            host: None,
+            host: "gomfeed.tail1.ts.net".into(),
             key_expiry: Some("2027-03-31T10:23:38Z".into()),
         };
         assert_eq!(node.key_days(at("2026-12-09")), None);
@@ -785,210 +835,107 @@ mod tests {
         assert_eq!(never.key_days(at("2027-04-02")), None);
     }
 
-    #[test]
-    fn knows_when_funnel_serves_the_web_app() {
-        let on = r#"{"TCP":{"443":{"HTTPS":true}},"Web":{"mini.ts.net:443":{"Handlers":{"/":{"Proxy":"http://127.0.0.1:4100"}}}},"AllowFunnel":{"mini.ts.net:443":true}}"#;
-        assert!(serves(on, "mini.ts.net", 4100));
-        assert!(!serves(on, "mini.ts.net", 4200), "another port");
-        assert!(!serves(on, "other.ts.net", 4100), "another name");
-        let tailnet_only = on.replace("true}}", "false}}");
-        assert!(!serves(&tailnet_only, "mini.ts.net", 4100));
-        assert!(!serves("{}", "mini.ts.net", 4100));
-        assert!(funnels_443(on));
-        assert!(!funnels_443("{}"));
-        assert!(!funnels_443(&tailnet_only));
-        let theirs = r#"{"AllowFunnel":{"mini.ts.net:8443":true}}"#;
-        assert!(
-            !funnels_443(theirs),
-            "the person's own Funnel on another port"
-        );
+    fn heard(lines: &[&str]) -> Heard {
+        let mut h = Heard::default();
+        for line in lines {
+            h.hear(line);
+        }
+        h
     }
 
+    const LOGIN: &str =
+        r#"{"event":"state","state":"NeedsLogin","authUrl":"https://login.tailscale.com/a/abc"}"#;
+    const RUNNING: &str = r#"{"event":"state","state":"Running"}"#;
+    const SERVING: &str =
+        r#"{"event":"serving","host":"gomfeed.tail1.ts.net","keyExpiry":"2027-06-01T00:00:00Z"}"#;
+
     #[test]
-    fn finds_the_link_to_open() {
-        let line = "         https://login.tailscale.com/f/funnel?node=abc123  ";
+    fn reads_where_the_tunnel_stands_from_its_events() {
+        assert_eq!(heard(&[]).seen(), Seen::Waiting(ShareStep::Working, None));
         assert_eq!(
-            find_link(line),
-            Some("https://login.tailscale.com/f/funnel?node=abc123")
+            heard(&[r#"{"event":"hello","protocol":1}"#, LOGIN]).seen(),
+            Seen::Waiting(
+                ShareStep::Login,
+                Some("https://login.tailscale.com/a/abc".into())
+            )
         );
         assert_eq!(
-            find_link("To authenticate, visit:\thttps://login.tailscale.com/a/xyz"),
-            Some("https://login.tailscale.com/a/xyz")
+            heard(&[r#"{"event":"state","state":"NeedsMachineAuth"}"#]).seen(),
+            Seen::Waiting(ShareStep::Connect, Some(MACHINES.into()))
         );
+        let enable = r#"{"event":"enable","url":"https://login.tailscale.com/f/funnel?node=n1"}"#;
         assert_eq!(
-            find_link("Available on the internet: https://mini.ts.net/"),
-            None
+            heard(&[RUNNING, enable]).seen(),
+            Seen::Waiting(
+                ShareStep::Approve,
+                Some("https://login.tailscale.com/f/funnel?node=n1".into())
+            )
         );
-    }
-
-    /// A stand-in for the tool: answers from files the test writes, and logs each call.
-    #[cfg(unix)]
-    fn fake(dir: &std::path::Path, funnel: &str) -> Tailscale {
-        use std::os::unix::fs::PermissionsExt;
-        let exe = dir.join("tailscale");
-        let script = format!(
-            r#"#!/bin/sh
-echo "$*" >> "{dir}/calls"
-case "$*" in
-  "status --json") cat "{dir}/status.json" ;;
-  "funnel status --json") cat "{dir}/funnel.json" ;;
-  "funnel --https=443 off") echo '{{}}' > "{dir}/funnel.json" ;;
-  funnel\ --bg*) {funnel} ;;
-  *) echo "unknown: $*" >&2; exit 1 ;;
-esac
-"#,
-            dir = dir.display()
-        );
-        std::fs::write(&exe, script).unwrap();
-        std::fs::set_permissions(&exe, std::fs::Permissions::from_mode(0o755)).unwrap();
-        std::fs::write(dir.join("funnel.json"), "{}").unwrap();
-        std::fs::write(
-            dir.join("status.json"),
-            r#"{"BackendState":"Running","Self":{"DNSName":"mini.ts.net."}}"#,
-        )
-        .unwrap();
-        Tailscale::at(exe)
-    }
-
-    #[cfg(unix)]
-    fn serving(port: u16) -> String {
-        format!(
-            r#"{{"Web":{{"mini.ts.net:443":{{"Handlers":{{"/":{{"Proxy":"http://127.0.0.1:{port}"}}}}}}}},"AllowFunnel":{{"mini.ts.net:443":true}}}}"#
-        )
-    }
-
-    #[cfg(unix)]
-    #[test]
-    fn turns_funnel_on_after_the_approval_and_off_again() {
-        let dir = super::super::test_dir("funnel");
-        std::fs::write(dir.join("serving.json"), serving(4100)).unwrap();
-        let ts = fake(
-            &dir,
-            &format!(
-                r#"echo "Funnel is not enabled on your tailnet."; echo "To enable, visit:"; echo; echo "   https://login.tailscale.com/f/funnel?node=n1"; sleep 1; cp "{0}/serving.json" "{0}/funnel.json"; echo "Available on the internet: https://mini.ts.net/""#,
-                dir.display()
-            ),
-        );
-        let mut links = Vec::new();
-        ts.funnel_on(4100, QUICK, |_| {}, |l| links.push(l.to_string()))
-            .unwrap();
-        assert_eq!(links, ["https://login.tailscale.com/f/funnel?node=n1"]);
-        assert!(ts.serves("mini.ts.net", 4100).unwrap());
-        ts.funnel_off().unwrap();
-        assert!(!ts.serves("mini.ts.net", 4100).unwrap());
-        std::fs::remove_dir_all(&dir).ok();
-    }
-
-    #[cfg(unix)]
-    #[test]
-    fn a_link_where_nobody_waits_is_a_lost_share() {
-        let dir = super::super::test_dir("funnel-now");
-        let ts = fake(
-            &dir,
-            r#"echo "   https://login.tailscale.com/f/funnel?node=n1"; sleep 30"#,
-        );
-        let started = std::time::Instant::now();
-        let err = ts.funnel_on_now(4100).unwrap_err();
-        assert_eq!(err.code, "SHARE_LOST");
-        assert!(started.elapsed() < Duration::from_secs(10));
-        std::fs::remove_dir_all(&dir).ok();
-    }
-
-    /// A supervisor of a fresh data folder whose Tailscale is `ts`.
-    #[cfg(unix)]
-    fn supervisor(dir: &std::path::Path, ts: &Tailscale) -> Supervisor {
-        std::fs::create_dir_all(dir.join("data")).unwrap();
-        let sup = Supervisor::new(super::super::Paths::new(dir.join("data")), false).unwrap();
-        *sup.tailscale.lock().unwrap() = Some(ts.exe.clone());
-        sup
-    }
-
-    #[cfg(unix)]
-    fn calls(dir: &std::path::Path) -> String {
-        std::fs::read_to_string(dir.join("calls")).unwrap_or_default()
-    }
-
-    #[cfg(unix)]
-    #[test]
-    fn a_funnel_left_after_sharing_went_off_is_taken_down() {
-        let dir = super::super::test_dir("funnel-left");
-        let ts = fake(&dir, "exit 0");
-        std::fs::write(dir.join("funnel.json"), serving(4100)).unwrap();
-        let sup = supervisor(&dir, &ts);
-        sup.edit_saved(|s| s.funnel = Some(4100));
-        sup.keep_share();
-        assert!(calls(&dir).contains("funnel --https=443 off"));
-        assert_eq!(super::super::Saved::load(&sup.paths).funnel, None);
-        // Seen off: the next check asks Tailscale nothing.
-        std::fs::remove_file(dir.join("calls")).unwrap();
-        sup.keep_share();
-        assert_eq!(calls(&dir), "");
-        std::fs::remove_dir_all(&dir).ok();
-    }
-
-    #[cfg(unix)]
-    #[test]
-    fn a_funnel_the_person_put_on_the_address_since_stays() {
-        let dir = super::super::test_dir("funnel-theirs");
-        let ts = fake(&dir, "exit 0");
-        std::fs::write(dir.join("funnel.json"), serving(9000)).unwrap();
-        let sup = supervisor(&dir, &ts);
-        sup.edit_saved(|s| s.funnel = Some(4100));
-        sup.take_funnel_down().unwrap();
-        assert!(!calls(&dir).contains("off"), "{}", calls(&dir));
-        assert_eq!(super::super::Saved::load(&sup.paths).funnel, None);
-        std::fs::remove_dir_all(&dir).ok();
-    }
-
-    #[cfg(unix)]
-    #[test]
-    fn a_stop_takes_the_public_address_down_and_keeps_sharing_on() {
-        let dir = super::super::test_dir("funnel-stop");
-        let ts = fake(&dir, "exit 0");
-        std::fs::write(dir.join("funnel.json"), serving(4100)).unwrap();
-        let sup = supervisor(&dir, &ts);
-        sup.edit_saved(|s| {
-            s.share = Some("https://mini.ts.net".into());
-            s.funnel = Some(4100);
+        let serving = Seen::Serving(Node {
+            host: "gomfeed.tail1.ts.net".into(),
+            key_expiry: Some("2027-06-01T00:00:00Z".into()),
         });
-        sup.stop();
-        assert!(calls(&dir).contains("funnel --https=443 off"));
-        let saved = super::super::Saved::load(&sup.paths);
-        assert_eq!(saved.funnel, None);
-        assert_eq!(saved.share.as_deref(), Some("https://mini.ts.net"));
-        std::fs::remove_dir_all(&dir).ok();
-    }
-
-    #[cfg(unix)]
-    #[test]
-    fn turning_off_drops_the_public_origin_even_when_tailscale_does_not_answer() {
-        let dir = super::super::test_dir("funnel-down");
-        let ts = fake(&dir, "exit 0");
-        // Tailscale is not running: every command fails.
-        std::fs::write(
-            &ts.exe,
-            "#!/bin/sh\necho \"failed to connect to local tailscaled\" >&2\nexit 1\n",
-        )
-        .unwrap();
-        let sup = supervisor(&dir, &ts);
-        sup.edit_saved(|s| {
-            s.share = Some("https://mini.ts.net".into());
-            s.funnel = Some(4100);
-        });
-        sup.unshare().unwrap();
-        let saved = super::super::Saved::load(&sup.paths);
-        assert_eq!(saved.share, None);
+        assert_eq!(heard(&[RUNNING, enable, SERVING]).seen(), serving);
+        // A key that expired: the node needs a login again, and no longer serves.
         assert_eq!(
-            saved.funnel,
-            Some(4100),
-            "left for a later check to take down"
+            heard(&[RUNNING, SERVING, LOGIN]).seen(),
+            Seen::Waiting(
+                ShareStep::Login,
+                Some("https://login.tailscale.com/a/abc".into())
+            )
         );
-        assert_eq!(sup.share().step, ShareStep::Off);
-        std::fs::remove_dir_all(&dir).ok();
+        // Lines that are no event, and events this app does not know, change nothing.
+        assert_eq!(
+            heard(&[
+                RUNNING,
+                SERVING,
+                "not json",
+                "",
+                "{\"event\":\"later\"}",
+                "\u{fffd}"
+            ])
+            .seen(),
+            serving
+        );
     }
 
     #[test]
-    fn one_turning_on_at_a_time_and_a_command_spawned_after_a_cancel_stops() {
+    fn a_failure_or_an_end_of_the_tunnel_is_a_failure() {
+        let not_allowed =
+            r#"{"event":"error","code":"SHARE_NOT_ALLOWED","message":"Funnel is not allowed"}"#;
+        let Seen::Failed(e) = heard(&[RUNNING, not_allowed]).seen() else {
+            panic!("not a failure");
+        };
+        assert_eq!(e.code, "SHARE_NOT_ALLOWED");
+        assert!(halts(&e));
+        let failed = r#"{"event":"error","code":"TUNNEL_FAILED","message":"listen: denied"}"#;
+        let Seen::Failed(e) = heard(&[failed]).seen() else {
+            panic!("not a failure");
+        };
+        assert_eq!(e.code, "TAILSCALE");
+        assert!(!halts(&e));
+        let mut ended = heard(&[RUNNING, SERVING]);
+        ended.ended = true;
+        assert!(matches!(ended.seen(), Seen::Failed(e) if e.code == "TAILSCALE"));
+    }
+
+    #[test]
+    fn a_page_outside_tailscale_is_refused() {
+        for line in [
+            r#"{"event":"state","state":"NeedsLogin","authUrl":"https://evil.example/a/abc"}"#,
+            r#"{"event":"state","state":"NeedsLogin","authUrl":"https://login.tailscale.com.evil.example/a"}"#,
+        ] {
+            assert!(
+                matches!(heard(&[line]).seen(), Seen::Failed(e) if e.code == "TAILSCALE"),
+                "{line}"
+            );
+        }
+        let enable = r#"{"event":"enable","url":"http://login.tailscale.com/f/funnel"}"#;
+        assert!(matches!(heard(&[RUNNING, enable]).seen(), Seen::Failed(_)));
+    }
+
+    #[test]
+    fn one_turning_on_at_a_time_and_a_cancel_is_seen() {
         let dir = super::super::test_dir("share-flight");
         let sup = Supervisor::new(super::super::Paths::new(&dir), false).unwrap();
         let flight = sup.begin_share().unwrap();
@@ -1024,17 +971,433 @@ esac
     }
 
     #[cfg(unix)]
-    #[test]
-    fn a_failing_command_says_what_tailscale_said() {
-        let dir = super::super::test_dir("funnel-fail");
-        let ts = fake(&dir, r#"echo "serve config denied" >&2; exit 1"#);
-        let err = ts.funnel_on(4100, QUICK, |_| {}, |_| {}).unwrap_err();
-        assert_eq!(err.code, "TAILSCALE");
-        assert!(
-            err.message.contains("serve config denied"),
-            "{}",
-            err.message
-        );
-        std::fs::remove_dir_all(&dir).ok();
+    mod with_a_fake_tunnel {
+        use super::super::super::{Paths, Saved, test_dir};
+        use super::*;
+        use std::sync::atomic::AtomicBool;
+
+        const ORIGIN: &str = "https://gomfeed.tail1.ts.net";
+
+        /// A stand-in for the tunnel: logs each call to `calls`, runs the events the test wrote to
+        /// `scenario` (a piece of shell), then waits for its input to close, as the real one does.
+        struct Fake {
+            dir: PathBuf,
+            sup: Supervisor,
+        }
+
+        impl Fake {
+            fn new(name: &str, scenario: &str) -> Self {
+                use std::os::unix::fs::PermissionsExt;
+                let dir = test_dir(name);
+                let exe = dir.join("gomfeed-tunnel");
+                let script = format!(
+                    r#"#!/bin/sh
+echo "$*" >> "{dir}/calls"
+case "$1" in
+  logout) exit 0 ;;
+  serve) ;;
+  *) exit 2 ;;
+esac
+. "{dir}/scenario"
+cat > /dev/null
+"#,
+                    dir = dir.display()
+                );
+                std::fs::write(&exe, script).unwrap();
+                std::fs::set_permissions(&exe, std::fs::Permissions::from_mode(0o755)).unwrap();
+                std::fs::write(dir.join("scenario"), scenario).unwrap();
+                let paths = Paths::new(dir.join("data"));
+                paths.prepare().unwrap();
+                let sup = Supervisor::new(paths, false).unwrap();
+                *sup.fake_tunnel.lock().unwrap() = Some(exe);
+                Self { dir, sup }
+            }
+
+            /// The server as if it ran, with nothing behind its web app's port.
+            fn running(self) -> Self {
+                self.sup.pretend_running(4100);
+                self
+            }
+
+            fn sharing(self) -> Self {
+                self.sup.edit_saved(|s| s.share = Some(ORIGIN.into()));
+                self
+            }
+
+            fn calls(&self) -> String {
+                std::fs::read_to_string(self.dir.join("calls")).unwrap_or_default()
+            }
+
+            fn serves(&self) -> usize {
+                self.calls()
+                    .lines()
+                    .filter(|l| l.starts_with("serve "))
+                    .count()
+            }
+
+            /// Lets a scenario waiting on `wait_for <name>` go on.
+            fn go(&self, name: &str) {
+                std::fs::write(self.dir.join(name), "").unwrap();
+            }
+
+            fn tunnel_pid(&self) -> Option<u32> {
+                Saved::load(&self.sup.paths).tunnel_pid
+            }
+
+            fn prepare(&self) -> (Result<Option<String>, ServerError>, Vec<String>) {
+                let opened = Mutex::new(Vec::new());
+                let _flight = self.sup.begin_share().unwrap();
+                let res = self
+                    .sup
+                    .prepare_share(&|l| opened.lock().unwrap().push(l.to_string()));
+                (res, opened.into_inner().unwrap())
+            }
+        }
+
+        impl Drop for Fake {
+            fn drop(&mut self) {
+                self.sup.stop();
+                std::fs::remove_dir_all(&self.dir).ok();
+            }
+        }
+
+        /// A piece of scenario that waits until the test calls `go(name)`.
+        fn wait_for(dir_name: &str) -> String {
+            format!(r#"while [ ! -e "$(dirname "$0")/{dir_name}" ]; do sleep 0.05; done"#)
+        }
+
+        fn echo(line: &str) -> String {
+            format!("echo '{line}'")
+        }
+
+        fn alive(pid: u32) -> bool {
+            unsafe { libc::kill(pid as libc::pid_t, 0) == 0 }
+        }
+
+        #[test]
+        fn signs_in_then_serves_and_opens_the_sign_in_once() {
+            let fake = Fake::new(
+                "tunnel-login",
+                &[
+                    echo(r#"{"event":"state","state":"NeedsLogin"}"#),
+                    "sleep 0.3".into(),
+                    echo(LOGIN),
+                    "sleep 0.6".into(),
+                    echo(LOGIN),
+                    echo(RUNNING),
+                    echo(SERVING),
+                ]
+                .join("\n"),
+            )
+            .running();
+            let (res, opened) = fake.prepare();
+            assert_eq!(res.unwrap().as_deref(), Some(ORIGIN));
+            assert_eq!(opened, ["https://login.tailscale.com/a/abc"]);
+            assert!(fake.calls().contains("serve --dir"), "{}", fake.calls());
+            assert!(fake.calls().contains("--target 127.0.0.1:4100"));
+            assert!(fake.tunnel_pid().is_some_and(alive));
+        }
+
+        #[test]
+        fn turns_funnel_on_after_the_approval() {
+            let fake = Fake::new(
+                "tunnel-approve",
+                &[
+                    echo(RUNNING),
+                    echo(r#"{"event":"enable","url":"https://login.tailscale.com/f/funnel?node=n1"}"#),
+                    wait_for("approved"),
+                    echo(SERVING),
+                ]
+                .join("\n"),
+            )
+            .running();
+            let sup = &fake.sup;
+            let res = thread::scope(|s| {
+                let turning_on = s.spawn(|| fake.prepare());
+                let deadline = Instant::now() + Duration::from_secs(10);
+                while sup.share().step != ShareStep::Approve && Instant::now() < deadline {
+                    thread::sleep(Duration::from_millis(50));
+                }
+                assert_eq!(
+                    sup.share().link.as_deref(),
+                    Some("https://login.tailscale.com/f/funnel?node=n1")
+                );
+                fake.go("approved");
+                turning_on.join().unwrap()
+            });
+            assert_eq!(res.0.unwrap().as_deref(), Some(ORIGIN));
+            assert_eq!(res.1, ["https://login.tailscale.com/f/funnel?node=n1"]);
+        }
+
+        #[test]
+        fn a_cancel_while_waiting_stops_the_tunnel() {
+            let fake = Fake::new("tunnel-cancel", &echo(LOGIN)).running();
+            let sup = &fake.sup;
+            let (res, _) = thread::scope(|s| {
+                let turning_on = s.spawn(|| fake.prepare());
+                let deadline = Instant::now() + Duration::from_secs(10);
+                while sup.share().step != ShareStep::Login && Instant::now() < deadline {
+                    thread::sleep(Duration::from_millis(50));
+                }
+                let pid = fake.tunnel_pid().unwrap();
+                sup.cancel_share();
+                let out = turning_on.join().unwrap();
+                assert!(!alive(pid), "the tunnel still runs");
+                out
+            });
+            assert_eq!(res.unwrap(), None);
+            assert_eq!(fake.tunnel_pid(), None);
+            assert_eq!(sup.share().step, ShareStep::Off);
+        }
+
+        #[test]
+        fn waiting_too_long_stops_the_tunnel() {
+            let fake = Fake::new("tunnel-timeout", &echo(LOGIN)).running();
+            *fake.sup.approve_within.lock().unwrap() = Duration::from_secs(1);
+            // Whether the sign-in was shown before the second ran out depends on how fast the system
+            // starts a new script: only the end matters here.
+            let (res, _) = fake.prepare();
+            assert_eq!(res.unwrap_err().code, "SHARE_TIMEOUT");
+            assert_eq!(fake.tunnel_pid(), None);
+            assert!(fake.sup.live_tunnel().is_none());
+            let share = fake.sup.share();
+            assert_eq!(share.step, ShareStep::Off);
+            assert_eq!(
+                share.error.map(|e| e.code).as_deref(),
+                Some("SHARE_TIMEOUT")
+            );
+        }
+
+        #[test]
+        fn a_page_outside_tailscale_is_not_opened() {
+            let fake = Fake::new(
+                "tunnel-evil",
+                &echo(
+                    r#"{"event":"state","state":"NeedsLogin","authUrl":"https://evil.example/a"}"#,
+                ),
+            )
+            .running();
+            let (res, opened) = fake.prepare();
+            assert_eq!(res.unwrap_err().code, "TAILSCALE");
+            assert!(opened.is_empty());
+            assert_eq!(fake.tunnel_pid(), None);
+        }
+
+        #[test]
+        fn a_tunnel_that_ended_starts_again_after_a_backoff() {
+            let fake = Fake::new("tunnel-again", &[echo(RUNNING), echo(SERVING)].join("\n"))
+                .running()
+                .sharing();
+            let started = Instant::now();
+            fake.sup.keep_share();
+            assert_eq!(fake.sup.share().step, ShareStep::On);
+            let pid = fake.tunnel_pid().unwrap();
+            unsafe { libc::kill(pid as libc::pid_t, libc::SIGKILL) };
+            let deadline = Instant::now() + Duration::from_secs(5);
+            while fake.sup.live_tunnel().is_some() && Instant::now() < deadline {
+                thread::sleep(Duration::from_millis(50));
+            }
+            // Within two seconds of the first start, the backoff holds the next one back. A busy
+            // machine can take longer than that to get here: then there is nothing to see.
+            fake.sup.keep_share();
+            if started.elapsed() < Duration::from_millis(1_900) {
+                assert_eq!(fake.serves(), 1);
+                thread::sleep(Duration::from_millis(2_100));
+            }
+            fake.sup.keep_share();
+            assert_eq!(fake.serves(), 2);
+            assert_eq!(fake.sup.share().step, ShareStep::On);
+            assert_ne!(fake.tunnel_pid(), Some(pid));
+        }
+
+        #[test]
+        fn a_tunnel_waiting_for_a_sign_in_is_left_waiting() {
+            let fake = Fake::new("tunnel-waits", &echo(LOGIN)).running().sharing();
+            fake.sup.keep_share();
+            fake.sup.keep_share();
+            assert_eq!(fake.serves(), 1, "started once");
+            let share = fake.sup.share();
+            assert_eq!(share.step, ShareStep::Lost);
+            assert_eq!(share.url.as_deref(), Some(ORIGIN));
+            assert_eq!(
+                share.link.as_deref(),
+                Some("https://login.tailscale.com/a/abc")
+            );
+            assert!(fake.tunnel_pid().is_some_and(alive));
+        }
+
+        #[test]
+        fn an_expired_key_signs_in_again_and_comes_back_on() {
+            let expired = r#"{"event":"serving","host":"gomfeed.tail1.ts.net","keyExpiry":"2020-01-01T00:00:00Z"}"#;
+            let fake = Fake::new(
+                "tunnel-key",
+                &[
+                    echo(RUNNING),
+                    echo(expired),
+                    wait_for("expire"),
+                    echo(LOGIN),
+                    wait_for("signed-in"),
+                    echo(RUNNING),
+                    echo(SERVING),
+                ]
+                .join("\n"),
+            )
+            .running()
+            .sharing();
+            fake.sup.keep_share();
+            let share = fake.sup.share();
+            assert_eq!(share.step, ShareStep::On);
+            assert!(share.key_days.is_some_and(|d| d < 0), "{share:?}");
+            fake.go("expire");
+            let deadline = Instant::now() + Duration::from_secs(10);
+            while fake.sup.share().step != ShareStep::Lost && Instant::now() < deadline {
+                fake.sup.keep_share();
+                thread::sleep(Duration::from_millis(100));
+            }
+            assert!(fake.sup.share().link.is_some());
+            // Turning sharing on again uses the waiting tunnel and opens its sign-in.
+            let sup = &fake.sup;
+            let (res, opened) = thread::scope(|s| {
+                let turning_on = s.spawn(|| fake.prepare());
+                thread::sleep(Duration::from_millis(500));
+                fake.go("signed-in");
+                turning_on.join().unwrap()
+            });
+            assert_eq!(res.unwrap().as_deref(), Some(ORIGIN));
+            assert_eq!(opened, ["https://login.tailscale.com/a/abc"]);
+            assert_eq!(fake.serves(), 1);
+            sup.keep_share();
+            let share = sup.share();
+            assert_eq!(share.step, ShareStep::On);
+            assert_eq!(share.key_days, None, "the new key is far from expiring");
+        }
+
+        #[test]
+        fn a_new_name_is_a_lost_share() {
+            let fake = Fake::new(
+                "tunnel-name",
+                &[
+                    echo(RUNNING),
+                    echo(r#"{"event":"serving","host":"gomfeed-1.tail1.ts.net"}"#),
+                ]
+                .join("\n"),
+            )
+            .running()
+            .sharing();
+            fake.sup.keep_share();
+            let share = fake.sup.share();
+            assert_eq!(share.step, ShareStep::Lost);
+            let error = share.error.unwrap();
+            assert_eq!(error.code, "SHARE_LOST");
+            assert!(error.message.contains("gomfeed-1.tail1.ts.net"));
+        }
+
+        #[test]
+        fn stopping_the_server_stops_the_tunnel_and_keeps_sharing_on() {
+            let fake = Fake::new("tunnel-stop", &[echo(RUNNING), echo(SERVING)].join("\n"))
+                .running()
+                .sharing();
+            fake.sup.keep_share();
+            let pid = fake.tunnel_pid().unwrap();
+            fake.sup.stop();
+            assert!(!alive(pid));
+            let saved = Saved::load(&fake.sup.paths);
+            assert_eq!(saved.tunnel_pid, None);
+            assert_eq!(saved.share.as_deref(), Some(ORIGIN));
+        }
+
+        #[test]
+        fn turning_off_stops_the_tunnel() {
+            let fake = Fake::new("tunnel-off", &[echo(RUNNING), echo(SERVING)].join("\n"))
+                .running()
+                .sharing();
+            fake.sup.keep_share();
+            let pid = fake.tunnel_pid().unwrap();
+            // No hub to restart in a test: only what happens before that matters here.
+            let _ = fake.sup.unshare();
+            assert!(!alive(pid));
+            assert_eq!(fake.sup.public_origin(), None);
+            assert_eq!(fake.sup.share().step, ShareStep::Off);
+            // Off, nothing starts it again.
+            fake.sup.keep_share();
+            assert_eq!(fake.serves(), 1);
+        }
+
+        #[test]
+        fn a_missing_tunnel_is_broken_and_not_retried_until_turned_on_again() {
+            let fake = Fake::new("tunnel-missing", "").running().sharing();
+            *fake.sup.fake_tunnel.lock().unwrap() = Some(fake.dir.join("nowhere"));
+            fake.sup.keep_share();
+            let share = fake.sup.share();
+            assert_eq!(share.step, ShareStep::Lost);
+            assert_eq!(share.error.map(|e| e.code).as_deref(), Some("SHARE_BROKEN"));
+            assert!(fake.sup.web_port().is_some(), "the server still runs");
+            // Halted: a later check leaves it, a new error included.
+            fake.sup.set_share(|s| s.error = None);
+            fake.sup.keep_share();
+            assert!(fake.sup.share().error.is_none());
+            let (res, _) = fake.prepare();
+            assert_eq!(res.unwrap_err().code, "SHARE_BROKEN");
+        }
+
+        #[test]
+        fn signing_out_logs_the_tunnel_out_and_forgets_its_node() {
+            let fake = Fake::new("tunnel-signout", "").sharing();
+            let node = fake.sup.paths.tunnel();
+            std::fs::create_dir_all(&node).unwrap();
+            std::fs::write(node.join(STATE_FILE), "{}").unwrap();
+            fake.sup.sign_out().unwrap();
+            assert!(fake.calls().starts_with("logout --dir"), "{}", fake.calls());
+            assert!(!node.exists());
+            assert_eq!(fake.sup.public_origin(), None);
+            assert_eq!(fake.sup.share().step, ShareStep::Off);
+            // Signed out already: nothing to tell Tailscale.
+            std::fs::remove_file(fake.dir.join("calls")).unwrap();
+            fake.sup.sign_out().unwrap();
+            assert_eq!(fake.calls(), "");
+        }
+
+        #[test]
+        fn deleting_the_data_logs_the_tunnel_out_only_when_it_signed_in() {
+            let fake = Fake::new("tunnel-delete", "");
+            fake.sup.delete_data().unwrap();
+            assert_eq!(fake.calls(), "");
+            let fake = Fake::new("tunnel-delete-signed-in", "");
+            let node = fake.sup.paths.tunnel();
+            std::fs::create_dir_all(&node).unwrap();
+            std::fs::write(node.join(STATE_FILE), "{}").unwrap();
+            fake.sup.delete_data().unwrap();
+            assert!(fake.calls().starts_with("logout --dir"), "{}", fake.calls());
+            assert!(!fake.sup.paths.root.exists());
+        }
+
+        #[test]
+        fn a_new_tunnel_hears_nothing_its_predecessor_said() {
+            let fake = Fake::new(
+                "tunnel-generations",
+                &[echo(RUNNING), echo(SERVING)].join("\n"),
+            )
+            .running()
+            .sharing();
+            fake.sup.keep_share();
+            assert_eq!(fake.sup.share().step, ShareStep::On);
+            fake.sup.stop_tunnel();
+            std::fs::write(fake.dir.join("scenario"), echo(LOGIN)).unwrap();
+            let flag = AtomicBool::new(false);
+            let _flight = fake.sup.begin_share().unwrap();
+            let heard = fake.sup.ensure_tunnel().unwrap();
+            let deadline = Instant::now() + Duration::from_secs(5);
+            while !flag.load(Ordering::SeqCst) && Instant::now() < deadline {
+                flag.store(
+                    heard.lock().unwrap().state == "NeedsLogin",
+                    Ordering::SeqCst,
+                );
+                thread::sleep(Duration::from_millis(50));
+            }
+            let now = heard.lock().unwrap().clone();
+            assert_eq!(now.state, "NeedsLogin");
+            assert_eq!(now.serving, None);
+            assert_eq!(fake.serves(), 2);
+        }
     }
 }

@@ -375,26 +375,6 @@ pub fn open_url(url: &str) {
     spawn_detached(&mut cmd);
 }
 
-/// Opens the Tailscale app, where the person signs in and connects.
-pub fn open_tailscale() {
-    #[cfg(target_os = "macos")]
-    let mut cmd = {
-        let mut c = process::command("/usr/bin/open");
-        c.args(["-a", "Tailscale"]);
-        c
-    };
-    #[cfg(windows)]
-    let mut cmd = {
-        let program_files = std::env::var_os("ProgramFiles")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| "C:\\Program Files".into());
-        process::command(program_files.join("Tailscale").join("tailscale-ipn.exe"))
-    };
-    #[cfg(not(any(target_os = "macos", windows)))]
-    let mut cmd = process::command("tailscale");
-    spawn_detached(&mut cmd);
-}
-
 /// Opens a folder in Finder or Explorer; its parent when it does not exist yet.
 pub fn open_folder(dir: &Path) {
     let dir = if dir.is_dir() {

@@ -228,9 +228,9 @@ pub struct Saved {
     pub committed: Option<PathBuf>,
     /// The public address while sharing on the internet is on: the hub's origin.
     pub share: Option<String>,
-    /// The web app's port a Funnel this app turned on points at, until it is seen off: Tailscale keeps
-    /// a Funnel after the app ends, and another program may take that port later.
-    pub funnel: Option<u16>,
+    /// The tunnel that serves the public address, until it is seen stopped: a watchdog or the next
+    /// start stops one an app that was killed left behind.
+    pub tunnel_pid: Option<u32>,
 }
 
 impl Saved {
@@ -332,6 +332,8 @@ struct Running {
     hub: Option<Service>,
     web: Option<Service>,
     watchdog: Option<std::process::Child>,
+    /// The tunnel serving the public address, while sharing is on.
+    tunnel: Option<remote::Tunnel>,
 }
 
 impl Running {
@@ -361,19 +363,25 @@ pub struct Supervisor {
     /// The app is quitting: nothing starts any more.
     quitting: AtomicBool,
     share: Mutex<remote::Share>,
-    /// The Tailscale sign-in or approval being waited for, to stop it.
-    share_pid: Mutex<Option<u32>>,
-    /// Set by `stop_sharing`: the wait it stopped is no failure.
+    /// Set by `cancel_share`: the wait it stopped is no failure.
     share_cancel: AtomicBool,
     /// Checks of the public address that failed in a row.
     share_misses: AtomicU32,
     /// A turning on of sharing runs, from Tailscale's first step until the hub has its new origin.
     share_busy: AtomicBool,
+    /// Holds back a tunnel that keeps ending.
+    share_backoff: Mutex<Backoff>,
+    /// The tunnel failed in a way that waits for the person (a broken install, Funnel not allowed):
+    /// checks leave it until sharing is turned on again.
+    share_halted: AtomicBool,
     /// Held while `Saved` is read and written back, so two changes do not undo each other.
     saved: Mutex<()>,
-    /// The Tailscale tool the tests use in place of the real one.
+    /// The tunnel the tests use in place of the real one.
     #[cfg(test)]
-    tailscale: Mutex<Option<PathBuf>>,
+    fake_tunnel: Mutex<Option<PathBuf>>,
+    /// How long the tests give a sign-in.
+    #[cfg(test)]
+    approve_within: Mutex<Duration>,
 }
 
 /// How often the monitor looks.
@@ -399,13 +407,16 @@ impl Supervisor {
             next_backup: Mutex::new(SystemTime::UNIX_EPOCH),
             quitting: AtomicBool::new(false),
             share: Mutex::new(share),
-            share_pid: Mutex::new(None),
             share_cancel: AtomicBool::new(false),
             share_misses: AtomicU32::new(0),
             share_busy: AtomicBool::new(false),
+            share_backoff: Mutex::new(Backoff::default()),
+            share_halted: AtomicBool::new(false),
             saved: Mutex::new(()),
             #[cfg(test)]
-            tailscale: Mutex::new(None),
+            fake_tunnel: Mutex::new(None),
+            #[cfg(test)]
+            approve_within: Mutex::new(remote::APPROVE_WITHIN),
         })
     }
 
@@ -563,8 +574,10 @@ impl Supervisor {
                 });
                 let me = Arc::clone(self);
                 *self.monitor.lock().unwrap() = Some(thread::spawn(move || me.monitor()));
-                // The web app's port can change between runs: the public address follows it.
-                self.keep_share();
+                // The web app's port can change between runs: the tunnel starts on this run's. Off the
+                // caller's thread: a tunnel takes a few seconds to say it serves.
+                let me = Arc::clone(self);
+                thread::spawn(move || me.keep_share());
                 Ok(())
             }
             Err(e) => {
@@ -614,7 +627,7 @@ impl Supervisor {
         let secrets = secrets::load_or_create(&self.paths.secrets())?;
         let integrations = Integrations::load(&self.paths.integrations())?;
         let saved = Saved::load(&self.paths);
-        watchdog::stop_children(&self.paths, &saved);
+        watchdog::stop_children(&self.paths, &saved, &self.tunnel_program());
 
         progress(Step::Database);
         let pg = Postgres::new(&payload, &self.paths);
@@ -645,6 +658,7 @@ impl Supervisor {
             hub: None,
             web: None,
             watchdog: None,
+            tunnel: None,
         };
         // From here on a failure stops what has started.
         if let Err(e) = self.bring_up_services(&mut run, saved.web_port, progress) {
@@ -799,13 +813,15 @@ impl Supervisor {
             self.set_status(|s| s.phase = Phase::Stopping);
             self.shut_down(run);
         }
-        // Nothing answers on the web app's port any more: the public address must not reach whatever
-        // takes it next. Sharing stays on and the next start sets it up again.
-        let _ = self.take_funnel_down();
         self.set_status(|s| *s = Status::default());
     }
 
     fn shut_down(&self, mut run: Running) {
+        // First, so the public address never reaches a web app on its way down. Sharing stays on and
+        // the next start brings the tunnel back.
+        if let Some(tunnel) = run.tunnel.take() {
+            tunnel.stop();
+        }
         if let Some(web) = run.web.take() {
             web.stop(Duration::from_secs(5));
         }
@@ -821,6 +837,7 @@ impl Supervisor {
         self.edit_saved(|s| {
             s.hub_pid = None;
             s.web_pid = None;
+            s.tunnel_pid = None;
         });
     }
 
@@ -854,6 +871,7 @@ impl Supervisor {
                     .line("the computer woke up: checking every service now");
                 failures = [0; 2];
                 backoff.iter_mut().for_each(Backoff::reset);
+                self.share_backoff.lock().unwrap().reset();
             }
             last_wall = now_wall;
             let mut guard = self.running.lock().unwrap();
@@ -949,6 +967,30 @@ impl Supervisor {
     }
 }
 
+#[cfg(test)]
+impl Supervisor {
+    /// Marks the server as running on `web_port` with nothing started: what the tests of sharing need.
+    pub(crate) fn pretend_running(&self, web_port: u16) {
+        let payload = self.paths.root.join("no-payload");
+        *self.running.lock().unwrap() = Some(Running {
+            layout: Layout::new(&payload),
+            pg: Postgres::new(&payload, &self.paths),
+            secrets: Secrets::generate().unwrap(),
+            integrations: Integrations::default(),
+            pg_port: 0,
+            web_port,
+            hub: None,
+            web: None,
+            watchdog: None,
+            tunnel: None,
+        });
+        self.set_status(|s| {
+            s.phase = Phase::Running;
+            s.url = Some(format!("http://127.0.0.1:{web_port}"));
+        });
+    }
+}
+
 /// A fresh folder for a test, under the system's temporary folder.
 #[cfg(test)]
 pub fn test_dir(name: &str) -> PathBuf {
@@ -993,7 +1035,7 @@ mod tests {
             failed_update: Some("0.2.0".into()),
             committed: Some(tmp.join("backups").join("hub-x.dump")),
             share: Some("https://gomfeed.tail1234.ts.net".into()),
-            funnel: Some(4000),
+            tunnel_pid: Some(2),
         };
         saved.save(&paths);
         assert_eq!(Saved::load(&paths), saved);

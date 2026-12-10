@@ -165,6 +165,8 @@
     "serverTailscale": "Tailscale báo lỗi. Xem nhật ký để biết chi tiết.",
     "serverShareTimeout": "Bước trong trang Tailscale chưa xong. Làm xong rồi thử lại.",
     "serverShareLost": "Địa chỉ công khai không còn hoạt động: Tailscale đã ngắt hoặc máy này đã đổi mạng. Bấm Thử lại để bật lại.",
+    "serverShareBroken": "Công cụ chia sẻ của Gomfeed bị thiếu hoặc không chạy được. Hãy cài lại Gomfeed; xem nhật ký để biết chi tiết.",
+    "serverShareNotAllowed": "Tailnet của bạn chưa cho phép Funnel. Quản trị viên tailnet bật nó trong phần quyền truy cập của Tailscale, rồi thử lại.",
     "serverIntegrationsFile": "Gomfeed không đọc được tệp tích hợp (integrations.json) trong thư mục dữ liệu. Xem nhật ký để biết chi tiết.",
     "serverConfigCheck": "Gomfeed không kiểm được cấu hình mới nên chưa lưu gì. Xem nhật ký để biết chi tiết.",
     "serverIntegrationsUndone": "Máy chủ không khởi động được với cấu hình mới, nên đã quay về cấu hình cũ. Xem nhật ký để biết lý do.",

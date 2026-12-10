@@ -389,7 +389,7 @@ pub struct ShareState {
     pub url: Option<String>,
     /// The step has a page to open again (`open_link` with `shareLink`).
     pub has_link: bool,
-    /// Days until this computer's Tailscale key expires, once few are left.
+    /// Days until the tunnel's Tailscale key expires, once few are left.
     pub key_days: Option<i64>,
     pub error: Option<UiError>,
     /// A turning on runs, maybe started before the window opened.
@@ -446,6 +446,22 @@ pub async fn share_off(handle: AppHandle, state: AppState<'_>) -> Result<(), UiE
         let sup = app.server.clone().ok_or_else(|| unavailable(&app))?;
         sup.cancel_share();
         let result = when_free(&handle, &app, &|sup| sup.unshare());
+        let _ = handle.emit(CHANGED_EVENT, ());
+        result
+    })
+    .await
+}
+
+/// Signs the app's tunnel out of Tailscale and forgets its computer: sharing goes off, and the next
+/// turning on signs in again, to whichever Tailscale account the person picks.
+#[tauri::command]
+pub async fn share_sign_out(handle: AppHandle, state: AppState<'_>) -> Result<(), UiError> {
+    let app = state.inner().clone();
+    blocking(move || {
+        let sup = app.server.clone().ok_or_else(|| unavailable(&app))?;
+        // A turning on in progress ends first; the sign-out waits for it.
+        sup.cancel_share();
+        let result = when_free(&handle, &app, &|sup| sup.sign_out());
         let _ = handle.emit(CHANGED_EVENT, ());
         result
     })

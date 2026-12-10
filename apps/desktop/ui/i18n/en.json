@@ -165,6 +165,8 @@
     "serverTailscale": "Tailscale reported an error. The logs say more.",
     "serverShareTimeout": "The step in Tailscale's page was not finished. Finish it, then try again.",
     "serverShareLost": "The public address stopped working: Tailscale disconnected or this computer changed networks. Try again to turn it back on.",
+    "serverShareBroken": "Gomfeed's sharing tool is missing or does not start. Install Gomfeed again; the logs say more.",
+    "serverShareNotAllowed": "Your tailnet does not allow Funnel. Its admin allows it in Tailscale's access controls, then try again.",
     "serverIntegrationsFile": "Gomfeed cannot read its integrations file (integrations.json) in the data folder. The logs have the details.",
     "serverConfigCheck": "Gomfeed could not check the new settings, so nothing was saved. The logs have the details.",
     "serverIntegrationsUndone": "The server did not start with the new settings, so it went back to the old ones. The logs say why.",

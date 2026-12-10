@@ -224,6 +224,15 @@ pub fn runs_under(pid: u32, dir: &std::path::Path) -> bool {
     comparable(&exe).starts_with(comparable(&dir))
 }
 
+/// Whether process `pid` runs the program file `exe`: the app's tunnel is not under the data folder.
+pub fn runs_program(pid: u32, exe: &std::path::Path) -> bool {
+    let (Some(running), Ok(exe)) = (exe_path(pid), std::fs::canonicalize(exe)) else {
+        return false;
+    };
+    let running = std::fs::canonicalize(&running).unwrap_or(running);
+    comparable(&running) == comparable(&exe)
+}
+
 /// Windows paths compare without case and without the `\\?\` prefix `canonicalize` adds.
 fn comparable(path: &std::path::Path) -> std::path::PathBuf {
     #[cfg(windows)]

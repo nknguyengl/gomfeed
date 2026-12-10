@@ -79,6 +79,7 @@ fn main() {
             host::share_on,
             host::share_off,
             host::share_qr,
+            host::share_sign_out,
             host::integrations_state,
             host::save_integrations,
             host::server_accounts,

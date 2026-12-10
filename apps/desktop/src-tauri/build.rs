@@ -24,6 +24,7 @@ const COMMANDS: &[&str] = &[
     "share_on",
     "share_off",
     "share_qr",
+    "share_sign_out",
     "integrations_state",
     "save_integrations",
     "server_accounts",

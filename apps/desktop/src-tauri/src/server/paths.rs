@@ -56,6 +56,10 @@ impl Paths {
     pub fn state(&self) -> PathBuf {
         self.root.join("state.json")
     }
+    /// The tunnel's node: its tailnet sign-in and keys, kept until the person signs out.
+    pub fn tunnel(&self) -> PathBuf {
+        self.root.join("tunnel")
+    }
     /// The services the hub is connected to and its administrators, with their keys.
     pub fn integrations(&self) -> PathBuf {
         self.root.join("integrations.json")

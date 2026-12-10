@@ -631,11 +631,11 @@ impl Supervisor {
         let _guard = self.maint.lock().unwrap();
         self.set_work(|w| w.task = Some(Task::Delete));
         self.stop();
-        // The note of a Funnel still up goes with the folder, and nothing could take it down after.
-        let result = self
-            .take_funnel_down()
-            .and_then(|()| self.stop_postgres())
-            .and_then(|()| self.paths.delete());
+        // The tunnel's sign-in goes with the folder: its computer leaves the tailnet's list first.
+        if self.paths.tunnel().join(super::remote::STATE_FILE).exists() {
+            self.log_out_tunnel();
+        }
+        let result = self.stop_postgres().and_then(|()| self.paths.delete());
         *self.work.lock().unwrap() = Work::default();
         result
     }

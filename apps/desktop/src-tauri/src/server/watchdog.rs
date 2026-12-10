@@ -47,7 +47,7 @@ pub fn run(args: &[String]) -> i32 {
             std::thread::sleep(std::time::Duration::from_secs(1));
         }
         let paths = Paths::new(root);
-        stop_children(&paths, &Saved::load(&paths));
+        stop_children(&paths, &Saved::load(&paths), &super::remote::tunnel_exe());
         if let Some(payload) = super::payload::current(&paths) {
             let pg = super::postgres::Postgres::new(&payload, &paths);
             if pg.postmaster_pid().is_some() {
@@ -60,12 +60,61 @@ pub fn run(args: &[String]) -> i32 {
     0
 }
 
-/// Stops the hub and web app an earlier run recorded, if those pids still run a program from this data
-/// folder (a pid can be reused by an unrelated program after a restart of the computer).
-pub fn stop_children(paths: &Paths, saved: &Saved) {
+/// Stops the hub, the web app and the tunnel an earlier run recorded, if those pids still run the
+/// program they ran: one from this data folder, or `tunnel` (a pid can be reused by an unrelated
+/// program after a restart of the computer).
+pub fn stop_children(paths: &Paths, saved: &Saved, tunnel: &std::path::Path) {
     for pid in [saved.hub_pid, saved.web_pid].into_iter().flatten() {
         if process::runs_under(pid, &paths.root) {
             process::kill_tree(pid);
         }
+    }
+    if let Some(pid) = saved.tunnel_pid
+        && process::runs_program(pid, tunnel)
+    {
+        process::kill_tree(pid);
+    }
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn stops_a_tunnel_left_behind_only_when_its_pid_still_runs_the_tunnel() {
+        let dir = super::super::test_dir("watchdog-tunnel");
+        let paths = Paths::new(dir.join("data"));
+        let tunnel = dir.join("gomfeed-tunnel");
+        std::fs::copy("/bin/sleep", &tunnel).unwrap();
+        let mut ours = std::process::Command::new(&tunnel)
+            .arg("30")
+            .spawn()
+            .unwrap();
+        let mut other = std::process::Command::new("/bin/sleep")
+            .arg("30")
+            .spawn()
+            .unwrap();
+        let wait_gone = |child: &mut std::process::Child| {
+            let until = std::time::Instant::now() + std::time::Duration::from_secs(5);
+            while std::time::Instant::now() < until {
+                if child.try_wait().unwrap().is_some() {
+                    return true;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(50));
+            }
+            false
+        };
+        let saved = |pid: u32| Saved {
+            tunnel_pid: Some(pid),
+            ..Saved::default()
+        };
+        // A pid reused by another program is left alone.
+        stop_children(&paths, &saved(other.id()), &tunnel);
+        assert!(other.try_wait().unwrap().is_none());
+        stop_children(&paths, &saved(ours.id()), &tunnel);
+        assert!(wait_gone(&mut ours));
+        let _ = other.kill();
+        let _ = other.wait();
+        std::fs::remove_dir_all(&dir).ok();
     }
 }

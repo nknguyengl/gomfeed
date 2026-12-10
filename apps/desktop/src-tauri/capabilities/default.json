@@ -32,6 +32,7 @@
     "allow-share-on",
     "allow-share-off",
     "allow-share-qr",
+    "allow-share-sign-out",
     "allow-integrations-state",
     "allow-save-integrations",
     "allow-server-accounts",

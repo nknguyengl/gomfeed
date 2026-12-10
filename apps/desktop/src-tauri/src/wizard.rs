@@ -320,8 +320,6 @@ pub enum LinkKind {
     Hub,
     ChromeDownload,
     Logs,
-    TailscaleDownload,
-    Tailscale,
     /// The tailnet's computers in Tailscale's admin pages, where a key is renewed.
     TailscaleAdmin,
     /// The page the sharing step needs: Tailscale's sign-in, the approval, the tailnet's computers.
@@ -369,14 +367,6 @@ pub fn open_link(state: AppState<'_>, kind: LinkKind) -> bool {
             true
         }
         LinkKind::Logs => state.logs_dir().map(|d| app::open_folder(&d)).is_some(),
-        LinkKind::TailscaleDownload => {
-            app::open_url(remote::DOWNLOAD);
-            true
-        }
-        LinkKind::Tailscale => {
-            app::open_tailscale();
-            true
-        }
         LinkKind::TailscaleAdmin => {
             app::open_url(remote::MACHINES);
             true
