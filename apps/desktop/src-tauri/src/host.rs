@@ -13,7 +13,8 @@ use crate::server::logs::{self, Level, Line};
 use crate::server::memory::{self, Probe};
 use crate::server::remote::{ShareStep, Tailnet};
 use crate::server::schedule::Schedule;
-use crate::server::update::{Bundled, Checked, Restored, Task};
+use crate::server::history::{self, Entry};
+use crate::server::update::{Available, Bundled, Checked, Restored, Task};
 use crate::server::{self, Part, ServerError, Source, Supervisor, payload, services};
 use crate::state::{self, Role, Screen};
 use serde::Serialize;
@@ -143,6 +144,8 @@ pub struct ServerState {
     pub data_bytes: Option<u64>,
     /// The server is shared on the internet now, for the sidebar's mark.
     pub sharing: bool,
+    /// The newer server a check found, for the sidebar's mark.
+    pub update_available: Option<String>,
     /// Seconds since the running server finished starting.
     pub uptime_secs: Option<u64>,
     /// Postgres, the hub, the web app and this computer's agent, in that order.
@@ -189,6 +192,7 @@ pub async fn server_state(state: AppState<'_>) -> Result<ServerState, ()> {
                 error: Some(UiError::from(&error)),
                 data_bytes: None,
                 sharing: false,
+                update_available: None,
                 uptime_secs: None,
                 services: service_use(&app, None),
                 lan_url: None,
@@ -228,6 +232,7 @@ pub async fn server_state(state: AppState<'_>) -> Result<ServerState, ()> {
             step: *app.server_step.lock().unwrap(),
             task: work.task,
             update_to: work.update_to,
+            update_available: work.available.map(|a| a.version),
             data_bytes: Some(data_bytes),
             sharing: sup.share().step == ShareStep::On,
         }
@@ -317,8 +322,14 @@ pub fn start_scheduler(handle: AppHandle, app: Arc<App>) {
         loop {
             std::thread::sleep(TICK_EVERY);
             if app.is_server() {
+                let policy = app
+                    .config_dir
+                    .as_deref()
+                    .map(Prefs::load)
+                    .unwrap_or_default()
+                    .update_policy();
                 let _ = exclusive(&handle, &app, |sup, progress| {
-                    sup.tick(progress);
+                    sup.tick(policy, progress);
                     Ok(())
                 });
             }
@@ -369,14 +380,105 @@ pub async fn server_data(state: AppState<'_>) -> Result<ServerData, UiError> {
     .await
 }
 
-/// Looks for a newer server and moves to it now, an update that failed before included.
+/// What the update tab shows: the version in use, the newer one found or downloaded, and the versions
+/// this computer ran.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateState {
+    /// The server version in use.
+    pub version: Option<String>,
+    /// The server this app was built for.
+    pub built_for: String,
+    /// The newer server the last check found.
+    pub available: Option<Available>,
+    /// A newer server downloaded and not installed yet.
+    pub downloaded: Option<String>,
+    /// The downloaded server the next start installs.
+    pub install_on_quit: Option<String>,
+    /// When the last check ran (RFC 3339).
+    pub checked_at: Option<String>,
+    /// A newer server that needs a newer app.
+    pub app_too_old: Option<String>,
+    /// The check, download or update running now.
+    pub task: Option<Task>,
+    /// The last check, download or update that failed.
+    pub failure: Option<UiError>,
+    /// Too little free disk: downloads and updates wait.
+    pub low_disk: bool,
+    /// The versions this computer ran, newest first.
+    pub history: Vec<Entry>,
+}
+
 #[tauri::command]
-pub async fn check_server_update(
+pub async fn update_state(state: AppState<'_>) -> Result<UpdateState, UiError> {
+    let app = state.inner().clone();
+    blocking(move || {
+        let sup = app.server.clone().ok_or_else(|| unavailable(&app))?;
+        let work = sup.work();
+        Ok(UpdateState {
+            version: payload::current_version(sup.paths()),
+            built_for: payload::SERVER_VERSION.into(),
+            available: work.available,
+            downloaded: sup.downloaded_update(),
+            install_on_quit: sup.pending_on_quit(),
+            checked_at: work.checked_at,
+            app_too_old: work.app_too_old,
+            task: work.task,
+            failure: work.failure.as_ref().map(UiError::from),
+            low_disk: work.low_disk,
+            history: history::list(sup.paths()),
+        })
+    })
+    .await
+}
+
+/// Looks for a newer server on the chosen channel. Installs nothing.
+#[tauri::command]
+pub async fn check_for_update(
     handle: AppHandle,
     state: AppState<'_>,
-) -> Result<Checked, UiError> {
+) -> Result<Option<Available>, UiError> {
     let app = state.inner().clone();
-    blocking(move || exclusive(&handle, &app, |sup, progress| sup.check_update(progress))).await
+    blocking(move || {
+        let channel = app.config_dir.as_deref().map(Prefs::load).unwrap_or_default().channel;
+        exclusive(&handle, &app, |sup, _| sup.check_for_update(channel))
+    })
+    .await
+}
+
+/// Downloads the newer server the last check found, beside the one in use. Returns its version.
+#[tauri::command]
+pub async fn download_update(handle: AppHandle, state: AppState<'_>) -> Result<String, UiError> {
+    let app = state.inner().clone();
+    blocking(move || exclusive(&handle, &app, |sup, progress| sup.download_update(progress))).await
+}
+
+/// Moves to the newer server now, after a backup of the database; a failure puts the version before
+/// back.
+#[tauri::command]
+pub async fn install_update(handle: AppHandle, state: AppState<'_>) -> Result<Checked, UiError> {
+    let app = state.inner().clone();
+    blocking(move || exclusive(&handle, &app, |sup, progress| sup.install_update(progress))).await
+}
+
+/// Installs the downloaded server at the next start, or forgets that choice.
+#[tauri::command]
+pub async fn install_update_on_quit(
+    handle: AppHandle,
+    state: AppState<'_>,
+    on: bool,
+) -> Result<(), UiError> {
+    let app = state.inner().clone();
+    blocking(move || {
+        let result = app
+            .server
+            .clone()
+            .ok_or_else(|| unavailable(&app))
+            .and_then(|sup| sup.install_on_quit(on));
+        let _ = handle.emit(CHANGED_EVENT, ());
+        result
+    })
+    .await
 }
 
 /// Replaces the server's data with the backup `name`, after a backup of the data as it is now. A

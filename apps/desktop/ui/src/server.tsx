@@ -6,6 +6,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { AccountsTab } from './control/accounts-tab';
 import { EnvTab } from './control/env-tab';
 import { ShareTab } from './control/share-tab';
+import { UpdateTab } from './control/update-tab';
 import { ControlShell, PageHead } from './control/shell';
 import { HeroActions, HeroAddresses, StatusTab, useServerPrefs } from './control/status-tab';
 import type { NavBadge, Tab } from './control/sidebar';
@@ -14,6 +15,7 @@ import {
   asUiError,
   type Bridge,
   type Lang,
+  QUIET_TASKS,
   type ServerState,
   type ServerStep,
   type UiError,
@@ -31,8 +33,10 @@ const STATE_TONES: Record<View, Tone> = { loading: 'off', task: 'warn', starting
 
 function view(state: ServerState | null): View {
   if (!state) return 'loading';
-  if (state.task) return 'task';
-  if (state.starting || state.status.phase === 'starting') return 'starting';
+  // A check or a download runs beside the server: it reads as the server's own state.
+  const quiet = state.task !== null && QUIET_TASKS.includes(state.task);
+  if (state.task && !quiet) return 'task';
+  if ((state.starting && !quiet) || state.status.phase === 'starting') return 'starting';
   if (state.status.phase === 'running') return 'running';
   if (state.status.phase === 'failed') return 'failed';
   return 'stopped';
@@ -199,10 +203,19 @@ export function ServerView(props: { bridge: Bridge; lang: Lang; version: string;
     env: () => <EnvTab bridge={bridge} running={at === 'running'} reload={`${reload}:${saves}`} onSaved={onSaved} />,
     accounts: () => <AccountsTab bridge={bridge} reload={`${state?.status.phase}:${saves}`} onSaved={onSaved} />,
     update: () => (
-      <ServerDataSection bridge={bridge} lang={lang} part="version" reload={reload} formatBytes={(b) => formatBytes(b, lang)} onDeleted={props.onDeleted} />
+      <UpdateTab
+        bridge={bridge}
+        lang={lang}
+        reload={reload}
+        step={step}
+        prefs={prefs.prefs}
+        saving={prefs.saving}
+        onPrefs={(patch) => prefs.change(patch)}
+        formatBytes={(b) => formatBytes(b, lang)}
+      />
     ),
     backup: () => (
-      <ServerDataSection bridge={bridge} lang={lang} part="backups" reload={reload} formatBytes={(b) => formatBytes(b, lang)} onDeleted={props.onDeleted} />
+      <ServerDataSection bridge={bridge} lang={lang} reload={reload} formatBytes={(b) => formatBytes(b, lang)} onDeleted={props.onDeleted} />
     ),
     share: () => (
       <ShareTab
@@ -229,6 +242,7 @@ export function ServerView(props: { bridge: Bridge; lang: Lang; version: string;
     ) : undefined;
   const badges: Partial<Record<Tab, NavBadge>> = {};
   if (state?.sharing) badges.share = { text: s.control.badge.on, tone: 'ok' };
+  if (state?.updateAvailable) badges.update = { text: s.control.badge.new, tone: 'info' };
 
   return (
     <StringsContext.Provider value={s}>

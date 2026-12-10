@@ -94,8 +94,11 @@ export type ServerStep =
   | { step: 'download'; got: number; total: number }
   | { step: 'unpack' | 'database' | 'migrate' | 'hub' | 'web' | 'backup' | 'restore' };
 
-/** Upkeep that stops the server while it runs. */
-export type ServerTask = 'update' | 'restore' | 'backup' | 'delete';
+/** Upkeep: a check or a download leaves the server running, the others stop it while they run. */
+export type ServerTask = 'check' | 'download' | 'update' | 'restore' | 'backup' | 'delete';
+
+/** Tasks that leave the server running. */
+export const QUIET_TASKS: readonly ServerTask[] = ['check', 'download'];
 
 export interface ServerState {
   status: ServerStatus;
@@ -111,6 +114,8 @@ export interface ServerState {
   dataBytes: number | null;
   /** The server is shared on the internet now. */
   sharing: boolean;
+  /** The newer server the last check found. */
+  updateAvailable: string | null;
   /** Seconds since the running server finished starting. */
   uptimeSecs: number | null;
   /** Postgres, the hub, the web app and this computer's agent, in that order. */
@@ -156,6 +161,59 @@ export interface ServerPrefs {
   lanAccess: boolean;
   /** Sharing that was on when the app quit turns on again at its next start. */
   shareOnStart: boolean;
+  /** Looks for a newer server once a day. */
+  autoCheck: boolean;
+  /** Downloads a newer server it found, without installing it. */
+  autoDownload: boolean;
+  /** Installs a downloaded server while nobody uses it. */
+  autoInstall: boolean;
+  channel: Channel;
+}
+
+/** Finished server releases only, or test releases too. */
+export type Channel = 'stable' | 'beta';
+
+/** A newer server a check found. Its notes are plain text, never markup. */
+export interface Available {
+  version: string;
+  notes: string;
+  /** When it was published (ISO). */
+  publishedAt: string | null;
+  bytes: number | null;
+}
+
+/** What changed the server in use. */
+export type Change = 'firstInstall' | 'update' | 'rollback' | 'dockerImport' | 'restore';
+
+/** One change of the server in use. */
+export interface InstallEntry {
+  version: string;
+  /** ISO. */
+  at: string;
+  change: Change;
+  /** The version before, for an update or a roll back. */
+  from: string | null;
+}
+
+/** What the update tab shows. */
+export interface UpdateState {
+  version: string | null;
+  builtFor: string;
+  available: Available | null;
+  /** A newer server downloaded and not installed yet. */
+  downloaded: string | null;
+  /** The downloaded server the next start installs. */
+  installOnQuit: string | null;
+  /** When the last check ran (ISO). */
+  checkedAt: string | null;
+  /** A newer server that needs a newer app. */
+  appTooOld: string | null;
+  task: ServerTask | null;
+  failure: UiError | null;
+  /** Too little free disk: downloads and updates wait. */
+  lowDisk: boolean;
+  /** Newest first. */
+  history: InstallEntry[];
 }
 
 export interface Backup {
@@ -295,8 +353,15 @@ export const bridge = {
   serverState: () => invoke<ServerState>('server_state'),
   startServerAgain: () => invoke<void>('start_server_again'),
   serverData: () => invoke<ServerData>('server_data'),
-  /** Looks for a newer server and moves to it; resolves once it runs. */
-  checkServerUpdate: () => invoke<Checked>('check_server_update'),
+  updateState: () => invoke<UpdateState>('update_state'),
+  /** Looks for a newer server on the chosen channel; installs nothing. */
+  checkForUpdate: () => invoke<Available | null>('check_for_update'),
+  /** Downloads the newer server found, beside the one in use; resolves with its version. */
+  downloadUpdate: () => invoke<string>('download_update'),
+  /** Backs up, then moves to the newer server; resolves once it runs, or once the version before is back. */
+  installUpdate: () => invoke<Checked>('install_update'),
+  /** Installs the downloaded server at the next start, or forgets that choice. */
+  installUpdateOnQuit: (on: boolean) => invoke<void>('install_update_on_quit', { on }),
   restoreBackup: (name: string) => invoke<void>('restore_backup', { name }),
   /** The folder picked, or null when the dialog was closed. */
   chooseBackupFolder: () => invoke<string | null>('choose_backup_folder'),

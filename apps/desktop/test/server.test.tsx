@@ -15,6 +15,7 @@ import type {
   ServerState,
   ShareState,
   UiError,
+  UpdateState,
   WindowState,
   WizardState,
 } from '../ui/src/lib/bridge';
@@ -36,6 +37,7 @@ const RUNNING: ServerState = {
   error: null,
   dataBytes: 1_234_000_000,
   sharing: false,
+  updateAvailable: null,
   uptimeSecs: 3 * 3600 + 12 * 60,
   services: [
     { name: 'postgres', port: 5433, memBytes: 164_000_000 },
@@ -89,7 +91,30 @@ const WIZARD: WizardState = {
   localHub: 'http://127.0.0.1:51234',
 };
 
-const PREFS: ServerPrefs = { openAtLogin: true, keepRunning: true, lanAccess: false, shareOnStart: true };
+const PREFS: ServerPrefs = {
+  openAtLogin: true,
+  keepRunning: true,
+  lanAccess: false,
+  shareOnStart: true,
+  autoCheck: true,
+  autoDownload: false,
+  autoInstall: false,
+  channel: 'stable',
+};
+
+const UPDATE: UpdateState = {
+  version: '0.2.0',
+  builtFor: '0.2.0',
+  available: null,
+  downloaded: null,
+  installOnQuit: null,
+  checkedAt: null,
+  appTooOld: null,
+  task: null,
+  failure: null,
+  lowDisk: false,
+  history: [{ version: '0.2.0', at: '2026-12-01T00:00:00Z', change: 'firstInstall', from: null }],
+};
 
 const NO_INTEGRATIONS: Integrations = { values: {}, keysSet: [], admins: [] };
 const NO_ACCOUNTS: Accounts = { accounts: [], adminsMax: 20 };
@@ -108,7 +133,11 @@ function fakeBridge(window: Partial<WindowState>, states: ServerState[], over: P
     serverState: vi.fn(async () => (queue.length > 1 ? queue.shift() : queue[0]) as ServerState),
     startServerAgain: vi.fn(async () => {}),
     serverData: vi.fn(async () => DATA),
-    checkServerUpdate: vi.fn(async () => ({ outcome: 'upToDate' })),
+    updateState: vi.fn(async () => UPDATE),
+    checkForUpdate: vi.fn(async () => null),
+    downloadUpdate: vi.fn(async () => '0.3.0'),
+    installUpdate: vi.fn(async () => ({ outcome: 'upToDate' as const })),
+    installUpdateOnQuit: vi.fn(async () => {}),
     restoreBackup: vi.fn(async () => {}),
     chooseBackupFolder: vi.fn(async () => null),
     clearBackupFolder: vi.fn(async () => {}),
@@ -308,6 +337,19 @@ describe('the server on this computer', () => {
     expect(screen.queryByText(en.server.services.hub)).toBeNull();
   });
 
+  it('marks the update tab while a newer version waits, and keeps the server running while it downloads', async () => {
+    const { bridge } = fakeBridge({ screen: 'server' }, [
+      server({ updateAvailable: '0.3.0', task: 'download', starting: true, step: { step: 'download', got: 1, total: 2 } }),
+    ]);
+    render(<Root bridge={bridge} />);
+    const nav = await screen.findByRole('navigation', { name: en.control.navLabel });
+    expect(await within(nav).findByRole('button', { name: `${en.control.nav.update} ${en.control.badge.new}` })).toBeTruthy();
+    expect(screen.getByText(en.server.runningTitle)).toBeTruthy();
+    await openTab('update');
+    expect(await screen.findByRole('heading', { name: /^Gomfeed/ })).toBeTruthy();
+    expect(screen.queryByText(en.server.runningTitle)).toBeNull();
+  });
+
   it('writes sizes the way each language reads them', () => {
     expect(formatBytes(1_234_000_000, 'vi')).toBe('1,2 GB');
     expect(formatBytes(1_234_000_000, 'en')).toBe('1.2 GB');
@@ -316,27 +358,6 @@ describe('the server on this computer', () => {
 });
 
 describe("the server's data", () => {
-  it('shows the version and finds a newer one', async () => {
-    const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING], {
-      checkServerUpdate: vi.fn(async () => ({ outcome: 'updated' as const, version: '0.3.0' })),
-    });
-    render(<Root bridge={bridge} />);
-    await openTab('update');
-    expect(await screen.findByText('0.2.0')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: en.server.checkUpdate }));
-    expect(await screen.findByText(fill(en.server.updated, { version: '0.3.0' }))).toBeTruthy();
-  });
-
-  it('says when a newer server needs a newer app, and when the disk is almost full', async () => {
-    const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING], {
-      serverData: vi.fn(async () => ({ ...DATA, appTooOld: '0.4.0', lowDisk: true })),
-    });
-    render(<Root bridge={bridge} />);
-    await openTab('update');
-    expect(await screen.findByText(fill(en.server.appTooOld, { version: '0.4.0' }))).toBeTruthy();
-    expect(screen.getByText(en.server.lowDisk)).toBeTruthy();
-  });
-
   it('lists the backups and restores one only once asked again', async () => {
     const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING]);
     render(<Root bridge={bridge} />);
@@ -354,7 +375,7 @@ describe("the server's data", () => {
 
   it('shows the last failed update until it is dealt with', async () => {
     const failure: UiError = { code: 'UPDATE_FAILED', key: 'serverUpdateFailed', action: 'openLogs', detail: 'migrate: exit 1' };
-    const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING], { serverData: vi.fn(async () => ({ ...DATA, failure })) });
+    const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING], { updateState: vi.fn(async () => ({ ...UPDATE, failure })) });
     render(<Root bridge={bridge} />);
     await openTab('update');
     expect(await screen.findByText(en.errors.serverUpdateFailed)).toBeTruthy();

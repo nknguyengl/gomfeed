@@ -1,6 +1,8 @@
 //! The app's own choices, kept as `prefs.json` in its settings folder. A missing or unreadable file
 //! gives the defaults, and a field this version does not know is ignored, so an older or newer
 //! app reads the same file.
+use crate::server::payload::Channel;
+use crate::server::update::Policy;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
@@ -18,6 +20,14 @@ pub struct Prefs {
     /// Sharing that was on when the app quit turns on again when it starts. Off: each start begins
     /// with sharing off, still signed in to Tailscale.
     pub share_on_start: bool,
+    /// Looks for a newer server once a day while the app runs.
+    pub auto_check: bool,
+    /// Downloads a newer server it found, without installing it.
+    pub auto_download: bool,
+    /// Installs a downloaded server while nobody uses it. Off: only the person installs one.
+    pub auto_install: bool,
+    /// Finished server releases only, or test releases too.
+    pub channel: Channel,
 }
 
 impl Default for Prefs {
@@ -27,11 +37,25 @@ impl Default for Prefs {
             keep_running: true,
             lan_access: false,
             share_on_start: true,
+            auto_check: true,
+            auto_download: false,
+            auto_install: false,
+            channel: Channel::Stable,
         }
     }
 }
 
 impl Prefs {
+    /// What the scheduler does about newer servers.
+    pub fn update_policy(&self) -> Policy {
+        Policy {
+            auto_check: self.auto_check,
+            auto_download: self.auto_download,
+            auto_install: self.auto_install,
+            channel: self.channel,
+        }
+    }
+
     /// The saved choices in `dir`, or the defaults.
     pub fn load(dir: &Path) -> Self {
         std::fs::read(dir.join(FILE))
@@ -60,6 +84,8 @@ mod tests {
         let prefs = Prefs::load(&dir);
         assert!(prefs.open_at_login && prefs.keep_running && !prefs.lan_access);
         assert!(prefs.share_on_start);
+        assert!(prefs.auto_check && !prefs.auto_download && !prefs.auto_install);
+        assert_eq!(prefs.channel, Channel::Stable);
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join(FILE), b"not json").unwrap();
         assert_eq!(Prefs::load(&dir), Prefs::default());
@@ -74,6 +100,10 @@ mod tests {
             keep_running: false,
             lan_access: true,
             share_on_start: false,
+            auto_check: false,
+            auto_download: true,
+            auto_install: true,
+            channel: Channel::Beta,
         };
         prefs.save(&dir).unwrap();
         assert_eq!(Prefs::load(&dir), prefs);
@@ -88,6 +118,10 @@ mod tests {
         assert!(
             read.share_on_start,
             "a file from before the choice keeps sharing on"
+        );
+        assert!(
+            read.auto_check && !read.auto_install,
+            "a file from before the choices checks and installs nothing on its own"
         );
         std::fs::remove_dir_all(dir).unwrap();
     }

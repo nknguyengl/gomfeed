@@ -3,7 +3,7 @@
 //! against the size and SHA-256 the index lists before a byte of it is unpacked.
 use super::{Paths, ServerError};
 use ed25519_dalek::{Signature, VerifyingKey};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 use std::fs::{File, OpenOptions};
@@ -103,8 +103,32 @@ pub fn compare(a: &str, b: &str) -> Option<std::cmp::Ordering> {
         (None, None) => std::cmp::Ordering::Equal,
         (None, Some(_)) => std::cmp::Ordering::Greater,
         (Some(_), None) => std::cmp::Ordering::Less,
-        (Some(x), Some(y)) => x.cmp(y),
+        (Some(x), Some(y)) => compare_pre(x, y),
     }))
+}
+
+/// Orders two pre-release tags as semver does: part by part on the dots, numbers by value and before
+/// words, and a tag that runs out first before a longer one (`beta.2` < `beta.10` < `beta.10.1`).
+fn compare_pre(a: &str, b: &str) -> std::cmp::Ordering {
+    use std::cmp::Ordering;
+    let mut a = a.split('.');
+    let mut b = b.split('.');
+    loop {
+        let order = match (a.next(), b.next()) {
+            (None, None) => return Ordering::Equal,
+            (None, Some(_)) => Ordering::Less,
+            (Some(_), None) => Ordering::Greater,
+            (Some(x), Some(y)) => match (x.parse::<u64>(), y.parse::<u64>()) {
+                (Ok(x), Ok(y)) => x.cmp(&y),
+                (Ok(_), Err(_)) => Ordering::Less,
+                (Err(_), Ok(_)) => Ordering::Greater,
+                (Err(_), Err(_)) => x.cmp(y),
+            },
+        };
+        if order != Ordering::Equal {
+            return order;
+        }
+    }
 }
 
 /// Whether `a` is a newer version than `b`.
@@ -196,17 +220,46 @@ pub fn release_url(version: &str) -> String {
     format!("{}/download/server-v{version}", base.trim_end_matches('/'))
 }
 
-/// The newest server release published (not a draft or pre-release), from the repository's release
-/// list; `GOMFEED_RELEASES_API` replaces the list's address.
-pub fn latest() -> Result<Option<String>, ServerError> {
-    #[derive(Deserialize)]
-    struct Release {
-        tag_name: String,
-        #[serde(default)]
-        draft: bool,
-        #[serde(default)]
-        prerelease: bool,
-    }
+/// Which server releases the app moves to: only finished ones, or test releases too.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Channel {
+    #[default]
+    Stable,
+    /// Pre-releases `server-v<x.y.z>-beta.<n>` as well as finished releases.
+    Beta,
+}
+
+/// A server release as the release list describes it. Its notes are not signed: shown as plain text.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Published {
+    pub version: String,
+    pub notes: String,
+    /// When it was published (RFC 3339).
+    pub published_at: Option<String>,
+}
+
+/// The longest release notes kept, in characters.
+const NOTES_MAX: usize = 20_000;
+
+/// One entry of the repository's release list.
+#[derive(Deserialize)]
+struct Release {
+    tag_name: String,
+    #[serde(default)]
+    draft: bool,
+    #[serde(default)]
+    prerelease: bool,
+    #[serde(default)]
+    body: Option<String>,
+    #[serde(default)]
+    published_at: Option<String>,
+}
+
+/// The newest server release published on `channel`, from the repository's release list;
+/// `GOMFEED_RELEASES_API` replaces the list's address.
+pub fn latest(channel: Channel) -> Result<Option<Published>, ServerError> {
     let url = std::env::var("GOMFEED_RELEASES_API")
         .ok()
         .filter(|v| !v.trim().is_empty())
@@ -223,12 +276,23 @@ pub fn latest() -> Result<Option<String>, ServerError> {
         .map_err(|e| bad("DOWNLOAD", &format!("the release list: {e}")))?;
     let releases: Vec<Release> = serde_json::from_slice(&bytes)
         .map_err(|e| bad("DOWNLOAD", &format!("the release list: {e}")))?;
-    Ok(newest_server(
-        releases
-            .iter()
-            .filter(|r| !r.draft && !r.prerelease)
-            .map(|r| r.tag_name.as_str()),
-    ))
+    Ok(newest_release(&releases, channel))
+}
+
+/// The newest server release of `releases` on `channel`: never a draft, a pre-release only on the
+/// test channel.
+fn newest_release(releases: &[Release], channel: Channel) -> Option<Published> {
+    let usable = releases
+        .iter()
+        .filter(|r| !r.draft && (channel == Channel::Beta || !r.prerelease));
+    let version = newest_server(usable.clone().map(|r| r.tag_name.as_str()))?;
+    let release = usable.into_iter().find(|r| r.tag_name == format!("server-v{version}"))?;
+    let notes = release.body.as_deref().unwrap_or_default().trim();
+    Some(Published {
+        notes: notes.chars().take(NOTES_MAX).collect(),
+        published_at: release.published_at.clone().filter(|t| !t.is_empty()),
+        version,
+    })
 }
 
 /// The highest version among `server-v<version>` tags.
@@ -248,6 +312,18 @@ pub fn current_version(paths: &Paths) -> Option<String> {
     let version = version.trim();
     (safe_version(version) && installed(&paths.payload(version), version))
         .then(|| version.to_string())
+}
+
+/// The versions whose payloads are unpacked in the data folder, the one in use included.
+pub fn installed_versions(paths: &Paths) -> Vec<String> {
+    let Ok(entries) = std::fs::read_dir(paths.payloads()) else {
+        return Vec::new();
+    };
+    entries
+        .flatten()
+        .filter_map(|e| e.file_name().into_string().ok())
+        .filter(|v| safe_version(v) && installed(&paths.payload(v), v))
+        .collect()
 }
 
 /// The payload folder of the version in use, if one is installed.
@@ -283,15 +359,9 @@ pub fn ensure(paths: &Paths, version: &str, progress: Progress) -> Result<PathBu
     Ok(dir)
 }
 
-/// Installs the payload of `version` beside the others, downloading it when it is not there yet,
-/// without making it the one in use. A release that needs a newer app is refused before the download.
-pub fn fetch(paths: &Paths, version: &str, progress: Progress) -> Result<PathBuf, ServerError> {
-    let dir = paths.payload(version);
-    if installed(&dir, version) {
-        return Ok(dir);
-    }
-    let base = release_url(version);
-    let agent = agent();
+/// The signed index of the release of `version` at `base`, checked: signed by a pinned key, naming
+/// `version`, and meant for this app or an older one.
+fn signed_index(agent: &ureq::Agent, base: &str, version: &str) -> Result<Index, ServerError> {
     let fetch = |name: &str| -> Result<Vec<u8>, ServerError> {
         let mut bytes = Vec::new();
         agent
@@ -314,6 +384,26 @@ pub fn fetch(paths: &Paths, version: &str, progress: Progress) -> Result<PathBuf
         ));
     }
     check_app(&index, APP_VERSION)?;
+    Ok(index)
+}
+
+/// The size of the archive this computer would download for `version`, from the release's signed
+/// index. Refuses a release that needs a newer app, as a download would.
+pub fn release_size(version: &str) -> Result<u64, ServerError> {
+    let index = signed_index(&agent(), &release_url(version), version)?;
+    Ok(entry_for(&index, platform())?.size)
+}
+
+/// Installs the payload of `version` beside the others, downloading it when it is not there yet,
+/// without making it the one in use. A release that needs a newer app is refused before the download.
+pub fn fetch(paths: &Paths, version: &str, progress: Progress) -> Result<PathBuf, ServerError> {
+    let dir = paths.payload(version);
+    if installed(&dir, version) {
+        return Ok(dir);
+    }
+    let base = release_url(version);
+    let agent = agent();
+    let index = signed_index(&agent, &base, version)?;
     let entry = entry_for(&index, platform())?.clone();
     // Release assets are flat: the archive is published under its file name alone.
     let name = entry.archive.rsplit('/').next().unwrap_or_default();
@@ -663,6 +753,66 @@ mod tests {
             Some("0.10.0")
         );
         assert_eq!(newest_server(["v1.0.0"].into_iter()), None);
+    }
+
+    #[test]
+    fn test_releases_order_between_finished_ones() {
+        let ordered = [
+            "1.4.2",
+            "1.5.0-beta.1",
+            "1.5.0-beta.2",
+            "1.5.0-beta.10",
+            "1.5.0-beta.10.1",
+            "1.5.0-rc.1",
+            "1.5.0",
+        ];
+        for pair in ordered.windows(2) {
+            assert!(newer(pair[1], pair[0]), "{} after {}", pair[1], pair[0]);
+            assert!(!newer(pair[0], pair[1]), "{} before {}", pair[0], pair[1]);
+        }
+        assert!(newer("1.5.0-beta", "1.5.0-1"), "numbers come before words");
+    }
+
+    fn release(tag: &str, prerelease: bool, body: &str) -> Release {
+        Release {
+            tag_name: tag.into(),
+            draft: false,
+            prerelease,
+            body: Some(body.into()),
+            published_at: Some("2026-12-01T08:00:00Z".into()),
+        }
+    }
+
+    #[test]
+    fn the_stable_channel_never_sees_a_test_release() {
+        let mut draft = release("server-v9.0.0", false, "draft");
+        draft.draft = true;
+        let releases = [
+            release("server-v1.4.2", false, "  - fixes\n"),
+            release("server-v1.5.0-beta.1", true, "try this"),
+            release("v2.0.0", false, "the agent"),
+            draft,
+        ];
+        let stable = newest_release(&releases, Channel::Stable).unwrap();
+        assert_eq!(stable.version, "1.4.2");
+        assert_eq!(stable.notes, "- fixes");
+        assert_eq!(stable.published_at.as_deref(), Some("2026-12-01T08:00:00Z"));
+        let beta = newest_release(&releases, Channel::Beta).unwrap();
+        assert_eq!(beta.version, "1.5.0-beta.1");
+        assert_eq!(beta.notes, "try this");
+        assert_eq!(newest_release(&releases[2..], Channel::Beta), None);
+        let long = [release("server-v1.0.0", false, &"x".repeat(NOTES_MAX + 5))];
+        let cut = newest_release(&long, Channel::Stable).unwrap();
+        assert_eq!(cut.notes.chars().count(), NOTES_MAX);
+    }
+
+    #[test]
+    fn reads_the_release_list_as_github_sends_it() {
+        let json = r#"[{"tag_name":"server-v1.2.0","draft":false,"prerelease":false,"body":null,"published_at":"2026-12-01T08:00:00Z","assets":[]}]"#;
+        let releases: Vec<Release> = serde_json::from_str(json).unwrap();
+        let found = newest_release(&releases, Channel::Stable).unwrap();
+        assert_eq!(found.version, "1.2.0");
+        assert_eq!(found.notes, "");
     }
 
     #[test]

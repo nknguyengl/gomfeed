@@ -4,6 +4,7 @@ pub mod backup;
 pub mod bundle;
 pub mod check;
 pub mod health;
+pub mod history;
 pub mod integrations;
 pub mod log;
 pub mod logs;
@@ -235,6 +236,9 @@ pub struct Saved {
     /// The tunnel that serves the public address, until it is seen stopped: a watchdog or the next
     /// start stops one an app that was killed left behind.
     pub tunnel_pid: Option<u32>,
+    /// A downloaded server version the person chose to install when the app quits: the next start
+    /// installs it.
+    pub install_on_quit: Option<String>,
 }
 
 impl Saved {
@@ -1246,6 +1250,7 @@ mod tests {
             committed: Some(tmp.join("backups").join("hub-x.dump")),
             share: Some("https://gomfeed.tail1234.ts.net".into()),
             tunnel_pid: Some(2),
+            install_on_quit: Some("0.3.0".into()),
         };
         saved.save(&paths);
         assert_eq!(Saved::load(&paths), saved);

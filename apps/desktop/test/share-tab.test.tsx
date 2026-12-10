@@ -11,7 +11,16 @@ const SHARE_OFF: ShareState = { step: 'off', url: null, hasLink: false, keyDays:
 const PUBLIC = 'https://gomfeed.example.ts.net';
 const SHARE_ON: ShareState = { ...SHARE_OFF, step: 'on', url: PUBLIC };
 const NODE: Tailnet = { machine: 'gomfeed', account: 'someone@example.com', keyExpiry: '2027-06-08T12:00:00Z' };
-const PREFS: ServerPrefs = { openAtLogin: true, keepRunning: true, lanAccess: false, shareOnStart: true };
+const PREFS: ServerPrefs = {
+  openAtLogin: true,
+  keepRunning: true,
+  lanAccess: false,
+  shareOnStart: true,
+  autoCheck: true,
+  autoDownload: false,
+  autoInstall: false,
+  channel: 'stable',
+};
 const A = en.server.share.account;
 
 /** The calls the share tab makes; the window's other calls stay out of these tests. */

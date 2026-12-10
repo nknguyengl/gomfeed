@@ -19,11 +19,10 @@ const ICONS: Record<Tab, LucideIcon> = {
 /** A word beside a tab, such as "New" on Update when a newer version is out. */
 export type NavBadge = { text: string; tone: Tone };
 
-/** The app's mark: the rounded ink square with its gathering arc. */
 /** The app's mark in ink on light, and turned around on dark so it does not sink into the sidebar. */
-function Logo() {
+export function Logo({ className = 'size-[26px]' }: { className?: string }) {
   return (
-    <svg viewBox="0 0 1024 1024" className="size-[26px] shrink-0" aria-hidden>
+    <svg viewBox="0 0 1024 1024" className={cn(className, 'shrink-0')} aria-hidden>
       <path d="M280 0H744C954 0 1024 70 1024 280V744C1024 954 954 1024 744 1024H280C70 1024 0 954 0 744V280C0 70 70 0 280 0Z" className="fill-foreground" />
       <path d="M742 512A230 230 0 1 1 609.2 303.5" fill="none" className="stroke-background" strokeWidth="120" strokeLinecap="round" />
       <circle cx="512" cy="512" r="78" className="fill-background" />

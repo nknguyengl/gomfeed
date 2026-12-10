@@ -9,6 +9,8 @@
 //! the next start does not undo finished work.
 use super::backup::{self, Config, Kind, Settings};
 use super::bundle;
+use super::history::{self, Change};
+use super::payload::Channel;
 use super::postgres::Postgres;
 use super::secrets::{self, Secrets};
 use super::services::Layout;
@@ -96,6 +98,10 @@ impl Marker {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Task {
+    /// Looking for a newer server.
+    Check,
+    /// Downloading a newer server, without installing it.
+    Download,
     Update,
     Restore,
     Backup,
@@ -118,6 +124,35 @@ pub struct Work {
     pub low_disk: bool,
     /// The last scheduled backup's failure, until one succeeds.
     pub backup_error: Option<ServerError>,
+    /// The newer server the last check found, until it is installed.
+    pub available: Option<Available>,
+    /// When the last check for a newer server ran (RFC 3339).
+    pub checked_at: Option<String>,
+}
+
+/// A newer server a check found.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Available {
+    pub version: String,
+    /// The release notes, as plain text: they are not signed.
+    pub notes: String,
+    /// When it was published (RFC 3339).
+    pub published_at: Option<String>,
+    /// The download's size, from the release's signed index.
+    pub bytes: Option<u64>,
+}
+
+/// What the scheduler does about newer servers on its own.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Policy {
+    /// Looks for one once a day.
+    pub auto_check: bool,
+    /// Downloads one it found, without installing it.
+    pub auto_download: bool,
+    /// Installs a downloaded one while nobody uses the server.
+    pub auto_install: bool,
+    pub channel: Channel,
 }
 
 /// What a backup's bundle in the user's folder holds besides the dump. Without a folder chosen there
@@ -414,6 +449,17 @@ impl Supervisor {
     /// moving to it has not failed before.
     pub fn catch_up(self: &Arc<Self>, progress: &dyn Fn(Step)) -> Result<Checked, ServerError> {
         let _guard = self.maint.lock().unwrap();
+        // A download the person chose to install when the app quit goes in now.
+        if let Some(want) = Saved::load(&self.paths).install_on_quit {
+            self.edit_saved(|s| s.install_on_quit = None);
+            if self.downloaded_update().as_deref() == Some(want.as_str()) {
+                let result = self.apply(want, progress);
+                self.set_work(|w| w.failure = result.as_ref().err().cloned());
+                if result.is_err() || !self.wants_update() {
+                    return result;
+                }
+            }
+        }
         if !self.wants_update() {
             return Ok(Checked::UpToDate);
         }
@@ -485,13 +531,27 @@ impl Supervisor {
             w.task = Some(Task::Update);
             w.update_to = Some(to.clone());
         });
+        if let Err(e) = history::keep_first(&self.paths) {
+            self.note(&format!("the version history was not written: {e}"));
+        }
         let result = self.switch(&from, &to, progress);
+        let recorded = match &result {
+            Ok(()) => history::record(&self.paths, &to, Change::Update, Some(&from)),
+            Err(e) if e.code == "UPDATE_FAILED" => {
+                history::record(&self.paths, &from, Change::Rollback, Some(&to))
+            }
+            Err(_) => Ok(()),
+        };
+        if let Err(e) = recorded {
+            self.note(&format!("the version history was not written: {e}"));
+        }
         self.set_work(|w| {
             w.task = None;
             w.update_to = None;
             w.failure = result.as_ref().err().cloned();
             if result.is_ok() {
                 w.app_too_old = None;
+                w.available = None;
             }
         });
         // A failure because the app is quitting says nothing about the version.
@@ -555,33 +615,128 @@ impl Supervisor {
         }
     }
 
-    /// The newest server this app should run, if it is newer than the one in use: the release this app
-    /// was built for, or a newer published one.
-    fn find_update(&self) -> Result<Option<String>, ServerError> {
+    /// The newest server this app can run on `channel`, if it is newer than the one in use: the newest
+    /// published release, or when that needs a newer app (noted in the window), the release this app was
+    /// built for. Never an older one: leaving the test channel waits for a newer finished release.
+    fn find_update(&self, channel: Channel) -> Result<Option<Available>, ServerError> {
         let Some(current) = payload::current_version(&self.paths) else {
             return Ok(None);
         };
-        let mut want = payload::SERVER_VERSION.to_string();
-        if let Some(latest) = payload::latest()?
-            && payload::newer(&latest, &want)
-        {
-            want = latest;
+        let published = payload::latest(channel)?;
+        let own = payload::SERVER_VERSION;
+        let mut too_old = None;
+        let mut found = None;
+        if let Some(p) = published.as_ref().filter(|p| payload::newer(&p.version, &current)) {
+            match payload::release_size(&p.version) {
+                Err(e) if e.code == "APP_TOO_OLD" => too_old = Some(p.version.clone()),
+                size => {
+                    found = Some(Available {
+                        version: p.version.clone(),
+                        notes: p.notes.clone(),
+                        published_at: p.published_at.clone(),
+                        bytes: size.ok(),
+                    })
+                }
+            }
         }
-        Ok(payload::newer(&want, &current).then_some(want))
+        if found.is_none() && payload::newer(own, &current) {
+            let same = published.filter(|p| p.version == own);
+            found = Some(Available {
+                version: own.into(),
+                notes: same.as_ref().map(|p| p.notes.clone()).unwrap_or_default(),
+                published_at: same.and_then(|p| p.published_at),
+                bytes: payload::release_size(own).ok(),
+            });
+        }
+        self.set_work(|w| w.app_too_old = too_old);
+        Ok(found)
     }
 
-    /// Looks for a newer server and moves to it (the window's button: an update that failed before is
-    /// tried again).
-    pub fn check_update(self: &Arc<Self>, progress: &dyn Fn(Step)) -> Result<Checked, ServerError> {
+    /// Looks for a newer server on `channel` (the window's button, or the daily check). Installs nothing.
+    pub fn check_for_update(&self, channel: Channel) -> Result<Option<Available>, ServerError> {
         let _guard = self.maint.lock().unwrap();
+        self.check_locked(channel)
+    }
+
+    fn check_locked(&self, channel: Channel) -> Result<Option<Available>, ServerError> {
         *self.next_check.lock().unwrap() = SystemTime::now() + CHECK_EVERY;
-        let result = match self.find_update() {
-            Ok(Some(want)) => self.apply(want, progress),
-            Ok(None) => Ok(Checked::UpToDate),
-            Err(e) => Err(e),
-        };
+        self.set_work(|w| w.task = Some(Task::Check));
+        let found = self.find_update(channel);
+        self.set_work(|w| {
+            w.task = None;
+            w.checked_at = Some(jiff::Timestamp::now().to_string());
+            match &found {
+                Ok(available) => w.available = available.clone(),
+                Err(e) => w.failure = Some(e.clone()),
+            }
+        });
+        found
+    }
+
+    /// The newest server downloaded beside the one in use and not installed yet.
+    pub fn downloaded_update(&self) -> Option<String> {
+        let current = payload::current_version(&self.paths)?;
+        payload::installed_versions(&self.paths)
+            .into_iter()
+            .filter(|v| payload::newer(v, &current))
+            .reduce(|a, b| if payload::newer(&b, &a) { b } else { a })
+    }
+
+    /// Downloads the newer server the last check found and unpacks it beside the one in use, checked
+    /// against its signature; the server keeps running. Returns its version.
+    pub fn download_update(&self, progress: &dyn Fn(Step)) -> Result<String, ServerError> {
+        let _guard = self.maint.lock().unwrap();
+        self.download_locked(progress)
+    }
+
+    fn download_locked(&self, progress: &dyn Fn(Step)) -> Result<String, ServerError> {
+        let want = self
+            .work()
+            .available
+            .map(|a| a.version)
+            .ok_or_else(|| ServerError::new("NO_UPDATE", "no newer server was found"))?;
+        backup::check_space(&self.paths, PAYLOAD_ROOM)?;
+        self.set_work(|w| w.task = Some(Task::Download));
+        let result = payload::fetch(&self.paths, &want, &|got, total| {
+            progress(Step::Download { got, total })
+        });
+        self.set_work(|w| {
+            w.task = None;
+            w.failure = result.as_ref().err().cloned();
+        });
+        result.map(|_| want)
+    }
+
+    /// Moves to the downloaded server now, or the one the last check found (downloading it first). The
+    /// database is dumped first: a failure puts it and the version before back.
+    pub fn install_update(self: &Arc<Self>, progress: &dyn Fn(Step)) -> Result<Checked, ServerError> {
+        let _guard = self.maint.lock().unwrap();
+        let want = self
+            .downloaded_update()
+            .or_else(|| self.work().available.map(|a| a.version))
+            .ok_or_else(|| ServerError::new("NO_UPDATE", "no newer server was found"))?;
+        self.edit_saved(|s| s.install_on_quit = None);
+        let result = self.apply(want, progress);
         self.set_work(|w| w.failure = result.as_ref().err().cloned());
         result
+    }
+
+    /// Installs the downloaded server at the next start, after the app quits; off forgets it.
+    pub fn install_on_quit(&self, on: bool) -> Result<(), ServerError> {
+        let want = if on {
+            Some(self.downloaded_update().ok_or_else(|| {
+                ServerError::new("NO_UPDATE", "no newer server is downloaded")
+            })?)
+        } else {
+            None
+        };
+        self.edit_saved(|s| s.install_on_quit = want);
+        Ok(())
+    }
+
+    /// The downloaded server the next start installs, if the person chose so.
+    pub fn pending_on_quit(&self) -> Option<String> {
+        Saved::load(&self.paths).install_on_quit
     }
 
     fn apply(
@@ -806,6 +961,9 @@ impl Supervisor {
         match restored {
             Ok(()) => {
                 self.commit(&before);
+                if let Err(e) = history::record(&self.paths, current, Change::Restore, None) {
+                    self.note(&format!("the version history was not written: {e}"));
+                }
                 let keys = self.check_keys();
                 if keys != Keys::Readable {
                     self.note(&format!(
@@ -885,9 +1043,10 @@ impl Supervisor {
     }
 
     /// The scheduler's pass, once a minute while the app runs: notes a low disk, takes the scheduled
-    /// backup when it is due, and looks for a newer server once a day, moving to it while no job runs. Does
-    /// nothing while the server is not running or other work holds it.
-    pub fn tick(self: &Arc<Self>, progress: &dyn Fn(Step)) {
+    /// backup when it is due, and does what `policy` allows about newer servers: a daily look, a
+    /// download, an install while nobody uses the server. Does nothing while the server is not running
+    /// or other work holds it.
+    pub fn tick(self: &Arc<Self>, policy: Policy, progress: &dyn Fn(Step)) {
         if self.status().phase != super::Phase::Running {
             return;
         }
@@ -917,23 +1076,32 @@ impl Supervisor {
                 }
             }
         }
-        if now < *self.next_check.lock().unwrap() {
-            return;
+        if policy.auto_check
+            && now >= *self.next_check.lock().unwrap()
+            && let Err(e) = self.check_locked(policy.channel)
+        {
+            self.note(&format!("looking for a server update failed: {e}"));
         }
-        *self.next_check.lock().unwrap() = now + CHECK_EVERY;
-        let want = match self.find_update() {
-            Ok(Some(want)) => want,
-            Ok(None) => return,
-            Err(e) => {
-                self.note(&format!("looking for a server update failed: {e}"));
-                return;
-            }
+        let Some(available) = self.work().available else {
+            return;
         };
-        let failed_before = Saved::load(&self.paths).failed_update.as_deref() == Some(&want);
-        if failed_before || low || self.status().awake {
+        let failed_before =
+            Saved::load(&self.paths).failed_update.as_deref() == Some(available.version.as_str());
+        if failed_before || low {
             return;
         }
-        if let Err(e) = self.apply(want, progress) {
+        let downloaded = self.downloaded_update().as_deref() == Some(available.version.as_str());
+        if policy.auto_download && !downloaded {
+            if let Err(e) = self.download_locked(progress) {
+                self.note(&format!("downloading the server update failed: {e}"));
+            }
+            return;
+        }
+        if policy.auto_install
+            && downloaded
+            && !self.status().awake
+            && let Err(e) = self.apply(available.version, progress)
+        {
             self.note(&format!("the server update failed: {e}"));
         }
     }

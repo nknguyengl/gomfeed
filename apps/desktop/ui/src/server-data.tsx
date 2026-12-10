@@ -11,8 +11,7 @@ export const KEEP_DAYS = 14;
 /** The word typed to confirm deleting the data (`host::DELETE_WORD`). */
 export const DELETE_WORD = 'gomfeed';
 
-type Busy = null | 'check' | 'folder' | 'restore' | 'delete';
-type Note = null | { kind: 'upToDate' } | { kind: 'updated'; version: string };
+type Busy = null | 'folder' | 'restore' | 'delete';
 
 const CARD = 'rounded-xl bg-card ring-1 ring-border ring-inset';
 
@@ -24,14 +23,12 @@ export function formatWhen(iso: string, lang: Lang): string {
 }
 
 /**
- * The server's version and updates (`part` "version"), or its backups and where they are copied, a
- * restore, and deleting the data (`part` "backups"). `reload` changes when the server's state changes,
- * so this reads its data again.
+ * The server's backups and where they are copied, a restore, and deleting the data. `reload` changes when
+ * the server's state changes, so this reads its data again.
  */
 export function ServerDataSection(props: {
   bridge: Bridge;
   lang: Lang;
-  part: 'version' | 'backups';
   reload: string;
   formatBytes: (bytes: number) => string;
   onDeleted: () => void;
@@ -42,7 +39,6 @@ export function ServerDataSection(props: {
   const [data, setData] = useState<ServerData | null>(null);
   const [busy, setBusy] = useState<Busy>(null);
   const [error, setError] = useState<UiError | null>(null);
-  const [note, setNote] = useState<Note>(null);
   const [restoring, setRestoring] = useState<Backup | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [word, setWord] = useState('');
@@ -62,7 +58,6 @@ export function ServerDataSection(props: {
   const run = async (what: Busy, f: () => Promise<void>) => {
     setBusy(what);
     setError(null);
-    setNote(null);
     try {
       await f();
     } catch (err) {
@@ -71,12 +66,6 @@ export function ServerDataSection(props: {
     setBusy(null);
     await load();
   };
-
-  const check = () =>
-    run('check', async () => {
-      const out = await bridge.checkServerUpdate();
-      setNote(out.outcome === 'updated' ? { kind: 'updated', version: out.version } : { kind: 'upToDate' });
-    });
 
   const restore = (backup: Backup) =>
     run('restore', async () => {
@@ -91,8 +80,8 @@ export function ServerDataSection(props: {
     });
 
   if (!data) return null;
-  // The failure of the last update or restore, unless one this window started says it already.
-  const failure = error ?? (props.part === 'version' ? data.failure : (data.backupError ?? data.failure));
+  // The failure of the last restore or backup, unless one this window started says it already.
+  const failure = error ?? data.backupError ?? data.failure;
   const deleteLabel = fill(s.deleteConfirm, { word: DELETE_WORD });
   const failurePanel = failure && (
     <ErrorPanel
@@ -101,34 +90,6 @@ export function ServerDataSection(props: {
       onAction={(action) => (action === 'openLogs' ? void bridge.openLink('logs') : setError(null))}
     />
   );
-
-  if (props.part === 'version') {
-    return (
-      <>
-      <section aria-labelledby={`${id}-version`} className={`${CARD} flex flex-col gap-2 px-4 py-3.5`}>
-        <div className="flex items-center gap-4">
-          <div className="min-w-0 flex-1">
-            <h2 id={`${id}-version`} className="text-h2 font-semibold tracking-tight">
-              {s.version}
-            </h2>
-            <p className="mt-0.5 text-sm text-muted-foreground tabular-nums">{data.version ?? data.builtFor}</p>
-          </div>
-          <Button variant="outline" disabled={busy !== null} onClick={() => void check()}>
-            {busy === 'check' && <Spinner aria-hidden />}
-            {s.checkUpdate}
-          </Button>
-        </div>
-        <div aria-live="polite" className="text-sm text-muted-foreground empty:hidden">
-          {note?.kind === 'upToDate' && s.upToDate}
-          {note?.kind === 'updated' && fill(s.updated, { version: note.version })}
-          {!note && data.appTooOld && fill(s.appTooOld, { version: data.appTooOld })}
-        </div>
-        {data.lowDisk && <p className="text-sm text-warn">{s.lowDisk}</p>}
-      </section>
-      {failurePanel}
-      </>
-    );
-  }
 
   return (
     <>

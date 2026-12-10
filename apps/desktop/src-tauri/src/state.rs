@@ -222,6 +222,7 @@ pub fn explain_server(code: &str) -> (&'static str, Action) {
         "DATA_DIR" | "SECRETS" | "IO" => ("serverFiles", Action::OpenLogs),
         "BUSY" => ("busy", Action::Retry),
         "APP_TOO_OLD" => ("serverAppTooOld", Action::OpenLogs),
+        "NO_UPDATE" => ("serverNoUpdate", Action::Retry),
         "UPDATE_FAILED" => ("serverUpdateFailed", Action::OpenLogs),
         "ROLLBACK_FAILED" => ("serverRollbackFailed", Action::OpenLogs),
         "RESTORE_FAILED" => ("serverRestoreFailed", Action::OpenLogs),
@@ -252,6 +253,7 @@ pub fn explain_server(code: &str) -> (&'static str, Action) {
 /// Every code the server's start and upkeep can fail with, for the test that each one has its words.
 #[cfg(test)]
 pub const SERVER_CODES: &[&str] = &[
+    "NO_UPDATE",
     "DOWNLOAD",
     "BAD_ARCHIVE",
     "BAD_INDEX",
