@@ -294,6 +294,34 @@ func TestFinishedLoginIsNotReplaced(t *testing.T) {
 	}
 }
 
+func TestStaleLoginLinkIsReplaced(t *testing.T) {
+	h := newHarness(status("NeedsLogin"))
+	h.be.st.AuthURL = "https://login.tailscale.com/a/old"
+	h.step(t)
+	h.now = h.now.Add(linkStale - time.Minute)
+	h.step(t)
+	if h.be.logins != 0 {
+		t.Fatalf("a fresh link was replaced: %d requests", h.be.logins)
+	}
+
+	// The link is about to expire: a new one is asked for, once, until control sends it.
+	h.now = h.now.Add(2 * time.Minute)
+	h.step(t)
+	h.step(t)
+	if h.be.logins != 1 {
+		t.Fatalf("want one request for a new link, got %d", h.be.logins)
+	}
+
+	// The new link starts its own week.
+	h.be.st.AuthURL = "https://login.tailscale.com/a/new"
+	h.step(t)
+	h.now = h.now.Add(linkStale - time.Minute)
+	h.step(t)
+	if h.be.logins != 1 {
+		t.Fatalf("the new link was replaced early: %d requests", h.be.logins)
+	}
+}
+
 func TestKeyExpiryChangeResendsServing(t *testing.T) {
 	first := time.Date(2027, 6, 8, 0, 0, 0, 0, time.UTC)
 	h := newHarness(running(true, host, first))

@@ -33,6 +33,10 @@ const loginGrace = 10 * time.Second
 // the login half done: the node runs, but its profile is never saved.
 const linkGoneGrace = 2 * time.Minute
 
+// linkStale is how old a login link may get before the machine asks for a new one. Control
+// expires a link after 7 days and hands the same one back while it is younger than 6d23h.
+const linkStale = 7*24*time.Hour - 30*time.Minute
+
 // machine turns the node's status into events. It is not safe for concurrent use: one loop calls
 // step after every bus notification and on a timer.
 type machine struct {
@@ -46,6 +50,8 @@ type machine struct {
 	loginSince time.Time // when NeedsLogin without a link was first seen
 	loginAsked bool      // a login link was asked for in this NeedsLogin
 	linkSeen   bool      // a login link was shown in this NeedsLogin
+	linkFor    string    // the login link being shown
+	linkSince  time.Time // when linkFor was first shown, or last asked to be replaced
 	awaiting   bool      // Funnel was queried; waiting for its capabilities
 	serving    string    // host and key expiry last sent in `serving`
 }
@@ -79,7 +85,7 @@ func (m *machine) step(ctx context.Context) *fatal {
 		m.askLoginIfStuck(ctx, state, authURL)
 		return nil
 	}
-	m.loginSince, m.loginAsked, m.linkSeen = time.Time{}, false, false
+	m.loginSince, m.loginAsked, m.linkSeen, m.linkFor = time.Time{}, false, false, ""
 
 	if !canFunnel(st.Self) {
 		m.serving = ""
@@ -113,12 +119,13 @@ func (m *machine) step(ctx context.Context) *fatal {
 // after the node key expires: tsnet asked only once, when it started.
 func (m *machine) askLoginIfStuck(ctx context.Context, state, authURL string) {
 	if state != ipn.NeedsLogin.String() {
-		m.loginSince, m.loginAsked, m.linkSeen = time.Time{}, false, false
+		m.loginSince, m.loginAsked, m.linkSeen, m.linkFor = time.Time{}, false, false, ""
 		return
 	}
 	if authURL != "" {
 		// The wait starts again when the link goes away.
 		m.loginSince, m.linkSeen = time.Time{}, true
+		m.replaceStaleLink(ctx, authURL)
 		return
 	}
 	if m.loginAsked {
@@ -139,6 +146,22 @@ func (m *machine) askLoginIfStuck(ctx context.Context, state, authURL string) {
 	if err := m.be.StartLoginInteractive(ctx); err != nil && ctx.Err() == nil {
 		m.logf("asking for a login link: %v", err)
 		m.loginAsked = false
+	}
+}
+
+// replaceStaleLink asks for a new login link once the one shown is about to expire, so a tunnel
+// that waits for a sign-in for a week never hands out a dead link.
+func (m *machine) replaceStaleLink(ctx context.Context, authURL string) {
+	if authURL != m.linkFor {
+		m.linkFor, m.linkSince = authURL, m.now()
+		return
+	}
+	if m.now().Sub(m.linkSince) < linkStale {
+		return
+	}
+	m.linkSince = m.now()
+	if err := m.be.StartLoginInteractive(ctx); err != nil && ctx.Err() == nil {
+		m.logf("asking for a new login link: %v", err)
 	}
 }
 
