@@ -255,6 +255,10 @@ Measure a candidate on your own labelled posts with `hub eval leads --hub-llm` (
 
 `HUB_OLLAMA_URL` and `HUB_CLASSIFY_MODEL` are deprecated. The hub reads them only while `HUB_LLM_KIND` is empty, as an Ollama provider with that model for every task, and refuses to start when both `HUB_LLM_KIND` and `HUB_OLLAMA_URL` are set.
 
+### Checking the key and address (`hub llm check`)
+
+`hub llm check` reads only the `HUB_LLM_*` variables (with `HUB_LLM_ALLOWED_HOSTS`), sends the classify model one tiny JSON completion, and prints one line of JSON on stdout: `{"ok":true}` with exit 0, or `{"ok":false,"code":"AUTH"}` with exit 1. `code` is `AUTH` (the provider refused the key), `UNREACHABLE` (no answer from the address), `TIMEOUT` (no answer in 15 seconds), `BLOCKED` (the address is not one the hub may call), `CONFIG` (a variable is missing or invalid) or `FAILED` (anything else, such as an unknown model or a rate limit). The key is never printed. It needs no database, so it runs before the hub starts; the desktop app runs it for the **Check key** button with the key not yet saved. Node may print a warning on stderr; read stdout only. Its code is [`apps/hub/src/cli/llm-check.ts`](../apps/hub/src/cli/llm-check.ts).
+
 ### Measuring a model (`hub eval leads`)
 
 `hub eval leads` runs the detect prompt over a labelled JSONL file (one `{"text", "author", "channel", "label"}` per line) and prints precision, recall, F1, the confusion matrix, and the input and output tokens of the run with their per-call averages, as the provider reports them. Multiply the token totals by the provider's prices to cost `detect`. It writes nothing to the database. Its code is [`apps/hub/src/cli/eval-leads.ts`](../apps/hub/src/cli/eval-leads.ts).

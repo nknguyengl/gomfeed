@@ -26,7 +26,7 @@ docker compose exec backup cat /backups/last-success
 docker compose cp backup:/backups/<file from last-success> ./
 ```
 
-`backup` also accepts `--keep-days N` to prune with another retention.
+`backup` also accepts `--keep-days N` to prune with another retention, or `--no-prune` to delete no dump at all (only the partial file a killed run left). The desktop app uses `--no-prune` and keeps its own count of backups.
 
 ## Restore drill
 
