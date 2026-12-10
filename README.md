@@ -117,6 +117,7 @@ When an admin revokes the agent, its pending jobs are cancelled and its accounts
 - [docs/hub-backup-restore.md](docs/hub-backup-restore.md): scheduled backups, the KEK, and restoring; optional off-site copies in [deploy/backup/README.md](deploy/backup/README.md);
 - [docs/web-app.md](docs/web-app.md): the web app, its tokens, language, URL state and data layer;
 - [docs/agent-install.md](docs/agent-install.md): installing the agent on macOS and Windows, updates and uninstall;
+- [docs/desktop-server-integrations.md](docs/desktop-server-integrations.md): the keys of outside services, the administrators and password resets when the desktop app runs Gomfeed;
 - [docs/agent-release-signing.md](docs/agent-release-signing.md): the release signing key and the release workflow.
 
 ## Development

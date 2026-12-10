@@ -165,6 +165,8 @@ When the desktop app runs Gomfeed itself, everything it keeps is in one data fol
 
 **Uninstalling the app keeps the data.** Moving the app to the Trash on macOS, or removing it in Windows' Apps settings, leaves the data folder as it is, so installing the app again finds Gomfeed with your accounts. The Windows uninstaller's "Delete the application data" box removes only the app's own settings, not this folder.
 
+**Connected services and accounts.** The window also holds the keys of the services Gomfeed uses (YouTube, mail, the AI for the whole server, Firecrawl and Serper), chooses the administrators and resets a forgotten password, with no `.env` to edit and no command to type ([desktop-server-integrations.md](desktop-server-integrations.md)). The keys stay in the data folder and are not in the backups.
+
 **Use it from other devices.** **Turn sharing on** in the window gives Gomfeed a public `https://<computer>.<tailnet>.ts.net` address through [Tailscale Funnel](https://tailscale.com/kb/1223/funnel), so phones and other computers open it without installing anything. This computer needs the Tailscale app, signed in and connected; the window walks through each step and opens the page it needs. The first time, a tailnet admin approves HTTPS and Funnel on a Tailscale page that opens by itself (the app waits up to 15 minutes). Before you turn it on:
 
 - The address is public. Anyone who has it can open the sign-in page and create their own account and workspace, as with any Gomfeed open to sign-ups.
