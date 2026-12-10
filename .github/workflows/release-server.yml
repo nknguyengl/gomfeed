@@ -19,7 +19,8 @@
 # gives every file the same Team ID and adds only Node's JIT entitlements.
 #
 # Publishing creates a draft GitHub Release `server-v<version>` of this repository, in release mode only and
-# after approval in the `release` environment. Its assets are flat: index.json names each archive as
+# after approval in the `release` environment. A version with a suffix (`1.4.0-beta.2`) is marked as a
+# pre-release: only the app's beta channel offers it, and the stable channel waits for a plain version. Its assets are flat: index.json names each archive as
 # `<version>/server-<version>-<platform>.tar.zst`, and the desktop app downloads the asset of that file
 # name from the same release.
 #
@@ -457,9 +458,12 @@ jobs:
         run: |
           set -euo pipefail
           (cd "$RUNNER_TEMP/downloads" && sha256sum -c SHA256SUMS.txt)
+          prerelease=()
+          case "$VERSION" in *-*) prerelease=(--prerelease) ;; esac
           gh release create "server-v$VERSION" \
             --repo "$GITHUB_REPOSITORY" \
             --draft \
+            "${prerelease[@]+"${prerelease[@]}"}" \
             --target "$GITHUB_SHA" \
             --title "Gomfeed server $VERSION" \
             --notes "The server the Gomfeed desktop app downloads and runs: Node, hub, web and Postgres for macOS (arm64, x64) and Windows (x64). The app checks index.json against index.json.sig and each archive against index.json before unpacking it. Check a download by hand with SHA256SUMS.txt and 'gh attestation verify <file> --repo $GITHUB_REPOSITORY'." \
