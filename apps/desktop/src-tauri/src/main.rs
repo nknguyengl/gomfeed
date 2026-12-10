@@ -130,6 +130,9 @@ fn main() {
             let _ = host::apply_open_at_login(&handle, prefs.open_at_login);
             if let Some(server) = &app.server {
                 server.set_lan_access(prefs.lan_access);
+                if !prefs.share_on_start {
+                    server.start_unshared();
+                }
             }
             tray::create(&handle, &app)?;
             if app.is_server() {

@@ -73,7 +73,21 @@ pub struct Share {
     pub link: Option<String>,
     /// Days until the tunnel's Tailscale key expires, once few are left; sharing stops then.
     pub key_days: Option<i64>,
+    /// The tunnel's computer while sharing is on, as its last `serving` event named it.
+    pub node: Option<Tailnet>,
     pub error: Option<ServerError>,
+}
+
+/// The tunnel's computer as the window shows it.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Tailnet {
+    /// Its name on the tailnet: the first part of the public address's host.
+    pub machine: String,
+    /// The Tailscale account it is signed in to. A tunnel from before the account was sent has none.
+    pub account: Option<String>,
+    /// When its key expires (RFC 3339), unless it never does.
+    pub key_expiry: Option<String>,
 }
 
 impl Share {
@@ -99,9 +113,20 @@ pub struct Node {
     pub host: String,
     /// When its key expires (RFC 3339), unless it never does.
     pub key_expiry: Option<String>,
+    /// The login name of the Tailscale account it is signed in to, when the tunnel sends it.
+    pub user: Option<String>,
 }
 
 impl Node {
+    /// What the window shows of it.
+    pub fn tailnet(&self) -> Tailnet {
+        Tailnet {
+            machine: self.host.split('.').next().unwrap_or_default().to_string(),
+            account: self.user.clone(),
+            key_expiry: self.key_expiry.clone(),
+        }
+    }
+
     /// Days left before the key expires, once `KEY_WARN_DAYS` or fewer (0 or less: expired).
     pub fn key_days(&self, now: SystemTime) -> Option<i64> {
         let expiry = days_since_epoch(self.key_expiry.as_deref()?)?;
@@ -146,6 +171,8 @@ struct Event {
     host: String,
     #[serde(default, rename = "keyExpiry")]
     key_expiry: String,
+    #[serde(default)]
+    user: String,
     #[serde(default)]
     code: String,
     #[serde(default)]
@@ -202,6 +229,7 @@ impl Heard {
                 self.serving = Some(Node {
                     host: ev.host,
                     key_expiry: some(ev.key_expiry),
+                    user: some(ev.user),
                 });
             }
             "error" => self.error = Some((ev.code, ev.message)),
@@ -578,7 +606,10 @@ impl Supervisor {
             let seen = heard.lock().unwrap().seen();
             match seen {
                 Seen::Serving(node) => {
-                    self.set_share(|s| s.key_days = node.key_days(SystemTime::now()));
+                    self.set_share(|s| {
+                        s.key_days = node.key_days(SystemTime::now());
+                        s.node = Some(node.tailnet());
+                    });
                     return Ok(node.origin());
                 }
                 Seen::Failed(e) => return Err(e),
@@ -614,6 +645,15 @@ impl Supervisor {
         self.set_share(|s| *s = Share::from_intent(origin));
     }
 
+    /// Before the first start, when the person chose that sharing does not turn on again by itself:
+    /// it begins off. The Tailscale sign-in stays, so turning it on takes one click.
+    pub fn start_unshared(&self) {
+        if self.edit_saved(|s| s.share.take().is_some()) {
+            self.set_share(|s| *s = Share::default());
+            self.note("sharing starts off, as chosen");
+        }
+    }
+
     /// Turns sharing off: the tunnel stops, which takes the public address down, and the hub gets this
     /// computer's address back.
     pub fn unshare(&self) -> Result<(), ServerError> {
@@ -643,6 +683,7 @@ impl Supervisor {
                 },
                 url: origin.clone(),
                 key_days: s.key_days.filter(|_| origin.is_some()),
+                node: s.node.clone().filter(|_| origin.is_some()),
                 ..Share::default()
             }
         });
@@ -766,6 +807,7 @@ impl Supervisor {
                         step: ShareStep::On,
                         url: Some(origin),
                         key_days,
+                        node: Some(node.tailnet()),
                         ..Share::default()
                     }
                 });
@@ -840,6 +882,7 @@ mod tests {
         let node = Node {
             host: "gomfeed.tail1.ts.net".into(),
             key_expiry: Some("2027-03-31T10:23:38Z".into()),
+            user: None,
         };
         assert_eq!(node.key_days(at("2026-12-09")), None);
         assert_eq!(node.key_days(at("2027-03-21")), Some(10));
@@ -856,6 +899,27 @@ mod tests {
             ..node
         };
         assert_eq!(never.key_days(at("2027-04-02")), None);
+    }
+
+    #[test]
+    fn names_the_account_when_the_tunnel_sends_it_and_none_from_an_older_tunnel() {
+        let with = r#"{"event":"serving","host":"gomfeed.tail1.ts.net","keyExpiry":"2027-06-01T00:00:00Z","user":"someone@example.com"}"#;
+        let Seen::Serving(node) = heard(&[RUNNING, with]).seen() else {
+            panic!("not serving");
+        };
+        assert_eq!(
+            node.tailnet(),
+            Tailnet {
+                machine: "gomfeed".into(),
+                account: Some("someone@example.com".into()),
+                key_expiry: Some("2027-06-01T00:00:00Z".into()),
+            }
+        );
+        let Seen::Serving(old) = heard(&[RUNNING, SERVING]).seen() else {
+            panic!("not serving");
+        };
+        assert_eq!(old.tailnet().account, None);
+        assert_eq!(old.tailnet().machine, "gomfeed");
     }
 
     fn heard(lines: &[&str]) -> Heard {
@@ -897,6 +961,7 @@ mod tests {
         let serving = Seen::Serving(Node {
             host: "gomfeed.tail1.ts.net".into(),
             key_expiry: Some("2027-06-01T00:00:00Z".into()),
+            user: None,
         });
         assert_eq!(heard(&[RUNNING, enable, SERVING]).seen(), serving);
         // A key that expired: the node needs a login again, and no longer serves.
@@ -990,6 +1055,23 @@ mod tests {
         assert_eq!(sup.shared_origin(), None);
         sup.set_share(|s| s.step = ShareStep::On);
         assert_eq!(sup.shared_origin().as_deref(), Some("https://mini.ts.net"));
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn sharing_chosen_not_to_turn_on_again_starts_off_and_keeps_the_sign_in() {
+        let dir = super::super::test_dir("share-unshared");
+        let paths = super::super::Paths::new(&dir);
+        let mut saved = super::super::Saved::load(&paths);
+        saved.share = Some("https://mini.ts.net".into());
+        saved.save(&paths);
+        std::fs::create_dir_all(paths.tunnel()).unwrap();
+        std::fs::write(paths.tunnel().join(STATE_FILE), b"{}").unwrap();
+        let sup = Supervisor::new(paths.clone(), false).unwrap();
+        sup.start_unshared();
+        assert_eq!(sup.share().step, ShareStep::Off);
+        assert_eq!(sup.public_origin(), None);
+        assert!(paths.tunnel().join(STATE_FILE).is_file());
         std::fs::remove_dir_all(&dir).ok();
     }
 

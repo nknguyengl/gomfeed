@@ -15,6 +15,9 @@ pub struct Prefs {
     pub keep_running: bool,
     /// The web app listens on the local network too, not only on this computer.
     pub lan_access: bool,
+    /// Sharing that was on when the app quit turns on again when it starts. Off: each start begins
+    /// with sharing off, still signed in to Tailscale.
+    pub share_on_start: bool,
 }
 
 impl Default for Prefs {
@@ -23,6 +26,7 @@ impl Default for Prefs {
             open_at_login: true,
             keep_running: true,
             lan_access: false,
+            share_on_start: true,
         }
     }
 }
@@ -55,6 +59,7 @@ mod tests {
         let dir = crate::server::test_dir("prefs-default");
         let prefs = Prefs::load(&dir);
         assert!(prefs.open_at_login && prefs.keep_running && !prefs.lan_access);
+        assert!(prefs.share_on_start);
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join(FILE), b"not json").unwrap();
         assert_eq!(Prefs::load(&dir), Prefs::default());
@@ -68,6 +73,7 @@ mod tests {
             open_at_login: false,
             keep_running: false,
             lan_access: true,
+            share_on_start: false,
         };
         prefs.save(&dir).unwrap();
         assert_eq!(Prefs::load(&dir), prefs);
@@ -79,6 +85,10 @@ mod tests {
         .unwrap();
         let read = Prefs::load(&dir);
         assert!(read.open_at_login && !read.keep_running && !read.lan_access);
+        assert!(
+            read.share_on_start,
+            "a file from before the choice keeps sharing on"
+        );
         std::fs::remove_dir_all(dir).unwrap();
     }
 }
