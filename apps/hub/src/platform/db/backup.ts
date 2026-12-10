@@ -28,6 +28,11 @@ export interface BackupRunOptions {
   backupDir: string;
   /** Dumps whose modification time is older than this many days are deleted after a success. */
   keepDays?: number;
+  /**
+   * False keeps every dump: the caller (the desktop app) keeps its own count of them. Partial dumps
+   * of killed runs are still deleted.
+   */
+  prune?: boolean;
   /** Defaults to running pg_dump; tests inject one that runs it inside the container. */
   backup?: BackupFn;
   logger?: Logger;
@@ -74,14 +79,14 @@ export async function runBackup(options: BackupRunOptions): Promise<BackupRunRes
     path.join(options.backupDir, LAST_SUCCESS_FILE),
     `${JSON.stringify({ at: now().toISOString(), file: name })}\n`,
   );
-  const pruned = await pruneBackups(options.backupDir, keepDays, now(), name);
+  const pruned = await pruneBackups(options.backupDir, options.prune === false ? Number.POSITIVE_INFINITY : keepDays, now(), name);
   if (pruned.length > 0) options.logger?.info({ pruned }, 'deleted old backups');
   return { file, pruned };
 }
 
 /**
- * Deletes `hub-*.dump` files modified more than `keepDays` before `now` (never `keep`), and partial
- * dumps of killed runs older than a day.
+ * Deletes `hub-*.dump` files modified more than `keepDays` before `now` (never `keep`; none when it is
+ * infinite), and partial dumps of killed runs older than a day.
  */
 export async function pruneBackups(dir: string, keepDays: number, now: Date, keep?: string): Promise<string[]> {
   const dumpCutoff = now.getTime() - keepDays * DAY_MS;

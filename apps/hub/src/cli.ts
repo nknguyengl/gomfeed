@@ -189,9 +189,16 @@ const commands: Record<string, Command> = {
     },
   },
   backup: {
-    summary: `Dump the database into HUB_BACKUP_DIR, then delete dumps older than --keep-days (default ${DEFAULT_KEEP_DAYS}; as hub_owner)`,
+    summary: `Dump the database into HUB_BACKUP_DIR, then delete dumps older than --keep-days (default ${DEFAULT_KEEP_DAYS}), or none with --no-prune (as hub_owner)`,
     async run(argv, cli) {
-      const { values } = parseArgs({ args: argv, options: { 'keep-days': { type: 'string' } }, strict: true, allowPositionals: false });
+      const { values } = parseArgs({
+        args: argv,
+        options: { 'keep-days': { type: 'string' }, 'no-prune': { type: 'boolean' } },
+        strict: true,
+        allowPositionals: false,
+      });
+      const prune = values['no-prune'] !== true;
+      if (!prune && values['keep-days'] !== undefined) throw new UsageError('--keep-days and --no-prune cannot be used together');
       const keepDays = parseLimit('keep-days', values['keep-days']) ?? DEFAULT_KEEP_DAYS;
       if (keepDays < 1) throw new UsageError('--keep-days must be at least 1');
       const config = loadOrExit(loadBackupConfig, cli.env);
@@ -199,6 +206,7 @@ const commands: Record<string, Command> = {
         connectionString: config.MIGRATION_DATABASE_URL,
         backupDir: config.HUB_BACKUP_DIR,
         keepDays,
+        prune,
         logger: cli.logger,
       });
       cli.logger.info({ file: result.file, pruned: result.pruned.length }, 'backup complete');

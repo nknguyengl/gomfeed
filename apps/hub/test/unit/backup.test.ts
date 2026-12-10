@@ -72,6 +72,14 @@ describe('backup retention', () => {
     expect(await readdir(dir)).toEqual([stale]);
   });
 
+  it('keeps every dump without pruning, and still clears what a killed run left', async () => {
+    const stale = await oldDump(40);
+    const abandoned = await oldDump(2, '.hub-2026-11-25T03-00-00-000Z.dump.0a1b2c3d.partial');
+    const result = await runBackup({ connectionString: OWNER_URL, backupDir: dir, prune: false, backup: fakeDump, now: () => NOW });
+    expect(result.pruned).toEqual([abandoned]);
+    expect((await readdir(dir)).sort()).toEqual([path.basename(result.file), LAST_SUCCESS_FILE, stale].sort());
+  });
+
   it('refuses a retention below one day', async () => {
     await expect(runBackup({ connectionString: OWNER_URL, backupDir: dir, keepDays: 0, backup: fakeDump })).rejects.toThrow(RangeError);
   });
@@ -93,6 +101,7 @@ describe('hub backup command', () => {
     const env = { MIGRATION_DATABASE_URL: OWNER_URL, HUB_BACKUP_DIR: dir };
     expect((await hub(['backup', '--keep-days', '0'], env)).code).toBe(2);
     expect((await hub(['backup', '--keep-days', 'two'], env)).code).toBe(2);
+    expect((await hub(['backup', '--no-prune', '--keep-days', '3'], env)).code).toBe(2);
     expect(await readdir(dir)).toEqual([]);
   });
 });
