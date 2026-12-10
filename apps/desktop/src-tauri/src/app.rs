@@ -375,6 +375,34 @@ pub fn open_url(url: &str) {
     spawn_detached(&mut cmd);
 }
 
+/// Shows a file in Finder or Explorer, selected.
+pub fn reveal_file(file: &Path) {
+    #[cfg(target_os = "macos")]
+    let mut cmd = {
+        let mut c = process::command("/usr/bin/open");
+        c.arg("-R").arg(file);
+        c
+    };
+    #[cfg(windows)]
+    let mut cmd = {
+        let system = std::env::var_os("SystemRoot")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| "C:\\Windows".into());
+        let mut c = process::command(system.join("explorer.exe"));
+        let mut select = std::ffi::OsString::from("/select,");
+        select.push(file);
+        c.arg(select);
+        c
+    };
+    #[cfg(not(any(target_os = "macos", windows)))]
+    let mut cmd = {
+        let mut c = process::command("xdg-open");
+        c.arg(file.parent().unwrap_or(file));
+        c
+    };
+    spawn_detached(&mut cmd);
+}
+
 /// Opens a folder in Finder or Explorer; its parent when it does not exist yet.
 pub fn open_folder(dir: &Path) {
     let dir = if dir.is_dir() {

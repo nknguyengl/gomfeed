@@ -9,9 +9,9 @@
 //!   replaced kept.
 //! - `cut` (a new data folder): starts N, adds rows, and ends the app the hard way while N+1 migrates.
 //! - `recover` (after `cut`): the next start must find N running with the rows as they were.
-use super::backup::{self, Settings};
+use super::backup::{self, Kind, Settings};
 use super::postgres::Postgres;
-use super::update::{Marker, Target};
+use super::update::{Bundled, Keys, Marker, Target};
 use super::{Paths, ServerError, Source, Step, Supervisor, payload, secrets};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -175,13 +175,15 @@ fn full(
     std::fs::create_dir_all(&folder).map_err(|e| ServerError::io("create the backup folder", e))?;
     Settings {
         backup_folder: Some(folder.clone()),
+        ..Settings::load(&paths)
     }
     .save(&paths)?;
     let at_backup = counts(sup)?;
-    let dump = sup.back_up()?;
+    let dump = sup.back_up(Kind::Manual, &Bundled::default())?;
     let name = file_name(&dump);
+    let copy = name.replace(".dump", ".gfbackup");
     ensure(
-        folder.join(&name).is_file(),
+        folder.join(&copy).is_file(),
         "the backup was not copied to the chosen folder",
     )?;
     println!("backup {name} taken and copied to {}", folder.display());
@@ -252,10 +254,13 @@ fn full(
         .into_iter()
         .map(|b| b.name)
         .collect();
-    sup.restore(&name, &print_step)?;
+    let restored = sup.restore(&name, None, &print_step)?;
+    ensure(
+        restored.keys == Keys::Readable,
+        "the keys do not read the restored data",
+    )?;
     ensure(running(sup), "the server does not run after the restore")?;
-    let restored = counts(sup)?;
-    same_rows(&at_backup, &restored, "after the restore")?;
+    same_rows(&at_backup, &counts(sup)?, "after the restore")?;
     // The restore dumps the data it replaces with `hub backup`; the start after it dumps again.
     let replaced = backup::last_dump(&paths);
     ensure(

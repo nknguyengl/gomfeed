@@ -1,6 +1,7 @@
 //! The Gomfeed server bundled in the app: Postgres, the hub and the web app, started in that order,
 //! watched, restarted when they fail, and stopped with the app.
 pub mod backup;
+pub mod bundle;
 pub mod check;
 pub mod health;
 pub mod integrations;
@@ -11,6 +12,7 @@ pub mod paths;
 pub mod payload;
 pub mod postgres;
 pub mod remote;
+pub mod schedule;
 pub mod secrets;
 pub mod services;
 pub mod update;

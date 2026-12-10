@@ -4,12 +4,14 @@
 use crate::app::{self, App, UiError};
 use crate::i18n::Lang;
 use crate::prefs::Prefs;
-use crate::server::backup::{self, Backup, Place, Settings};
+use crate::server::backup::{self, Backup, Kind, Place, Settings};
+use crate::server::bundle::{self, Manifest};
 use crate::server::integrations::{self, Account, Applied, Change, Integrations, Issue, View};
-use crate::server::remote::ShareStep;
 use crate::server::logs::{self, Level, Line};
 use crate::server::memory::{self, Probe};
-use crate::server::update::{Checked, Task};
+use crate::server::remote::ShareStep;
+use crate::server::schedule::Schedule;
+use crate::server::update::{Bundled, Checked, Restored, Task};
 use crate::server::{self, Part, ServerError, Source, Supervisor, payload, services};
 use crate::state::{self, Role, Screen};
 use serde::Serialize;
@@ -375,15 +377,247 @@ pub async fn check_server_update(
     blocking(move || exclusive(&handle, &app, |sup, progress| sup.check_update(progress))).await
 }
 
-/// Replaces the server's data with the backup `name`, after a backup of the data as it is now.
+/// Replaces the server's data with the backup `name`, after a backup of the data as it is now. A
+/// backup with a password needs it.
 #[tauri::command]
 pub async fn restore_backup(
     handle: AppHandle,
     state: AppState<'_>,
     name: String,
+    password: Option<String>,
+) -> Result<Restored, UiError> {
+    let app = state.inner().clone();
+    blocking(move || {
+        exclusive(&handle, &app, |sup, progress| {
+            sup.restore(&name, password.as_deref(), progress)
+        })
+    })
+    .await
+}
+
+/// Takes a backup now. Its copy in the user's folder holds the configuration when `with_config`, and
+/// is encrypted with `password` when one is given; the password is never kept.
+#[tauri::command]
+pub async fn back_up_now(
+    handle: AppHandle,
+    state: AppState<'_>,
+    with_config: bool,
+    password: Option<String>,
+) -> Result<String, UiError> {
+    let app = state.inner().clone();
+    blocking(move || {
+        exclusive(&handle, &app, |sup, _| {
+            let bundled = Bundled {
+                with_config,
+                password: password.filter(|p| !p.is_empty()),
+            };
+            sup.back_up(Kind::Manual, &bundled)
+                .map(|dump| name_of(&dump))
+        })
+    })
+    .await
+}
+
+/// Deletes the backup `name` from the data folder and the user's folder.
+#[tauri::command]
+pub async fn delete_backup(
+    handle: AppHandle,
+    state: AppState<'_>,
+    name: String,
 ) -> Result<(), UiError> {
     let app = state.inner().clone();
-    blocking(move || exclusive(&handle, &app, |sup, progress| sup.restore(&name, progress))).await
+    blocking(move || {
+        let sup = app.server.clone().ok_or_else(|| unavailable(&app))?;
+        let deleted = sup.delete_backup(&name);
+        let _ = handle.emit(CHANGED_EVENT, ());
+        app.request_refresh(false);
+        deleted
+    })
+    .await
+}
+
+/// The backup choices, for the Backup tab.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BackupSettingsView {
+    pub folder: Option<String>,
+    pub schedule: Schedule,
+    pub keep: u32,
+    pub keep_max: u32,
+    pub with_config: bool,
+    /// When the next automatic backup runs (RFC 3339), none while the schedule is off.
+    pub next_at: Option<String>,
+}
+
+#[tauri::command]
+pub fn backup_settings(state: AppState<'_>) -> Result<BackupSettingsView, UiError> {
+    let app = state.inner();
+    let sup = app
+        .server
+        .as_ref()
+        .ok_or_else(|| UiError::from(&unavailable(app)))?;
+    let s = Settings::load(sup.paths());
+    let next_at = s.schedule.next(&jiff::Zoned::now()).map(|t| t.to_string());
+    Ok(BackupSettingsView {
+        folder: s.backup_folder.map(|f| f.display().to_string()),
+        next_at,
+        schedule: s.schedule,
+        keep: s.keep,
+        keep_max: backup::KEEP_MAX,
+        with_config: s.with_config,
+    })
+}
+
+/// Keeps the schedule, the number of automatic backups kept and whether their copies hold the
+/// configuration. The folder is chosen with `choose_backup_folder`.
+#[tauri::command]
+pub async fn save_backup_settings(
+    state: AppState<'_>,
+    schedule: Schedule,
+    keep: u32,
+    with_config: bool,
+) -> Result<(), UiError> {
+    let app = state.inner().clone();
+    blocking(move || {
+        let sup = app.server.clone().ok_or_else(|| unavailable(&app))?;
+        Settings {
+            schedule,
+            keep,
+            with_config,
+            ..Settings::load(sup.paths())
+        }
+        .save(sup.paths())
+    })
+    .await
+}
+
+/// The backup file chosen to restore from, kept here: the window names no path.
+static CHOSEN_FILE: std::sync::Mutex<Option<PathBuf>> = std::sync::Mutex::new(None);
+
+/// A backup file chosen on the disk, as the window shows it before the restore.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ChosenBackup {
+    pub name: String,
+    /// It needs its password, which also hides what it holds.
+    pub encrypted: bool,
+    /// What a bundle without a password says about itself; none for a bare dump.
+    pub manifest: Option<Manifest>,
+}
+
+/// Asks for a backup file (a `.gfbackup` bundle, or a dump) to restore from.
+#[tauri::command]
+pub async fn choose_backup_file(handle: AppHandle) -> Result<Option<ChosenBackup>, UiError> {
+    blocking(move || {
+        let Some(picked) = handle
+            .dialog()
+            .file()
+            .add_filter("Gomfeed", &[bundle::EXTENSION, "dump"])
+            .blocking_pick_file()
+        else {
+            return Ok(None);
+        };
+        let path = picked
+            .into_path()
+            .map_err(|e| ServerError::new("BACKUP_FORMAT", &e.to_string()))?;
+        let is_bundle = path.extension().is_some_and(|e| e == bundle::EXTENSION);
+        let encrypted = is_bundle && bundle::is_encrypted(&path)?;
+        let manifest = if is_bundle && !encrypted {
+            Some(bundle::peek(&path).ok_or_else(|| {
+                ServerError::new("BACKUP_FORMAT", "this file is not a Gomfeed backup")
+            })?)
+        } else {
+            None
+        };
+        let chosen = ChosenBackup {
+            name: name_of(&path),
+            encrypted,
+            manifest,
+        };
+        *CHOSEN_FILE.lock().unwrap() = Some(path);
+        Ok(Some(chosen))
+    })
+    .await
+}
+
+/// Replaces the server's data with the file chosen by `choose_backup_file`, after a backup of the
+/// data as it is now.
+#[tauri::command]
+pub async fn restore_from_file(
+    handle: AppHandle,
+    state: AppState<'_>,
+    password: Option<String>,
+) -> Result<Restored, UiError> {
+    let app = state.inner().clone();
+    blocking(move || {
+        let file = CHOSEN_FILE
+            .lock()
+            .unwrap()
+            .clone()
+            .ok_or_else(|| ServerError::new("NO_BACKUP", "no backup file was chosen"))?;
+        let restored = exclusive(&handle, &app, |sup, progress| {
+            sup.restore_file(&file, password.as_deref(), progress)
+        })?;
+        *CHOSEN_FILE.lock().unwrap() = None;
+        Ok(restored)
+    })
+    .await
+}
+
+/// Writes the backup `name` as a bundle into a folder the user picks, with the configuration when
+/// `with_config` and encrypted with `password` when one is given. None when no folder was picked.
+#[tauri::command]
+pub async fn export_backup(
+    handle: AppHandle,
+    state: AppState<'_>,
+    name: String,
+    with_config: bool,
+    password: Option<String>,
+) -> Result<Option<String>, UiError> {
+    let app = state.inner().clone();
+    blocking(move || {
+        let sup = app.server.clone().ok_or_else(|| unavailable(&app))?;
+        let Some(picked) = handle.dialog().file().blocking_pick_folder() else {
+            return Ok(None);
+        };
+        let folder = picked
+            .into_path()
+            .map_err(|e| ServerError::new("BACKUP_FOLDER", &e.to_string()))?;
+        let bundled = Bundled {
+            with_config,
+            password: password.filter(|p| !p.is_empty()),
+        };
+        let out = sup.export_backup(&name, &folder, &bundled)?;
+        app::reveal_file(&out);
+        Ok(Some(out.display().to_string()))
+    })
+    .await
+}
+
+/// Shows the backup `name` in Finder or Explorer.
+#[tauri::command]
+pub fn reveal_backup(state: AppState<'_>, name: String) -> Result<(), UiError> {
+    let app = state.inner();
+    let sup = app
+        .server
+        .as_ref()
+        .ok_or_else(|| UiError::from(&unavailable(app)))?;
+    let folder = Settings::load(sup.paths()).backup_folder;
+    let file = backup::find(sup.paths(), folder.as_deref(), &name).ok_or_else(|| {
+        UiError::from(&ServerError::new(
+            "NO_BACKUP",
+            &format!("no backup named {name}"),
+        ))
+    })?;
+    app::reveal_file(&file);
+    Ok(())
+}
+
+/// The name of a file, for the window.
+fn name_of(path: &Path) -> String {
+    path.file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default()
 }
 
 /// Asks for a folder each backup is also copied to (an external drive, a synced folder).
@@ -404,6 +638,7 @@ pub async fn choose_backup_folder(
         check_backup_folder(&folder, &sup.paths().root)?;
         Settings {
             backup_folder: Some(folder.clone()),
+            ..Settings::load(sup.paths())
         }
         .save(sup.paths())?;
         Ok(Some(folder.display().to_string()))
@@ -437,7 +672,11 @@ pub async fn clear_backup_folder(state: AppState<'_>) -> Result<(), UiError> {
     let app = state.inner().clone();
     blocking(move || {
         let sup = app.server.clone().ok_or_else(|| unavailable(&app))?;
-        Settings::default().save(sup.paths())
+        Settings {
+            backup_folder: None,
+            ..Settings::load(sup.paths())
+        }
+        .save(sup.paths())
     })
     .await
 }
@@ -889,9 +1128,8 @@ pub async fn save_server_prefs(
             .save(&dir)
             .map_err(|e| ServerError::io("save the choices", e))?;
         if prefs.open_at_login != before.open_at_login {
-            apply_open_at_login(&handle, prefs.open_at_login).map_err(|e| {
-                ServerError::new("INTERNAL", &format!("set start at login: {e}"))
-            })?;
+            apply_open_at_login(&handle, prefs.open_at_login)
+                .map_err(|e| ServerError::new("INTERNAL", &format!("set start at login: {e}")))?;
         }
         if let Some(sup) = &app.server
             && sup.set_lan_access(prefs.lan_access)
