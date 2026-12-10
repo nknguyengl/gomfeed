@@ -10,7 +10,17 @@ export type Lang = 'vi' | 'en';
 export type Step = 'moveToApplications' | 'chrome' | 'install' | 'login' | 'networks' | 'finish' | 'done';
 export type Verdict = 'missing' | 'tooOld' | 'older' | 'current';
 export type Action = 'retry' | 'loginAgain' | 'installChrome' | 'reinstall' | 'openLogs';
-export type LinkKind = 'hub' | 'chromeDownload' | 'logs' | 'tailscaleDownload' | 'tailscale' | 'tailscaleAdmin' | 'shareLink';
+/** A part of the documentation on the server's connected services and accounts. */
+export type Guide = 'youtube' | 'mail' | 'llm' | 'firecrawl' | 'serper' | 'accounts';
+export type LinkKind =
+  | 'hub'
+  | 'chromeDownload'
+  | 'logs'
+  | 'tailscaleDownload'
+  | 'tailscale'
+  | 'tailscaleAdmin'
+  | 'shareLink'
+  | { guide: Guide };
 
 export interface UiError {
   code: string;
@@ -143,6 +153,64 @@ export interface ShareState {
 
 export type Checked = { outcome: 'upToDate' } | { outcome: 'updated'; version: string };
 
+/** A setting of the services the hub is connected to (`integrations::Field`). */
+export type Field =
+  | 'youtubeKey'
+  | 'resendKey'
+  | 'mailFrom'
+  | 'llmKind'
+  | 'llmBaseUrl'
+  | 'llmKey'
+  | 'llmModelClassify'
+  | 'llmModelDetect'
+  | 'llmModelScore'
+  | 'llmModelDraft'
+  | 'llmModelSuggestIndustry'
+  | 'firecrawlKey'
+  | 'serperKey';
+
+/** The settings that are keys: the window only learns whether each is set. */
+export const SECRET_FIELDS: readonly Field[] = ['youtubeKey', 'resendKey', 'llmKey', 'firecrawlKey', 'serperKey'];
+
+export type LlmKind = 'ollama' | 'anthropic' | 'openai_compatible';
+
+/** The connected services as saved: settings that are not keys, which keys are set, the administrators. */
+export interface Integrations {
+  values: Partial<Record<Field, string>>;
+  keysSet: Field[];
+  /** Account ids. */
+  admins: string[];
+}
+
+/** A change: a key left out keeps the saved one, `clear` removes keys, another setting given empty is removed. */
+export interface IntegrationsChange {
+  values?: Partial<Record<Field, string>>;
+  clear?: Field[];
+  /** When given, replaces the administrators. */
+  admins?: string[];
+}
+
+/** A setting the hub refused: `field` is a Field, or `admins`. */
+export interface Issue {
+  field: Field | 'admins';
+  reason: 'invalid' | 'required' | 'notUsed';
+}
+
+export interface Account {
+  id: string;
+  email: string;
+  name: string;
+  createdAt: string;
+  /** Workspaces the account belongs to. */
+  workspaces: number;
+  admin: boolean;
+}
+
+export interface Accounts {
+  accounts: Account[];
+  adminsMax: number;
+}
+
 /** A rejected command always carries a UiError; anything else becomes the generic one. */
 export function asUiError(err: unknown): UiError {
   if (err && typeof err === 'object' && 'key' in err && 'action' in err) return err as UiError;
@@ -171,6 +239,12 @@ export const bridge = {
   shareOff: () => invoke<void>('share_off'),
   /** The public address as a QR code: one string of `1` (dark) and `0` per row. */
   shareQr: () => invoke<string[] | null>('share_qr'),
+  integrationsState: () => invoke<Integrations>('integrations_state'),
+  /** Saved once the hub accepts it, the hub restarted with it; else what the hub refused, nothing saved. */
+  saveIntegrations: (change: IntegrationsChange) => invoke<{ issues: Issue[] }>('save_integrations', { change }),
+  serverAccounts: () => invoke<Accounts>('server_accounts'),
+  /** Opens the browser on a one-time page to set the account's new password; the link never reaches the window. */
+  openResetLink: (userId: string) => invoke<void>('open_reset_link', { userId }),
   onServerProgress: (cb: (step: ServerStep) => void): Promise<UnlistenFn> => listen<ServerStep>('server-progress', (e) => cb(e.payload)),
   onServerChanged: (cb: () => void): Promise<UnlistenFn> => listen('server-changed', () => cb()),
   wizardState: (networksSkipped: boolean) => invoke<WizardState>('wizard_state', { networksSkipped }),

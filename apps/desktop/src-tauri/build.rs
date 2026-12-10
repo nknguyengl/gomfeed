@@ -20,6 +20,10 @@ const COMMANDS: &[&str] = &[
     "choose_backup_folder",
     "clear_backup_folder",
     "delete_server_data",
+    "integrations_state",
+    "save_integrations",
+    "server_accounts",
+    "open_reset_link",
 ];
 
 /// The server payload this app installs is the one released with the hub of the same source tree.

@@ -1,10 +1,11 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import en from '../ui/i18n/en.json';
-import type { Bridge, ServerData, ServerState, ShareState, UiError, WindowState, WizardState } from '../ui/src/lib/bridge';
+import type { Accounts, Bridge, Integrations, ServerData, ServerState, ShareState, UiError, WindowState, WizardState } from '../ui/src/lib/bridge';
 import { fill } from '../ui/src/lib/i18n';
 import { Root } from '../ui/src/root';
 import { formatBytes, SERVER_POLL_MS } from '../ui/src/server';
+import { changeOf } from '../ui/src/integrations';
 import { DELETE_WORD, formatWhen } from '../ui/src/server-data';
 
 afterEach(cleanup);
@@ -58,6 +59,9 @@ const WIZARD: WizardState = {
   localHub: 'http://127.0.0.1:51234',
 };
 
+const NO_INTEGRATIONS: Integrations = { values: {}, keysSet: [], admins: [] };
+const NO_ACCOUNTS: Accounts = { accounts: [], adminsMax: 20 };
+
 /** A bridge whose server_state answers come from a queue (the last one repeats) and whose events can be fired. */
 function fakeBridge(window: Partial<WindowState>, states: ServerState[], over: Partial<Bridge> = {}) {
   const queue = [...states];
@@ -81,6 +85,10 @@ function fakeBridge(window: Partial<WindowState>, states: ServerState[], over: P
     shareOn: vi.fn(async () => {}),
     shareOff: vi.fn(async () => {}),
     shareQr: vi.fn(async () => ['101', '010', '101']),
+    integrationsState: vi.fn(async () => NO_INTEGRATIONS),
+    saveIntegrations: vi.fn(async () => ({ issues: [] })),
+    serverAccounts: vi.fn(async () => NO_ACCOUNTS),
+    openResetLink: vi.fn(async () => {}),
     wizardState: vi.fn(async () => WIZARD),
     openLink: vi.fn(async () => true),
     onServerProgress: on('server-progress'),
@@ -404,5 +412,238 @@ describe('sharing the server on the internet', () => {
     render(<Root bridge={bridge} />);
     await screen.findByText(en.server.stoppedTitle);
     expect(screen.queryByText(en.server.share.title)).toBeNull();
+  });
+});
+
+const I = en.server.integrations;
+const A = en.server.accounts;
+const ADA = { id: '0b6f3f5e-2b1a-4c1e-9a7d-1f2e3d4c5b6a', email: 'ada@example.com', name: 'Ada', createdAt: '2026-12-01T00:00:00.000Z', workspaces: 1, admin: true };
+const BO = { id: '7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f', email: 'bo@example.com', name: 'Bo', createdAt: '2026-12-02T00:00:00.000Z', workspaces: 2, admin: false };
+
+/** The part of the window that holds one service's settings. */
+const service = (title: string) => screen.getByRole('group', { name: new RegExp(`^${title}`) });
+
+describe('the services Gomfeed is connected to', () => {
+  it('shows which keys are set, never a key, and links each to its guide', async () => {
+    const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING], {
+      integrationsState: vi.fn(async (): Promise<Integrations> => ({ values: { mailFrom: 'Gomfeed <no-reply@example.com>' }, keysSet: ['youtubeKey'], admins: [] })),
+    });
+    render(<Root bridge={bridge} />);
+    await screen.findByText(I.title);
+    expect(within(service(I.youtube.title)).getByText(I.set)).toBeTruthy();
+    expect(within(service(I.mail.title)).getByText(I.notSet)).toBeTruthy();
+    // A key set is not in a field: it can only be replaced or removed.
+    expect(within(service(I.youtube.title)).queryByLabelText(I.key, { selector: 'input' })).toBeNull();
+    expect((within(service(I.mail.title)).getByLabelText(I.mail.from) as HTMLInputElement).value).toBe('Gomfeed <no-reply@example.com>');
+    expect((within(service(I.mail.title)).getByLabelText(I.key) as HTMLInputElement).type).toBe('password');
+    fireEvent.click(within(service(I.youtube.title)).getByRole('button', { name: I.guide }));
+    expect(bridge.openLink).toHaveBeenCalledWith({ guide: 'youtube' });
+    // Nothing changed, nothing to save, and no word of a restart.
+    expect((screen.getByRole('button', { name: I.save }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByText(I.restartNote)).toBeNull();
+  });
+
+  it('saves a new key, says Gomfeed restarts, and empties the field after', async () => {
+    let saved: Integrations = NO_INTEGRATIONS;
+    const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING], {
+      integrationsState: vi.fn(async () => saved),
+      saveIntegrations: vi.fn(async () => {
+        saved = { ...saved, keysSet: ['youtubeKey'] };
+        return { issues: [] };
+      }),
+    });
+    render(<Root bridge={bridge} />);
+    await screen.findByText(I.title);
+    fireEvent.change(within(service(I.youtube.title)).getByLabelText(I.key), { target: { value: ' AIzaNewKey ' } });
+    expect(screen.getByText(I.restartNote)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: I.save }));
+    await screen.findByText(I.saved);
+    expect(bridge.saveIntegrations).toHaveBeenCalledWith({ values: { youtubeKey: 'AIzaNewKey' }, clear: [] });
+    expect(within(service(I.youtube.title)).getByText(I.set)).toBeTruthy();
+    expect(within(service(I.youtube.title)).queryByLabelText(I.key, { selector: 'input' })).toBeNull();
+  });
+
+  it('marks the fields the check refused and saves nothing', async () => {
+    const { bridge } = fakeBridge({ screen: 'server' }, [server({}, { phase: 'stopped' })], {
+      saveIntegrations: vi.fn(async () => ({ issues: [{ field: 'mailFrom' as const, reason: 'required' as const }] })),
+    });
+    render(<Root bridge={bridge} />);
+    await screen.findByText(I.title);
+    fireEvent.change(within(service(I.mail.title)).getByLabelText(I.key), { target: { value: 're_key' } });
+    // A stopped server restarts nothing.
+    expect(screen.queryByText(I.restartNote)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: I.save }));
+    await screen.findByText(I.refused);
+    const from = within(service(I.mail.title)).getByLabelText(I.mail.from);
+    expect(from.getAttribute('aria-invalid')).toBe('true');
+    expect(within(service(I.mail.title)).getByText(I.reasons.required)).toBeTruthy();
+  });
+
+  it('removes a key only on save, and the removal can be undone before', async () => {
+    const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING], {
+      integrationsState: vi.fn(async (): Promise<Integrations> => ({ values: {}, keysSet: ['youtubeKey'], admins: [] })),
+    });
+    render(<Root bridge={bridge} />);
+    await screen.findByText(I.title);
+    const youtube = service(I.youtube.title);
+    fireEvent.click(within(youtube).getByRole('button', { name: I.remove }));
+    expect(within(youtube).getByText(I.removing)).toBeTruthy();
+    fireEvent.click(within(youtube).getByRole('button', { name: I.undo }));
+    expect(within(youtube).queryByText(I.removing)).toBeNull();
+    expect((screen.getByRole('button', { name: I.save }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(within(youtube).getByRole('button', { name: I.remove }));
+    fireEvent.click(screen.getByRole('button', { name: I.save }));
+    await waitFor(() => expect(bridge.saveIntegrations).toHaveBeenCalledWith({ values: {}, clear: ['youtubeKey'] }));
+  });
+
+  it('asks Anthropic for no address, and turning the AI off removes all of its settings', async () => {
+    const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING], {
+      integrationsState: vi.fn(
+        async (): Promise<Integrations> => ({ values: { llmKind: 'ollama', llmBaseUrl: 'http://127.0.0.1:11434', llmModelClassify: 'qwen3' }, keysSet: ['llmKey'], admins: [] }),
+      ),
+    });
+    render(<Root bridge={bridge} />);
+    await screen.findByText(I.title);
+    const llm = service(I.llm.title);
+    expect(within(llm).getByLabelText(I.llm.baseUrl)).toBeTruthy();
+    fireEvent.change(within(llm).getByLabelText(I.llm.kind), { target: { value: 'anthropic' } });
+    expect(within(llm).queryByLabelText(I.llm.baseUrl)).toBeNull();
+    fireEvent.change(within(llm).getByLabelText(I.llm.kind), { target: { value: '' } });
+    expect(within(llm).queryByLabelText(I.llm.modelClassify)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: I.save }));
+    await waitFor(() =>
+      expect(bridge.saveIntegrations).toHaveBeenCalledWith({ values: { llmKind: '', llmBaseUrl: '', llmModelClassify: '' }, clear: ['llmKey'] }),
+    );
+  });
+
+  it('keeps Firecrawl and Serper folded under Advanced until asked', async () => {
+    const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING]);
+    render(<Root bridge={bridge} />);
+    await screen.findByText(I.title);
+    expect(screen.queryByText(I.firecrawl.title)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: I.advanced }));
+    expect(await screen.findByText(I.firecrawl.title)).toBeTruthy();
+    expect(screen.getByText(I.serper.title)).toBeTruthy();
+  });
+
+  it('keeps the settings typed when Gomfeed came back with the old ones, not the key', async () => {
+    const undone: UiError = { code: 'INTEGRATIONS_UNDONE', key: 'serverIntegrationsUndone', action: 'openLogs', detail: '' };
+    const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING], {
+      saveIntegrations: vi.fn(async () => {
+        throw undone;
+      }),
+    });
+    render(<Root bridge={bridge} />);
+    await screen.findByText(I.title);
+    const mail = service(I.mail.title);
+    fireEvent.change(within(mail).getByLabelText(I.key), { target: { value: 're_key' } });
+    fireEvent.change(within(mail).getByLabelText(I.mail.from), { target: { value: 'a@example.com' } });
+    fireEvent.click(screen.getByRole('button', { name: I.save }));
+    expect(await screen.findByText(en.errors.serverIntegrationsUndone)).toBeTruthy();
+    expect((within(mail).getByLabelText(I.mail.from) as HTMLInputElement).value).toBe('a@example.com');
+    expect((within(mail).getByLabelText(I.key) as HTMLInputElement).value).toBe('');
+  });
+
+  it('can still be set while the server is stopped, not while it starts', async () => {
+    const stopped = fakeBridge({ screen: 'server' }, [server({}, { phase: 'stopped' })]);
+    render(<Root bridge={stopped.bridge} />);
+    expect(await screen.findByText(I.title)).toBeTruthy();
+    cleanup();
+    const starting = fakeBridge({ screen: 'server' }, [server({ starting: true }, { phase: 'stopped' })]);
+    render(<Root bridge={starting.bridge} />);
+    await screen.findByText(en.server.startingTitle, { selector: 'h1' });
+    expect(screen.queryByText(I.title)).toBeNull();
+  });
+
+  it('changes nothing it was not asked to', () => {
+    const saved: Integrations = { values: { llmKind: 'anthropic', llmModelClassify: 'claude' }, keysSet: ['llmKey', 'youtubeKey'], admins: [] };
+    expect(changeOf(saved, { ...saved.values }, {}, [])).toEqual({ values: {}, clear: [] });
+    expect(changeOf(saved, { ...saved.values, llmModelDraft: ' big ' }, { serperKey: 'k' }, [])).toEqual({
+      values: { llmModelDraft: 'big', serperKey: 'k' },
+      clear: [],
+    });
+  });
+});
+
+describe('integrations that cannot be read', () => {
+  it('says so where the settings would be, with the logs to look at', async () => {
+    const unreadable: UiError = { code: 'INTEGRATIONS', key: 'serverIntegrationsFile', action: 'openLogs', detail: 'line 3, column 5' };
+    const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING], {
+      integrationsState: vi.fn(async () => Promise.reject(unreadable)),
+    });
+    render(<Root bridge={bridge} />);
+    const section = (await screen.findByRole('heading', { name: I.title })).closest('section') as HTMLElement;
+    expect(within(section).getByText(en.errors.serverIntegrationsFile)).toBeTruthy();
+    fireEvent.click(within(section).getByRole('button', { name: en.actions.openLogs }));
+    expect(bridge.openLink).toHaveBeenCalledWith('logs');
+  });
+});
+
+describe('the accounts on this server', () => {
+  it('lists the accounts and saves the administrators chosen', async () => {
+    const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING], {
+      serverAccounts: vi.fn(async (): Promise<Accounts> => ({ accounts: [ADA, BO], adminsMax: 20 })),
+    });
+    render(<Root bridge={bridge} />);
+    expect(await screen.findByText(BO.email)).toBeTruthy();
+    const row = screen.getByText(BO.email).closest('li') as HTMLElement;
+    expect(screen.queryByRole('button', { name: A.saveAdmins })).toBeNull();
+    fireEvent.click(within(row).getByLabelText(A.admin));
+    expect(screen.getByText(I.restartNote)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: A.saveAdmins }));
+    await waitFor(() => expect(bridge.saveIntegrations).toHaveBeenCalledWith({ admins: [ADA.id, BO.id] }));
+  });
+
+  it('keeps the administrators ticked while the server goes about its upkeep', async () => {
+    const { bridge, fire } = fakeBridge({ screen: 'server' }, [RUNNING], {
+      serverAccounts: vi.fn(async (): Promise<Accounts> => ({ accounts: [ADA, BO], adminsMax: 20 })),
+    });
+    render(<Root bridge={bridge} />);
+    const row = (await screen.findByText(BO.email)).closest('li') as HTMLElement;
+    fireEvent.click(within(row).getByLabelText(A.admin));
+    const reads = vi.mocked(bridge.serverAccounts).mock.calls.length;
+    const states = vi.mocked(bridge.serverState).mock.calls.length;
+    await act(async () => fire('server-changed'));
+    await waitFor(() => expect(vi.mocked(bridge.serverState).mock.calls.length).toBeGreaterThan(states));
+    // Each reading runs a hub command and is audited: the minute's upkeep reads nothing.
+    expect(bridge.serverAccounts).toHaveBeenCalledTimes(reads);
+    expect((within(row).getByLabelText(A.admin) as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByRole('button', { name: A.saveAdmins })).toBeTruthy();
+  });
+
+  it('allows no more administrators than the server takes', async () => {
+    const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING], {
+      serverAccounts: vi.fn(async (): Promise<Accounts> => ({ accounts: [ADA, BO], adminsMax: 1 })),
+    });
+    render(<Root bridge={bridge} />);
+    const row = (await screen.findByText(BO.email)).closest('li') as HTMLElement;
+    expect((within(row).getByLabelText(A.admin) as HTMLInputElement).disabled).toBe(true);
+    expect(screen.getByText(fill(A.adminsMax, { max: 1 }))).toBeTruthy();
+  });
+
+  it('opens the password page only once asked again', async () => {
+    const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING], {
+      serverAccounts: vi.fn(async (): Promise<Accounts> => ({ accounts: [ADA, BO], adminsMax: 20 })),
+    });
+    render(<Root bridge={bridge} />);
+    const row = (await screen.findByText(BO.email)).closest('li') as HTMLElement;
+    fireEvent.click(within(row).getByRole('button', { name: A.reset }));
+    expect(bridge.openResetLink).not.toHaveBeenCalled();
+    const dialog = screen.getByRole('alertdialog', { name: fill(A.resetTitle, { email: BO.email }) });
+    fireEvent.click(within(dialog).getByRole('button', { name: A.resetOpen }));
+    expect(await screen.findByText(fill(A.resetOpened, { email: BO.email }))).toBeTruthy();
+    expect(bridge.openResetLink).toHaveBeenCalledWith(BO.id);
+  });
+
+  it('says how to make the first account, and is not offered until the server runs', async () => {
+    const running = fakeBridge({ screen: 'server' }, [RUNNING]);
+    render(<Root bridge={running.bridge} />);
+    expect(await screen.findByText(A.none)).toBeTruthy();
+    cleanup();
+    const stopped = fakeBridge({ screen: 'server' }, [server({}, { phase: 'stopped' })]);
+    render(<Root bridge={stopped.bridge} />);
+    await screen.findByText(en.server.stoppedTitle);
+    expect(screen.queryByText(A.title)).toBeNull();
+    expect(stopped.bridge.serverAccounts).not.toHaveBeenCalled();
   });
 });

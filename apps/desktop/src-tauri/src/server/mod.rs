@@ -3,6 +3,7 @@
 pub mod backup;
 pub mod check;
 pub mod health;
+pub mod integrations;
 pub mod log;
 pub mod paths;
 pub mod payload;
@@ -18,6 +19,7 @@ pub use paths::Paths;
 
 use crate::process::{self, Job};
 use health::{Awake, Backoff};
+use integrations::Integrations;
 use postgres::Postgres;
 use secrets::Secrets;
 use serde::{Deserialize, Serialize};
@@ -25,6 +27,7 @@ use services::{Layout, Service};
 use std::ffi::OsString;
 use std::fmt;
 use std::fs::{File, OpenOptions};
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
@@ -142,6 +145,58 @@ pub fn run_logged_with(
         }
         thread::sleep(Duration::from_millis(100));
     }
+}
+
+/// What a command run by `run_captured` printed, and how it ended.
+pub struct Captured {
+    /// None when it was killed by a signal.
+    pub code: Option<i32>,
+    pub stdout: String,
+    pub stderr: String,
+}
+
+/// Runs `cmd` to its end inside `job` and returns what it printed, or None when it was killed at the
+/// deadline. For a command whose output is its answer (a token, a list): nothing is written to a log.
+pub fn run_captured(
+    mut cmd: Command,
+    job: &Job,
+    timeout: Duration,
+) -> std::io::Result<Option<Captured>> {
+    cmd.stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    let mut child = job.spawn(&mut cmd)?;
+    fn drain(pipe: Option<impl Read + Send + 'static>) -> thread::JoinHandle<String> {
+        thread::spawn(move || {
+            let mut bytes = Vec::new();
+            if let Some(mut pipe) = pipe {
+                let _ = pipe.read_to_end(&mut bytes);
+            }
+            String::from_utf8_lossy(&bytes).into_owned()
+        })
+    }
+    let stdout = drain(child.stdout.take());
+    let stderr = drain(child.stderr.take());
+    let deadline = Instant::now() + timeout;
+    let status = loop {
+        if let Some(status) = child.try_wait()? {
+            break Some(status);
+        }
+        if Instant::now() >= deadline {
+            process::kill_tree(child.id());
+            let _ = child.kill();
+            let _ = child.wait();
+            break None;
+        }
+        thread::sleep(Duration::from_millis(50));
+    };
+    let stdout = stdout.join().unwrap_or_default();
+    let stderr = stderr.join().unwrap_or_default();
+    Ok(status.map(|status| Captured {
+        code: status.code(),
+        stdout,
+        stderr,
+    }))
 }
 
 pub fn port_free(port: u16) -> bool {
@@ -270,6 +325,8 @@ struct Running {
     layout: Layout,
     pg: Postgres,
     secrets: Secrets,
+    /// What the hub runs with now: the saved file, or the settings it ran with before a change failed.
+    integrations: Integrations,
     pg_port: u16,
     web_port: u16,
     hub: Option<Service>,
@@ -293,7 +350,8 @@ pub struct Supervisor {
     running: Mutex<Option<Running>>,
     stop: AtomicBool,
     monitor: Mutex<Option<thread::JoinHandle<()>>>,
-    /// Held by a start, an update, a backup, a restore and a delete, so only one of them runs.
+    /// Held by a start, an update, a backup, a restore, a delete and a change of the integrations, so
+    /// only one of them runs.
     maint: Mutex<()>,
     work: Mutex<update::Work>,
     /// When the scheduler next looks for a newer server.
@@ -554,6 +612,7 @@ impl Supervisor {
             .map(|v| v.trim().to_string())
             .map_err(|e| ServerError::io("read the payload version", e))?;
         let secrets = secrets::load_or_create(&self.paths.secrets())?;
+        let integrations = Integrations::load(&self.paths.integrations())?;
         let saved = Saved::load(&self.paths);
         watchdog::stop_children(&self.paths, &saved);
 
@@ -580,6 +639,7 @@ impl Supervisor {
             layout: Layout::new(&payload),
             pg,
             secrets,
+            integrations,
             pg_port,
             web_port: 0,
             hub: None,
@@ -653,6 +713,7 @@ impl Supervisor {
             &run.layout,
             &self.paths,
             &run.secrets,
+            &run.integrations,
             run.pg_port,
             &run.origin(),
             self.public_origin().as_deref(),
@@ -679,6 +740,11 @@ impl Supervisor {
         let run = guard
             .as_mut()
             .ok_or_else(|| ServerError::new("NOT_RUNNING", "Gomfeed is not running"))?;
+        self.restart_hub_in(run)
+    }
+
+    /// `restart_hub` with the running server already held.
+    fn restart_hub_in(&self, run: &mut Running) -> Result<(), ServerError> {
         if let Some(old) = run.hub.take() {
             old.stop(Duration::from_secs(10));
         }

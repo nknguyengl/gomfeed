@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { type Action, type Bridge, type Health, type Lang, type ServerState, type ServerStep, asUiError, type UiError } from './lib/bridge';
 import { fill, STRINGS, StringsContext, type Strings } from './lib/i18n';
+import { AccountsSection } from './accounts';
+import { IntegrationsSection } from './integrations';
 import { ServerDataSection } from './server-data';
 import { ShareSection } from './share';
 import { Buttons, ErrorPanel, Frame, Pill, type Tone, Working } from './steps';
@@ -50,6 +52,8 @@ export function ServerView(props: { bridge: Bridge; lang: Lang; version: string;
   const [collecting, setCollecting] = useState(false);
   // Counts the app's change events, so the data section reads its data again after each.
   const [changes, setChanges] = useState(0);
+  // Settings saved from this window: the sections that show them read again.
+  const [saves, setSaves] = useState(0);
   // One read at a time, so a slow answer never lands after a newer one; a read asked for meanwhile
   // runs once the current one ends.
   const loading = useRef(false);
@@ -166,6 +170,23 @@ export function ServerView(props: { bridge: Bridge; lang: Lang; version: string;
               </div>
             )}
             {at === 'running' && <ShareSection bridge={bridge} lang={lang} reload={`${state.status.phase}:${changes}`} />}
+            {(at === 'running' || at === 'stopped' || at === 'failed') && (
+              <IntegrationsSection
+                bridge={bridge}
+                lang={lang}
+                running={at === 'running'}
+                reload={`${state.status.phase}:${changes}:${saves}`}
+                onSaved={() => setSaves((n) => n + 1)}
+              />
+            )}
+            {at === 'running' && (
+              <AccountsSection
+                bridge={bridge}
+                lang={lang}
+                reload={`${state.status.phase}:${saves}`}
+                onSaved={() => setSaves((n) => n + 1)}
+              />
+            )}
             {(at === 'running' || at === 'stopped' || at === 'failed') && (
               <ServerDataSection
                 bridge={bridge}

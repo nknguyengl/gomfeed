@@ -79,6 +79,10 @@ fn main() {
             host::share_on,
             host::share_off,
             host::share_qr,
+            host::integrations_state,
+            host::save_integrations,
+            host::server_accounts,
+            host::open_reset_link,
         ])
         .setup(move |tauri_app| {
             #[cfg(target_os = "macos")]

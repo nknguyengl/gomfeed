@@ -236,6 +236,12 @@ pub fn explain_server(code: &str) -> (&'static str, Action) {
         "TAILSCALE" => ("serverTailscale", Action::OpenLogs),
         "SHARE_TIMEOUT" => ("serverShareTimeout", Action::Retry),
         "SHARE_LOST" => ("serverShareLost", Action::Retry),
+        "INTEGRATIONS" => ("serverIntegrationsFile", Action::OpenLogs),
+        "CONFIG_CHECK" => ("serverConfigCheck", Action::OpenLogs),
+        "INTEGRATIONS_UNDONE" => ("serverIntegrationsUndone", Action::OpenLogs),
+        "INTEGRATIONS_UNDO_FAILED" => ("serverIntegrationsUndoFailed", Action::OpenLogs),
+        "ACCOUNT_NOT_FOUND" => ("serverAccountNotFound", Action::Retry),
+        "HUB_COMMAND" => ("serverHubCommand", Action::OpenLogs),
         _ => ("internal", Action::OpenLogs),
     }
 }
@@ -274,6 +280,12 @@ pub const SERVER_CODES: &[&str] = &[
     "TAILSCALE",
     "SHARE_TIMEOUT",
     "SHARE_LOST",
+    "INTEGRATIONS",
+    "CONFIG_CHECK",
+    "INTEGRATIONS_UNDONE",
+    "INTEGRATIONS_UNDO_FAILED",
+    "ACCOUNT_NOT_FOUND",
+    "HUB_COMMAND",
 ];
 
 #[cfg(test)]

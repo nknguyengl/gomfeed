@@ -164,7 +164,13 @@
     "serverConfirm": "Từ xác nhận chưa đúng.",
     "serverTailscale": "Tailscale báo lỗi. Xem nhật ký để biết chi tiết.",
     "serverShareTimeout": "Bước trong trang Tailscale chưa xong. Làm xong rồi thử lại.",
-    "serverShareLost": "Địa chỉ công khai không còn hoạt động: Tailscale đã ngắt hoặc máy này đã đổi mạng. Bấm Thử lại để bật lại."
+    "serverShareLost": "Địa chỉ công khai không còn hoạt động: Tailscale đã ngắt hoặc máy này đã đổi mạng. Bấm Thử lại để bật lại.",
+    "serverIntegrationsFile": "Gomfeed không đọc được tệp tích hợp (integrations.json) trong thư mục dữ liệu. Xem nhật ký để biết chi tiết.",
+    "serverConfigCheck": "Gomfeed không kiểm được cấu hình mới nên chưa lưu gì. Xem nhật ký để biết chi tiết.",
+    "serverIntegrationsUndone": "Máy chủ không khởi động được với cấu hình mới, nên đã quay về cấu hình cũ. Xem nhật ký để biết lý do.",
+    "serverIntegrationsUndoFailed": "Máy chủ không khởi động được với cấu hình mới, và việc quay về cấu hình cũ cũng chưa trọn. Xem nhật ký để biết tệp nào cần xem.",
+    "serverAccountNotFound": "Không tìm thấy tài khoản này. Hãy tải lại danh sách rồi thử lại.",
+    "serverHubCommand": "Máy chủ không làm được việc này. Xem nhật ký để biết chi tiết."
   },
   "actions": {
     "retry": "Thử lại",
@@ -274,6 +280,84 @@
       "signInAgain": "Mỗi lần bật hoặc tắt chia sẻ, mọi người cần đăng nhập lại.",
       "keyDays": "Khoá Tailscale của máy này hết hạn sau {days} ngày, khi đó chia sẻ sẽ ngừng. Hãy gia hạn trong trang quản lý Tailscale.",
       "renew": "Mở trang quản lý"
+    },
+    "integrations": {
+      "title": "Dịch vụ kết nối",
+      "body": "Khoá của các dịch vụ bên ngoài mở thêm tính năng cho Gomfeed. Khoá chỉ lưu trên máy này, không nằm trong bản sao lưu; chuyển sang máy khác thì nhập lại.",
+      "set": "Đã đặt",
+      "notSet": "Chưa đặt",
+      "replace": "Thay",
+      "remove": "Xoá",
+      "undo": "Hoàn tác",
+      "removing": "Khoá sẽ bị xoá khi lưu.",
+      "guide": "Cách lấy khoá",
+      "key": "Khoá",
+      "youtube": {
+        "title": "YouTube",
+        "body": "Đọc bình luận dưới video YouTube để tìm Khách tiềm năng."
+      },
+      "mail": {
+        "title": "Thư",
+        "body": "Gửi thư đặt lại mật khẩu và thư mời vào workspace, qua Resend. Địa chỉ gửi phải thuộc tên miền đã xác minh trong Resend.",
+        "from": "Địa chỉ gửi",
+        "fromHint": "Ví dụ: Gomfeed <no-reply@congty.vn>"
+      },
+      "llm": {
+        "title": "AI của hệ thống",
+        "body": "Phân loại bài, tìm và chấm điểm Khách tiềm năng, viết bình luận nháp cho mọi workspace chưa có AI riêng.",
+        "kind": "Nhà cung cấp",
+        "kinds": {
+          "none": "Không dùng",
+          "ollama": "Ollama",
+          "anthropic": "Anthropic",
+          "openai_compatible": "Tương thích OpenAI"
+        },
+        "baseUrl": "Địa chỉ máy chủ AI",
+        "baseUrlHint": "Ví dụ: http://127.0.0.1:11434 cho Ollama trên máy này.",
+        "modelClassify": "Model phân loại bài",
+        "moreModels": "Model cho từng việc",
+        "moreModelsHint": "Bỏ trống thì dùng model phân loại.",
+        "modelDetect": "Tìm Khách tiềm năng",
+        "modelScore": "Chấm điểm Khách tiềm năng",
+        "modelDraft": "Viết bình luận nháp",
+        "modelSuggestIndustry": "Gợi ý ngành"
+      },
+      "advanced": "Nâng cao",
+      "firecrawl": {
+        "title": "Đọc website (Firecrawl)",
+        "body": "Đọc website của doanh nghiệp để gợi ý ngành khi tạo workspace."
+      },
+      "serper": {
+        "title": "Tìm nhóm qua Google (Serper)",
+        "body": "Tìm thêm nhóm Facebook công khai qua kết quả tìm kiếm Google."
+      },
+      "reasons": {
+        "invalid": "Giá trị này không đúng dạng.",
+        "required": "Cần điền ô này.",
+        "notUsed": "Nhà cung cấp đã chọn không dùng ô này; hãy để trống."
+      },
+      "restartNote": "Khi lưu, Gomfeed ngừng vài giây để khởi động lại với cấu hình mới.",
+      "save": "Lưu",
+      "saving": "Đang kiểm và lưu…",
+      "saved": "Đã lưu.",
+      "refused": "Chưa lưu gì: hãy sửa các ô được đánh dấu."
+    },
+    "accounts": {
+      "title": "Tài khoản",
+      "body": "Các tài khoản đã đăng ký trên máy chủ này. Quản trị viên mở được trang quản trị hệ thống trong Gomfeed.",
+      "none": "Chưa có tài khoản nào. Mở Gomfeed và đăng ký; tài khoản đầu tiên làm chủ workspace của mình.",
+      "workspaces": "{count} workspace",
+      "admin": "Quản trị viên",
+      "adminsMax": "Tối đa {max} quản trị viên.",
+      "saveAdmins": "Lưu quản trị viên",
+      "adminsRefused": "Gomfeed không nhận danh sách quản trị viên này; chưa lưu gì.",
+      "reset": "Đặt lại mật khẩu",
+      "resetTitle": "Đặt lại mật khẩu cho {email}?",
+      "resetBody": "Trình duyệt trên máy này mở trang đặt mật khẩu mới. Trang chỉ dùng được một lần, trong 1 giờ. Đặt xong, hãy báo mật khẩu mới cho người dùng; mọi phiên đăng nhập cũ của tài khoản này bị đăng xuất.",
+      "resetOpen": "Mở trang đặt mật khẩu",
+      "resetOpened": "Đã mở trang đặt mật khẩu cho {email} trong trình duyệt.",
+      "guide": "Hướng dẫn",
+      "cancel": "Huỷ"
     }
   }
 }

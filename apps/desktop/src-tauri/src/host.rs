@@ -4,6 +4,7 @@
 use crate::app::{self, App, UiError};
 use crate::i18n::Lang;
 use crate::server::backup::{self, Backup, Settings};
+use crate::server::integrations::{self, Account, Applied, Change, Integrations, Issue, View};
 use crate::server::remote::ShareStep;
 use crate::server::update::{Checked, Task};
 use crate::server::{self, ServerError, Source, Supervisor, payload};
@@ -468,6 +469,102 @@ pub fn share_qr(state: AppState<'_>) -> Option<Vec<String>> {
             })
             .collect(),
     )
+}
+
+/// The services the hub is connected to, keys shown only as set or not.
+#[tauri::command]
+pub async fn integrations_state(state: AppState<'_>) -> Result<View, UiError> {
+    let app = state.inner().clone();
+    blocking(move || {
+        let sup = app.server.clone().ok_or_else(|| unavailable(&app))?;
+        sup.integrations()
+    })
+    .await
+}
+
+/// What saving the integrations came to: nothing when they were saved, else what the hub refused.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Saving {
+    pub issues: Vec<Issue>,
+}
+
+/// Saves a change of the integrations once the hub accepts it, restarting the hub with it while the
+/// server runs. A key left empty is kept; `clear` takes one away.
+#[tauri::command]
+pub async fn save_integrations(
+    handle: AppHandle,
+    state: AppState<'_>,
+    change: Change,
+) -> Result<Saving, UiError> {
+    let app = state.inner().clone();
+    blocking(move || {
+        let applied = when_free(&handle, &app, &|sup| sup.apply_integrations(&change))?;
+        Ok(Saving {
+            issues: match applied {
+                Applied::Saved => Vec::new(),
+                Applied::Refused(issues) => issues,
+            },
+        })
+    })
+    .await
+}
+
+/// An account of this server, and whether it administers the server.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AccountRow {
+    #[serde(flatten)]
+    pub account: Account,
+    pub admin: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Accounts {
+    pub accounts: Vec<AccountRow>,
+    /// How many administrators the hub takes.
+    pub admins_max: usize,
+}
+
+/// The accounts on the running server, each marked as an administrator or not.
+#[tauri::command]
+pub async fn server_accounts(state: AppState<'_>) -> Result<Accounts, UiError> {
+    let app = state.inner().clone();
+    blocking(move || {
+        let sup = app.server.clone().ok_or_else(|| unavailable(&app))?;
+        let admins = Integrations::load(&sup.paths().integrations())?.admins;
+        let accounts = sup
+            .accounts()?
+            .into_iter()
+            .map(|account| AccountRow {
+                admin: admins.contains(&account.id),
+                account,
+            })
+            .collect();
+        Ok(Accounts {
+            accounts,
+            admins_max: integrations::ADMINS_MAX,
+        })
+    })
+    .await
+}
+
+/// Opens, in the browser, a one-time page to set a new password for the account `user_id`. The link
+/// goes to the browser only: the window, the logs and the clipboard never see it.
+#[tauri::command]
+pub async fn open_reset_link(state: AppState<'_>, user_id: String) -> Result<(), UiError> {
+    let app = state.inner().clone();
+    blocking(move || {
+        let sup = app.server.clone().ok_or_else(|| unavailable(&app))?;
+        let token = sup.reset_token(&user_id)?;
+        let address = sup
+            .open_address()
+            .ok_or_else(|| ServerError::new("NOT_RUNNING", "Gomfeed is not running"))?;
+        app::open_url(&format!("{address}/reset-password?token={}", token.token));
+        Ok(())
+    })
+    .await
 }
 
 /// `exclusive`, waiting up to two minutes for other work (the minute's upkeep, a backup) to end.

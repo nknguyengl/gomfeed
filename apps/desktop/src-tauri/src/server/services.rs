@@ -2,6 +2,7 @@
 //! web app is the front door and forwards `/api` to the hub on the fixed port its build names.
 use super::{Paths, ServerError, base_env, log};
 use crate::process::{self, Job};
+use crate::server::integrations::Integrations;
 use crate::server::secrets::Secrets;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -89,6 +90,38 @@ pub fn backup_env(layout: &Layout, paths: &Paths, s: &Secrets, pg_port: u16) -> 
     out
 }
 
+/// `hub system …` commands, as hub_system.
+pub fn system_env(layout: &Layout, s: &Secrets, pg_port: u16) -> Env {
+    let mut out = base_env(Some(&layout.pg_bin));
+    out.push((
+        "SYSTEM_DATABASE_URL".into(),
+        db_url("hub_system", &s.hub_system, pg_port).into(),
+    ));
+    out
+}
+
+/// `hub system users reset-link`: hub_system, and the hub's auth secret and URL, so the token is
+/// stored as the running hub expects it.
+pub fn reset_link_env(layout: &Layout, s: &Secrets, pg_port: u16, auth_url: &str) -> Env {
+    let mut out = system_env(layout, s, pg_port);
+    out.extend(env(&[
+        ("BETTER_AUTH_SECRET", s.auth_secret.clone().into()),
+        ("BETTER_AUTH_URL", auth_url.into()),
+    ]));
+    out
+}
+
+/// A command of the hub's CLI (`config check`, `system users list`, …) with `env` only.
+pub fn hub_cli_command(layout: &Layout, env: Env, args: &[&str]) -> Command {
+    let mut cmd = process::command(&layout.node);
+    cmd.arg("dist/cli.js")
+        .args(args)
+        .current_dir(&layout.hub)
+        .env_clear()
+        .envs(env);
+    cmd
+}
+
 pub fn backup_command(layout: &Layout, env: Env, keep_days: u32) -> Command {
     let mut cmd = process::command(&layout.node);
     cmd.arg("dist/cli.js")
@@ -111,18 +144,20 @@ pub fn roles_sql(layout: &Layout) -> PathBuf {
 
 /// The hub's environment. `origin` is the web app on this computer; `public`, the public address while
 /// sharing is on, becomes the hub's own origin (its cookies and the links it sends), with this
-/// computer's address still allowed to call it.
+/// computer's address still allowed to call it. `integrations` adds the services the owner connected.
 pub fn hub_env(
     layout: &Layout,
     paths: &Paths,
     s: &Secrets,
+    integrations: &Integrations,
     pg_port: u16,
     origin: &str,
     public: Option<&str>,
 ) -> Env {
-    let (auth_url, trusted) = match public {
-        Some(public) => (public, format!("{public},{origin}")),
-        None => (origin, origin.to_string()),
+    let auth_url = auth_url(origin, public);
+    let trusted = match public {
+        Some(public) => format!("{public},{origin}"),
+        None => origin.to_string(),
     };
     let mut out = base_env(Some(&layout.pg_bin));
     out.extend(env(&[
@@ -145,7 +180,13 @@ pub fn hub_env(
         ("PORT", hub_port().to_string().into()),
         ("NODE_ENV", "production".into()),
     ]));
+    out.extend(integrations.env());
     out
+}
+
+/// The hub's own origin: the public address while sharing is on, else the web app on this computer.
+pub fn auth_url<'a>(origin: &'a str, public: Option<&'a str>) -> &'a str {
+    public.unwrap_or(origin)
 }
 
 pub fn web_env(web_port: u16) -> Env {
@@ -276,6 +317,7 @@ mod tests {
             &layout,
             &paths,
             &secrets(),
+            &Integrations::default(),
             5555,
             "http://127.0.0.1:4000",
             Some("https://mini.tail1.ts.net"),
@@ -302,7 +344,15 @@ mod tests {
         );
         assert_eq!(lookup(&pre, "HUB_KEK"), None);
 
-        let hub = hub_env(&layout, &paths, &s, 5555, "http://127.0.0.1:4000", None);
+        let hub = hub_env(
+            &layout,
+            &paths,
+            &s,
+            &Integrations::default(),
+            5555,
+            "http://127.0.0.1:4000",
+            None,
+        );
         assert_eq!(lookup(&hub, "HOST"), Some("127.0.0.1"));
         assert_eq!(lookup(&hub, "PORT"), Some("47821"));
         assert_eq!(lookup(&hub, "HUB_TRUST_PROXY"), Some("loopback"));
@@ -329,5 +379,42 @@ mod tests {
         for value in s.values() {
             assert!(!web.iter().any(|(_, v)| v.to_str() == Some(value)));
         }
+    }
+
+    #[test]
+    fn the_hub_gets_the_connected_services_and_the_cli_only_what_it_needs() {
+        use crate::server::integrations::Field;
+        let layout = Layout::new(Path::new("/p"));
+        let paths = Paths::new("/data");
+        let s = secrets();
+        let mut integrations = Integrations::default();
+        integrations
+            .values
+            .insert(Field::SerperKey, "serper-key".into());
+        let origin = "http://127.0.0.1:4000";
+        let hub = hub_env(&layout, &paths, &s, &integrations, 5555, origin, None);
+        assert_eq!(lookup(&hub, "HUB_SERPER_API_KEY"), Some("serper-key"));
+        assert_eq!(lookup(&hub, "HUB_YOUTUBE_API_KEY"), None);
+        assert_eq!(lookup(&hub, "HUB_SYSTEM_ADMINS"), None);
+
+        let system = system_env(&layout, &s, 5555);
+        assert_eq!(
+            lookup(&system, "SYSTEM_DATABASE_URL"),
+            Some(format!("postgres://hub_system:{}@127.0.0.1:5555/hub", s.hub_system).as_str())
+        );
+        assert_eq!(lookup(&system, "BETTER_AUTH_SECRET"), None);
+        assert_eq!(lookup(&system, "DATABASE_URL"), None);
+        let reset = reset_link_env(&layout, &s, 5555, "https://mini.tail1.ts.net");
+        assert_eq!(
+            lookup(&reset, "BETTER_AUTH_SECRET"),
+            Some(s.auth_secret.as_str())
+        );
+        assert_eq!(
+            lookup(&reset, "BETTER_AUTH_URL"),
+            Some("https://mini.tail1.ts.net")
+        );
+        assert_eq!(lookup(&reset, "HUB_KEK"), None);
+        assert_eq!(auth_url(origin, None), origin);
+        assert_eq!(auth_url(origin, Some("https://x")), "https://x");
     }
 }

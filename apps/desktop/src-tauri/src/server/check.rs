@@ -1,12 +1,14 @@
 //! `--server-check`: starts the whole server without a window, asks the web app for a page through to
-//! the hub, kills the hub and waits for the app to start it again, stops it all, then checks nothing is
-//! left running and no secret reached a log. Twice, to check a second start reuses the cluster and the
+//! the hub, kills the hub and waits for the app to start it again, connects a test key and has a bad
+//! one refused, stops it all, then checks nothing is left running and no secret, a key included,
+//! reached a log. Twice, to check a second start reuses the cluster and the
 //! ports. Release and CI checks run it on each platform.
 //!
 //! `--server-check [<release folder>] [--data <folder>] [--keys <file>] [--hold <seconds>]`: without a
 //! release folder it downloads the release this app was built for; `--keys` trusts other signing keys
 //! than the pinned ones (a locally signed test release); `--hold` keeps the first start running that
 //! long, so a test can kill the app while all three programs run.
+use super::integrations::{Applied, Change, Field, Integrations, Issue, Reason};
 use super::{Paths, Saved, ServerError, Source, Step, Supervisor, payload, secrets};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -124,6 +126,12 @@ fn check(options: &Options) -> Result<(), ServerError> {
             sup.stop();
             return Err(e);
         }
+        if round == 1
+            && let Err(e) = connects_a_key(&sup, &paths, &config)
+        {
+            sup.stop();
+            return Err(e);
+        }
         if round == 1 && !options.hold.is_zero() {
             // The pid lets a test kill this app the way the platform's task manager does.
             println!(
@@ -165,11 +173,65 @@ fn check(options: &Options) -> Result<(), ServerError> {
         }
     }
     let secrets = secrets::load_or_create(&paths.secrets())?;
-    let leaks = files_containing(&paths.logs(), &secrets.values());
+    let integrations = Integrations::load(&paths.integrations())?;
+    let mut needles = secrets.values().to_vec();
+    needles.extend(integrations.secret_values());
+    needles.push(TEST_KEY);
+    let leaks = files_containing(&paths.logs(), &needles);
     if !leaks.is_empty() {
         return Err(fail(&format!("a secret is written in {leaks:?}")));
     }
     println!("no secret in the logs");
+    Ok(())
+}
+
+/// A YouTube key of the right shape that opens nothing.
+const TEST_KEY: &str = "AIzaGomfeedServerCheck00000000000000000";
+
+/// Has a malformed key refused with the hub left as it runs, then connects `TEST_KEY` and waits for
+/// the hub to run with it. The settings saved before are put back for the next start.
+fn connects_a_key(sup: &Supervisor, paths: &Paths, config: &str) -> Result<(), ServerError> {
+    let hub = |sup: &Supervisor| sup.pids().into_iter().find(|(name, _)| *name == "hub");
+    let path = paths.integrations();
+    let before = Integrations::load(&path)?;
+    let saved = std::fs::read(&path).ok();
+    let key = |value: &str| Change {
+        values: [(Field::YoutubeKey, value.to_string())].into(),
+        ..Change::default()
+    };
+    let (_, pid) = hub(sup).ok_or_else(|| fail("no hub running"))?;
+    let refused = sup.apply_integrations(&key("not-a-youtube-key"))?;
+    let expected = Applied::Refused(vec![Issue {
+        field: "youtubeKey".into(),
+        reason: Reason::Invalid,
+    }]);
+    if refused != expected {
+        return Err(fail(&format!("a malformed key came to {refused:?}")));
+    }
+    if std::fs::read(&path).ok() != saved || hub(sup).map(|(_, p)| p) != Some(pid) {
+        return Err(fail(
+            "a refused key changed the settings or restarted the hub",
+        ));
+    }
+    println!("round 1: a malformed key was refused, nothing changed");
+    let result = sup.apply_integrations(&key(TEST_KEY)).and_then(|applied| {
+        if applied != Applied::Saved {
+            return Err(fail(&format!("the test key came to {applied:?}")));
+        }
+        if hub(sup).map(|(_, p)| p) == Some(pid)
+            || !super::health::ok(config, Duration::from_secs(10))
+        {
+            return Err(fail("the hub did not come back with the test key"));
+        }
+        Ok(())
+    });
+    // Back as it was, file only: the next start reads it.
+    before.save(&path)?;
+    if saved.is_none() {
+        let _ = std::fs::remove_file(&path);
+    }
+    result?;
+    println!("round 1: the hub restarted with a test key");
     Ok(())
 }
 

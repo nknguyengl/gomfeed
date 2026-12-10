@@ -164,7 +164,13 @@
     "serverConfirm": "The confirmation word does not match.",
     "serverTailscale": "Tailscale reported an error. The logs say more.",
     "serverShareTimeout": "The step in Tailscale's page was not finished. Finish it, then try again.",
-    "serverShareLost": "The public address stopped working: Tailscale disconnected or this computer changed networks. Try again to turn it back on."
+    "serverShareLost": "The public address stopped working: Tailscale disconnected or this computer changed networks. Try again to turn it back on.",
+    "serverIntegrationsFile": "Gomfeed cannot read its integrations file (integrations.json) in the data folder. The logs have the details.",
+    "serverConfigCheck": "Gomfeed could not check the new settings, so nothing was saved. The logs have the details.",
+    "serverIntegrationsUndone": "The server did not start with the new settings, so it went back to the old ones. The logs say why.",
+    "serverIntegrationsUndoFailed": "The server did not start with the new settings, and going back to the old ones did not fully work. The logs say which file to look at.",
+    "serverAccountNotFound": "This account was not found. Reload the list, then try again.",
+    "serverHubCommand": "The server could not do this. The logs have the details."
   },
   "actions": {
     "retry": "Try again",
@@ -274,6 +280,84 @@
       "signInAgain": "Each time sharing is turned on or off, everyone signs in again.",
       "keyDays": "This computer's Tailscale key expires in {days} days, and sharing stops then. Renew it in Tailscale's admin page.",
       "renew": "Open the admin page"
+    },
+    "integrations": {
+      "title": "Connected services",
+      "body": "Keys for outside services turn on more of Gomfeed. They stay on this computer and are not in backups; on another computer, enter them again.",
+      "set": "Set",
+      "notSet": "Not set",
+      "replace": "Replace",
+      "remove": "Remove",
+      "undo": "Undo",
+      "removing": "The key is removed when you save.",
+      "guide": "How to get a key",
+      "key": "Key",
+      "youtube": {
+        "title": "YouTube",
+        "body": "Reads the comments under YouTube videos to find leads."
+      },
+      "mail": {
+        "title": "Mail",
+        "body": "Sends password reset mail and workspace invitations through Resend. The sender must be on a domain verified in Resend.",
+        "from": "Sender",
+        "fromHint": "For example: Gomfeed <no-reply@example.com>"
+      },
+      "llm": {
+        "title": "AI for the whole server",
+        "body": "Sorts posts, finds and scores leads and drafts comments for every workspace without its own AI.",
+        "kind": "Provider",
+        "kinds": {
+          "none": "None",
+          "ollama": "Ollama",
+          "anthropic": "Anthropic",
+          "openai_compatible": "OpenAI-compatible"
+        },
+        "baseUrl": "AI server address",
+        "baseUrlHint": "For example: http://127.0.0.1:11434 for Ollama on this computer.",
+        "modelClassify": "Model that sorts posts",
+        "moreModels": "A model for each task",
+        "moreModelsHint": "Left empty, a task uses the sorting model.",
+        "modelDetect": "Finding leads",
+        "modelScore": "Scoring leads",
+        "modelDraft": "Drafting comments",
+        "modelSuggestIndustry": "Suggesting an industry"
+      },
+      "advanced": "Advanced",
+      "firecrawl": {
+        "title": "Reading websites (Firecrawl)",
+        "body": "Reads a business's website to suggest its industry when a workspace is created."
+      },
+      "serper": {
+        "title": "Finding groups on Google (Serper)",
+        "body": "Finds more public Facebook groups through Google search results."
+      },
+      "reasons": {
+        "invalid": "This value is not in the right form.",
+        "required": "Fill this in.",
+        "notUsed": "The chosen provider does not use this; leave it empty."
+      },
+      "restartNote": "Saving stops Gomfeed for a few seconds while it restarts with the new settings.",
+      "save": "Save",
+      "saving": "Checking and saving…",
+      "saved": "Saved.",
+      "refused": "Nothing was saved: fix the marked fields."
+    },
+    "accounts": {
+      "title": "Accounts",
+      "body": "The accounts signed up on this server. Administrators open the system admin pages in Gomfeed.",
+      "none": "No accounts yet. Open Gomfeed and sign up; the first account owns its workspace.",
+      "workspaces": "{count} workspace(s)",
+      "admin": "Administrator",
+      "adminsMax": "At most {max} administrators.",
+      "saveAdmins": "Save administrators",
+      "adminsRefused": "Gomfeed did not take this list of administrators; nothing was saved.",
+      "reset": "Reset password",
+      "resetTitle": "Reset the password of {email}?",
+      "resetBody": "The browser on this computer opens a page to set a new password. It works once, within 1 hour. When done, give the new password to the person; every earlier sign-in of this account is signed out.",
+      "resetOpen": "Open the password page",
+      "resetOpened": "The password page for {email} is open in the browser.",
+      "guide": "Guide",
+      "cancel": "Cancel"
     }
   }
 }

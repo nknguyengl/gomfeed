@@ -28,6 +28,10 @@
     "allow-choose-backup-folder",
     "allow-clear-backup-folder",
     "allow-delete-server-data",
+    "allow-integrations-state",
+    "allow-save-integrations",
+    "allow-server-accounts",
+    "allow-open-reset-link",
     "core:window:allow-close"
   ]
 }

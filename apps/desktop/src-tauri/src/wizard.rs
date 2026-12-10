@@ -326,6 +326,38 @@ pub enum LinkKind {
     TailscaleAdmin,
     /// The page the sharing step needs: Tailscale's sign-in, the approval, the tailnet's computers.
     ShareLink,
+    /// How to get the key of a connected service, in the app's documentation.
+    Guide(Guide),
+}
+
+/// A part of the documentation on the server's connected services and accounts.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Guide {
+    Youtube,
+    Mail,
+    Llm,
+    Firecrawl,
+    Serper,
+    Accounts,
+}
+
+/// Where the documentation on the server's connected services is published.
+const GUIDE_PAGE: &str =
+    "https://github.com/nknguyengl/gomfeed/blob/main/docs/desktop-server-integrations.md";
+
+impl Guide {
+    pub fn url(self) -> String {
+        let anchor = match self {
+            Self::Youtube => "youtube",
+            Self::Mail => "mail",
+            Self::Llm => "ai-for-the-whole-server",
+            Self::Firecrawl => "reading-websites-firecrawl",
+            Self::Serper => "finding-groups-on-google-serper",
+            Self::Accounts => "administrators-and-passwords",
+        };
+        format!("{GUIDE_PAGE}#{anchor}")
+    }
 }
 
 #[tauri::command]
@@ -355,5 +387,29 @@ pub fn open_link(state: AppState<'_>, kind: LinkKind) -> bool {
             .and_then(|s| s.share().link)
             .map(|u| app::open_url(&u))
             .is_some(),
+        LinkKind::Guide(guide) => {
+            app::open_url(&guide.url());
+            true
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_window_names_a_guide_as_it_does_any_other_link() {
+        let kind: LinkKind = serde_json::from_str(r#"{"guide":"llm"}"#).unwrap();
+        assert!(matches!(kind, LinkKind::Guide(Guide::Llm)));
+        assert!(matches!(
+            serde_json::from_str::<LinkKind>(r#""logs""#).unwrap(),
+            LinkKind::Logs
+        ));
+        assert!(
+            Guide::Llm
+                .url()
+                .ends_with("/docs/desktop-server-integrations.md#ai-for-the-whole-server")
+        );
     }
 }

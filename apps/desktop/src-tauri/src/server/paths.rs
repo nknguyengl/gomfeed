@@ -56,6 +56,10 @@ impl Paths {
     pub fn state(&self) -> PathBuf {
         self.root.join("state.json")
     }
+    /// The services the hub is connected to and its administrators, with their keys.
+    pub fn integrations(&self) -> PathBuf {
+        self.root.join("integrations.json")
+    }
 
     /// Creates the folder tree; a new root is made readable by the current user only.
     pub fn prepare(&self) -> Result<(), ServerError> {
@@ -257,12 +261,14 @@ mod tests {
         let paths = Paths::new(tmp.join("server"));
         paths.prepare().unwrap();
         std::fs::write(paths.secrets(), b"{}").unwrap();
+        std::fs::write(paths.integrations(), b"{}").unwrap();
         std::fs::create_dir_all(paths.pgdata().join("base")).unwrap();
         // The marker is in and the keys are gone, but the database is still there.
         std::fs::write(paths.root.join(DELETING), b"").unwrap();
         std::fs::remove_file(paths.secrets()).unwrap();
         paths.prepare().unwrap();
         assert!(!paths.pgdata().exists());
+        assert!(!paths.integrations().exists());
         assert!(!paths.root.join(DELETING).exists());
         assert!(paths.logs().is_dir());
         paths.delete().unwrap();
@@ -282,6 +288,7 @@ mod tests {
             p.logs(),
             p.secrets(),
             p.state(),
+            p.integrations(),
         ] {
             assert!(dir.starts_with("/data"));
         }
