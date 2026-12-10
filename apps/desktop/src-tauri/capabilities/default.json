@@ -44,6 +44,8 @@
     "allow-open-logs-folder",
     "allow-server-prefs",
     "allow-save-server-prefs",
+    "allow-check-llm-key",
+    "allow-import-env-file",
     "core:window:allow-close"
   ]
 }

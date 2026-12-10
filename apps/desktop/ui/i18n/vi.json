@@ -172,7 +172,8 @@
     "serverIntegrationsUndone": "Máy chủ không khởi động được với cấu hình mới, nên đã quay về cấu hình cũ. Xem nhật ký để biết lý do.",
     "serverIntegrationsUndoFailed": "Máy chủ không khởi động được với cấu hình mới, và việc quay về cấu hình cũ cũng chưa trọn. Xem nhật ký để biết tệp nào cần xem.",
     "serverAccountNotFound": "Không tìm thấy tài khoản này. Hãy tải lại danh sách rồi thử lại.",
-    "serverHubCommand": "Máy chủ không làm được việc này. Xem nhật ký để biết chi tiết."
+    "serverHubCommand": "Máy chủ không làm được việc này. Xem nhật ký để biết chi tiết.",
+    "serverEnvFile": "Không đọc được tệp này. Hãy chọn một tệp .env dạng văn bản."
   },
   "actions": {
     "retry": "Thử lại",
@@ -282,8 +283,6 @@
       "signOutConfirm": "Đăng xuất"
     },
     "integrations": {
-      "title": "Dịch vụ kết nối",
-      "body": "Khoá của các dịch vụ bên ngoài mở thêm tính năng cho Gomfeed. Khoá chỉ lưu trên máy này, không nằm trong bản sao lưu; chuyển sang máy khác thì nhập lại.",
       "set": "Đã đặt",
       "notSet": "Chưa đặt",
       "replace": "Thay",
@@ -315,14 +314,12 @@
         "baseUrl": "Địa chỉ máy chủ AI",
         "baseUrlHint": "Ví dụ: http://127.0.0.1:11434 cho Ollama trên máy này.",
         "modelClassify": "Model phân loại bài",
-        "moreModels": "Model cho từng việc",
         "moreModelsHint": "Bỏ trống thì dùng model phân loại.",
         "modelDetect": "Tìm Khách tiềm năng",
         "modelScore": "Chấm điểm Khách tiềm năng",
         "modelDraft": "Viết bình luận nháp",
         "modelSuggestIndustry": "Gợi ý ngành"
       },
-      "advanced": "Nâng cao",
       "firecrawl": {
         "title": "Đọc website (Firecrawl)",
         "body": "Đọc website của doanh nghiệp để gợi ý ngành khi tạo workspace."
@@ -336,20 +333,44 @@
         "required": "Cần điền ô này.",
         "notUsed": "Nhà cung cấp đã chọn không dùng ô này; hãy để trống."
       },
-      "restartNote": "Khi lưu, Gomfeed ngừng vài giây để khởi động lại với cấu hình mới.",
-      "save": "Lưu",
-      "saving": "Đang kiểm và lưu…",
       "saved": "Đã lưu.",
-      "refused": "Chưa lưu gì: hãy sửa các ô được đánh dấu."
+      "refused": "Chưa lưu gì: hãy sửa các ô được đánh dấu.",
+      "show": "Hiện khoá",
+      "hide": "Ẩn khoá",
+      "help": {
+        "youtubeKey": "Khoá API YouTube Data v3 lấy trong Google Cloud.",
+        "resendKey": "Khoá API của Resend, bắt đầu bằng re_.",
+        "llmKind": "Nơi chạy model AI. Không dùng thì tắt AI của hệ thống.",
+        "llmKey": "Khoá API của nhà cung cấp. Ollama trên máy này không cần khoá.",
+        "llmModelClassify": "Dùng cho mọi việc có ô model riêng để trống.",
+        "firecrawlKey": "Khoá API của Firecrawl, bắt đầu bằng fc-.",
+        "serperKey": "Khoá API của Serper."
+      },
+      "check": {
+        "button": "Kiểm tra khoá",
+        "checking": "Đang hỏi AI…",
+        "ok": "Khoá dùng được: AI đã trả lời.",
+        "codes": {
+          "AUTH": "Sai khoá: nhà cung cấp không nhận khoá này.",
+          "UNREACHABLE": "Không kết nối được tới máy chủ AI. Xem lại địa chỉ.",
+          "BLOCKED": "Gomfeed không được phép gọi địa chỉ này.",
+          "TIMEOUT": "AI không trả lời kịp. Hãy thử lại sau.",
+          "CONFIG": "Cấu hình AI chưa đủ hoặc chưa đúng: xem lại nhà cung cấp, địa chỉ và model.",
+          "FAILED": "AI trả về lỗi. Xem lại tên model."
+        }
+      },
+      "import": {
+        "button": "Nhập từ file .env",
+        "got": "Đã nhận {count} biến từ tệp. Xem lại rồi bấm Lưu; chưa có gì được lưu.",
+        "none": "Tệp không có biến nào Gomfeed dùng ở đây.",
+        "skipped": "Bỏ qua: {names}."
+      }
     },
     "accounts": {
-      "title": "Tài khoản",
-      "body": "Các tài khoản đã đăng ký trên máy chủ này. Quản trị viên mở được trang quản trị hệ thống trong Gomfeed.",
       "none": "Chưa có tài khoản nào. Mở Gomfeed và đăng ký; tài khoản đầu tiên làm chủ workspace của mình.",
       "workspaces": "{count} workspace",
       "admin": "Quản trị viên",
       "adminsMax": "Tối đa {max} quản trị viên.",
-      "saveAdmins": "Lưu quản trị viên",
       "adminsRefused": "Gomfeed không nhận danh sách quản trị viên này; chưa lưu gì.",
       "reset": "Đặt lại mật khẩu",
       "resetTitle": "Đặt lại mật khẩu cho {email}?",
@@ -357,7 +378,13 @@
       "resetOpen": "Mở trang đặt mật khẩu",
       "resetOpened": "Đã mở trang đặt mật khẩu cho {email} trong trình duyệt.",
       "guide": "Hướng dẫn",
-      "cancel": "Huỷ"
+      "cancel": "Huỷ",
+      "columns": {
+        "account": "Tài khoản",
+        "workspaces": "Workspace",
+        "admin": "Quản trị viên",
+        "actions": "Thao tác"
+      }
     },
     "status": {
       "uptime": "Hoạt động {time}",

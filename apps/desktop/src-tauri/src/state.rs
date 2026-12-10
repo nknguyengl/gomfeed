@@ -244,6 +244,7 @@ pub fn explain_server(code: &str) -> (&'static str, Action) {
         "INTEGRATIONS_UNDO_FAILED" => ("serverIntegrationsUndoFailed", Action::OpenLogs),
         "ACCOUNT_NOT_FOUND" => ("serverAccountNotFound", Action::Retry),
         "HUB_COMMAND" => ("serverHubCommand", Action::OpenLogs),
+        "ENV_FILE" => ("serverEnvFile", Action::Retry),
         _ => ("internal", Action::OpenLogs),
     }
 }
@@ -290,6 +291,7 @@ pub const SERVER_CODES: &[&str] = &[
     "INTEGRATIONS_UNDO_FAILED",
     "ACCOUNT_NOT_FOUND",
     "HUB_COMMAND",
+    "ENV_FILE",
 ];
 
 #[cfg(test)]

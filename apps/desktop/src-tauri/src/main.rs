@@ -93,6 +93,8 @@ fn main() {
             host::open_logs_folder,
             host::server_prefs,
             host::save_server_prefs,
+            host::check_llm_key,
+            host::import_env_file,
         ])
         .setup(move |tauri_app| {
             #[cfg(target_os = "macos")]

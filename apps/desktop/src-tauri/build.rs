@@ -36,6 +36,8 @@ const COMMANDS: &[&str] = &[
     "open_logs_folder",
     "server_prefs",
     "save_server_prefs",
+    "check_llm_key",
+    "import_env_file",
 ];
 
 /// The server payload this app installs is the one released with the hub of the same source tree.

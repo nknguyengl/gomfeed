@@ -4,7 +4,9 @@ import en from '../ui/i18n/en.json';
 import type {
   Accounts,
   Bridge,
+  EnvImport,
   Integrations,
+  KeyCheck,
   LogLevel,
   LogLine,
   LogSource,
@@ -20,7 +22,7 @@ import { fill } from '../ui/src/lib/i18n';
 import { Root } from '../ui/src/root';
 import { formatBytes, SERVER_POLL_MS } from '../ui/src/server';
 import { formatUptime } from '../ui/src/control/status-tab';
-import { changeOf } from '../ui/src/integrations';
+import { changeOf } from '../ui/src/control/env-tab';
 import { DELETE_WORD, formatWhen } from '../ui/src/server-data';
 
 afterEach(cleanup);
@@ -120,6 +122,8 @@ function fakeBridge(window: Partial<WindowState>, states: ServerState[], over: P
     integrationsState: vi.fn(async () => NO_INTEGRATIONS),
     saveIntegrations: vi.fn(async () => ({ issues: [] })),
     serverAccounts: vi.fn(async () => NO_ACCOUNTS),
+    checkLlmKey: vi.fn(async (): Promise<KeyCheck> => ({ ok: true })),
+    importEnvFile: vi.fn(async (): Promise<EnvImport | null> => null),
     openResetLink: vi.fn(async () => {}),
     stopServer: vi.fn(async () => {}),
     restartServer: vi.fn(async () => {}),
@@ -301,7 +305,7 @@ describe('the server on this computer', () => {
     expect(env.getAttribute('aria-current')).toBe('page');
     expect(status.getAttribute('aria-current')).toBeNull();
     expect(screen.getByRole('heading', { level: 1, name: en.control.head.env.title })).toBeTruthy();
-    expect(await screen.findByText(en.server.integrations.title)).toBeTruthy();
+    expect(await screen.findByText(en.server.integrations.llm.title)).toBeTruthy();
     expect(screen.queryByText(en.server.services.hub)).toBeNull();
   });
 
@@ -609,11 +613,16 @@ describe('sharing the server on the internet', () => {
 
 const I = en.server.integrations;
 const A = en.server.accounts;
+const SB = en.control.savebar;
 const ADA = { id: '0b6f3f5e-2b1a-4c1e-9a7d-1f2e3d4c5b6a', email: 'ada@example.com', name: 'Ada', createdAt: '2026-12-01T00:00:00.000Z', workspaces: 1, admin: true };
 const BO = { id: '7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f', email: 'bo@example.com', name: 'Bo', createdAt: '2026-12-02T00:00:00.000Z', workspaces: 2, admin: false };
 
 /** The part of the window that holds one service's settings. */
-const service = (title: string) => screen.getByRole('group', { name: new RegExp(`^${title}`) });
+const service = (title: string) => screen.getByRole('group', { name: new RegExp(`^${title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`) });
+/** The bar of unsaved changes at the foot of the tab, absent while nothing changed. */
+const savebar = () => screen.queryByRole('region', { name: SB.label });
+/** The save button of the bar: it says whether saving restarts the server. */
+const saveButton = (restarts = true) => within(savebar() as HTMLElement).getByRole('button', { name: restarts ? SB.saveRestart : SB.save });
 
 describe('the services Gomfeed is connected to', () => {
   it('shows which keys are set, never a key, and links each to its guide', async () => {
@@ -622,18 +631,34 @@ describe('the services Gomfeed is connected to', () => {
     });
     render(<Root bridge={bridge} />);
     await openTab('env');
-    await screen.findByText(I.title);
+    await screen.findByText(I.llm.title);
     expect(within(service(I.youtube.title)).getByText(I.set)).toBeTruthy();
     expect(within(service(I.mail.title)).getByText(I.notSet)).toBeTruthy();
-    // A key set is not in a field: it can only be replaced or removed.
+    // A key set is not in a field: it can only be replaced or removed, never copied.
     expect(within(service(I.youtube.title)).queryByLabelText(I.key, { selector: 'input' })).toBeNull();
+    expect(within(service(I.youtube.title)).queryByRole('button', { name: /copy/i })).toBeNull();
     expect((within(service(I.mail.title)).getByLabelText(I.mail.from) as HTMLInputElement).value).toBe('Gomfeed <no-reply@example.com>');
     expect((within(service(I.mail.title)).getByLabelText(I.key) as HTMLInputElement).type).toBe('password');
+    // Each setting names the hub's variable it is.
+    expect(within(service(I.youtube.title)).getByText('HUB_YOUTUBE_API_KEY')).toBeTruthy();
     fireEvent.click(within(service(I.youtube.title)).getByRole('button', { name: I.guide }));
     expect(bridge.openLink).toHaveBeenCalledWith({ guide: 'youtube' });
-    // Nothing changed, nothing to save, and no word of a restart.
-    expect((screen.getByRole('button', { name: I.save }) as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.queryByText(I.restartNote)).toBeNull();
+    // Nothing changed, nothing to save.
+    expect(savebar()).toBeNull();
+  });
+
+  it('shows a key being typed only when asked', async () => {
+    const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING]);
+    render(<Root bridge={bridge} />);
+    await openTab('env');
+    await screen.findByText(I.llm.title);
+    const youtube = service(I.youtube.title);
+    const field = within(youtube).getByLabelText(I.key) as HTMLInputElement;
+    fireEvent.change(field, { target: { value: 'AIzaNewKey' } });
+    fireEvent.click(within(youtube).getByRole('button', { name: I.show }));
+    expect(field.type).toBe('text');
+    fireEvent.click(within(youtube).getByRole('button', { name: I.hide }));
+    expect(field.type).toBe('password');
   });
 
   it('saves a new key, says Gomfeed restarts, and empties the field after', async () => {
@@ -647,14 +672,33 @@ describe('the services Gomfeed is connected to', () => {
     });
     render(<Root bridge={bridge} />);
     await openTab('env');
-    await screen.findByText(I.title);
+    await screen.findByText(I.llm.title);
     fireEvent.change(within(service(I.youtube.title)).getByLabelText(I.key), { target: { value: ' AIzaNewKey ' } });
-    expect(screen.getByText(I.restartNote)).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: I.save }));
+    expect(within(savebar() as HTMLElement).getByText(`${fill(SB.count, { count: 1 })} ${SB.restarts}`)).toBeTruthy();
+    fireEvent.click(saveButton());
     await screen.findByText(I.saved);
     expect(bridge.saveIntegrations).toHaveBeenCalledWith({ values: { youtubeKey: 'AIzaNewKey' }, clear: [] });
     expect(within(service(I.youtube.title)).getByText(I.set)).toBeTruthy();
     expect(within(service(I.youtube.title)).queryByLabelText(I.key, { selector: 'input' })).toBeNull();
+    expect(savebar()).toBeNull();
+  });
+
+  it('drops the changes made when asked, saving nothing', async () => {
+    const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING], {
+      integrationsState: vi.fn(async (): Promise<Integrations> => ({ values: { mailFrom: 'a@example.com' }, keysSet: [], admins: [] })),
+    });
+    render(<Root bridge={bridge} />);
+    await openTab('env');
+    await screen.findByText(I.llm.title);
+    const mail = service(I.mail.title);
+    fireEvent.change(within(mail).getByLabelText(I.mail.from), { target: { value: 'b@example.com' } });
+    fireEvent.change(within(mail).getByLabelText(I.key), { target: { value: 're_key' } });
+    expect(within(savebar() as HTMLElement).getByText(new RegExp(fill(SB.count, { count: 2 })))).toBeTruthy();
+    fireEvent.click(within(savebar() as HTMLElement).getByRole('button', { name: SB.discard }));
+    expect((within(mail).getByLabelText(I.mail.from) as HTMLInputElement).value).toBe('a@example.com');
+    expect((within(mail).getByLabelText(I.key) as HTMLInputElement).value).toBe('');
+    expect(savebar()).toBeNull();
+    expect(bridge.saveIntegrations).not.toHaveBeenCalled();
   });
 
   it('marks the fields the check refused and saves nothing', async () => {
@@ -663,11 +707,11 @@ describe('the services Gomfeed is connected to', () => {
     });
     render(<Root bridge={bridge} />);
     await openTab('env');
-    await screen.findByText(I.title);
+    await screen.findByText(I.llm.title);
     fireEvent.change(within(service(I.mail.title)).getByLabelText(I.key), { target: { value: 're_key' } });
     // A stopped server restarts nothing.
-    expect(screen.queryByText(I.restartNote)).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: I.save }));
+    expect(within(savebar() as HTMLElement).queryByText(new RegExp(SB.restarts))).toBeNull();
+    fireEvent.click(saveButton(false));
     await screen.findByText(I.refused);
     const from = within(service(I.mail.title)).getByLabelText(I.mail.from);
     expect(from.getAttribute('aria-invalid')).toBe('true');
@@ -680,15 +724,15 @@ describe('the services Gomfeed is connected to', () => {
     });
     render(<Root bridge={bridge} />);
     await openTab('env');
-    await screen.findByText(I.title);
+    await screen.findByText(I.llm.title);
     const youtube = service(I.youtube.title);
     fireEvent.click(within(youtube).getByRole('button', { name: I.remove }));
     expect(within(youtube).getByText(I.removing)).toBeTruthy();
     fireEvent.click(within(youtube).getByRole('button', { name: I.undo }));
     expect(within(youtube).queryByText(I.removing)).toBeNull();
-    expect((screen.getByRole('button', { name: I.save }) as HTMLButtonElement).disabled).toBe(true);
+    expect(savebar()).toBeNull();
     fireEvent.click(within(youtube).getByRole('button', { name: I.remove }));
-    fireEvent.click(screen.getByRole('button', { name: I.save }));
+    fireEvent.click(saveButton());
     await waitFor(() => expect(bridge.saveIntegrations).toHaveBeenCalledWith({ values: {}, clear: ['youtubeKey'] }));
   });
 
@@ -700,28 +744,26 @@ describe('the services Gomfeed is connected to', () => {
     });
     render(<Root bridge={bridge} />);
     await openTab('env');
-    await screen.findByText(I.title);
+    await screen.findByText(I.llm.title);
     const llm = service(I.llm.title);
     expect(within(llm).getByLabelText(I.llm.baseUrl)).toBeTruthy();
     fireEvent.change(within(llm).getByLabelText(I.llm.kind), { target: { value: 'anthropic' } });
     expect(within(llm).queryByLabelText(I.llm.baseUrl)).toBeNull();
     fireEvent.change(within(llm).getByLabelText(I.llm.kind), { target: { value: '' } });
     expect(within(llm).queryByLabelText(I.llm.modelClassify)).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: I.save }));
+    fireEvent.click(saveButton());
     await waitFor(() =>
       expect(bridge.saveIntegrations).toHaveBeenCalledWith({ values: { llmKind: '', llmBaseUrl: '', llmModelClassify: '' }, clear: ['llmKey'] }),
     );
   });
 
-  it('keeps Firecrawl and Serper folded under Advanced until asked', async () => {
+  it('gives Firecrawl and Serper a card each', async () => {
     const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING]);
     render(<Root bridge={bridge} />);
     await openTab('env');
-    await screen.findByText(I.title);
-    expect(screen.queryByText(I.firecrawl.title)).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: I.advanced }));
-    expect(await screen.findByText(I.firecrawl.title)).toBeTruthy();
-    expect(screen.getByText(I.serper.title)).toBeTruthy();
+    await screen.findByText(I.llm.title);
+    expect(within(service(I.firecrawl.title)).getByLabelText(I.key)).toBeTruthy();
+    expect(within(service(I.serper.title)).getByLabelText(I.key)).toBeTruthy();
   });
 
   it('keeps the settings typed when Gomfeed came back with the old ones, not the key', async () => {
@@ -733,11 +775,11 @@ describe('the services Gomfeed is connected to', () => {
     });
     render(<Root bridge={bridge} />);
     await openTab('env');
-    await screen.findByText(I.title);
+    await screen.findByText(I.llm.title);
     const mail = service(I.mail.title);
     fireEvent.change(within(mail).getByLabelText(I.key), { target: { value: 're_key' } });
     fireEvent.change(within(mail).getByLabelText(I.mail.from), { target: { value: 'a@example.com' } });
-    fireEvent.click(screen.getByRole('button', { name: I.save }));
+    fireEvent.click(saveButton());
     expect(await screen.findByText(en.errors.serverIntegrationsUndone)).toBeTruthy();
     expect((within(mail).getByLabelText(I.mail.from) as HTMLInputElement).value).toBe('a@example.com');
     expect((within(mail).getByLabelText(I.key) as HTMLInputElement).value).toBe('');
@@ -747,13 +789,13 @@ describe('the services Gomfeed is connected to', () => {
     const stopped = fakeBridge({ screen: 'server' }, [server({}, { phase: 'stopped' })]);
     render(<Root bridge={stopped.bridge} />);
     await openTab('env');
-    expect(await screen.findByText(I.title)).toBeTruthy();
+    expect(await screen.findByText(I.llm.title)).toBeTruthy();
     cleanup();
     const starting = fakeBridge({ screen: 'server' }, [server({ starting: true }, { phase: 'stopped' })]);
     render(<Root bridge={starting.bridge} />);
     await openTab('env');
     await screen.findByText(en.server.startingTitle, { selector: 'h2' });
-    expect(screen.queryByText(I.title)).toBeNull();
+    expect(screen.queryByText(I.llm.title)).toBeNull();
   });
 
   it('changes nothing it was not asked to', () => {
@@ -766,6 +808,109 @@ describe('the services Gomfeed is connected to', () => {
   });
 });
 
+describe("checking the AI's key", () => {
+  const OLLAMA: Integrations = { values: { llmKind: 'ollama', llmBaseUrl: 'http://127.0.0.1:11434', llmModelClassify: 'qwen3' }, keysSet: [], admins: [] };
+
+  async function checkWith(answer: KeyCheck, type?: { key: string; youtube: string }) {
+    const checkLlmKey = vi.fn(async () => answer);
+    const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING], { integrationsState: vi.fn(async () => OLLAMA), checkLlmKey });
+    render(<Root bridge={bridge} />);
+    await openTab('env');
+    await screen.findByText(I.llm.title);
+    if (type) {
+      fireEvent.change(within(service(I.llm.title)).getByLabelText(I.key), { target: { value: type.key } });
+      fireEvent.change(within(service(I.youtube.title)).getByLabelText(I.key), { target: { value: type.youtube } });
+    }
+    fireEvent.click(within(service(I.llm.title)).getByRole('button', { name: I.check.button }));
+    return { bridge, checkLlmKey };
+  }
+
+  it('says a key that works, sending the AI settings typed and nothing else', async () => {
+    const { bridge, checkLlmKey } = await checkWith({ ok: true }, { key: 'sk-typed', youtube: 'AIzaOther' });
+    expect(await within(service(I.llm.title)).findByText(I.check.ok)).toBeTruthy();
+    expect(checkLlmKey).toHaveBeenCalledWith({ values: { llmKey: 'sk-typed' }, clear: [] });
+    // Checking saves nothing.
+    expect(bridge.saveIntegrations).not.toHaveBeenCalled();
+  });
+
+  it.each(['AUTH', 'UNREACHABLE', 'TIMEOUT', 'BLOCKED', 'CONFIG', 'FAILED'] as const)('says what went wrong when the hub answers %s', async (code) => {
+    await checkWith({ ok: false, code });
+    expect(await within(service(I.llm.title)).findByText(I.check.codes[code])).toBeTruthy();
+    expect(within(service(I.llm.title)).queryByText(I.check.ok)).toBeNull();
+  });
+
+  it('forgets the answer once an AI setting changes', async () => {
+    await checkWith({ ok: false, code: 'AUTH' });
+    const llm = service(I.llm.title);
+    await within(llm).findByText(I.check.codes.AUTH);
+    fireEvent.change(within(llm).getByLabelText(I.key), { target: { value: 'sk-new' } });
+    expect(within(llm).queryByText(I.check.codes.AUTH)).toBeNull();
+  });
+
+  it('is not offered while the AI is off', async () => {
+    const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING]);
+    render(<Root bridge={bridge} />);
+    await openTab('env');
+    await screen.findByText(I.llm.title);
+    expect((within(service(I.llm.title)).getByRole('button', { name: I.check.button }) as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+describe('importing a .env file', () => {
+  it('fills the settings in without saving and names what it left out', async () => {
+    const importEnvFile = vi.fn(
+      async (): Promise<EnvImport> => ({
+        values: { youtubeKey: 'AIzaFromFile', mailFrom: 'Gomfeed <a@example.com>', llmKind: 'anthropic', llmModelClassify: 'claude' },
+        skipped: ['DATABASE_URL', 'HUB_SYSTEM_ADMINS'],
+      }),
+    );
+    const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING], { importEnvFile });
+    render(<Root bridge={bridge} />);
+    await openTab('env');
+    await screen.findByText(I.llm.title);
+    fireEvent.click(screen.getByRole('button', { name: I.import.button }));
+    expect(await screen.findByText(`${fill(I.import.got, { count: 4 })} ${fill(I.import.skipped, { names: 'DATABASE_URL, HUB_SYSTEM_ADMINS' })}`)).toBeTruthy();
+    expect((within(service(I.mail.title)).getByLabelText(I.mail.from) as HTMLInputElement).value).toBe('Gomfeed <a@example.com>');
+    expect((within(service(I.youtube.title)).getByLabelText(I.key) as HTMLInputElement).value).toBe('AIzaFromFile');
+    expect((within(service(I.llm.title)).getByLabelText(I.llm.modelClassify) as HTMLInputElement).value).toBe('claude');
+    expect(within(savebar() as HTMLElement).getByText(new RegExp(fill(SB.count, { count: 4 })))).toBeTruthy();
+    expect(bridge.saveIntegrations).not.toHaveBeenCalled();
+    fireEvent.click(saveButton());
+    await waitFor(() =>
+      expect(bridge.saveIntegrations).toHaveBeenCalledWith({
+        values: { mailFrom: 'Gomfeed <a@example.com>', llmKind: 'anthropic', llmModelClassify: 'claude', youtubeKey: 'AIzaFromFile' },
+        clear: [],
+      }),
+    );
+  });
+
+  it('changes nothing when no file is chosen, and says when a file held nothing it knows', async () => {
+    const importEnvFile = vi.fn<() => Promise<EnvImport | null>>(async () => null);
+    const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING], { importEnvFile });
+    render(<Root bridge={bridge} />);
+    await openTab('env');
+    await screen.findByText(I.llm.title);
+    fireEvent.click(screen.getByRole('button', { name: I.import.button }));
+    await waitFor(() => expect(importEnvFile).toHaveBeenCalled());
+    expect(savebar()).toBeNull();
+    importEnvFile.mockResolvedValueOnce({ values: {}, skipped: [] });
+    fireEvent.click(screen.getByRole('button', { name: I.import.button }));
+    expect(await screen.findByText(I.import.none)).toBeTruthy();
+    expect(savebar()).toBeNull();
+  });
+
+  it('says why a file could not be read', async () => {
+    const unreadable: UiError = { code: 'ENV_FILE', key: 'serverEnvFile', action: 'retry', detail: '' };
+    const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING], { importEnvFile: vi.fn(async () => Promise.reject(unreadable)) });
+    render(<Root bridge={bridge} />);
+    await openTab('env');
+    await screen.findByText(I.llm.title);
+    fireEvent.click(screen.getByRole('button', { name: I.import.button }));
+    expect(await screen.findByText(en.errors.serverEnvFile)).toBeTruthy();
+    expect(bridge.saveIntegrations).not.toHaveBeenCalled();
+  });
+});
+
 describe('integrations that cannot be read', () => {
   it('says so where the settings would be, with the logs to look at', async () => {
     const unreadable: UiError = { code: 'INTEGRATIONS', key: 'serverIntegrationsFile', action: 'openLogs', detail: 'line 3, column 5' };
@@ -774,27 +919,45 @@ describe('integrations that cannot be read', () => {
     });
     render(<Root bridge={bridge} />);
     await openTab('env');
-    const section = (await screen.findByRole('heading', { name: I.title })).closest('section') as HTMLElement;
-    expect(within(section).getByText(en.errors.serverIntegrationsFile)).toBeTruthy();
-    fireEvent.click(within(section).getByRole('button', { name: en.actions.openLogs }));
+    expect(await screen.findByText(en.errors.serverIntegrationsFile)).toBeTruthy();
+    expect(screen.queryByRole('group', { name: new RegExp(`^${I.llm.title}`) })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: en.actions.openLogs }));
     expect(bridge.openLink).toHaveBeenCalledWith('logs');
   });
 });
 
 describe('the accounts on this server', () => {
+  /** The table row of one account. */
+  const accountRow = async (email: string) => (await screen.findByText(email)).closest('tr') as HTMLElement;
+  const adminBox = (row: HTMLElement) => within(row).getByRole('checkbox', { name: A.admin });
+
   it('lists the accounts and saves the administrators chosen', async () => {
     const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING], {
       serverAccounts: vi.fn(async (): Promise<Accounts> => ({ accounts: [ADA, BO], adminsMax: 20 })),
     });
     render(<Root bridge={bridge} />);
     await openTab('accounts');
-    expect(await screen.findByText(BO.email)).toBeTruthy();
-    const row = screen.getByText(BO.email).closest('li') as HTMLElement;
-    expect(screen.queryByRole('button', { name: A.saveAdmins })).toBeNull();
-    fireEvent.click(within(row).getByLabelText(A.admin));
-    expect(screen.getByText(I.restartNote)).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: A.saveAdmins }));
+    const row = await accountRow(BO.email);
+    expect(within(row).getByText(fill(A.workspaces, { count: 2 }))).toBeTruthy();
+    expect(savebar()).toBeNull();
+    fireEvent.click(adminBox(row));
+    expect(within(savebar() as HTMLElement).getByText(`${fill(SB.count, { count: 1 })} ${SB.restarts}`)).toBeTruthy();
+    fireEvent.click(saveButton());
     await waitFor(() => expect(bridge.saveIntegrations).toHaveBeenCalledWith({ admins: [ADA.id, BO.id] }));
+  });
+
+  it('drops the administrators ticked when asked', async () => {
+    const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING], {
+      serverAccounts: vi.fn(async (): Promise<Accounts> => ({ accounts: [ADA, BO], adminsMax: 20 })),
+    });
+    render(<Root bridge={bridge} />);
+    await openTab('accounts');
+    const row = await accountRow(BO.email);
+    fireEvent.click(adminBox(row));
+    fireEvent.click(within(savebar() as HTMLElement).getByRole('button', { name: SB.discard }));
+    expect(adminBox(row).getAttribute('aria-checked')).toBe('false');
+    expect(savebar()).toBeNull();
+    expect(bridge.saveIntegrations).not.toHaveBeenCalled();
   });
 
   it('keeps the administrators ticked while the server goes about its upkeep', async () => {
@@ -803,16 +966,16 @@ describe('the accounts on this server', () => {
     });
     render(<Root bridge={bridge} />);
     await openTab('accounts');
-    const row = (await screen.findByText(BO.email)).closest('li') as HTMLElement;
-    fireEvent.click(within(row).getByLabelText(A.admin));
+    const row = await accountRow(BO.email);
+    fireEvent.click(adminBox(row));
     const reads = vi.mocked(bridge.serverAccounts).mock.calls.length;
     const states = vi.mocked(bridge.serverState).mock.calls.length;
     await act(async () => fire('server-changed'));
     await waitFor(() => expect(vi.mocked(bridge.serverState).mock.calls.length).toBeGreaterThan(states));
     // Each reading runs a hub command and is audited: the minute's upkeep reads nothing.
     expect(bridge.serverAccounts).toHaveBeenCalledTimes(reads);
-    expect((within(row).getByLabelText(A.admin) as HTMLInputElement).checked).toBe(true);
-    expect(screen.getByRole('button', { name: A.saveAdmins })).toBeTruthy();
+    expect(adminBox(row).getAttribute('aria-checked')).toBe('true');
+    expect(savebar()).toBeTruthy();
   });
 
   it('allows no more administrators than the server takes', async () => {
@@ -821,8 +984,8 @@ describe('the accounts on this server', () => {
     });
     render(<Root bridge={bridge} />);
     await openTab('accounts');
-    const row = (await screen.findByText(BO.email)).closest('li') as HTMLElement;
-    expect((within(row).getByLabelText(A.admin) as HTMLInputElement).disabled).toBe(true);
+    const row = await accountRow(BO.email);
+    expect(adminBox(row).hasAttribute('data-disabled') || adminBox(row).getAttribute('aria-disabled') === 'true').toBe(true);
     expect(screen.getByText(fill(A.adminsMax, { max: 1 }))).toBeTruthy();
   });
 
@@ -832,7 +995,7 @@ describe('the accounts on this server', () => {
     });
     render(<Root bridge={bridge} />);
     await openTab('accounts');
-    const row = (await screen.findByText(BO.email)).closest('li') as HTMLElement;
+    const row = await accountRow(BO.email);
     fireEvent.click(within(row).getByRole('button', { name: A.reset }));
     expect(bridge.openResetLink).not.toHaveBeenCalled();
     const dialog = screen.getByRole('alertdialog', { name: fill(A.resetTitle, { email: BO.email }) });
@@ -851,7 +1014,7 @@ describe('the accounts on this server', () => {
     render(<Root bridge={stopped.bridge} />);
     await openTab('accounts');
     await screen.findByText(en.server.stoppedTitle);
-    expect(screen.queryByRole('heading', { name: A.title, level: 2 })).toBeNull();
+    expect(screen.queryByText(A.none)).toBeNull();
     expect(stopped.bridge.serverAccounts).not.toHaveBeenCalled();
   });
 });

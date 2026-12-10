@@ -86,6 +86,26 @@ impl Field {
                 | Field::SerperKey
         )
     }
+
+    /// A setting of the hub's own model, the only ones `hub llm check` reads.
+    pub fn llm(self) -> bool {
+        matches!(
+            self,
+            Field::LlmKind
+                | Field::LlmBaseUrl
+                | Field::LlmKey
+                | Field::LlmModelClassify
+                | Field::LlmModelDetect
+                | Field::LlmModelScore
+                | Field::LlmModelDraft
+                | Field::LlmModelSuggestIndustry
+        )
+    }
+
+    /// The setting the hub's variable `var` holds; None for a variable the window does not set.
+    pub fn of_var(var: &str) -> Option<Field> {
+        Field::ALL.iter().copied().find(|f| f.var() == var)
+    }
 }
 
 #[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -256,7 +276,7 @@ pub fn field_of(var: &str) -> Option<String> {
     if var == ADMINS_VAR {
         return Some("admins".into());
     }
-    Field::ALL.iter().find(|f| f.var() == var).map(|f| {
+    Field::of_var(var).map(|f| {
         serde_json::to_value(f)
             .ok()
             .and_then(|v| v.as_str().map(str::to_string))
@@ -283,6 +303,221 @@ pub fn is_user_id(id: &str) -> bool {
             8 | 13 | 18 | 23 => c == '-',
             _ => c.is_ascii_digit() || ('a'..='f').contains(&c),
         })
+}
+
+/// Most bytes a `.env` file to import may have: such a file holds a few dozen lines.
+pub const ENV_FILE_MAX: u64 = 256 * 1024;
+
+/// What a `.env` file gives the window's settings: the values it holds for them, and the names of the
+/// variables it sets that were left out (another program's, an empty one, one whose value cannot be
+/// read). Shown to the window only, which offers them as unsaved changes.
+#[derive(Clone, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EnvImport {
+    pub values: BTreeMap<Field, String>,
+    pub skipped: Vec<String>,
+}
+
+/// Names what was read, never the values: some are keys.
+impl fmt::Debug for EnvImport {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("EnvImport")
+            .field("values", &self.values.keys().collect::<Vec<_>>())
+            .field("skipped", &self.skipped)
+            .finish()
+    }
+}
+
+/// A name a shell takes for a variable: a letter or `_`, then letters, digits and `_`.
+fn is_var_name(name: &str) -> bool {
+    let mut chars = name.chars();
+    chars
+        .next()
+        .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
+        && chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
+}
+
+/// The value after a variable's `=`: in single quotes as written, in double quotes with `\n`, `\"`
+/// and `\\` read, or bare up to a comment (a `#` after a space). Err with the quote for a quoted value
+/// the line does not close.
+fn env_value(raw: &str) -> Result<String, char> {
+    let rest = raw.trim_start();
+    if let Some(inner) = rest.strip_prefix('\'') {
+        return inner
+            .find('\'')
+            .map(|end| inner[..end].to_string())
+            .ok_or('\'');
+    }
+    if let Some(inner) = rest.strip_prefix('"') {
+        let mut out = String::new();
+        let mut chars = inner.chars();
+        while let Some(c) = chars.next() {
+            match c {
+                '"' => return Ok(out),
+                '\\' => match chars.next() {
+                    Some('n') => out.push('\n'),
+                    Some(c @ ('"' | '\\')) => out.push(c),
+                    Some(c) => {
+                        out.push('\\');
+                        out.push(c);
+                    }
+                    None => return Err('"'),
+                },
+                c => out.push(c),
+            }
+        }
+        return Err('"');
+    }
+    let end = raw
+        .char_indices()
+        .find(|&(i, c)| c == '#' && raw[..i].ends_with(char::is_whitespace))
+        .map_or(raw.len(), |(i, _)| i);
+    Ok(raw[..end].trim().to_string())
+}
+
+/// The settings a `.env` file holds, as a Docker install or a shell reads it: blank lines and `#`
+/// comments skipped, `export X=…` taken, the last of a repeated variable kept. Only the variables of
+/// `Field` are taken; the others, and those left empty, are named in `skipped`. A line that is no
+/// assignment is passed over without a word: it may be part of a key.
+pub fn parse_env_file(text: &str) -> EnvImport {
+    let mut seen: Vec<(String, Option<String>)> = Vec::new();
+    // The quote of a value still open from an earlier line: its lines are the value, not variables.
+    let mut open: Option<char> = None;
+    for line in text.trim_start_matches('\u{feff}').lines() {
+        if let Some(quote) = open {
+            if line.contains(quote) {
+                open = None;
+            }
+            continue;
+        }
+        let line = line.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let line = line
+            .strip_prefix("export")
+            .filter(|rest| rest.starts_with(char::is_whitespace))
+            .map_or(line, str::trim_start);
+        let Some((name, raw)) = line.split_once('=') else {
+            continue;
+        };
+        let name = name.trim();
+        if !is_var_name(name) {
+            continue;
+        }
+        let value = match env_value(raw) {
+            Ok(value) => Some(value),
+            Err(quote) => {
+                open = Some(quote);
+                None
+            }
+        };
+        match seen.iter_mut().find(|(n, _)| n == name) {
+            Some(entry) => entry.1 = value,
+            None => seen.push((name.to_string(), value)),
+        }
+    }
+    let mut out = EnvImport::default();
+    for (name, value) in seen {
+        let value = value.map(|v| v.trim().to_string()).unwrap_or_default();
+        match Field::of_var(&name) {
+            Some(field) if !value.is_empty() => {
+                out.values.insert(field, value);
+            }
+            _ => out.skipped.push(name),
+        }
+    }
+    out
+}
+
+/// Reads the `.env` file at `path` for its settings. Its failures name the file, never what it holds.
+pub fn read_env_file(path: &Path) -> Result<EnvImport, ServerError> {
+    use std::io::Read;
+    let failed = |why: String| ServerError::new("ENV_FILE", &format!("{}: {why}", path.display()));
+    let file = std::fs::File::open(path).map_err(|e| failed(e.to_string()))?;
+    let mut bytes = Vec::new();
+    file.take(ENV_FILE_MAX + 1)
+        .read_to_end(&mut bytes)
+        .map_err(|e| failed(e.to_string()))?;
+    if bytes.len() as u64 > ENV_FILE_MAX {
+        return Err(failed(format!(
+            "larger than {ENV_FILE_MAX} bytes, not a .env file"
+        )));
+    }
+    let text = String::from_utf8(bytes).map_err(|_| failed("not a text file".into()))?;
+    Ok(parse_env_file(&text))
+}
+
+/// Why `hub llm check` found the hub's model not usable.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum KeyProblem {
+    /// The provider refused the key.
+    Auth,
+    /// The address is one the hub does not call.
+    Blocked,
+    /// No answer in time.
+    Timeout,
+    /// No connection to the address.
+    Unreachable,
+    /// The settings are missing or not valid.
+    Config,
+    /// Anything else: an unknown model, a provider error, a check that gave no answer.
+    Failed,
+}
+
+/// What `hub llm check` said: `{"ok":true}`, or `{"ok":false,"code":…}`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct KeyCheck {
+    pub ok: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub code: Option<KeyProblem>,
+}
+
+impl KeyCheck {
+    fn failed(code: KeyProblem) -> Self {
+        Self {
+            ok: false,
+            code: Some(code),
+        }
+    }
+}
+
+/// How long `hub llm check` may take: the hub gives up on the model a few seconds before.
+const LLM_CHECK_TIMEOUT: Duration = Duration::from_secs(20);
+
+/// The settings `hub llm check` runs with: the saved ones of the hub's model with `change` made (a key
+/// left empty is the saved one), and nothing of the other services.
+fn llm_candidate(saved: &Integrations, change: &Change) -> Integrations {
+    let mut out = saved.changed(change);
+    out.values.retain(|field, _| field.llm());
+    out.admins.clear();
+    out
+}
+
+/// The environment of `hub llm check`: the process basics and the settings of the hub's model, as
+/// the running hub gets them; no database, no secret of the server, no key of another service.
+fn llm_check_env(candidate: &Integrations) -> Vec<(OsString, OsString)> {
+    let mut env = super::base_env(None);
+    env.push(("NODE_ENV".into(), "production".into()));
+    env.extend(candidate.env());
+    env
+}
+
+/// The answer of `hub llm check`, from its output only: its errors hold nothing it is asked. A command
+/// stopped at the deadline timed out; an answer that disagrees with how it ended is no answer.
+fn read_key_check(out: Option<&Captured>) -> KeyCheck {
+    let Some(out) = out else {
+        return KeyCheck::failed(KeyProblem::Timeout);
+    };
+    reply::<KeyCheck>(&out.stdout)
+        .filter(|reply| match (reply.ok, reply.code) {
+            (true, None) => out.code == Some(0),
+            (false, Some(_)) => out.code == Some(1),
+            _ => false,
+        })
+        .unwrap_or(KeyCheck::failed(KeyProblem::Failed))
 }
 
 /// How a change of the integrations ended.
@@ -516,6 +751,27 @@ impl Supervisor {
             }
             None => apply_steps(&path, &old, &new, check, None),
         }
+    }
+
+    /// Asks the provider of the hub's model, as `change` would set it, whether it answers to its key:
+    /// `hub llm check` runs with those settings alone (a key left empty is the saved one). Nothing is
+    /// saved and nothing it is asked or answers is logged.
+    pub fn check_llm(&self, change: &Change) -> Result<KeyCheck, ServerError> {
+        self.check_quitting()?;
+        let saved = Integrations::load(&self.paths.integrations())?;
+        let candidate = llm_candidate(&saved, change);
+        let layout = match self.running.lock().unwrap().as_ref() {
+            Some(run) => run.layout.clone(),
+            None => payload::current(&self.paths)
+                .map(|payload| Layout::new(&payload))
+                .ok_or_else(|| {
+                    ServerError::new("NOT_RUNNING", "the server is not installed yet")
+                })?,
+        };
+        let cmd = services::hub_cli_command(&layout, llm_check_env(&candidate), &["llm", "check"]);
+        let out = run_captured(cmd, &self.job, LLM_CHECK_TIMEOUT)
+            .map_err(|e| ServerError::io("run hub llm check", e))?;
+        Ok(read_key_check(out.as_ref()))
     }
 
     /// The payload and ports a stopped server would use, to check settings with its hub.
@@ -996,5 +1252,214 @@ mod tests {
         .unwrap();
         assert_eq!(token.token, "abc_DEF-123");
         assert!(!format!("{token:?}").contains("abc_DEF"));
+    }
+
+    #[test]
+    fn an_env_file_gives_the_known_settings_and_names_the_others() {
+        let text = "\u{feff}# Gomfeed hub\r\n\
+            \r\n\
+            HUB_LLM_KIND=anthropic\r\n\
+            export HUB_LLM_API_KEY='sk-ant-quoted # not a comment'\r\n\
+            HUB_LLM_MODEL_CLASSIFY = \"claude-haiku\" # the cheap one\r\n\
+            HUB_MAIL_FROM=Gomfeed <hi@example.test> # sender\r\n\
+            HUB_LLM_BASE_URL=https://api.example.test/#v1\r\n\
+            DATABASE_URL=postgres://hub:pw@db/hub\r\n\
+            HUB_SYSTEM_ADMINS=0b5e4c1e-3c2a-4f7e-9d1b-2a6c8e0f1a2b\r\n\
+            HUB_SERPER_API_KEY=\r\n\
+            HUB_YOUTUBE_API_KEY=first\r\n\
+            HUB_YOUTUBE_API_KEY=second\r\n\
+            not an assignment\r\n\
+            9BAD=x\r\n";
+        let got = parse_env_file(text);
+        let expect: BTreeMap<Field, String> = [
+            (Field::LlmKind, "anthropic"),
+            (Field::LlmKey, "sk-ant-quoted # not a comment"),
+            (Field::LlmModelClassify, "claude-haiku"),
+            (Field::MailFrom, "Gomfeed <hi@example.test>"),
+            (Field::LlmBaseUrl, "https://api.example.test/#v1"),
+            (Field::YoutubeKey, "second"),
+        ]
+        .into_iter()
+        .map(|(f, v)| (f, v.to_string()))
+        .collect();
+        assert_eq!(got.values, expect);
+        assert_eq!(
+            got.skipped,
+            ["DATABASE_URL", "HUB_SYSTEM_ADMINS", "HUB_SERPER_API_KEY"]
+        );
+    }
+
+    #[test]
+    fn an_env_file_reads_double_quoted_escapes_and_skips_an_unclosed_value() {
+        let text = "HUB_LLM_MODEL_DRAFT=\"a \\\"b\\\" c\\\\d\"\n\
+            HUB_RESEND_API_KEY=\"re_open\n\
+            HUB_FIRECRAWL_API_KEY=inside-the-open-value\"\n\
+            HUB_LLM_MODEL_SCORE=after\n\
+            exporter=1\n";
+        let got = parse_env_file(text);
+        assert_eq!(
+            got.values.get(&Field::LlmModelDraft).map(String::as_str),
+            Some("a \"b\" c\\d")
+        );
+        assert_eq!(
+            got.values.get(&Field::LlmModelScore).map(String::as_str),
+            Some("after")
+        );
+        assert!(!got.values.contains_key(&Field::ResendKey));
+        assert!(!got.values.contains_key(&Field::FirecrawlKey));
+        assert_eq!(got.skipped, ["HUB_RESEND_API_KEY", "exporter"]);
+    }
+
+    #[test]
+    fn an_empty_env_file_gives_nothing_and_debug_names_no_value() {
+        assert_eq!(parse_env_file(""), EnvImport::default());
+        assert_eq!(parse_env_file("\n# only\n  \n"), EnvImport::default());
+        let got = parse_env_file("HUB_LLM_API_KEY=sk-secret-value\nOTHER=x\n");
+        let shown = format!("{got:?}");
+        assert!(shown.contains("LlmKey") && shown.contains("OTHER"));
+        assert!(!shown.contains("sk-secret-value"));
+    }
+
+    #[test]
+    fn reading_an_env_file_refuses_a_large_or_binary_file() {
+        let tmp = super::super::test_dir("env-file");
+        let good = tmp.join("hub.env");
+        std::fs::write(&good, "HUB_LLM_KIND=ollama\n").unwrap();
+        let got = read_env_file(&good).unwrap();
+        assert_eq!(
+            got.values.get(&Field::LlmKind).map(String::as_str),
+            Some("ollama")
+        );
+        let big = tmp.join("big.env");
+        std::fs::write(&big, vec![b'#'; ENV_FILE_MAX as usize + 1]).unwrap();
+        assert_eq!(read_env_file(&big).unwrap_err().code, "ENV_FILE");
+        let binary = tmp.join("binary.env");
+        std::fs::write(&binary, [0xff, 0xfe, 0x00]).unwrap();
+        assert_eq!(read_env_file(&binary).unwrap_err().code, "ENV_FILE");
+        assert_eq!(
+            read_env_file(&tmp.join("missing.env")).unwrap_err().code,
+            "ENV_FILE"
+        );
+        std::fs::remove_dir_all(tmp).unwrap();
+    }
+
+    #[test]
+    fn the_key_check_runs_with_the_drafted_model_settings_and_the_saved_key() {
+        let mut saved = sample();
+        saved.values.insert(Field::LlmKey, "sk-saved-key".into());
+        saved
+            .values
+            .insert(Field::LlmModelClassify, "old-model".into());
+        saved.values.insert(Field::SerperKey, "serper-key".into());
+        let change = Change {
+            values: [
+                (Field::LlmKind, "anthropic".to_string()),
+                (Field::LlmBaseUrl, String::new()),
+                (Field::LlmKey, String::new()),
+                (Field::LlmModelClassify, "new-model".into()),
+            ]
+            .into_iter()
+            .collect(),
+            clear: vec![],
+            admins: None,
+        };
+        let env = llm_check_env(&llm_candidate(&saved, &change));
+        assert_eq!(lookup(&env, "HUB_LLM_KIND"), Some("anthropic"));
+        assert_eq!(lookup(&env, "HUB_LLM_API_KEY"), Some("sk-saved-key"));
+        assert_eq!(lookup(&env, "HUB_LLM_MODEL_CLASSIFY"), Some("new-model"));
+        assert_eq!(lookup(&env, "HUB_LLM_BASE_URL"), None);
+        assert_eq!(lookup(&env, "NODE_ENV"), Some("production"));
+        for other in [
+            "HUB_YOUTUBE_API_KEY",
+            "HUB_SERPER_API_KEY",
+            "HUB_SYSTEM_ADMINS",
+            "HUB_LLM_ALLOWED_HOSTS",
+            "DATABASE_URL",
+        ] {
+            assert_eq!(lookup(&env, other), None, "{other}");
+        }
+
+        let typed = Change {
+            values: [(Field::LlmKey, " sk-typed ".to_string())]
+                .into_iter()
+                .collect(),
+            clear: vec![],
+            admins: None,
+        };
+        let env = llm_check_env(&llm_candidate(&saved, &typed));
+        assert_eq!(lookup(&env, "HUB_LLM_API_KEY"), Some("sk-typed"));
+        let cleared = Change {
+            values: BTreeMap::new(),
+            clear: vec![Field::LlmKey],
+            admins: None,
+        };
+        let env = llm_check_env(&llm_candidate(&saved, &cleared));
+        assert_eq!(lookup(&env, "HUB_LLM_API_KEY"), None);
+    }
+
+    #[test]
+    fn the_key_check_answer_is_read_from_the_output_only() {
+        let warning = "(node:1) ExperimentalWarning: SQLite is an experimental feature\n";
+        let ok = read_key_check(Some(&exited(0, "{\"ok\":true}\n", warning)));
+        assert_eq!(
+            ok,
+            KeyCheck {
+                ok: true,
+                code: None
+            }
+        );
+        let auth = read_key_check(Some(&exited(
+            1,
+            "{\"ok\":false,\"code\":\"AUTH\"}\n",
+            warning,
+        )));
+        assert_eq!(auth, KeyCheck::failed(KeyProblem::Auth));
+        for (code, problem) in [
+            ("BLOCKED", KeyProblem::Blocked),
+            ("TIMEOUT", KeyProblem::Timeout),
+            ("UNREACHABLE", KeyProblem::Unreachable),
+            ("CONFIG", KeyProblem::Config),
+            ("FAILED", KeyProblem::Failed),
+        ] {
+            let out = exited(1, &format!("{{\"ok\":false,\"code\":\"{code}\"}}"), "");
+            assert_eq!(read_key_check(Some(&out)), KeyCheck::failed(problem));
+        }
+    }
+
+    #[test]
+    fn a_key_check_that_ends_late_or_unclear_is_no_success() {
+        assert_eq!(read_key_check(None), KeyCheck::failed(KeyProblem::Timeout));
+        let failed = KeyCheck::failed(KeyProblem::Failed);
+        for out in [
+            exited(1, "{\"ok\":true}", ""),
+            exited(0, "{\"ok\":false,\"code\":\"AUTH\"}", ""),
+            exited(0, "{\"ok\":true,\"code\":\"AUTH\"}", ""),
+            exited(1, "{\"ok\":false}", ""),
+            exited(1, "{\"ok\":false,\"code\":\"NEW\"}", ""),
+            exited(2, "", "Error: Cannot find module"),
+            Captured {
+                code: None,
+                stdout: String::new(),
+                stderr: String::new(),
+            },
+        ] {
+            assert_eq!(read_key_check(Some(&out)), failed, "{:?}", out.code);
+        }
+    }
+
+    #[test]
+    fn a_key_check_answer_goes_to_the_window_as_the_hub_wrote_it() {
+        assert_eq!(
+            serde_json::to_string(&KeyCheck {
+                ok: true,
+                code: None
+            })
+            .unwrap(),
+            "{\"ok\":true}"
+        );
+        assert_eq!(
+            serde_json::to_string(&KeyCheck::failed(KeyProblem::Unreachable)).unwrap(),
+            "{\"ok\":false,\"code\":\"UNREACHABLE\"}"
+        );
     }
 }
