@@ -59,6 +59,13 @@ describe('ResetPasswordForm', () => {
     expect(screen.queryByLabelText('Mật khẩu mới')).toBeNull();
   });
 
+  it('on a hub without mail, sends a refused link back to the operator, not to the mail form', () => {
+    renderWithApp(<ResetPasswordForm token={null} mail={false} />);
+    expect(screen.getByRole('alert').textContent).toContain('không hợp lệ, đã hết hạn hoặc đã được dùng');
+    expect(screen.getByText('Hãy nhờ người quản lý máy chủ Gomfeed này tạo đường dẫn mới.')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Xin đường dẫn mới' })).toBeNull();
+  });
+
   it('asks for a password of at least 8 characters', async () => {
     const user = userEvent.setup();
     renderWithApp(<ResetPasswordForm token="tok" />, { locale: 'en' });

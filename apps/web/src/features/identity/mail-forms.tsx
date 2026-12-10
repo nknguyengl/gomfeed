@@ -89,24 +89,32 @@ export function ForgotPasswordForm() {
   );
 }
 
-/** A reset link that is missing, expired or used: nothing to do here but ask for a new one. */
-function ResetLinkInvalid() {
+/**
+ * A reset link that is missing, expired or used: nothing to do here but ask for a new one. A hub
+ * without mail sends none, so the way on is its operator.
+ */
+function ResetLinkInvalid({ mail }: { mail: boolean }) {
   const t = useTranslations('auth');
   return (
     <AuthCard title={t('resetPassword.title')} footer={<BackToSignIn />}>
       <FormAlert>{t('resetPassword.invalid')}</FormAlert>
-      <Link href="/forgot-password" className={LINK_CLASS}>
-        {t('resetPassword.requestNew')}
-      </Link>
+      {mail ? (
+        <Link href="/forgot-password" className={LINK_CLASS}>
+          {t('resetPassword.requestNew')}
+        </Link>
+      ) : (
+        <p className="text-sm text-muted-foreground">{t('resetPassword.askOperator')}</p>
+      )}
     </AuthCard>
   );
 }
 
 /**
- * Sets a new password with the token of a reset mail. The hub signs out every session of the
- * account on success, so the way on is the sign-in page.
+ * Sets a new password with the token of a reset link (a reset mail's, or one the hub's operator
+ * issued). The hub signs out every session of the account on success, so the way on is the sign-in
+ * page.
  */
-export function ResetPasswordForm({ token }: { token: string | null }) {
+export function ResetPasswordForm({ token, mail = true }: { token: string | null; mail?: boolean }) {
   const t = useTranslations('auth');
   const errorMap = useFormErrorMap();
   const errorText = useAuthErrorText();
@@ -126,7 +134,7 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
     setState('done');
   });
 
-  if (state === 'invalid') return <ResetLinkInvalid />;
+  if (state === 'invalid') return <ResetLinkInvalid mail={mail} />;
   if (state === 'done') {
     return (
       <AuthCard title={t('resetPassword.title')}>

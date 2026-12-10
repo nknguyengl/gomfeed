@@ -1324,7 +1324,8 @@
       "done": "Your new password is set. Sign in again with it.",
       "signIn": "Sign in",
       "invalid": "This password reset link is invalid, expired or already used.",
-      "requestNew": "Ask for a new link"
+      "requestNew": "Ask for a new link",
+      "askOperator": "Ask whoever runs this Gomfeed server for a new link."
     },
     "errors": {
       "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL": "This email already has an account. Sign in or use another email.",

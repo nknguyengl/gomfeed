@@ -1324,7 +1324,8 @@
       "done": "Đã đặt mật khẩu mới. Hãy đăng nhập lại bằng mật khẩu này.",
       "signIn": "Đăng nhập",
       "invalid": "Đường dẫn đặt lại mật khẩu không hợp lệ, đã hết hạn hoặc đã được dùng.",
-      "requestNew": "Xin đường dẫn mới"
+      "requestNew": "Xin đường dẫn mới",
+      "askOperator": "Hãy nhờ người quản lý máy chủ Gomfeed này tạo đường dẫn mới."
     },
     "errors": {
       "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL": "Email này đã có tài khoản. Hãy đăng nhập hoặc dùng email khác.",
