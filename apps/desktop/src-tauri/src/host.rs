@@ -11,7 +11,7 @@ use crate::server::integrations::{
 };
 use crate::server::logs::{self, Level, Line};
 use crate::server::memory::{self, Probe};
-use crate::server::remote::ShareStep;
+use crate::server::remote::{ShareStep, Tailnet};
 use crate::server::schedule::Schedule;
 use crate::server::update::{Bundled, Checked, Restored, Task};
 use crate::server::{self, Part, ServerError, Source, Supervisor, payload, services};
@@ -725,6 +725,8 @@ pub struct ShareState {
     pub has_link: bool,
     /// Days until the tunnel's Tailscale key expires, once few are left.
     pub key_days: Option<i64>,
+    /// The tunnel's computer, its Tailscale account and key expiry, while sharing is on or lost.
+    pub node: Option<Tailnet>,
     pub error: Option<UiError>,
     /// A turning on runs, maybe started before the window opened.
     pub pending: bool,
@@ -743,6 +745,7 @@ pub fn share_state(state: AppState<'_>) -> ShareState {
         url: share.url,
         has_link: share.link.is_some(),
         key_days: share.key_days,
+        node: share.node,
         error: share.error.as_ref().map(UiError::from),
     }
 }
