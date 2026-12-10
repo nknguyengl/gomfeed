@@ -7,7 +7,10 @@ export {
   IndustryNotPendingError,
   IndustrySourceError,
   WorkspaceNotFoundError,
+  UserNotFoundError,
   WorkspaceNotRestorableError,
   type DeletedWorkspace,
+  type IssuedPasswordReset,
   type GroupReport,
   type IndustryListing, type IndustrySourceListing, type PoolFeedListing, type SecretCheck, type SystemAdmin, type UserListing } from './system-admin.ts';
+export { createResetTokenIssuer, RESET_PASSWORD_TTL_SECONDS } from './password-reset.ts';

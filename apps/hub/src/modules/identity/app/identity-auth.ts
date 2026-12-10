@@ -6,14 +6,14 @@ import type { Mailer, MailMessage } from '../../../platform/mail/mailer.ts';
 import { ac, roles } from '../access-control.ts';
 import { createAuth } from '../auth.ts';
 import { invitationMail, mailLocale, passwordResetMail } from '../domain/mail-templates.ts';
+import { PASSWORD_RESET_OPTIONS, RESET_PASSWORD_TTL_SECONDS } from '../password-reset.ts';
 import { createOrganizationRequestHooks, createOrganizationHooks, type OrganizationHookDeps } from './organization-hooks.ts';
 import { checkSocialSignIn } from './social-sign-in-check.ts';
 
 /** Invitation links stay valid for seven days. */
 const INVITATION_TTL_SECONDS = 7 * 24 * 60 * 60;
 
-/** A link that resets a password works for an hour, once. */
-export const RESET_PASSWORD_TTL_SECONDS = 60 * 60;
+export { RESET_PASSWORD_TTL_SECONDS };
 
 /**
  * One mail of a kind per recipient in this window: asking again sooner sends nothing, so the hub
@@ -175,17 +175,13 @@ export function createIdentityAuth(appPool: pg.Pool, settings: IdentityAuthSetti
       // Emails are never verified, so better-auth's verification routes stay off too.
       disabledPaths: ['/verify-password', '/send-verification-email', '/verify-email'],
       rateLimit: { customRules: MAIL_ROUTE_LIMITS },
-      ...(mail
-        ? {
-            emailAndPassword: {
-              enabled: true,
-              // better-auth keeps other sessions by default: one stolen before the reset would live on.
-              revokeSessionsOnPasswordReset: true,
-              resetPasswordTokenExpiresIn: RESET_PASSWORD_TTL_SECONDS,
-              sendResetPassword: async ({ user, token }, request) => mail.passwordReset(user, token, request),
-            },
-          }
-        : {}),
+      // A reset token is taken the same way with or without mail: without it, the only tokens are
+      // the ones an operator issues (`hub system users reset-link`), and asking for one by mail is refused.
+      emailAndPassword: {
+        enabled: true,
+        ...PASSWORD_RESET_OPTIONS,
+        ...(mail ? { sendResetPassword: async ({ user, token }, request) => mail.passwordReset(user, token, request) } : {}),
+      },
     },
     organization: {
       ac,

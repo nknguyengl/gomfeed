@@ -18,11 +18,13 @@ import {
   type LegacySnapshot,
 } from './cli/import-sqlite.ts';
 import {
+  createResetTokenIssuer,
   createSystemAdmin,
   GroupDiscoveryError,
   IndustryChangeError,
   IndustryNotPendingError,
   IndustrySourceError,
+  UserNotFoundError,
   WorkspaceNotFoundError,
   WorkspaceNotRestorableError,
 } from './modules/identity/system.ts';
@@ -37,6 +39,8 @@ import {
   loadMigrateConfig,
   loadOrExit,
   loadPrestartConfig,
+  loadResetLinkConfig,
+  loadRuntimeConfig,
   loadSystemConfig,
   loadTenantCliConfig,
   type Env,
@@ -128,6 +132,21 @@ function readLegacyFile(cli: CliContext, file: string | undefined, options: { ba
 }
 
 const commands: Record<string, Command> = {
+  'config check': {
+    summary: 'Check the hub environment as the hub reads it at start, without connecting to anything; prints names, never values',
+    async run(argv, cli) {
+      parseArgs({ args: argv, options: {}, strict: true, allowPositionals: false });
+      try {
+        loadRuntimeConfig(cli.env);
+      } catch (err) {
+        if (!(err instanceof ConfigError)) throw err;
+        cli.stdout(JSON.stringify({ ok: false, issues: err.issues }));
+        return 1;
+      }
+      cli.stdout(JSON.stringify({ ok: true }));
+      return 0;
+    },
+  },
   migrate: {
     summary: 'Back up the database, then apply pending migrations and custom SQL (as hub_owner)',
     async run(argv, cli) {
@@ -586,6 +605,26 @@ const commands: Record<string, Command> = {
       return 0;
     },
   },
+  'system users reset-link': {
+    summary: 'Issue a one-time password reset token for an account, for a hub without mail (hub_system, audited): <user-id>',
+    async run(argv, cli) {
+      const { values, positionals } = parseArgs({ args: argv, strict: true, allowPositionals: true, options: { actor: { type: 'string' } } });
+      const [userId, ...extra] = positionals;
+      if (!userId || extra.length > 0) throw new UsageError('expected exactly one user id');
+      const config = loadOrExit(loadResetLinkConfig, cli.env);
+      const pool = createPool({ connectionString: config.SYSTEM_DATABASE_URL, max: 1, applicationName: 'hub-cli' }, cli.logger);
+      try {
+        const issue = createResetTokenIssuer(pool, { secret: config.BETTER_AUTH_SECRET, baseURL: config.BETTER_AUTH_URL });
+        const issued = await createSystemAdmin(pool).issuePasswordReset({ userId, actor: values.actor?.trim() || defaultActor(cli.env), issue });
+        // The page that takes it is `<BETTER_AUTH_URL>/reset-password?token=…`; the caller builds the
+        // link on the origin the owner opens, which may not be BETTER_AUTH_URL.
+        cli.stdout(JSON.stringify({ token: issued.token, expiresAt: issued.expiresAt.toISOString() }));
+      } finally {
+        await pool.end();
+      }
+      return 0;
+    },
+  },
   'system backfill': {
     summary: 'Run a registered data migration across workspaces (hub_system, audited): <name>',
     async run(argv, cli) {
@@ -885,7 +924,7 @@ export async function main(argv: string[], overrides: Partial<CliContext> = {}):
       cli.stderr((err as Error).message);
       return 2;
     }
-    if (err instanceof WorkspaceNotFoundError || err instanceof WorkspaceNotRestorableError || err instanceof IndustryNotPendingError || err instanceof IndustryChangeError || err instanceof IndustrySourceError || err instanceof GroupDiscoveryError || err instanceof OperatorError || err instanceof EvalFileError) {
+    if (err instanceof WorkspaceNotFoundError || err instanceof UserNotFoundError || err instanceof WorkspaceNotRestorableError || err instanceof IndustryNotPendingError || err instanceof IndustryChangeError || err instanceof IndustrySourceError || err instanceof GroupDiscoveryError || err instanceof OperatorError || err instanceof EvalFileError) {
       cli.stderr(err.message);
       return 1;
     }

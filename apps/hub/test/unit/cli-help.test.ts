@@ -19,6 +19,8 @@ describe('hub CLI', () => {
     expect(stdout).toContain('backup');
     expect(stdout).toContain('system check-secrets');
     expect(stdout).toContain('system users list');
+    expect(stdout).toContain('system users reset-link');
+    expect(stdout).toContain('config check');
     expect(stdout).not.toContain('system invites');
     expect(stdout).not.toContain('mark-verified');
   });

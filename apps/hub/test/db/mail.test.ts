@@ -1,6 +1,7 @@
 import { Writable } from 'node:stream';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
+import { main } from '../../src/cli.ts';
 import { createLogger } from '../../src/platform/logger.ts';
 import {
   Browser,
@@ -188,6 +189,82 @@ describe('hub without mail', () => {
     expect(res.status).toBe(200);
     expect((await session(browser))?.user?.id).toEqual(expect.any(String));
     expect(await (await fetch(new URL('/api/public-config', plainHub.url))).json()).toEqual({ mail: false, supportUrl: null, socialProviders: [] });
+  });
+});
+
+/** `hub system users reset-link` against `hub`'s database and auth settings, in this process. */
+async function resetLink(hub: TestHub, userId: string) {
+  const stdout: string[] = [];
+  const stderr: string[] = [];
+  const code = await main(['system', 'users', 'reset-link', userId, '--actor', 'cli:reset-test'], {
+    env: { SYSTEM_DATABASE_URL: inject('systemUrl'), BETTER_AUTH_SECRET: hub.config.BETTER_AUTH_SECRET, BETTER_AUTH_URL: hub.config.BETTER_AUTH_URL },
+    logger: createLogger({ name: 'reset-link-test', level: 'fatal' }),
+    stdout: (line) => stdout.push(line),
+    stderr: (line) => stderr.push(line),
+  });
+  return { code, stdout, stderr };
+}
+
+async function issueToken(hub: TestHub, userId: string): Promise<{ token: string; expiresAt: string }> {
+  const run = await resetLink(hub, userId);
+  expect(run.code).toBe(0);
+  expect(run.stdout).toHaveLength(1);
+  return JSON.parse(run.stdout[0]!) as { token: string; expiresAt: string };
+}
+
+describe('reset link from the operator, on a hub without mail', () => {
+  it('still refuses to mail a reset, as before', async () => {
+    const user = await signUp(plainHub, 'no-mail-forgot');
+    const res = await new Browser(plainHub).post('/api/auth/request-password-reset', { email: user.email, redirectTo: '/reset-password' });
+    expect(res.status).toBe(400);
+  });
+
+  it('resets the password through the web route and ends every session from before', async () => {
+    const user = await signUp(plainHub, 'operator-reset');
+    expect((await user.browser.request('/api/me')).status).toBe(200);
+
+    const before = Date.now();
+    const { token, expiresAt } = await issueToken(plainHub, user.userId);
+    expect(token.length).toBeGreaterThanOrEqual(16);
+    const expires = new Date(expiresAt).getTime();
+    expect(expires).toBeGreaterThanOrEqual(before + 59 * 60_000);
+    expect(expires).toBeLessThanOrEqual(Date.now() + 60 * 60_000);
+
+    const { rows: audits } = await systemPool.query<{ actor_id: string; metadata: Record<string, unknown> }>(
+      `select actor_id, metadata from audit_log where action = 'user.password_reset_issued' and metadata->>'userId' = $1`,
+      [user.userId],
+    );
+    expect(audits).toEqual([{ actor_id: 'cli:reset-test', metadata: { userId: user.userId, expiresAt } }]);
+    const { rows: anyAudit } = await systemPool.query(`select 1 from audit_log where metadata::text like '%' || $1 || '%'`, [token]);
+    expect(anyAudit).toEqual([]);
+
+    const other = new Browser(plainHub);
+    const newPassword = testPassword();
+    expect((await other.post('/api/auth/reset-password', { newPassword, token })).status).toBe(200);
+    expect((await user.browser.request('/api/me')).status).toBe(401);
+    expect((await new Browser(plainHub).post('/api/auth/sign-in/email', { email: user.email, password: user.password })).status).toBe(401);
+    expect((await new Browser(plainHub).post('/api/auth/sign-in/email', { email: user.email, password: newPassword })).status).toBe(200);
+    // The token works once.
+    expect((await other.post('/api/auth/reset-password', { newPassword: testPassword(), token })).status).toBe(400);
+  });
+
+  it('refuses a token past its expiry', async () => {
+    const user = await signUp(plainHub, 'operator-reset-expired');
+    const { token } = await issueToken(plainHub, user.userId);
+    const expired = await systemPool.query(`update verification set expires_at = now() - interval '1 minute' where value = $1`, [user.userId]);
+    expect(expired.rowCount).toBe(1);
+    expect((await new Browser(plainHub).post('/api/auth/reset-password', { newPassword: testPassword(), token })).status).toBe(400);
+    expect((await new Browser(plainHub).post('/api/auth/sign-in/email', { email: user.email, password: user.password })).status).toBe(200);
+  });
+
+  it('names an unknown account and issues nothing', async () => {
+    const missing = await resetLink(plainHub, '00000000-0000-4000-8000-000000000000');
+    expect(missing.code).toBe(1);
+    expect(missing.stdout).toEqual([]);
+    expect(missing.stderr.join('')).toContain('account not found');
+    const malformed = await resetLink(plainHub, 'not-an-id');
+    expect(malformed.code).toBe(1);
+    expect(malformed.stderr.join('')).toContain('account not found');
   });
 });
 

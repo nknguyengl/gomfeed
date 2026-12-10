@@ -1,6 +1,7 @@
 import { IndustryId, IndustryProfile, type IndustryProfileUpdate, type IndustryStatus, type SourceParams, WorkspaceId, YOUTUBE_SEARCH_SOURCES_MAX } from '@gomfeed/contracts';
 import { and, asc, desc, eq, exists, gte, inArray, isNotNull, isNull, ne, sql } from 'drizzle-orm';
 import type pg from 'pg';
+import { z } from 'zod';
 import { recordAudit } from '../../platform/audit.ts';
 import { canonicalJson } from '../../platform/canonical-json.ts';
 import { secrets as secretsTable } from '../../platform/db/platform-schema.ts';
@@ -336,6 +337,21 @@ export interface SyncIndustrySourcesResult {
   workspaces: number;
 }
 
+export class UserNotFoundError extends Error {
+  readonly kind: SystemErrorKind = 'not_found';
+  constructor(ref: string) {
+    super(`account not found: ${ref}`);
+    this.name = 'UserNotFoundError';
+  }
+}
+
+/** A password reset an operator issued: the token goes to the account's owner, never to a log. */
+export interface IssuedPasswordReset {
+  userId: string;
+  token: string;
+  expiresAt: Date;
+}
+
 /** An account as the operator sees it. */
 export interface UserListing {
   id: string;
@@ -349,6 +365,16 @@ export interface UserListing {
 export interface SystemAdmin {
   /** Every account, oldest first (audited as `user.listed`). */
   listUsers(input: { actor: string }): Promise<UserListing[]>;
+  /**
+   * Issues a password reset token for one account, for an owner who cannot get the reset mail (a
+   * hub without mail); `issue` stores it through better-auth. Audited as `user.password_reset_issued`
+   * with the account id, never the token.
+   */
+  issuePasswordReset(input: {
+    userId: string;
+    actor: string;
+    issue: (email: string) => Promise<{ token: string; expiresAt: Date } | null>;
+  }): Promise<IssuedPasswordReset>;
   /**
    * Deletes the YouTube posts posted or first stored before `cutoff`, in every workspace (their leads, lead
    * checks and versions go with them) and in the industry pool (with their labels), and the search
@@ -604,6 +630,24 @@ export function createSystemAdmin(systemPool: pg.Pool, options: SystemAdminOptio
         },
         { actor: input.actor },
       );
+    },
+
+    async issuePasswordReset(input) {
+      const parsed = z.uuid().safeParse(input.userId);
+      if (!parsed.success) throw new UserNotFoundError(input.userId);
+      const userId = parsed.data.toLowerCase();
+      const [account] = await system.withSystem('find an account to reset its password', (tx) =>
+        tx.select({ email: user.email }).from(user).where(eq(user.id, userId)).limit(1),
+      );
+      if (!account) throw new UserNotFoundError(userId);
+      const issued = await input.issue(account.email);
+      if (!issued) throw new UserNotFoundError(userId);
+      await system.withSystem(
+        'issue a password reset link',
+        (tx) => auditUsers(tx, input.actor, 'user.password_reset_issued', { userId, expiresAt: issued.expiresAt.toISOString() }),
+        { actor: input.actor },
+      );
+      return { userId, token: issued.token, expiresAt: issued.expiresAt };
     },
 
     purgeYoutubeData(input) {

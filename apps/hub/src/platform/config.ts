@@ -548,6 +548,16 @@ const systemEnvSchema = z.object({
   SYSTEM_DATABASE_URL: postgresUrl,
 });
 
+/**
+ * `hub system users reset-link`: the hub_system DSN, and the hub's auth secret and URL, so the token
+ * is stored as the hub that takes it expects.
+ */
+const resetLinkEnvSchema = z.object({
+  SYSTEM_DATABASE_URL: postgresUrl,
+  BETTER_AUTH_SECRET: z.string().min(32),
+  BETTER_AUTH_URL: httpUrl,
+});
+
 /** Operator commands that touch one workspace (`hub import-sqlite`, `hub cutover`) run as hub_app, under RLS. */
 const tenantCliEnvSchema = z.object({
   DATABASE_URL: postgresUrl,
@@ -578,14 +588,26 @@ export type SystemConfig = z.infer<typeof systemEnvSchema>;
 export type BackupConfig = z.infer<typeof backupEnvSchema>;
 export type PrestartConfig = z.infer<typeof prestartEnvSchema>;
 export type CheckSecretsConfig = z.infer<typeof checkSecretsEnvSchema>;
+export type ResetLinkConfig = z.infer<typeof resetLinkEnvSchema>;
 export type Env = Record<string, string | undefined>;
+
+/**
+ * One wrong variable: its name and why, never its value. `message` is `missing`, `invalid`, or a
+ * reason the hub states itself (`required with HUB_RESEND_API_KEY`).
+ */
+export interface ConfigIssue {
+  name: string;
+  message: string;
+}
 
 export class ConfigError extends Error {
   readonly variables: string[];
-  constructor(message: string, variables: string[]) {
+  readonly issues: ConfigIssue[];
+  constructor(message: string, variables: string[], issues?: ConfigIssue[]) {
     super(message);
     this.name = 'ConfigError';
     this.variables = variables;
+    this.issues = issues ?? variables.map((name) => ({ name, message: 'invalid' }));
   }
 }
 
@@ -600,12 +622,18 @@ function parseEnv<S extends z.ZodType>(schema: S, env: Env, label: string): z.in
   if (result.success) return result.data;
   // Only variable names and a generic reason: zod messages could contain the received value.
   const problems = new Map<string, string>();
+  const issues = new Map<string, string>();
   for (const issue of result.error.issues) {
     const name = String(issue.path[0] ?? '(root)');
-    if (!problems.has(name)) problems.set(name, input[name] === undefined ? 'missing' : 'invalid');
+    if (problems.has(name)) continue;
+    const reason = input[name] === undefined ? 'missing' : 'invalid';
+    problems.set(name, reason);
+    // A custom issue's message is the hub's own words (refinements, cross-variable rules); any
+    // other could quote the value.
+    issues.set(name, issue.code === 'custom' && issue.message ? issue.message : reason);
   }
   const detail = [...problems].map(([name, reason]) => `${name} (${reason})`).join(', ');
-  throw new ConfigError(`${label}: ${detail}`, [...problems.keys()]);
+  throw new ConfigError(`${label}: ${detail}`, [...problems.keys()], [...issues].map(([name, message]) => ({ name, message })));
 }
 
 export function loadRuntimeConfig(env: Env = process.env): RuntimeConfig {
@@ -637,6 +665,10 @@ function withKekFile(env: Env): Env {
 
 export function loadSystemConfig(env: Env = process.env): SystemConfig {
   return parseEnv(systemEnvSchema, env, 'Invalid `hub system` environment');
+}
+
+export function loadResetLinkConfig(env: Env = process.env): ResetLinkConfig {
+  return parseEnv(resetLinkEnvSchema, env, 'Invalid `hub system users reset-link` environment');
 }
 
 export function loadTenantCliConfig(env: Env = process.env): TenantCliConfig {

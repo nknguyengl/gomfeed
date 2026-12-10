@@ -132,7 +132,13 @@ What that means:
 
 `system users list` prints one JSON line per account (`id`, `email`, `name`, `createdAt`, and the number of `workspaces` it belongs to), oldest first, as `hub_system`; audited as `user.listed`. The [back office](#back-office-admin) shows the same list at `/admin/users`.
 
+`system users reset-link <user-id>` is for an owner who forgot their password on a hub without [mail](#mail-resend). It issues a reset token for that account and prints one JSON line, `{"token":"…","expiresAt":"…"}`. Open `<app origin>/reset-password?token=<token>` and set a new password there. The token works once, for 60 minutes, and setting the password signs out every session of the account, as with the mailed link. The command needs `SYSTEM_DATABASE_URL`, `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL`, the same values the hub runs with. It is audited as `user.password_reset_issued` with the account id; the token is never logged or audited, so give it to the owner and nobody else. On a hub without mail, `/forgot-password` still sends nothing.
+
 A workspace invitation still brings a new person into a workspace: they sign up, or sign in, from the invitation link. A workspace may create at most 10 invitations in any 24 hours, cancelled ones included. The 11th is refused with `429` `RATE_LIMITED`.
+
+## Checking the environment (`hub config check`)
+
+`hub config check` reads the environment exactly as the hub does at start, without connecting to the database or opening a port. With a valid environment it prints `{"ok":true}` and exits 0. Otherwise it prints `{"ok":false,"issues":[{"name":"HUB_YOUTUBE_API_KEY","message":"invalid"}]}` and exits 1. Each issue names a variable once. `message` is `missing`, `invalid`, or the hub's own reason, such as `required with HUB_RESEND_API_KEY`. No value is ever printed. The desktop app runs this command before it applies new keys, so a key in the wrong form never stops a running hub.
 
 ## The support link
 
