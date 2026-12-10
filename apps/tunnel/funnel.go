@@ -53,7 +53,7 @@ type machine struct {
 	linkFor    string    // the login link being shown
 	linkSince  time.Time // when linkFor was first shown, or last asked to be replaced
 	awaiting   bool      // Funnel was queried; waiting for its capabilities
-	serving    string    // host and key expiry last sent in `serving`
+	serving    string    // host, key expiry and account last sent in `serving`
 }
 
 func newMachine(be backend, out *emitter, logf func(string, ...any)) *machine {
@@ -108,9 +108,13 @@ func (m *machine) step(ctx context.Context) *fatal {
 	if t := st.Self.KeyExpiry; t != nil && !t.IsZero() {
 		expiry = t.UTC().Format(time.RFC3339)
 	}
-	if now := host + "|" + expiry; now != m.serving {
+	user := ""
+	if profile, ok := st.User[st.Self.UserID]; ok {
+		user = profile.LoginName
+	}
+	if now := host + "|" + expiry + "|" + user; now != m.serving {
 		m.serving = now
-		m.out.emit(event{Event: "serving", Host: host, KeyExpiry: expiry})
+		m.out.emit(event{Event: "serving", Host: host, KeyExpiry: expiry, User: user})
 	}
 	return nil
 }

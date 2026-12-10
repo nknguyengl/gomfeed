@@ -27,7 +27,7 @@ The node never uploads logs to Tailscale (`TS_NO_LOGS_NO_SUPPORT`). Logs go to s
 | `hello` | `protocol` (1), `app`, `tailscale` | First line, always |
 | `state` | `state`, `authUrl?` | The node's state changed (`NoState`, `NeedsLogin`, `NeedsMachineAuth`, `Starting`, `Running`, `Stopped`). `authUrl` comes with `NeedsLogin` once a login link exists, and the event repeats when the link changes |
 | `enable` | `url` | The tailnet has no HTTPS or Funnel yet and this user can turn them on at `url` |
-| `serving` | `host`, `keyExpiry?` | Funnel listens and the certificate is ready. Sent again after every return to `Running` and whenever the host or key expiry changes |
+| `serving` | `host`, `keyExpiry?`, `user?` | Funnel listens and the certificate is ready; `user` is the login name of the Tailscale account that owns the node. Sent again after every return to `Running` and whenever the host, key expiry or account changes |
 | `error` | `code`, `message` | Cannot go on; the process exits with a non-zero code right after |
 
 Error codes: `SHARE_NOT_ALLOWED` (Funnel is off and this user cannot turn it on, such as a Member of someone else's tailnet; `message` is Tailscale's explanation) and `TUNNEL_FAILED` (anything else).

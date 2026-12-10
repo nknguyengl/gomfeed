@@ -126,7 +126,7 @@ func TestLoginThenServe(t *testing.T) {
 	if len(got) != 2 || got[0].State != "Running" || got[0].AuthURL != "" {
 		t.Fatalf("want Running then serving, got %+v", got)
 	}
-	if got[1].Event != "serving" || got[1].Host != host || got[1].KeyExpiry != "2027-06-08T00:00:00Z" {
+	if got[1].Event != "serving" || got[1].Host != host || got[1].KeyExpiry != "2027-06-08T00:00:00Z" || got[1].User != "" {
 		t.Fatalf("bad serving %+v", got[1])
 	}
 	if len(h.be.served) != 1 || h.be.served[0] != host {
@@ -388,5 +388,26 @@ func TestStatusErrorSendsNothing(t *testing.T) {
 	}
 	if got := h.events(t); len(got) != 0 {
 		t.Fatalf("got %+v", got)
+	}
+}
+
+func TestServingNamesTheAccount(t *testing.T) {
+	st := running(true, host, time.Time{})
+	st.Self.UserID = 42
+	st.User = map[tailcfg.UserID]tailcfg.UserProfile{42: {LoginName: "owner@example.com"}}
+	h := newHarness(st)
+	h.step(t)
+	got := h.events(t)
+	if len(got) != 2 || got[1].Event != "serving" || got[1].User != "owner@example.com" {
+		t.Fatalf("want serving with the account, got %+v", got)
+	}
+
+	next := running(true, host, time.Time{})
+	next.Self.UserID = 7
+	next.User = map[tailcfg.UserID]tailcfg.UserProfile{7: {LoginName: "other@example.com"}}
+	h.be.st = next
+	h.step(t)
+	if got := h.events(t); len(got) != 1 || got[0].User != "other@example.com" {
+		t.Fatalf("want serving again for another account, got %+v", got)
 	}
 }

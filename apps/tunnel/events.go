@@ -21,8 +21,11 @@ type event struct {
 	URL       string `json:"url,omitempty"`
 	Host      string `json:"host,omitempty"`
 	KeyExpiry string `json:"keyExpiry,omitempty"`
-	Code      string `json:"code,omitempty"`
-	Message   string `json:"message,omitempty"`
+	// User is the login name of the Tailscale account that owns the node, sent with `serving`.
+	// The app shows it in its window; neither side writes it to a log.
+	User    string `json:"user,omitempty"`
+	Code    string `json:"code,omitempty"`
+	Message string `json:"message,omitempty"`
 }
 
 // Error codes of the `error` event.
