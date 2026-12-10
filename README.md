@@ -137,6 +137,7 @@ The repo is a pnpm workspace. Use Node 26 (`nvm install 26`; the repo has an `.n
 | `pnpm boundaries:check` | Proves every boundary rule still catches a violation. |
 | `pnpm lint:promises` | Lints for floating promises in the hub, the agent and contracts. |
 | `pnpm --filter agent test` | Agent unit tests; no test starts Chrome. |
+| `pnpm --filter desktop tunnel` | Builds `gomfeed-tunnel` ([apps/tunnel](apps/tunnel/README.md), Go) into `apps/desktop/src-tauri/binaries/`. Any `cargo` build, clippy or test of the desktop app needs it first; it needs the Go version in `apps/tunnel/go.mod`. |
 
 The hub CLI keeps `import-sqlite` and `cutover` for the data of an install of the earlier single-user collector, which is no longer in the tree.
 

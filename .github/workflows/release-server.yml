@@ -366,9 +366,15 @@ jobs:
           path: ${{ runner.temp }}/release
       - name: rust toolchain
         run: rustup toolchain install stable --profile minimal && rustup default stable
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: apps/tunnel/go.mod
+          cache: false
       - name: build the desktop app
         run: |
           set -euo pipefail
+          # tauri-build wants the bundled tunnel (bundle.externalBin) before cargo builds the app.
+          pnpm --filter desktop tunnel
           pnpm --filter desktop build
           cargo build --manifest-path apps/desktop/src-tauri/Cargo.toml --locked
       - name: verify the signed index, run the payload, update it, refuse a changed byte

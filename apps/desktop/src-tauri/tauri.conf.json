@@ -44,9 +44,13 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
+    "externalBin": [
+      "binaries/gomfeed-tunnel"
+    ],
     "resources": {
       "../../../packaging/install/install.sh": "install/install.sh",
-      "../../../packaging/install/install.ps1": "install/install.ps1"
+      "../../../packaging/install/install.ps1": "install/install.ps1",
+      "../../tunnel/THIRD_PARTY_NOTICES": "tunnel/THIRD_PARTY_NOTICES"
     },
     "macOS": {
       "minimumSystemVersion": "13.0"

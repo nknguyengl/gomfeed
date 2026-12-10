@@ -745,15 +745,22 @@ jobs:
           rustup toolchain install stable --profile minimal
           rustup default stable
           if [ "$RUNNER_OS" = macOS ]; then rustup target add aarch64-apple-darwin x86_64-apple-darwin; fi
-      # The app's version is the release's, whatever apps/desktop/package.json says.
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: apps/tunnel/go.mod
+          cache: false
+      # The app's version is the release's, whatever apps/desktop/package.json says. The tunnel the app
+      # bundles (bundle.externalBin) is built first and says the same version.
       - name: build
         working-directory: apps/desktop
         run: |
           set -euo pipefail
           config="{\"version\":\"$VERSION\"}"
           if [ "$RUNNER_OS" = macOS ]; then
+            scripts/build-tunnel.sh --universal --version "$VERSION"
             pnpm tauri build --ci --no-sign --target universal-apple-darwin --bundles app --config "$config"
           else
+            scripts/build-tunnel.sh --version "$VERSION"
             pnpm tauri build --ci --bundles nsis --config "$config"
           fi
       - name: keep the app (macOS)
@@ -788,6 +795,11 @@ jobs:
           $exe = Join-Path $dir 'gomfeed-desktop.exe'
           if (-not (Test-Path -LiteralPath $exe)) { Get-ChildItem -Recurse $dir -ErrorAction SilentlyContinue; throw "no $exe after the install" }
           if (-not (Test-Path -LiteralPath (Join-Path $dir 'install\install.ps1'))) { throw 'the install script is not next to the app' }
+          if (-not (Test-Path -LiteralPath (Join-Path $dir 'tunnel\THIRD_PARTY_NOTICES'))) { throw 'the tunnel notices are not next to the app' }
+          $tunnel = & (Join-Path $dir 'gomfeed-tunnel.exe') version
+          if ($LASTEXITCODE -ne 0) { throw "gomfeed-tunnel.exe version exited with $LASTEXITCODE" }
+          Write-Output $tunnel
+          if (-not $tunnel.StartsWith("gomfeed-tunnel $env:VERSION ")) { throw "the tunnel says $tunnel, not $env:VERSION" }
           $version = (Get-Item -LiteralPath $exe).VersionInfo.ProductVersion
           Write-Output "gomfeed-desktop.exe product version: $version"
           if (-not $version.StartsWith(($env:VERSION -split '-')[0])) { throw "the app says $version, not $env:VERSION" }
@@ -834,9 +846,11 @@ jobs:
           if [ "$kind" = self-signed ]; then echo "SELF_SIGNED=1" >> "$GITHUB_ENV"; fi
           echo "identity: $kind"
           echo "IDENTITY=$identity" >> "$GITHUB_ENV"
-      # The app holds one executable and no frameworks, so signing the bundle signs that executable and
-      # seals the resources (the install scripts) with it. A Developer ID signature in release mode adds
-      # Apple's secure timestamp.
+      # The app holds no frameworks and two executables: gomfeed-desktop, and gomfeed-tunnel next to it.
+      # Signing the bundle signs gomfeed-desktop and seals the resources (the install scripts, the tunnel's
+      # notices) but not the other executable, which --verify --deep --strict would then refuse; so the
+      # tunnel is signed first, the same way. A Developer ID signature in release mode adds Apple's secure
+      # timestamp.
       # Only a Developer ID signs the disk image: Gatekeeper refuses to mount a downloaded image signed by
       # any other identity, while an unsigned one mounts and leaves the check to the app inside.
       - name: sign the app and the disk image
@@ -848,6 +862,8 @@ jobs:
           stage="$RUNNER_TEMP/stage"
           mkdir -p "$stage"
           tar -xf "$RUNNER_TEMP/in/app.tar" -C "$stage"
+          codesign --force --sign "$IDENTITY" --keychain "$keychain" --options runtime "${timestamp[@]}" \
+            "$stage/Gomfeed.app/Contents/MacOS/gomfeed-tunnel"
           codesign --force --sign "$IDENTITY" --keychain "$keychain" --options runtime "${timestamp[@]}" "$stage/Gomfeed.app"
           codesign --verify --deep --strict --verbose=2 "$stage/Gomfeed.app"
           ln -s /Applications "$stage/Applications"
@@ -889,7 +905,21 @@ jobs:
             exit 1
           fi
           [ -f "$app/Contents/Resources/install/install.sh" ]
+          [ -f "$app/Contents/Resources/tunnel/THIRD_PARTY_NOTICES" ]
           lipo "$app/Contents/MacOS/gomfeed-desktop" -verify_arch arm64 x86_64
+          # The tunnel: both architectures, hardened runtime, and the app's own signer.
+          tunnel="$app/Contents/MacOS/gomfeed-tunnel"
+          lipo "$tunnel" -verify_arch arm64 x86_64
+          codesign -dv "$tunnel" 2>&1 | grep -E '^CodeDirectory .*flags=.*\(runtime\)'
+          codesign -d --extract-certificates="$RUNNER_TEMP/tunnel-cert" "$tunnel" 2>/dev/null
+          tunnel_signer="$(shasum -a 1 "$RUNNER_TEMP/tunnel-cert0" | cut -d' ' -f1 | tr a-f A-F)"
+          if [ "$tunnel_signer" != "$IDENTITY" ]; then
+            echo "::error::the tunnel is signed by $tunnel_signer, not the identity $IDENTITY"
+            exit 1
+          fi
+          tunnel_version="$("$tunnel" version)"
+          echo "$tunnel_version"
+          case "$tunnel_version" in "gomfeed-tunnel $VERSION "*) ;; *) echo "::error::the tunnel says $tunnel_version"; exit 1 ;; esac
           set +e
           verdict="$(spctl -a -vv "$app" 2>&1)"
           accepted=$?

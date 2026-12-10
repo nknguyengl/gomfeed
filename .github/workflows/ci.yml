@@ -72,10 +72,37 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: rust toolchain
         run: rustup toolchain install stable --profile minimal --component rustfmt --component clippy && rustup default stable
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: apps/tunnel/go.mod
+          cache-dependency-path: apps/tunnel/go.sum
+      # tauri-build wants the bundled tunnel (bundle.externalBin) before any cargo build of the app.
+      - run: pnpm --filter desktop tunnel
       - run: pnpm --filter desktop build
       - run: cargo fmt --manifest-path apps/desktop/src-tauri/Cargo.toml --check
       - run: cargo clippy --manifest-path apps/desktop/src-tauri/Cargo.toml --locked --all-targets -- -D warnings
       - run: cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --locked
+
+  # The tunnel the desktop app ships (apps/tunnel): a Go program, tested here once for every OS.
+  tunnel:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/tunnel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: apps/tunnel/go.mod
+          cache-dependency-path: apps/tunnel/go.sum
+      - name: gofmt
+        run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+      - run: go vet ./...
+      - run: GOOS=darwin go vet ./...
+      - run: GOOS=windows go vet ./...
+      - run: go test ./...
+      # Builds the shipped macOS and Windows binaries and compares their modules with the notices.
+      - run: ./notices.sh --check
 
   # The install scripts are run end to end by the unit job (apps/agent/test/install-scripts.test.ts).
   install-scripts:
