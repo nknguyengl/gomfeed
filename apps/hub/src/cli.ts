@@ -17,6 +17,7 @@ import {
   readLegacyConfig,
   type LegacySnapshot,
 } from './cli/import-sqlite.ts';
+import { runLlmCheck } from './cli/llm-check.ts';
 import {
   createResetTokenIssuer,
   createSystemAdmin,
@@ -145,6 +146,16 @@ const commands: Record<string, Command> = {
       }
       cli.stdout(JSON.stringify({ ok: true }));
       return 0;
+    },
+  },
+  'llm check': {
+    summary:
+      'Send a one-word prompt to the hub model (HUB_LLM_*) to check its key and address; prints {"ok":true} or {"ok":false,"code":C} (AUTH, BLOCKED, TIMEOUT, UNREACHABLE, CONFIG, FAILED), never the key or the reply',
+    async run(argv, cli) {
+      parseArgs({ args: argv, options: {}, strict: true, allowPositionals: false });
+      const result = await runLlmCheck(cli.env);
+      cli.stdout(JSON.stringify(result));
+      return result.ok ? 0 : 1;
     },
   },
   migrate: {

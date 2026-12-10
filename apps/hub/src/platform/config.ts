@@ -580,8 +580,21 @@ const evalCliEnvSchema = z
 /** `hub eval leads --hub-llm`: the hub's own provider (`HUB_LLM_*`), checked exactly as the hub checks it. */
 const hubLlmCliEnvSchema = z.object(hubLlmEnv).superRefine(checkHubLlm).transform(hubLlm);
 
+/**
+ * `hub llm check`: the hub's own provider (`HUB_LLM_*`) and the LLM allow list, both checked and
+ * built exactly as the running hub builds them, so the check calls what the hub would call.
+ */
+const llmCheckEnvSchema = z
+  .object({ ...hubLlmEnv, HUB_LLM_ALLOWED_HOSTS: allowedTargetList.optional() })
+  .superRefine(checkHubLlm)
+  .transform((env) => {
+    const { HUB_LLM, LLM_ALLOWED_HOSTS } = withHubLlm(env);
+    return { HUB_LLM, LLM_ALLOWED_HOSTS };
+  });
+
 export type RuntimeConfig = z.infer<typeof runtimeEnvSchema>;
 export type EvalCliConfig = z.infer<typeof evalCliEnvSchema>;
+export type LlmCheckConfig = z.infer<typeof llmCheckEnvSchema>;
 export type TenantCliConfig = z.infer<typeof tenantCliEnvSchema>;
 export type MigrateConfig = z.infer<typeof migrateEnvSchema>;
 export type SystemConfig = z.infer<typeof systemEnvSchema>;
@@ -682,6 +695,11 @@ export function loadEvalCliConfig(env: Env = process.env): EvalCliConfig {
 /** null when neither `HUB_LLM_KIND` nor the deprecated `HUB_OLLAMA_URL` is set. */
 export function loadHubLlmCliConfig(env: Env = process.env): HubLlmConfig | null {
   return parseEnv(hubLlmCliEnvSchema, env, 'Invalid `hub eval leads --hub-llm` environment');
+}
+
+/** `HUB_LLM` is null when neither `HUB_LLM_KIND` nor the deprecated `HUB_OLLAMA_URL` is set. */
+export function loadLlmCheckConfig(env: Env = process.env): LlmCheckConfig {
+  return parseEnv(llmCheckEnvSchema, env, 'Invalid `hub llm check` environment');
 }
 
 export function loadMigrateConfig(env: Env = process.env): MigrateConfig {
