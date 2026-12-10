@@ -318,6 +318,48 @@ fn secret(password: &str) -> SecretString {
     SecretString::from(password.to_owned())
 }
 
+/// Whether a file starting with `start` looks like a bundle: encrypted, or a tar.
+pub fn starts_like_bundle(start: &[u8]) -> bool {
+    start.starts_with(AGE_MAGIC) || start.get(257..262) == Some(b"ustar".as_slice())
+}
+
+/// What `private_file` names its files: `.gfbackup.<8 hex>.partial` or `.dump.<8 hex>.partial`.
+fn is_partial(name: &str) -> bool {
+    let Some(rest) = name
+        .strip_prefix(".gfbackup.")
+        .or_else(|| name.strip_prefix(".dump."))
+    else {
+        return false;
+    };
+    rest.strip_suffix(".partial")
+        .is_some_and(|hex| hex.len() == 8 && hex.bytes().all(|b| b.is_ascii_hexdigit()))
+}
+
+/// Deletes the half-written files a run that ended left in `dir`: all of them, or with `older_than`
+/// only those not changed for that long (another computer may be writing to a shared folder).
+pub fn sweep_partials(dir: &Path, older_than: Option<std::time::Duration>) {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        if !name.to_str().is_some_and(is_partial) {
+            continue;
+        }
+        let old = older_than.is_none_or(|age| {
+            entry
+                .metadata()
+                .and_then(|m| m.modified())
+                .ok()
+                .and_then(|t| t.elapsed().ok())
+                .is_some_and(|e| e >= age)
+        });
+        if old {
+            let _ = std::fs::remove_file(entry.path());
+        }
+    }
+}
+
 /// A new file only this user can read, named `.<what>.<random>.partial` in `dir`.
 fn private_file(dir: &Path, what: &str) -> io::Result<(File, TempFile)> {
     let mut random = [0u8; 4];
@@ -547,6 +589,33 @@ mod tests {
         ];
         std::fs::write(&out, raw_tar(&entries)).unwrap();
         assert_eq!(unpack(&out, None, &work).unwrap_err().code, "BACKUP_FORMAT");
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn only_old_partial_files_of_this_app_are_swept() {
+        let dir = super::super::test_dir("bundle-sweep");
+        std::fs::create_dir_all(&dir).unwrap();
+        let ours = [".gfbackup.0a1b2c3d.partial", ".dump.deadbeef.partial"];
+        let theirs = [
+            "hub-2026-12-09T10-11-12-345Z.dump.partial",
+            ".gfbackup.xyz.partial",
+            "notes.partial",
+        ];
+        for name in ours.iter().chain(theirs.iter()) {
+            std::fs::write(dir.join(name), b"x").unwrap();
+        }
+        sweep_partials(&dir, Some(std::time::Duration::from_secs(3600)));
+        for name in ours.iter().chain(theirs.iter()) {
+            assert!(dir.join(name).exists(), "{name} is too new to sweep");
+        }
+        sweep_partials(&dir, None);
+        for name in ours {
+            assert!(!dir.join(name).exists());
+        }
+        for name in theirs {
+            assert!(dir.join(name).exists());
+        }
         std::fs::remove_dir_all(dir).unwrap();
     }
 }

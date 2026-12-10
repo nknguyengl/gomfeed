@@ -14,9 +14,11 @@ use super::secrets::Secrets;
 use super::services::{self, Layout};
 use super::{Paths, ServerError, base_env, log, run_logged, run_logged_with};
 use crate::process::{self, Job};
+use base64::Engine;
 use serde::{Deserialize, Serialize};
 use std::fmt;
 use std::fs::File;
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::time::{Duration, SystemTime};
@@ -33,7 +35,13 @@ pub const MIN_FREE: u64 = 2 << 30;
 /// What `hub backup` writes beside the dumps: the time and name of the last good one.
 const LAST_SUCCESS: &str = "last-success";
 const SETTINGS: &str = "settings.json";
+/// A half-written copy in the user's folder this old was left by a run that ended.
+const STALE_PARTIAL: Duration = Duration::from_secs(24 * 60 * 60);
 const DUMP_EXT: &str = "dump";
+/// Beside a dump taken before a restore replaced the configuration: the configuration it replaced.
+const CONFIG_SUFFIX: &str = "config.json";
+/// How a `pg_dump` custom-format file starts.
+const DUMP_MAGIC: &[u8] = b"PGDMP";
 
 /// What made a backup.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -87,14 +95,26 @@ impl Config {
         serde_json::to_vec_pretty(self).expect("config serializes")
     }
 
-    /// The configuration in a bundle; never what it holds in the error, as it holds keys.
+    /// The configuration in a bundle, checked: an encryption key of 32 bytes and a sign-in secret.
+    /// Never what it holds in the error, as it holds keys.
     pub fn parse(bytes: &[u8]) -> Result<Self, ServerError> {
-        serde_json::from_slice(bytes).map_err(|_| {
+        let corrupt = |what: &str| {
             ServerError::new(
                 "BACKUP_CORRUPT",
-                "this file is not a readable backup: its configuration is not readable",
+                &format!("this file is not a readable backup: its configuration {what}"),
             )
-        })
+        };
+        let config: Self = serde_json::from_slice(bytes).map_err(|_| corrupt("is not readable"))?;
+        let kek = base64::engine::general_purpose::STANDARD
+            .decode(&config.hub_kek)
+            .map_err(|_| corrupt("holds no valid encryption key"))?;
+        if kek.len() != 32 {
+            return Err(corrupt("holds no valid encryption key"));
+        }
+        if config.auth_secret.trim().is_empty() {
+            return Err(corrupt("holds no sign-in secret"));
+        }
+        Ok(config)
     }
 }
 
@@ -167,6 +187,10 @@ pub struct Backup {
     pub server_version: Option<String>,
     /// A bundle that needs its password to be restored.
     pub encrypted: bool,
+    /// Whether `kind` was read from the backup rather than guessed: only a backup known to be
+    /// automatic is ever deleted by the app.
+    #[serde(skip)]
+    pub described: bool,
 }
 
 /// The part of a backup's name all its files share: `hub-<ISO time with - for : and .>`.
@@ -186,6 +210,11 @@ fn stem_of(name: &str) -> Option<&str> {
 /// A name of a backup: a dump `hub backup` wrote, or a bundle this app wrote of one.
 pub fn valid_name(name: &str) -> bool {
     stem_of(name).is_some()
+}
+
+/// Whether the names `a` and `b` are of the same backup (its dump and its bundle are).
+pub fn same_backup(a: &str, b: &str) -> bool {
+    stem_of(a).is_some_and(|stem| Some(stem) == stem_of(b))
 }
 
 /// Whether `name` is a bundle rather than a bare dump.
@@ -243,6 +272,7 @@ fn read_backup(paths: &Paths, dir: &Path, name: String, bytes: u64, place: Place
         kind: Kind::Auto,
         server_version: None,
         encrypted: false,
+        described: false,
         name,
     };
     if is_bundle(&b.name) {
@@ -253,6 +283,7 @@ fn read_backup(paths: &Paths, dir: &Path, name: String, bytes: u64, place: Place
             Some(m) => {
                 b.kind = m.kind;
                 b.server_version = Some(m.server_version);
+                b.described = true;
             }
             None if b.encrypted => b.kind = Kind::Manual,
             None => {}
@@ -262,6 +293,7 @@ fn read_backup(paths: &Paths, dir: &Path, name: String, bytes: u64, place: Place
     {
         b.kind = meta.kind;
         b.server_version = meta.server_version;
+        b.described = true;
     }
     b
 }
@@ -323,6 +355,8 @@ pub fn delete(paths: &Paths, folder: Option<&Path>, name: &str) -> Result<(), Se
         paths.backups().join(format!("{stem}.{DUMP_EXT}")),
         meta_file(paths, stem),
     ];
+    // Not a backup on its own: what was found decides whether there was one.
+    let _ = std::fs::remove_file(paths.backups().join(format!("{stem}.{CONFIG_SUFFIX}")));
     if let Some(folder) = folder {
         files.push(folder.join(format!("{stem}.{}", bundle::EXTENSION)));
         files.push(folder.join(format!("{stem}.{DUMP_EXT}")));
@@ -338,11 +372,13 @@ pub fn delete(paths: &Paths, folder: Option<&Path>, name: &str) -> Result<(), Se
     if found { Ok(()) } else { Err(none()) }
 }
 
-/// Deletes the automatic backups past the newest `keep`, in both places. Returns their names.
+/// Deletes the automatic backups past the newest `keep`, in both places. Returns their names. A
+/// backup whose kind cannot be read (one from before the app described them, a bundle that does not
+/// open) is never deleted.
 pub fn prune(paths: &Paths, folder: Option<&Path>, keep: u32) -> Vec<String> {
     list(paths, folder)
         .into_iter()
-        .filter(|b| b.kind == Kind::Auto)
+        .filter(|b| b.described && b.kind == Kind::Auto)
         .skip(keep as usize)
         .filter(|b| delete(paths, folder, &b.name).is_ok())
         .map(|b| b.name)
@@ -487,6 +523,70 @@ pub fn take(
     Ok(file)
 }
 
+/// The file beside the dump `dump` of the data folder that holds the configuration a restore replaced.
+fn config_beside(paths: &Paths, dump: &Path) -> Option<PathBuf> {
+    let name = dump.file_name()?.to_str()?;
+    let stem = stem_of(name).filter(|_| !is_bundle(name))?;
+    (dump.parent()? == paths.backups())
+        .then(|| paths.backups().join(format!("{stem}.{CONFIG_SUFFIX}")))
+}
+
+/// Keeps `config` beside the dump `dump` of the data folder: the configuration that goes with its data,
+/// put back with it.
+pub fn keep_config(paths: &Paths, dump: &Path, config: &Config) -> Result<(), ServerError> {
+    let file = config_beside(paths, dump)
+        .ok_or_else(|| ServerError::new("BACKUP_FAILED", "not a dump of the data folder"))?;
+    super::secrets::write_private(&file, &config.to_json())
+        .map_err(|e| ServerError::io("keep the configuration beside the backup", e))
+}
+
+/// The configuration kept beside the dump `dump`, when a restore replaced it after that dump.
+pub fn kept_config(paths: &Paths, dump: &Path) -> Result<Option<Config>, ServerError> {
+    let Some(file) = config_beside(paths, dump) else {
+        return Ok(None);
+    };
+    match std::fs::read(&file) {
+        Ok(bytes) => Config::parse(&bytes).map(Some),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(ServerError::io(&format!("read {}", file.display()), e)),
+    }
+}
+
+/// What a file chosen for a restore holds, read from its first bytes rather than its name.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Content {
+    Bundle,
+    Dump,
+}
+
+/// What `file` holds: a bundle (encrypted, or a tar) or a bare `pg_dump` dump. `BACKUP_CORRUPT` for
+/// anything else, before anything stops.
+pub fn content_of(file: &Path) -> Result<Content, ServerError> {
+    let mut start = [0u8; 262];
+    let mut f =
+        File::open(file).map_err(|e| ServerError::io(&format!("open {}", file.display()), e))?;
+    let mut got = 0;
+    while got < start.len() {
+        match f.read(&mut start[got..]) {
+            Ok(0) => break,
+            Ok(n) => got += n,
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
+            Err(e) => return Err(ServerError::io(&format!("read {}", file.display()), e)),
+        }
+    }
+    let start = &start[..got];
+    if start.starts_with(DUMP_MAGIC) {
+        Ok(Content::Dump)
+    } else if bundle::starts_like_bundle(start) {
+        Ok(Content::Bundle)
+    } else {
+        Err(ServerError::new(
+            "BACKUP_CORRUPT",
+            "this file is not a Gomfeed backup",
+        ))
+    }
+}
+
 /// The manifest of a bundle of the dump in the data folder: what its description says.
 pub fn manifest_of(paths: &Paths, dump: &Path) -> Manifest {
     let name = dump
@@ -524,6 +624,8 @@ pub fn copy_out(
         .ok_or_else(|| ServerError::new("BACKUP_FAILED", "not a backup file"))?;
     std::fs::create_dir_all(folder)
         .map_err(|e| ServerError::io(&format!("copy the backup to {}", folder.display()), e))?;
+    // Another computer may be writing to a shared folder: only its old leftovers go.
+    bundle::sweep_partials(folder, Some(STALE_PARTIAL));
     let out = folder.join(format!("{stem}.{}", bundle::EXTENSION));
     bundle::pack(&out, dump, &manifest_of(paths, dump), config, password)?;
     Ok(out)
@@ -737,7 +839,7 @@ mod tests {
     fn only_automatic_backups_past_the_number_kept_are_deleted() {
         let (tmp, paths) = data("prune");
         let folder = tmp.join("copies");
-        // Oldest first: an undescribed dump counts as automatic.
+        // Oldest first: an undescribed dump shows as automatic but is never deleted.
         let stems = [
             ("hub-2026-11-01T00-00-00-000Z", None),
             ("hub-2026-11-02T00-00-00-000Z", Some(Kind::BeforeUpdate)),
@@ -751,27 +853,94 @@ mod tests {
             copy_out(&paths, &file, &folder, None, None).unwrap();
         }
         let gone = prune(&paths, Some(&folder), 2);
-        assert_eq!(
-            gone,
-            [
-                "hub-2026-11-03T00-00-00-000Z.dump",
-                "hub-2026-11-01T00-00-00-000Z.dump"
-            ]
+        assert_eq!(gone, ["hub-2026-11-03T00-00-00-000Z.dump"]);
+        assert!(
+            paths
+                .backups()
+                .join("hub-2026-11-01T00-00-00-000Z.dump")
+                .exists()
         );
-        for (stem, _) in [stems[0], stems[2]] {
-            assert!(!paths.backups().join(format!("{stem}.dump")).exists());
-            assert!(!paths.backups().join(format!("{stem}.json")).exists());
-            assert!(!folder.join(format!("{stem}.gfbackup")).exists());
-        }
+        let (stem, _) = stems[2];
+        assert!(!paths.backups().join(format!("{stem}.dump")).exists());
+        assert!(!paths.backups().join(format!("{stem}.json")).exists());
+        assert!(!folder.join(format!("{stem}.gfbackup")).exists());
         let left: Vec<_> = list(&paths, Some(&folder))
             .into_iter()
             .map(|b| b.kind)
             .collect();
         assert_eq!(
             left,
-            [Kind::Auto, Kind::Auto, Kind::Manual, Kind::BeforeUpdate]
+            [
+                Kind::Auto,
+                Kind::Auto,
+                Kind::Manual,
+                Kind::BeforeUpdate,
+                Kind::Auto
+            ]
         );
         assert!(prune(&paths, Some(&folder), 2).is_empty());
+        std::fs::remove_dir_all(tmp).unwrap();
+    }
+
+    #[test]
+    fn a_restore_reads_what_a_file_holds_not_its_name() {
+        let (tmp, paths) = data("content");
+        let folder = tmp.join("copies");
+        let file = dump(&paths, A, Some(Kind::Manual));
+        let plain = copy_out(&paths, &file, &folder, None, None).unwrap();
+        let locked = copy_out(&paths, &file, &tmp.join("locked"), None, Some("pw")).unwrap();
+        let renamed = tmp.join("my backup.bin");
+        std::fs::copy(&plain, &renamed).unwrap();
+        assert_eq!(content_of(&file).unwrap(), Content::Dump);
+        assert_eq!(content_of(&plain).unwrap(), Content::Bundle);
+        assert_eq!(content_of(&locked).unwrap(), Content::Bundle);
+        assert_eq!(content_of(&renamed).unwrap(), Content::Bundle);
+        let other = tmp.join("notes.txt");
+        std::fs::write(&other, "hello").unwrap();
+        assert_eq!(content_of(&other).unwrap_err().code, "BACKUP_CORRUPT");
+        std::fs::remove_dir_all(tmp).unwrap();
+    }
+
+    #[test]
+    fn a_bundle_configuration_is_checked_before_use() {
+        let kek = base64::engine::general_purpose::STANDARD.encode([1u8; 32]);
+        let good = |kek: &str, auth: &str| {
+            format!(r#"{{"hubKek":"{kek}","authSecret":"{auth}","integrations":{{}}}}"#)
+        };
+        assert!(Config::parse(good(&kek, "s").as_bytes()).is_ok());
+        for bad in [
+            good("not base64!", "s"),
+            good(
+                &base64::engine::general_purpose::STANDARD.encode([1u8; 16]),
+                "s",
+            ),
+            good(&kek, " "),
+            "{}".to_string(),
+        ] {
+            let e = Config::parse(bad.as_bytes()).unwrap_err();
+            assert_eq!(e.code, "BACKUP_CORRUPT");
+            assert!(!e.message.contains(&kek));
+        }
+    }
+
+    #[test]
+    fn the_configuration_kept_beside_a_dump_goes_with_it() {
+        let (tmp, paths) = data("kept-config");
+        let file = dump(&paths, A, Some(Kind::BeforeUpdate));
+        assert!(kept_config(&paths, &file).unwrap().is_none());
+        let config = Config {
+            hub_kek: base64::engine::general_purpose::STANDARD.encode([2u8; 32]),
+            auth_secret: "x".repeat(40),
+            integrations: Integrations::default(),
+        };
+        keep_config(&paths, &file, &config).unwrap();
+        assert_eq!(kept_config(&paths, &file).unwrap(), Some(config.clone()));
+        // Not a backup of its own, and deleted with the backup.
+        assert_eq!(list(&paths, None).len(), 1);
+        // Only a dump of the data folder keeps one.
+        assert!(keep_config(&paths, &tmp.join(format!("{A}.dump")), &config).is_err());
+        delete(&paths, None, &format!("{A}.dump")).unwrap();
+        assert!(!paths.backups().join(format!("{A}.config.json")).exists());
         std::fs::remove_dir_all(tmp).unwrap();
     }
 

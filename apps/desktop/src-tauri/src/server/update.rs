@@ -9,7 +9,6 @@
 //! the next start does not undo finished work.
 use super::backup::{self, Config, Kind, Settings};
 use super::bundle;
-use super::integrations::Integrations;
 use super::postgres::Postgres;
 use super::secrets::{self, Secrets};
 use super::services::Layout;
@@ -33,8 +32,6 @@ pub const FIRST_CHECK: Duration = Duration::from_secs(10 * 60);
 const BACKUP_RETRY: Duration = Duration::from_secs(60 * 60);
 /// How long `hub system check-secrets` may take after a restore.
 const CHECK_SECRETS_TIMEOUT: Duration = Duration::from_secs(5 * 60);
-/// Beside the configuration files, the copy a restore keeps of this computer's until it is done.
-const BEFORE_RESTORE: &str = "before-restore";
 
 /// Work in progress, written before the database is touched and removed once the new state runs.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -250,72 +247,32 @@ impl Supervisor {
         ));
         payload::set_current(&self.paths, from)?;
         self.edit_saved(|s| s.version = Some(from.into()));
-        self.put_back_config()?;
+        // A restore that replaced the configuration kept this computer's beside the dump.
+        if let Some(config) = backup::kept_config(&self.paths, dump)? {
+            self.put_config(&config)?;
+        }
         self.replace_with(&self.paths.payload(from), dump)?;
         self.commit(dump);
         Ok(())
     }
 
-    /// The files a restore may replace with another computer's configuration.
-    fn config_files(&self) -> [PathBuf; 2] {
-        [self.paths.secrets(), self.paths.integrations()]
-    }
-
-    fn kept_copy(file: &Path) -> PathBuf {
-        let name = file.file_name().unwrap_or_default().to_string_lossy();
-        file.with_file_name(format!("{name}.{BEFORE_RESTORE}"))
-    }
-
     /// Writes the encryption keys and integrations of `config`, keeping this computer's database
-    /// passwords, after keeping a copy of what was there for a roll back.
+    /// passwords.
     fn put_config(&self, config: &Config) -> Result<(), ServerError> {
         let mut secrets = secrets::load_or_create(&self.paths.secrets())?;
-        let integrations = Integrations::load(&self.paths.integrations())?;
-        let fail = |e| ServerError::io("keep a copy of the configuration", e);
-        let [secrets_file, integrations_file] = self.config_files();
-        secrets::write_private(
-            &Self::kept_copy(&secrets_file),
-            &serde_json::to_vec_pretty(&secrets).expect("secrets serialize"),
-        )
-        .map_err(fail)?;
-        secrets::write_private(
-            &Self::kept_copy(&integrations_file),
-            &serde_json::to_vec_pretty(&integrations).expect("integrations serialize"),
-        )
-        .map_err(fail)?;
         secrets.hub_kek = config.hub_kek.clone();
         secrets.auth_secret = config.auth_secret.clone();
         secrets::write_private(
-            &secrets_file,
+            &self.paths.secrets(),
             &serde_json::to_vec_pretty(&secrets).expect("secrets serialize"),
         )
         .map_err(|e| ServerError::io("write the restored keys", e))?;
-        config.integrations.save(&integrations_file)
-    }
-
-    /// Puts back the configuration a restore replaced, when it kept a copy.
-    fn put_back_config(&self) -> Result<(), ServerError> {
-        for file in self.config_files() {
-            let copy = Self::kept_copy(&file);
-            if copy.is_file() {
-                std::fs::rename(&copy, &file)
-                    .map_err(|e| ServerError::io(&format!("put back {}", file.display()), e))?;
-            }
-        }
-        Ok(())
-    }
-
-    /// Drops the copies of the configuration once a restore is done.
-    fn drop_kept_config(&self) {
-        for file in self.config_files() {
-            let _ = std::fs::remove_file(Self::kept_copy(&file));
-        }
+        config.integrations.save(&self.paths.integrations())
     }
 
     /// Marks the task whose marker names `dump` as done: removes the marker, or when that fails,
     /// records the dump so the next start leaves the work as it is. True when the marker is gone.
     fn commit(&self, dump: &Path) -> bool {
-        self.drop_kept_config();
         match Marker::clear(&self.paths) {
             Ok(()) => true,
             Err(e) => {
@@ -329,6 +286,8 @@ impl Supervisor {
     /// Finishes what an earlier run left half done (the app ended during an update or a restore).
     /// Called by every start, before anything runs.
     pub(super) fn recover(&self) -> Result<(), ServerError> {
+        // A bundle being opened when the app ended left its dump half written.
+        bundle::sweep_partials(&self.paths.root, None);
         let Some(marker) = Marker::load(&self.paths)? else {
             return Ok(());
         };
@@ -381,8 +340,6 @@ impl Supervisor {
     /// first steps of an update or a restore. Nothing runs. On failure the marker is removed again:
     /// nothing was changed.
     fn begin(&self, from: &str, to: &str, progress: &dyn Fn(Step)) -> Result<PathBuf, ServerError> {
-        // Copies of the configuration belong to a marker; without one they are left over.
-        self.drop_kept_config();
         let mut marker = Marker {
             from: from.into(),
             to: to.into(),
@@ -677,25 +634,29 @@ impl Supervisor {
         backup::check_space(&self.paths, 0)?;
         self.set_work(|w| w.task = Some(Task::Backup));
         let version = payload::current_version(&self.paths).unwrap_or_default();
-        let result = secrets::load_or_create(&self.paths.secrets()).and_then(|s| {
-            let dump = backup::take(&layout, &self.paths, &s, port, &self.job, kind, &version)?;
+        let taken = secrets::load_or_create(&self.paths.secrets()).and_then(|s| {
+            backup::take(&layout, &self.paths, &s, port, &self.job, kind, &version)
+                .map(|dump| (s, dump))
+        });
+        let result = taken.as_ref().map_err(Clone::clone).and_then(|(s, dump)| {
             if let Some(folder) = &settings.backup_folder {
                 let config = if bundled.with_config {
-                    Some(Config::of(&self.paths, &s)?.to_json())
+                    Some(Config::of(&self.paths, s)?.to_json())
                 } else {
                     None
                 };
                 backup::copy_out(
                     &self.paths,
-                    &dump,
+                    dump,
                     folder,
                     config.as_deref(),
                     bundled.password.as_deref(),
                 )?;
             }
-            Ok(dump)
+            Ok(dump.clone())
         });
-        if kind == Kind::Auto && result.is_ok() {
+        // A new automatic backup in the data folder counts even when its copy failed.
+        if kind == Kind::Auto && taken.is_ok() {
             for gone in backup::prune(
                 &self.paths,
                 settings.backup_folder.as_deref(),
@@ -717,6 +678,16 @@ impl Supervisor {
     /// Deletes the backup `name` in the data folder and the user's folder.
     pub fn delete_backup(&self, name: &str) -> Result<(), ServerError> {
         let _guard = self.maint.lock().unwrap();
+        // The dump an unfinished update or restore would put back stays.
+        let pending = Marker::load(&self.paths)?
+            .and_then(|m| m.dump)
+            .and_then(|d| d.file_name().map(|n| n.to_string_lossy().into_owned()));
+        if pending.is_some_and(|dump| backup::same_backup(&dump, name)) {
+            return Err(ServerError::new(
+                "BACKUP_IN_USE",
+                "this backup holds the data an unfinished update or restore puts back",
+            ));
+        }
         let folder = Settings::load(&self.paths).backup_folder;
         backup::delete(&self.paths, folder.as_deref(), name)?;
         self.note(&format!("backup {name} deleted"));
@@ -777,11 +748,9 @@ impl Supervisor {
         let current = payload::current_version(&self.paths)
             .ok_or_else(|| ServerError::new("NO_PAYLOAD", "no server is installed"))?;
         self.check_no_marker()?;
-        let is_bundle = file
-            .file_name()
-            .is_some_and(|n| backup::is_bundle(&n.to_string_lossy()));
-        // Opened before anything stops: a wrong password or a newer server changes nothing.
-        let unpacked = if is_bundle {
+        // Read before anything stops: a wrong file, a wrong password or a newer server changes nothing.
+        let content = backup::content_of(file)?;
+        let unpacked = if content == backup::Content::Bundle {
             backup::check_space(&self.paths, file_len(file))?;
             let unpacked = bundle::unpack(file, password, &self.paths.root)?;
             if payload::newer(&unpacked.manifest.server_version, &current) {
@@ -798,9 +767,10 @@ impl Supervisor {
             backup::check_space(&self.paths, 0)?;
             None
         };
-        let config = match unpacked.as_ref().and_then(|u| u.config.as_deref()) {
-            Some(bytes) => Some(Config::parse(bytes)?),
-            None => None,
+        let config = match &unpacked {
+            Some(u) => u.config.as_deref().map(Config::parse).transpose()?,
+            // A dump taken before a restore replaced the configuration goes back with it.
+            None => backup::kept_config(&self.paths, file)?,
         };
         let dump = unpacked
             .as_ref()
@@ -829,7 +799,8 @@ impl Supervisor {
             .map_err(|e| self.resume(e, progress))?;
         progress(Step::Restore);
         let restored = self
-            .replace_with(&self.paths.payload(current), file)
+            .keep_own_config(&before, config.is_some())
+            .and_then(|_| self.replace_with(&self.paths.payload(current), file))
             .and_then(|_| config.map_or(Ok(()), |c| self.put_config(c)))
             .and_then(|_| self.start_locked(Source::Download, progress));
         match restored {
@@ -858,6 +829,16 @@ impl Supervisor {
         }
     }
 
+    /// Before a restore replaces the configuration: keeps this computer's beside `before`, the dump of its
+    /// data, so going back to that dump (a roll back, or a restore of it later) brings its keys too.
+    fn keep_own_config(&self, before: &Path, replaced: bool) -> Result<(), ServerError> {
+        if !replaced {
+            return Ok(());
+        }
+        let secrets = secrets::load_or_create(&self.paths.secrets())?;
+        backup::keep_config(&self.paths, before, &Config::of(&self.paths, &secrets)?)
+    }
+
     /// Whether the running server's encryption key reads every secret stored in its data.
     fn check_keys(&self) -> Keys {
         let cmd = {
@@ -870,13 +851,15 @@ impl Supervisor {
             services::hub_cli_command(&run.layout, env, &["system", "check-secrets"])
         };
         match run_captured(cmd, &self.job, CHECK_SECRETS_TIMEOUT) {
-            Ok(Some(out)) if out.code == Some(0) => Keys::Readable,
-            Ok(Some(out)) if out.code == Some(1) => Keys::Unreadable,
-            Ok(out) => {
+            Ok(Some(out)) => keys_from(out.code, &out.stdout).unwrap_or_else(|| {
                 self.note(&format!(
-                    "checking the keys after the restore failed: {:?}",
-                    out.map(|o| o.code)
+                    "checking the keys after the restore failed: exit {:?}",
+                    out.code
                 ));
+                Keys::Unchecked
+            }),
+            Ok(None) => {
+                self.note("checking the keys after the restore took too long");
                 Keys::Unchecked
             }
             Err(e) => {
@@ -921,8 +904,9 @@ impl Supervisor {
         let due = backup::due(&self.paths, &settings.schedule, &jiff::Zoned::now());
         if !low && now >= retry_at && due {
             // Never a password: nothing keeps one for the scheduled backups.
+            // The configuration only goes in the folder's copy: without a folder, the backup is taken.
             let bundled = Bundled {
-                with_config: settings.with_config,
+                with_config: settings.with_config && settings.backup_folder.is_some(),
                 password: None,
             };
             match self.back_up_locked(Kind::Auto, &bundled) {
@@ -952,6 +936,23 @@ impl Supervisor {
         if let Err(e) = self.apply(want, progress) {
             self.note(&format!("the server update failed: {e}"));
         }
+    }
+}
+
+/// What `hub system check-secrets` found, from its exit code and its line `secrets: N readable, M
+/// failed`. None when it did not get to count: it also exits 1 on a configuration or database error.
+fn keys_from(code: Option<i32>, stdout: &str) -> Option<Keys> {
+    let line = stdout
+        .lines()
+        .rev()
+        .find_map(|l| l.trim().strip_prefix("secrets: "))?;
+    let (readable, failed) = line.split_once(", ")?;
+    readable.strip_suffix(" readable")?.parse::<u64>().ok()?;
+    let failed: u64 = failed.strip_suffix(" failed")?.parse().ok()?;
+    match (code, failed) {
+        (Some(0), 0) => Some(Keys::Readable),
+        (Some(1), 1..) => Some(Keys::Unreadable),
+        _ => None,
     }
 }
 
@@ -986,6 +987,7 @@ fn file_len(path: &Path) -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::server::integrations::Integrations;
 
     #[test]
     fn reads_the_postgres_major_version() {
@@ -1080,6 +1082,17 @@ mod tests {
         std::fs::remove_dir_all(tmp).unwrap();
     }
 
+    fn other_config() -> Config {
+        Config {
+            hub_kek: base64::Engine::encode(&base64::engine::general_purpose::STANDARD, [7u8; 32]),
+            auth_secret: "b".repeat(44),
+            integrations: Integrations {
+                admins: vec!["7f9c2b1e-4d3a-4f5b-9c8d-1a2b3c4d5e6f".into()],
+                ..Integrations::default()
+            },
+        }
+    }
+
     #[test]
     fn a_restored_configuration_keeps_the_database_passwords_and_can_be_undone() {
         let tmp = super::super::test_dir("restore-config");
@@ -1087,15 +1100,11 @@ mod tests {
         paths.prepare().unwrap();
         let sup = Supervisor::new(paths.clone(), false).unwrap();
         let mine = secrets::load_or_create(&paths.secrets()).unwrap();
-        let config = Config {
-            hub_kek: "a".repeat(44),
-            auth_secret: "b".repeat(44),
-            integrations: Integrations {
-                admins: vec!["7f9c2b1e-4d3a-4f5b-9c8d-1a2b3c4d5e6f".into()],
-                ..Integrations::default()
-            },
-        };
+        let before = paths.backups().join("hub-2026-12-01T00-00-00-000Z.dump");
+        std::fs::write(&before, "PGDMP").unwrap();
+        let config = other_config();
 
+        sup.keep_own_config(&before, true).unwrap();
         sup.put_config(&config).unwrap();
         let now = secrets::load_or_create(&paths.secrets()).unwrap();
         assert_eq!(now.hub_kek, config.hub_kek);
@@ -1110,30 +1119,69 @@ mod tests {
             config.integrations
         );
 
-        // A roll back puts this computer's configuration back.
-        sup.put_back_config().unwrap();
+        // The dump taken before keeps this computer's configuration, for a roll back or a later
+        // restore of it; a commit does not drop it.
+        assert!(sup.commit(&before));
+        let kept = backup::kept_config(&paths, &before).unwrap().unwrap();
+        assert_eq!(kept.hub_kek, mine.hub_kek);
+        assert_eq!(kept.auth_secret, mine.auth_secret);
+        assert_eq!(kept.integrations, Integrations::default());
+        sup.put_config(&kept).unwrap();
         let back = secrets::load_or_create(&paths.secrets()).unwrap();
         assert_eq!(back.hub_kek, mine.hub_kek);
-        assert_eq!(back.auth_secret, mine.auth_secret);
-        assert_eq!(
-            Integrations::load(&paths.integrations()).unwrap(),
-            Integrations::default()
-        );
-        for file in sup.config_files() {
-            assert!(!Supervisor::kept_copy(&file).exists());
-        }
+        assert_eq!(back.postgres, mine.postgres);
 
-        // A finished restore drops the copies and keeps what it wrote.
-        sup.put_config(&config).unwrap();
-        sup.drop_kept_config();
-        for file in sup.config_files() {
-            assert!(!Supervisor::kept_copy(&file).exists());
-        }
-        sup.put_back_config().unwrap();
-        assert_eq!(
-            secrets::load_or_create(&paths.secrets()).unwrap().hub_kek,
-            config.hub_kek
-        );
+        // Nothing is kept when the restore leaves the configuration as it is.
+        let plain = paths.backups().join("hub-2026-12-02T00-00-00-000Z.dump");
+        std::fs::write(&plain, "PGDMP").unwrap();
+        sup.keep_own_config(&plain, false).unwrap();
+        assert!(backup::kept_config(&paths, &plain).unwrap().is_none());
         std::fs::remove_dir_all(tmp).unwrap();
+    }
+
+    #[test]
+    fn the_dump_an_unfinished_task_puts_back_is_not_deleted() {
+        let tmp = super::super::test_dir("delete-pending");
+        let paths = Paths::new(&tmp);
+        paths.prepare().unwrap();
+        let sup = Supervisor::new(paths.clone(), false).unwrap();
+        let dump = paths.backups().join("hub-2026-12-01T00-00-00-000Z.dump");
+        std::fs::write(&dump, "PGDMP").unwrap();
+        Marker {
+            from: "1.0.0".into(),
+            to: "1.0.0".into(),
+            dump: Some(dump.clone()),
+        }
+        .save(&paths)
+        .unwrap();
+        let refused = sup
+            .delete_backup("hub-2026-12-01T00-00-00-000Z.gfbackup")
+            .unwrap_err();
+        assert_eq!(refused.code, "BACKUP_IN_USE");
+        assert!(dump.exists());
+        Marker::clear(&paths).unwrap();
+        sup.delete_backup("hub-2026-12-01T00-00-00-000Z.dump")
+            .unwrap();
+        assert!(!dump.exists());
+        std::fs::remove_dir_all(tmp).unwrap();
+    }
+
+    #[test]
+    fn the_key_check_counts_only_what_it_read() {
+        let done = "secrets: 12 readable, 0 failed\n";
+        let failed = "failed: workspace 1: bad tag\nsecrets: 3 readable, 2 failed\n";
+        assert_eq!(keys_from(Some(0), done), Some(Keys::Readable));
+        assert_eq!(keys_from(Some(1), failed), Some(Keys::Unreadable));
+        // Exit 1 without the count is a configuration or database error.
+        assert_eq!(keys_from(Some(1), "Invalid environment\n"), None);
+        assert_eq!(keys_from(Some(1), done), None);
+        assert_eq!(keys_from(None, done), None);
+        assert_eq!(
+            keys_from(
+                Some(0),
+                "secrets: 0 readable, 0 failed\nno secrets stored\n"
+            ),
+            Some(Keys::Readable)
+        );
     }
 }
