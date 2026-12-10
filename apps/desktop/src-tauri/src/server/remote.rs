@@ -38,7 +38,9 @@ const LOST_AFTER: u32 = 2;
 /// The tunnel's program name, without the platform's suffix.
 const TUNNEL: &str = "gomfeed-tunnel";
 /// The file in the tunnel's folder that holds its tailnet sign-in.
-pub const STATE_FILE: &str = "tailscaled.state";
+const STATE_FILE: &str = "tailscaled.state";
+/// The key in the tunnel's state file that only a finished sign-in writes.
+const SIGNED_IN_KEY: &str = "_current-profile";
 
 /// Where sharing stands, for the window.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize)]
@@ -394,6 +396,15 @@ impl Supervisor {
         self.share_busy.load(Ordering::SeqCst)
     }
 
+    /// The tunnel keeps a computer of its own in Tailscale, which signing out forgets. tsnet writes
+    /// its state file on the first start; the current profile appears in it once a sign-in finished.
+    pub fn tunnel_signed_in(&self) -> bool {
+        std::fs::read(self.paths.tunnel().join(STATE_FILE))
+            .ok()
+            .and_then(|raw| serde_json::from_slice::<serde_json::Map<_, _>>(&raw).ok())
+            .is_some_and(|state| state.contains_key(SIGNED_IN_KEY))
+    }
+
     /// Whether sharing is on: the public address the hub is told, even while it does not work.
     pub fn public_origin(&self) -> Option<String> {
         super::Saved::load(&self.paths).share
@@ -648,9 +659,9 @@ impl Supervisor {
     /// Signs the tunnel out of Tailscale and forgets its computer: sharing goes off, and the next
     /// turning on signs in again, to whichever account the person picks.
     pub fn sign_out(&self) -> Result<(), ServerError> {
-        let _flight = self.begin_share()?;
+        let _flight = self.begin_sign_out()?;
         self.stop_tunnel();
-        if self.paths.tunnel().join(STATE_FILE).exists() {
+        if self.tunnel_signed_in() {
             self.log_out_tunnel();
         }
         match std::fs::remove_dir_all(self.paths.tunnel()) {
@@ -665,6 +676,14 @@ impl Supervisor {
         self.use_share(None)
     }
 
+    /// Holds off every turning on and every check's start of a tunnel while the node folder goes:
+    /// a check that already passed its pending test sees the cancel and starts nothing.
+    fn begin_sign_out(&self) -> Result<ShareFlight<'_>, ServerError> {
+        let flight = self.begin_share()?;
+        self.cancel_share();
+        Ok(flight)
+    }
+
     /// Tells Tailscale the tunnel's computer signs out, so it leaves the tailnet's list. A failure
     /// (no network) is noted and passed over: the sign-in is forgotten on this computer either way.
     pub(super) fn log_out_tunnel(&self) {
@@ -675,10 +694,14 @@ impl Supervisor {
         let cmd = tunnel_command(&exe, "logout", &self.paths);
         match run_captured(cmd, &self.job, LOGOUT_WITHIN) {
             Ok(Some(out)) if out.code == Some(0) => {}
-            Ok(Some(out)) => self.note(&format!(
-                "the tunnel did not sign out of Tailscale (exit code {:?}); tunnel.log may say why",
-                out.code
-            )),
+            Ok(Some(out)) => {
+                let mut log = super::log::RotatingLog::open(self.paths.logs().join("tunnel.log"));
+                out.stderr.lines().for_each(|line| log.line(line));
+                self.note(&format!(
+                    "the tunnel did not sign out of Tailscale (exit code {:?}); tunnel.log says why",
+                    out.code
+                ));
+            }
             Ok(None) => self.note("the tunnel did not sign out of Tailscale in time"),
             Err(e) => self.note(&format!("the tunnel's sign-out did not start: {e}")),
         }
@@ -994,7 +1017,7 @@ mod tests {
                     r#"#!/bin/sh
 echo "$*" >> "{dir}/calls"
 case "$1" in
-  logout) exit 0 ;;
+  logout) [ -f "{dir}/logout-fails" ] && {{ echo "logout: no network" >&2; exit 1; }}; exit 0 ;;
   serve) ;;
   *) exit 2 ;;
 esac
@@ -1340,15 +1363,44 @@ cat > /dev/null
             assert_eq!(res.unwrap_err().code, "SHARE_BROKEN");
         }
 
+        const SIGNED_IN_STATE: &str = r#"{"_machinekey":"a","_current-profile":"b"}"#;
+
+        #[test]
+        fn no_tunnel_starts_while_signing_out() {
+            let fake = Fake::new("tunnel-signout-race", "").running().sharing();
+            let flight = fake.sup.begin_sign_out().unwrap();
+            // A check that passed its pending test before the sign-out began.
+            assert_eq!(fake.sup.ensure_tunnel().unwrap_err().code, "CANCELLED");
+            assert_eq!(fake.serves(), 0);
+            drop(flight);
+        }
+
+        #[test]
+        fn a_failed_logout_says_why_in_the_tunnel_log() {
+            let fake = Fake::new("tunnel-logout-fails", "").sharing();
+            let node = fake.sup.paths.tunnel();
+            std::fs::create_dir_all(&node).unwrap();
+            std::fs::write(node.join(STATE_FILE), SIGNED_IN_STATE).unwrap();
+            std::fs::write(fake.dir.join("logout-fails"), "").unwrap();
+            fake.sup.sign_out().unwrap();
+            let log = std::fs::read_to_string(fake.sup.paths.logs().join("tunnel.log")).unwrap();
+            assert!(log.contains("logout: no network"), "{log}");
+            assert!(!node.exists(), "forgotten here either way");
+        }
+
         #[test]
         fn signing_out_logs_the_tunnel_out_and_forgets_its_node() {
             let fake = Fake::new("tunnel-signout", "").sharing();
             let node = fake.sup.paths.tunnel();
             std::fs::create_dir_all(&node).unwrap();
-            std::fs::write(node.join(STATE_FILE), "{}").unwrap();
+            std::fs::write(node.join(STATE_FILE), r#"{"_machinekey":"a"}"#).unwrap();
+            assert!(!fake.sup.tunnel_signed_in(), "started, never signed in");
+            std::fs::write(node.join(STATE_FILE), SIGNED_IN_STATE).unwrap();
+            assert!(fake.sup.tunnel_signed_in());
             fake.sup.sign_out().unwrap();
             assert!(fake.calls().starts_with("logout --dir"), "{}", fake.calls());
             assert!(!node.exists());
+            assert!(!fake.sup.tunnel_signed_in());
             assert_eq!(fake.sup.public_origin(), None);
             assert_eq!(fake.sup.share().step, ShareStep::Off);
             // Signed out already: nothing to tell Tailscale.
@@ -1365,7 +1417,7 @@ cat > /dev/null
             let fake = Fake::new("tunnel-delete-signed-in", "");
             let node = fake.sup.paths.tunnel();
             std::fs::create_dir_all(&node).unwrap();
-            std::fs::write(node.join(STATE_FILE), "{}").unwrap();
+            std::fs::write(node.join(STATE_FILE), SIGNED_IN_STATE).unwrap();
             fake.sup.delete_data().unwrap();
             assert!(fake.calls().starts_with("logout --dir"), "{}", fake.calls());
             assert!(!fake.sup.paths.root.exists());

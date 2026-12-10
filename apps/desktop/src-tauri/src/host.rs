@@ -394,6 +394,8 @@ pub struct ShareState {
     pub error: Option<UiError>,
     /// A turning on runs, maybe started before the window opened.
     pub pending: bool,
+    /// The tunnel has a Tailscale sign-in to forget (`share_sign_out`).
+    pub signed_in: bool,
 }
 
 #[tauri::command]
@@ -402,6 +404,7 @@ pub fn share_state(state: AppState<'_>) -> ShareState {
     let share = sup.map(|sup| sup.share()).unwrap_or_default();
     ShareState {
         pending: sup.is_some_and(|sup| sup.share_pending()),
+        signed_in: sup.is_some_and(|sup| sup.tunnel_signed_in()),
         step: share.step,
         url: share.url,
         has_link: share.link.is_some(),

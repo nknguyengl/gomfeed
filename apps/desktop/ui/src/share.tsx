@@ -36,8 +36,12 @@ export function ShareSection(props: { bridge: Bridge; lang: Lang; reload: string
   const [share, setShare] = useState<ShareState | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<UiError | null>(null);
+  // Which action the error came from, so its retry runs that action again.
+  const [failed, setFailed] = useState<'turnOn' | 'signOut' | null>(null);
   const [qr, setQr] = useState<string[] | null>(null);
   const [copied, setCopied] = useState(false);
+  // Signing out asks first, then runs.
+  const [signOutStep, setSignOutStep] = useState<null | 'ask' | 'busy'>(null);
 
   const load = useCallback(async () => {
     try {
@@ -51,8 +55,9 @@ export function ShareSection(props: { bridge: Bridge; lang: Lang; reload: string
     void load();
   }, [load, props.reload]);
 
-  // Turning on may also run on from before the window opened.
-  const inFlight = busy || share?.pending === true;
+  // Turning on may also run on from before the window opened. Nothing else starts while signing out.
+  const signingOut = signOutStep === 'busy';
+  const inFlight = busy || signingOut || share?.pending === true;
   const moving = inFlight || share?.step === 'working' || share?.step === 'approve';
   useEffect(() => {
     if (!moving) return;
@@ -77,23 +82,30 @@ export function ShareSection(props: { bridge: Bridge; lang: Lang; reload: string
     };
   }, [bridge, url]);
 
-  const call = async (f: () => Promise<void>) => {
+  const call = async (f: () => Promise<void>, from: 'turnOn' | 'signOut' | null = null) => {
     setError(null);
     try {
       await f();
     } catch (err) {
       setError(asUiError(err));
+      setFailed(from);
     }
     await load();
   };
 
   const turnOn = async () => {
     setBusy(true);
-    await call(bridge.shareOn);
+    await call(bridge.shareOn, 'turnOn');
     setBusy(false);
   };
   // Also ends a wait for a sign-in or an approval; the turning on then resolves on its own.
   const turnOff = () => void call(bridge.shareOff);
+  const signOut = async () => {
+    setSignOutStep('busy');
+    await call(bridge.shareSignOut, 'signOut');
+    setSignOutStep(null);
+  };
+  const retryFailed = () => void (error && failed === 'signOut' ? signOut() : turnOn());
 
   const copy = async () => {
     if (!url) return;
@@ -120,7 +132,7 @@ export function ShareSection(props: { bridge: Bridge; lang: Lang; reload: string
     </Button>
   );
   const cancel = (
-    <Button variant="ghost" onClick={turnOff}>
+    <Button variant="ghost" disabled={signingOut} onClick={turnOff}>
       {s.cancel}
     </Button>
   );
@@ -138,7 +150,7 @@ export function ShareSection(props: { bridge: Bridge; lang: Lang; reload: string
         <ErrorPanel
           error={failure}
           disabled={inFlight}
-          onAction={(action) => (action === 'openLogs' ? void bridge.openLink('logs') : void turnOn())}
+          onAction={(action) => (action === 'openLogs' ? void bridge.openLink('logs') : retryFailed())}
         />
       )}
 
@@ -166,12 +178,11 @@ export function ShareSection(props: { bridge: Bridge; lang: Lang; reload: string
         <div className="flex flex-wrap items-center gap-3">
           <p className="min-w-0 flex-1 text-sm text-warn">{fill(s.keyDays, { days: share.keyDays })}</p>
           <Button variant="outline" onClick={() => void bridge.openLink('tailscaleAdmin')}>
-            {s.renew}
+            {s.openMachines}
           </Button>
         </div>
       )}
 
-      {step === 'install' && <p className="text-sm">{s.install}</p>}
       {step === 'login' && <p className="text-sm">{s.login}</p>}
       {step === 'connect' && <p className="text-sm">{s.connect}</p>}
       {step === 'approve' && <Working text={s.approve} />}
@@ -184,20 +195,19 @@ export function ShareSection(props: { bridge: Bridge; lang: Lang; reload: string
             {s.turnOn}
           </Button>
         )}
-        {step === 'install' && (
-          <>
-            <Button variant="outline" onClick={() => void bridge.openLink('tailscaleDownload')}>
-              {s.download}
-            </Button>
-            {retry}
-          </>
-        )}
-        {(step === 'login' || step === 'connect') && (
+        {step === 'login' && (
           <>
             {openPage}
-            <Button variant="outline" onClick={() => void bridge.openLink('tailscale')}>
-              {s.openTailscale}
-            </Button>
+            {inFlight ? cancel : retry}
+          </>
+        )}
+        {step === 'connect' && (
+          <>
+            {share.hasLink && (
+              <Button variant="outline" onClick={() => void bridge.openLink('shareLink')}>
+                {s.openMachines}
+              </Button>
+            )}
             {inFlight ? cancel : retry}
           </>
         )}
@@ -210,20 +220,48 @@ export function ShareSection(props: { bridge: Bridge; lang: Lang; reload: string
         {step === 'working' && cancel}
         {step === 'lost' && (
           <>
+            {openPage}
             {failure?.action !== 'retry' && retry}
-            <Button variant="outline" onClick={turnOff}>
+            <Button variant="outline" disabled={signingOut} onClick={turnOff}>
               {s.turnOff}
             </Button>
           </>
         )}
         {step === 'on' && (
-          <Button variant="outline" onClick={turnOff}>
+          <Button variant="outline" disabled={signingOut} onClick={turnOff}>
             {s.turnOff}
           </Button>
         )}
       </Buttons>
 
       {(step === 'off' || step === 'on') && <p className="text-sm text-muted-foreground">{s.signInAgain}</p>}
+
+      {share.signedIn && signOutStep === null && (
+        <Buttons>
+          <Button variant="ghost" disabled={inFlight} onClick={() => setSignOutStep('ask')}>
+            {s.signOut}
+          </Button>
+        </Buttons>
+      )}
+      {signOutStep !== null && (
+        <div role="alertdialog" aria-labelledby={`${id}-signout`} className="flex flex-col gap-2 rounded-lg bg-warn-bg p-3">
+          <p id={`${id}-signout`} className="text-sm">
+            {s.signOutBody}
+          </p>
+          <Buttons>
+            <Button variant="destructive" disabled={inFlight} onClick={() => void signOut()}>
+              {signingOut && <Spinner aria-hidden />}
+              {s.signOutConfirm}
+            </Button>
+            <Button variant="outline" onClick={() => void bridge.openLink('tailscaleAdmin')}>
+              {s.openMachines}
+            </Button>
+            <Button variant="ghost" disabled={signingOut} onClick={() => setSignOutStep(null)}>
+              {s.cancel}
+            </Button>
+          </Buttons>
+        </div>
+      )}
     </section>
   );
 }

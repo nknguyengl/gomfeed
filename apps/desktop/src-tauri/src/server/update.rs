@@ -632,7 +632,7 @@ impl Supervisor {
         self.set_work(|w| w.task = Some(Task::Delete));
         self.stop();
         // The tunnel's sign-in goes with the folder: its computer leaves the tailnet's list first.
-        if self.paths.tunnel().join(super::remote::STATE_FILE).exists() {
+        if self.tunnel_signed_in() {
             self.log_out_tunnel();
         }
         let result = self.stop_postgres().and_then(|()| self.paths.delete());

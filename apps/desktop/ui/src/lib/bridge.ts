@@ -16,8 +16,6 @@ export type LinkKind =
   | 'hub'
   | 'chromeDownload'
   | 'logs'
-  | 'tailscaleDownload'
-  | 'tailscale'
   | 'tailscaleAdmin'
   | 'shareLink'
   | { guide: Guide };
@@ -135,7 +133,7 @@ export interface ServerData {
 }
 
 /** Where turning sharing on stands: each step the person takes, then on, or lost once it stopped working. */
-export type ShareStep = 'off' | 'install' | 'login' | 'connect' | 'approve' | 'working' | 'on' | 'lost';
+export type ShareStep = 'off' | 'login' | 'connect' | 'approve' | 'working' | 'on' | 'lost';
 
 /** Sharing the server on the internet through Tailscale. */
 export interface ShareState {
@@ -149,6 +147,8 @@ export interface ShareState {
   error: UiError | null;
   /** A turning on runs, maybe started before the window opened. */
   pending: boolean;
+  /** The tunnel has a Tailscale sign-in to forget (`shareSignOut`). */
+  signedIn: boolean;
 }
 
 export type Checked = { outcome: 'upToDate' } | { outcome: 'updated'; version: string };
@@ -239,6 +239,8 @@ export const bridge = {
   shareOff: () => invoke<void>('share_off'),
   /** The public address as a QR code: one string of `1` (dark) and `0` per row. */
   shareQr: () => invoke<string[] | null>('share_qr'),
+  /** Turns sharing off and forgets the tunnel's Tailscale sign-in; the next turning on signs in again. */
+  shareSignOut: () => invoke<void>('share_sign_out'),
   integrationsState: () => invoke<Integrations>('integrations_state'),
   /** Saved once the hub accepts it, the hub restarted with it; else what the hub refused, nothing saved. */
   saveIntegrations: (change: IntegrationsChange) => invoke<{ issues: Issue[] }>('save_integrations', { change }),
