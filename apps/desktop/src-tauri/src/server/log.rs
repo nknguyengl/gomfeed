@@ -1,5 +1,5 @@
 //! Per-service log files with a size cap: `hub.log` rolls over to `hub.log.1`, `.2`, … and the oldest
-//! is dropped.
+//! is dropped. The supervisor's own log, whose sentences carry no time, gets a UTC stamp per line.
 use std::fs::{File, OpenOptions};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
@@ -10,6 +10,8 @@ use std::thread;
 pub const MAX_BYTES: u64 = 5 * 1024 * 1024;
 /// Rolled-over files kept beside the live one.
 pub const KEEP: usize = 3;
+/// The supervisor's event log: its lines are stamped, so the window can place them among the others.
+pub const EVENTS: &str = "supervisor.log";
 
 pub struct RotatingLog {
     path: PathBuf,
@@ -17,6 +19,7 @@ pub struct RotatingLog {
     keep: usize,
     file: Option<File>,
     size: u64,
+    stamped: bool,
 }
 
 impl RotatingLog {
@@ -27,12 +30,14 @@ impl RotatingLog {
     pub fn with_limits(path: impl Into<PathBuf>, max: u64, keep: usize) -> Self {
         let path = path.into();
         let size = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
+        let stamped = path.file_name().is_some_and(|n| n == EVENTS);
         Self {
             path,
             max,
             keep,
             file: None,
             size,
+            stamped,
         }
     }
 
@@ -54,6 +59,11 @@ impl RotatingLog {
 
     /// Appends one line. Errors are dropped: a full disk must not stop the service it logs.
     pub fn line(&mut self, text: &str) {
+        let text = if self.stamped {
+            format!("{} {text}", super::logs::utc_stamp(std::time::SystemTime::now()))
+        } else {
+            text.to_string()
+        };
         let len = text.len() as u64 + 1;
         if self.size > 0 && self.size + len > self.max {
             self.rotate();
@@ -128,6 +138,19 @@ mod tests {
             assert!(std::fs::metadata(p).unwrap().len() <= 20);
         }
         assert_eq!(tail(&path, 1), "line 0009");
+        std::fs::remove_dir_all(tmp).unwrap();
+    }
+
+    #[test]
+    fn stamps_only_the_supervisor_log() {
+        let tmp = super::super::test_dir("log-stamp");
+        RotatingLog::open(tmp.join(EVENTS)).line("the hub restarted");
+        RotatingLog::open(tmp.join("hub.log")).line("plain");
+        let events = tail(&tmp.join(EVENTS), 1);
+        let (stamp, text) = events.split_once(' ').unwrap();
+        assert!(stamp.len() == 20 && stamp.ends_with('Z'), "{stamp}");
+        assert_eq!(text, "the hub restarted");
+        assert_eq!(tail(&tmp.join("hub.log"), 1), "plain");
         std::fs::remove_dir_all(tmp).unwrap();
     }
 

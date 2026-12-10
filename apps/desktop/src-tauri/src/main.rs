@@ -10,6 +10,7 @@ mod cli;
 mod engine;
 mod host;
 mod i18n;
+mod prefs;
 mod process;
 mod server;
 mod state;
@@ -19,8 +20,9 @@ mod wizard;
 
 use app::App;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{Manager, RunEvent, WindowEvent};
-use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
+use tauri_plugin_autostart::MacosLauncher;
 
 /// Started at login: stay in the tray unless something needs the member.
 const TRAY_ARG: &str = "--tray";
@@ -84,6 +86,13 @@ fn main() {
             host::save_integrations,
             host::server_accounts,
             host::open_reset_link,
+            host::stop_server,
+            host::restart_server,
+            host::restart_service,
+            host::server_logs,
+            host::open_logs_folder,
+            host::server_prefs,
+            host::save_server_prefs,
         ])
         .setup(move |tauri_app| {
             #[cfg(target_os = "macos")]
@@ -105,9 +114,14 @@ fn main() {
                 tray::show_wizard(&handle);
                 return Ok(());
             }
-            let autostart = handle.autolaunch();
-            if !autostart.is_enabled().unwrap_or(false) {
-                let _ = autostart.enable();
+            let prefs = app
+                .config_dir
+                .as_deref()
+                .map(prefs::Prefs::load)
+                .unwrap_or_default();
+            let _ = host::apply_open_at_login(&handle, prefs.open_at_login);
+            if let Some(server) = &app.server {
+                server.set_lan_access(prefs.lan_access);
             }
             tray::create(&handle, &app)?;
             if app.is_server() {
@@ -127,7 +141,17 @@ fn main() {
                 if app.in_applications {
                     // Closing the wizard hides it; the tray stays.
                     api.prevent_close();
-                    let _ = window.hide();
+                    let keep_running = app
+                        .config_dir
+                        .as_deref()
+                        .map(prefs::Prefs::load)
+                        .unwrap_or_default()
+                        .keep_running;
+                    if app.is_server() && !keep_running {
+                        ask_to_quit(window.app_handle(), &app);
+                    } else {
+                        let _ = window.hide();
+                    }
                 }
             }
         })
@@ -157,6 +181,36 @@ fn main() {
                 }
             }
             _ => {}
+        });
+}
+
+/// Set while the "quit and stop the server?" question is open, so a second close does not ask again.
+static ASKING_TO_QUIT: AtomicBool = AtomicBool::new(false);
+
+/// With "keep running" off, closing the server's window quits the app, and the server with it, once
+/// the person agrees: nobody else can open Gomfeed afterwards.
+fn ask_to_quit(handle: &tauri::AppHandle, app: &App) {
+    use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
+    if ASKING_TO_QUIT.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    let t = |key: &str| app.strings.get(key);
+    let handle_for_answer = handle.clone();
+    handle
+        .dialog()
+        .message(t("server.quitOnClose.body"))
+        .title(t("server.quitOnClose.title"))
+        .kind(MessageDialogKind::Warning)
+        .buttons(MessageDialogButtons::OkCancelCustom(
+            t("server.quitOnClose.quit"),
+            t("server.quitOnClose.cancel"),
+        ))
+        .show(move |quit| {
+            ASKING_TO_QUIT.store(false, Ordering::SeqCst);
+            if quit {
+                // An exit with a code is not held back for the tray; `RunEvent::Exit` stops the server.
+                handle_for_answer.exit(0);
+            }
         });
 }
 

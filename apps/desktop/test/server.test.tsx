@@ -1,10 +1,25 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import en from '../ui/i18n/en.json';
-import type { Accounts, Bridge, Integrations, ServerData, ServerState, ShareState, UiError, WindowState, WizardState } from '../ui/src/lib/bridge';
+import type {
+  Accounts,
+  Bridge,
+  Integrations,
+  LogLevel,
+  LogLine,
+  LogSource,
+  ServerData,
+  ServerPrefs,
+  ServerState,
+  ShareState,
+  UiError,
+  WindowState,
+  WizardState,
+} from '../ui/src/lib/bridge';
 import { fill } from '../ui/src/lib/i18n';
 import { Root } from '../ui/src/root';
 import { formatBytes, SERVER_POLL_MS } from '../ui/src/server';
+import { formatUptime } from '../ui/src/control/status-tab';
 import { changeOf } from '../ui/src/integrations';
 import { DELETE_WORD, formatWhen } from '../ui/src/server-data';
 
@@ -19,6 +34,19 @@ const RUNNING: ServerState = {
   error: null,
   dataBytes: 1_234_000_000,
   sharing: false,
+  uptimeSecs: 3 * 3600 + 12 * 60,
+  services: [
+    { name: 'postgres', port: 5433, memBytes: 164_000_000 },
+    { name: 'hub', port: 3001, memBytes: 348_000_000 },
+    { name: 'web', port: 51234, memBytes: 212_000_000 },
+    { name: 'agent', port: null, memBytes: null },
+  ],
+  lanUrl: null,
+  publicUrl: null,
+  backupBytes: 300_000_000,
+  backupCount: 7,
+  freeBytes: 118_000_000_000,
+  dataDir: '/Users/me/Library/Application Support/Gomfeed/server',
 };
 
 const BACKUP_AT = '2026-12-08T02:00:00.000Z';
@@ -60,6 +88,8 @@ const WIZARD: WizardState = {
   localHub: 'http://127.0.0.1:51234',
 };
 
+const PREFS: ServerPrefs = { openAtLogin: true, keepRunning: true, lanAccess: false };
+
 const NO_INTEGRATIONS: Integrations = { values: {}, keysSet: [], admins: [] };
 const NO_ACCOUNTS: Accounts = { accounts: [], adminsMax: 20 };
 
@@ -91,6 +121,13 @@ function fakeBridge(window: Partial<WindowState>, states: ServerState[], over: P
     saveIntegrations: vi.fn(async () => ({ issues: [] })),
     serverAccounts: vi.fn(async () => NO_ACCOUNTS),
     openResetLink: vi.fn(async () => {}),
+    stopServer: vi.fn(async () => {}),
+    restartServer: vi.fn(async () => {}),
+    restartService: vi.fn(async () => {}),
+    serverLogs: vi.fn(async () => []),
+    openLogsFolder: vi.fn(async () => {}),
+    serverPrefs: vi.fn(async () => PREFS),
+    saveServerPrefs: vi.fn(async (prefs: ServerPrefs) => prefs),
     wizardState: vi.fn(async () => WIZARD),
     openLink: vi.fn(async () => true),
     onServerProgress: on('server-progress'),
@@ -164,9 +201,16 @@ describe('the server on this computer', () => {
     const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING]);
     render(<Root bridge={bridge} />);
     await screen.findByText(en.server.runningTitle);
-    for (const name of Object.values(en.server.services)) expect(screen.getByText(name)).toBeTruthy();
+    const parts = within(screen.getByRole('table'));
+    for (const name of Object.values(en.server.services)) expect(parts.getByText(name)).toBeTruthy();
     expect(within(screen.getByRole('main')).getAllByText(en.server.health.up)).toHaveLength(3);
+    // Each part's port and memory as the app measured them; the agent has neither while it is not running.
+    const web = within(parts.getByText(en.server.services.web).closest('tr')!);
+    expect(web.getByText('51234')).toBeTruthy();
+    expect(web.getByText('212 MB')).toBeTruthy();
+    expect(within(parts.getByText(en.server.services.agent).closest('tr')!).getAllByText('—')).toHaveLength(2);
     expect(screen.getByText('http://127.0.0.1:51234')).toBeTruthy();
+    expect(screen.getByText(fill(en.server.status.uptime, { time: '3 h 12 min' }))).toBeTruthy();
     expect(screen.getByText('1.2 GB')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: en.server.open }));
     expect(bridge.openLink).toHaveBeenCalledWith('hub');
@@ -175,7 +219,7 @@ describe('the server on this computer', () => {
   it('sets up collecting on this computer from the running server, and comes back', async () => {
     const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING]);
     render(<Root bridge={bridge} />);
-    fireEvent.click(await screen.findByRole('button', { name: en.server.collectButton }));
+    fireEvent.click(await screen.findByRole('button', { name: en.server.status.agentConnect }));
     await waitFor(() => expect(bridge.wizardState).toHaveBeenCalled());
     fireEvent.click(await screen.findByRole('button', { name: en.app.back }));
     expect(await screen.findByText(en.server.runningTitle)).toBeTruthy();
@@ -809,5 +853,213 @@ describe('the accounts on this server', () => {
     await screen.findByText(en.server.stoppedTitle);
     expect(screen.queryByRole('heading', { name: A.title, level: 2 })).toBeNull();
     expect(stopped.bridge.serverAccounts).not.toHaveBeenCalled();
+  });
+});
+
+describe('the status tab', () => {
+  const ST = en.server.status;
+  const STOPPED = server({ uptimeSecs: null }, { phase: 'stopped', postgres: 'stopped', hub: 'stopped', web: 'stopped', url: null });
+  const LINES: LogLine[] = [
+    { at: Date.UTC(2026, 11, 10, 9, 42, 8), source: 'web', level: 'info', text: 'Ready on http://127.0.0.1:51234' },
+    { at: Date.UTC(2026, 11, 10, 9, 45, 2), source: 'hub', level: 'warn', text: 'source answered slowly' },
+    { at: Date.UTC(2026, 11, 10, 9, 46, 17), source: 'postgres', level: 'error', text: 'FATAL: password authentication failed' },
+  ];
+  const ORDER: LogLevel[] = ['info', 'warn', 'error'];
+  /** Logs the way the app answers: the lines at `level` or worse, from one source or all. */
+  const serverLogs = vi.fn(async (source: LogSource | null, level: LogLevel) =>
+    LINES.filter((l) => (source === null || l.source === source) && ORDER.indexOf(l.level) >= ORDER.indexOf(level)),
+  );
+
+  it('stops the server only once asked again, then offers Start', async () => {
+    const { bridge, fire } = fakeBridge({ screen: 'server' }, [RUNNING]);
+    render(<Root bridge={bridge} />);
+    fireEvent.click(await screen.findByRole('button', { name: ST.stop }));
+    const ask = await screen.findByRole('alertdialog', { name: ST.stopTitle });
+    expect(within(ask).getByText(ST.stopBody)).toBeTruthy();
+    fireEvent.click(within(ask).getByRole('button', { name: en.server.cancel }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    expect(bridge.stopServer).not.toHaveBeenCalled();
+
+    vi.mocked(bridge.serverState).mockResolvedValue(STOPPED);
+    fireEvent.click(screen.getByRole('button', { name: ST.stop }));
+    fireEvent.click(within(await screen.findByRole('alertdialog', { name: ST.stopTitle })).getByRole('button', { name: ST.stop }));
+    await waitFor(() => expect(bridge.stopServer).toHaveBeenCalledTimes(1));
+    act(() => fire('server-changed'));
+    expect(await screen.findByText(en.server.stoppedTitle)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: ST.stop })).toBeNull();
+    // Nothing of a stopped part can be restarted; its logs still can be read.
+    const parts = within(screen.getByRole('table'));
+    expect((parts.getByRole('button', { name: fill(ST.restartPart, { name: 'web server' }) }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: en.server.start }));
+    expect(bridge.startServerAgain).toHaveBeenCalled();
+  });
+
+  it('restarts the whole server once asked again', async () => {
+    const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING]);
+    render(<Root bridge={bridge} />);
+    fireEvent.click(await screen.findByRole('button', { name: ST.restart }));
+    const ask = await screen.findByRole('alertdialog', { name: ST.restartTitle });
+    fireEvent.click(within(ask).getByRole('button', { name: ST.restart }));
+    await waitFor(() => expect(bridge.restartServer).toHaveBeenCalledTimes(1));
+    expect(await screen.findByText(ST.restarted)).toBeTruthy();
+  });
+
+  it('says the hub and the web app restart with the database, and restarts one part', async () => {
+    const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING]);
+    render(<Root bridge={bridge} />);
+    fireEvent.click(await screen.findByRole('button', { name: fill(ST.restartPart, { name: 'database' }) }));
+    const ask = await screen.findByRole('alertdialog', { name: fill(ST.restartPartTitle, { name: 'database' }) });
+    expect(within(ask).getByText(ST.restartPostgresBody)).toBeTruthy();
+    fireEvent.click(within(ask).getByRole('button', { name: en.server.cancel }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    expect(bridge.restartService).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: fill(ST.restartPart, { name: 'web server' }) }));
+    const web = await screen.findByRole('alertdialog', { name: fill(ST.restartPartTitle, { name: 'web server' }) });
+    expect(within(web).queryByText(ST.restartPostgresBody)).toBeNull();
+    fireEvent.click(within(web).getByRole('button', { name: ST.restart }));
+    await waitFor(() => expect(bridge.restartService).toHaveBeenCalledWith('web'));
+    expect(await screen.findByText(fill(ST.restartedPart, { name: en.server.services.web }))).toBeTruthy();
+  });
+
+  it('says why a restart was refused', async () => {
+    const busy: UiError = { code: 'BUSY', key: 'busy', action: 'retry', detail: 'a backup runs' };
+    const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING], { restartService: vi.fn(async () => Promise.reject(busy)) });
+    render(<Root bridge={bridge} />);
+    fireEvent.click(await screen.findByRole('button', { name: fill(ST.restartPart, { name: 'collector and AI' }) }));
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: ST.restart }));
+    expect(await screen.findByText(en.errors.busy)).toBeTruthy();
+    expect(bridge.restartService).toHaveBeenCalledWith('hub');
+  });
+
+  it('filters the logs by level and by part, and reads them again while the tab is open', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING], { serverLogs });
+      render(<Root bridge={bridge} />);
+      const log = await screen.findByRole('log', { name: ST.logsLabel });
+      await within(log).findByText(/Ready on/);
+      expect(within(log).getByText(/password authentication failed/)).toBeTruthy();
+      expect(bridge.serverLogs).toHaveBeenLastCalledWith(null, 'info', expect.any(Number));
+
+      const filters = screen.getByRole('group', { name: ST.filterLabel });
+      fireEvent.click(within(filters).getByRole('button', { name: ST.filters.error }));
+      await waitFor(() => expect(within(log).queryByText(/Ready on/)).toBeNull());
+      expect(within(log).queryByText(/answered slowly/)).toBeNull();
+      expect(within(log).getByText(/password authentication failed/).closest('[data-level]')?.getAttribute('data-level')).toBe('error');
+      expect(within(filters).getByRole('button', { name: ST.filters.error }).getAttribute('aria-pressed')).toBe('true');
+
+      // One part's logs, from its row; then every part again.
+      fireEvent.click(within(screen.getByRole('table')).getByRole('button', { name: fill(ST.viewLogs, { name: 'web server' }) }));
+      await waitFor(() => expect(bridge.serverLogs).toHaveBeenLastCalledWith('web', 'error', expect.any(Number)));
+      expect(await within(log).findByText(ST.empty.error)).toBeTruthy();
+      expect(screen.getByText(fill(ST.logsOnly, { name: 'web server' }))).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: ST.logsAllParts }));
+      await waitFor(() => expect(bridge.serverLogs).toHaveBeenLastCalledWith(null, 'error', expect.any(Number)));
+
+      const before = vi.mocked(bridge.serverLogs).mock.calls.length;
+      await act(async () => vi.advanceTimersByTime(SERVER_POLL_MS));
+      await waitFor(() => expect(vi.mocked(bridge.serverLogs).mock.calls.length).toBe(before + 1));
+      // Another tab reads no logs.
+      await openTab('env');
+      const away = vi.mocked(bridge.serverLogs).mock.calls.length;
+      await act(async () => vi.advanceTimersByTime(SERVER_POLL_MS * 2));
+      expect(vi.mocked(bridge.serverLogs).mock.calls.length).toBe(away);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('opens the agent setup from the notice and from the agent row', async () => {
+    const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING]);
+    render(<Root bridge={bridge} />);
+    expect(await screen.findByText(ST.agentNotice)).toBeTruthy();
+    const agent = within(within(screen.getByRole('table')).getByText(en.server.services.agent).closest('tr')!);
+    expect(agent.getByText(ST.agentWaiting)).toBeTruthy();
+    fireEvent.click(agent.getByRole('button', { name: ST.openAgent }));
+    fireEvent.click(await screen.findByRole('button', { name: en.app.back }));
+    expect(await screen.findByText(en.server.runningTitle)).toBeTruthy();
+  });
+
+  it('shows a connected agent running with its memory, and no notice', async () => {
+    const running = server({
+      services: RUNNING.services.map((x) => (x.name === 'agent' ? { ...x, memBytes: 38_000_000 } : x)),
+    });
+    const { bridge } = fakeBridge({ screen: 'server' }, [running], {
+      wizardState: vi.fn(async () => ({ ...WIZARD, step: 'done' as const, profile: 'Default', running: true })),
+    });
+    render(<Root bridge={bridge} />);
+    const agent = within((await screen.findByText(en.server.services.agent)).closest('tr')!);
+    expect(await agent.findByText(en.server.health.up)).toBeTruthy();
+    expect(agent.getByText('38 MB')).toBeTruthy();
+    expect(screen.queryByText(ST.agentNotice)).toBeNull();
+  });
+
+  it('shows the storage and saves each startup switch', async () => {
+    const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING]);
+    render(<Root bridge={bridge} />);
+    expect(await screen.findByText('934 MB')).toBeTruthy();
+    expect(screen.getByText(fill(ST.legendBackups, { count: 7 }))).toBeTruthy();
+    expect(screen.getByText('118 GB')).toBeTruthy();
+    expect(screen.getByText(RUNNING.dataDir!)).toBeTruthy();
+
+    const login = await screen.findByRole('switch', { name: ST.openAtLogin });
+    await waitFor(() => expect(login.getAttribute('aria-checked')).toBe('true'));
+    fireEvent.click(login);
+    await waitFor(() => expect(bridge.saveServerPrefs).toHaveBeenCalledWith({ ...PREFS, openAtLogin: false }));
+    await waitFor(() => expect(login.getAttribute('aria-checked')).toBe('false'));
+
+    fireEvent.click(screen.getByRole('switch', { name: ST.keepRunning }));
+    await waitFor(() => expect(bridge.saveServerPrefs).toHaveBeenLastCalledWith({ ...PREFS, openAtLogin: false, keepRunning: false }));
+  });
+
+  it('puts a switch back and says why when the choice cannot be saved', async () => {
+    const refused: UiError = { code: 'INTERNAL', key: 'internal', action: 'openLogs', detail: 'set start at login: denied' };
+    const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING], { saveServerPrefs: vi.fn(async () => Promise.reject(refused)) });
+    render(<Root bridge={bridge} />);
+    const login = await screen.findByRole('switch', { name: ST.openAtLogin });
+    await waitFor(() => expect(login.getAttribute('aria-checked')).toBe('true'));
+    fireEvent.click(login);
+    expect(await screen.findByText(en.errors.internal)).toBeTruthy();
+    await waitFor(() => expect(login.getAttribute('aria-checked')).toBe('true'));
+  });
+
+  it('keeps the local network off until switched on, then shows its address', async () => {
+    const lan = server({ lanUrl: 'http://192.168.1.24:51234' });
+    const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING]);
+    render(<Root bridge={bridge} />);
+    expect(await screen.findByText(ST.lanOff)).toBeTruthy();
+    const toggle = await screen.findByRole('switch', { name: ST.lanSwitch });
+    expect(toggle.getAttribute('aria-checked')).toBe('false');
+    vi.mocked(bridge.serverState).mockResolvedValue(lan);
+    fireEvent.click(toggle);
+    await waitFor(() => expect(bridge.saveServerPrefs).toHaveBeenCalledWith({ ...PREFS, lanAccess: true }));
+    expect(await screen.findByText('http://192.168.1.24:51234')).toBeTruthy();
+    expect(screen.queryByText(ST.lanOff)).toBeNull();
+  });
+
+  it('shows the public address while shared, and copies the local one', async () => {
+    const writeText = vi.fn(async () => {});
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const { bridge } = fakeBridge({ screen: 'server' }, [server({ sharing: true, publicUrl: PUBLIC })]);
+    render(<Root bridge={bridge} />);
+    expect(await screen.findByText(PUBLIC)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: ST.copyAddress }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith('http://127.0.0.1:51234'));
+    expect(await screen.findByText(ST.copied)).toBeTruthy();
+  });
+
+  it('opens the logs folder from the page head', async () => {
+    const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING]);
+    render(<Root bridge={bridge} />);
+    fireEvent.click(await screen.findByRole('button', { name: en.server.logs }));
+    expect(bridge.openLogsFolder).toHaveBeenCalled();
+  });
+
+  it('writes how long the server has run in its two largest units', () => {
+    expect(formatUptime(42, ST)).toBe(ST.underMinute);
+    expect(formatUptime(5 * 60 + 59, ST)).toBe('5 min');
+    expect(formatUptime(3 * 3600 + 12 * 60, ST)).toBe('3 h 12 min');
+    expect(formatUptime(2 * 86_400 + 5 * 3600 + 7, ST)).toBe('2 d 5 h');
   });
 });

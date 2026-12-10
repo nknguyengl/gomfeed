@@ -212,8 +212,9 @@
     },
     "services": {
       "postgres": "Database",
-      "hub": "Server",
-      "web": "Website"
+      "hub": "Collector and AI",
+      "web": "Web server",
+      "agent": "Agent on this computer"
     },
     "health": {
       "up": "Running",
@@ -226,9 +227,6 @@
     "open": "Open Gomfeed",
     "logs": "View logs",
     "start": "Start",
-    "collectTitle": "Collect on this computer",
-    "collectBody": "Set up the agent here to read groups and pages with this computer's Chrome.",
-    "collectButton": "Set up",
     "tasks": {
       "update": "Updating Gomfeed to {version}…",
       "restore": "Restoring the data…",
@@ -359,6 +357,85 @@
       "resetOpen": "Open the password page",
       "resetOpened": "The password page for {email} is open in the browser.",
       "guide": "Guide",
+      "cancel": "Cancel"
+    },
+    "status": {
+      "uptime": "Up for {time}",
+      "days": "{n} d",
+      "hours": "{n} h",
+      "minutes": "{n} min",
+      "underMinute": "under a minute",
+      "copyAddress": "Copy the address",
+      "copied": "Address copied.",
+      "lan": "On the local network",
+      "lanOff": "Off",
+      "lanNoNetwork": "This computer is on no network",
+      "lanSwitch": "Let other computers on the network in",
+      "lanNote": "Other computers on the same Wi-Fi or wired network open Gomfeed at this address and still sign in as usual. The web server restarts to apply it.",
+      "public": "On the internet",
+      "stop": "Stop",
+      "restart": "Restart",
+      "stopTitle": "Stop the server?",
+      "stopBody": "Nobody can open Gomfeed until you start it again.",
+      "restartTitle": "Restart the server?",
+      "restartBody": "Gomfeed pauses while it restarts, usually for under a minute. Anyone with Gomfeed open may need to reload the page.",
+      "restartPartTitle": "Restart the {name}?",
+      "restartPartBody": "{name} pauses for a few seconds. Anyone with Gomfeed open may need to reload the page.",
+      "restartPostgresBody": "The web server and the collector restart with it, so Gomfeed pauses meanwhile.",
+      "restarted": "Gomfeed is running again.",
+      "restartedPart": "{name} is running again.",
+      "partsTitle": "Parts",
+      "partsBody": "Each part runs as its own process on this computer.",
+      "columns": {
+        "part": "Part",
+        "state": "State",
+        "port": "Port",
+        "memory": "Memory",
+        "actions": "Actions"
+      },
+      "subs": {
+        "web": "The pages the whole team opens",
+        "hub": "Collects on schedule, tags topics and scores posts",
+        "postgres": "Built-in PostgreSQL, data in the app folder",
+        "agent": "Reads groups and pages with your Chrome profile"
+      },
+      "restartPart": "Restart the {name}",
+      "viewLogs": "Show the {name} logs",
+      "openAgent": "Open the agent setup",
+      "agentWaiting": "Not connected",
+      "agentNotice": "The agent on this computer is not connected to a Chrome profile.",
+      "agentNoticeBody": "Collecting and scoring still run, but groups and pages are not read with your account yet.",
+      "agentConnect": "Connect a Chrome profile",
+      "logsTitle": "Recent logs",
+      "logsBody": "Every part, newest at the bottom",
+      "logsOnly": "Only the {name}, newest at the bottom",
+      "logsAllParts": "Show every part",
+      "logsLabel": "Server logs",
+      "filterLabel": "Filter the logs",
+      "filters": {
+        "info": "All",
+        "warn": "Warnings",
+        "error": "Errors"
+      },
+      "empty": {
+        "info": "No log lines yet.",
+        "warn": "No warnings or errors.",
+        "error": "No errors."
+      },
+      "storageTitle": "Storage and startup",
+      "legendData": "Database",
+      "legendBackups": "Backups ({count})",
+      "legendFree": "Free disk space",
+      "meterLabel": "Data {data}, backups {backups}, free disk space {free}",
+      "openAtLogin": "Open at login",
+      "openAtLoginBody": "The server is ready once you log in.",
+      "keepRunning": "Keep running when the window closes",
+      "keepRunningBody": "The icon in the menu bar (the system tray on Windows) keeps the server running."
+    },
+    "quitOnClose": {
+      "title": "Quit Gomfeed?",
+      "body": "Keep running when the window closes is off, so closing the window stops the server. Nobody can open Gomfeed until you open the app again.",
+      "quit": "Quit",
       "cancel": "Cancel"
     }
   },

@@ -1,32 +1,30 @@
 import { FolderOpenIcon } from 'lucide-react';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { ControlShell, PageHead } from './control/shell';
+import { HeroActions, HeroAddresses, StatusTab, useServerPrefs } from './control/status-tab';
 import type { NavBadge, Tab } from './control/sidebar';
 import {
   type Action,
   asUiError,
   type Bridge,
-  type Health,
   type Lang,
   type ServerState,
   type ServerStep,
   type UiError,
 } from './lib/bridge';
-import { fill, STRINGS, StringsContext, type Strings } from './lib/i18n';
+import { errorText, fill, STRINGS, StringsContext, type Strings } from './lib/i18n';
 import { AccountsSection } from './accounts';
 import { IntegrationsSection } from './integrations';
 import { ServerDataSection } from './server-data';
 import { ShareSection } from './share';
-import { Buttons, ErrorPanel, Pill, type Tone, Working } from './steps';
+import { ErrorPanel, Pill, type Tone, Working } from './steps';
 import { Wizard } from './wizard';
 
 /** The window reads the server's state this often while it is open: health changes without an event. */
 export const SERVER_POLL_MS = 5000;
-
-const HEALTH_TONES: Record<Health, Tone> = { up: 'ok', starting: 'info', down: 'err', stopped: 'off' };
-const SERVICES = ['postgres', 'hub', 'web'] as const;
 
 type View = 'loading' | 'task' | 'starting' | 'running' | 'failed' | 'stopped';
 const STATE_TONES: Record<View, Tone> = { loading: 'off', task: 'warn', starting: 'info', running: 'ok', failed: 'err', stopped: 'off' };
@@ -114,6 +112,9 @@ export function ServerView(props: { bridge: Bridge; lang: Lang; version: string;
     };
   }, [bridge, load]);
 
+  // The switches of the status tab and the hero's local network access share one saved copy.
+  const prefs = useServerPrefs(bridge, s, () => void load());
+
   const startAgain = async () => {
     setError(null);
     try {
@@ -154,23 +155,25 @@ export function ServerView(props: { bridge: Bridge; lang: Lang; version: string;
   // The server's state, its progress and its failure: the status tab's card, and every tab's while busy.
   const hero = (
     <section aria-labelledby="server-state" className="flex flex-col gap-3 rounded-xl bg-card px-4 py-3.5 shadow-card">
-      <div>
-        <h2 id="server-state" className="flex items-center gap-2 text-h2 font-semibold tracking-tight tabular-nums" aria-live="polite">
-          {((at === 'loading' && !error) || at === 'task') && <Spinner aria-hidden />}
-          {headline}
-        </h2>
-        {subline && <p className="mt-0.5 text-sm text-muted-foreground">{subline}</p>}
+      <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
+        <div className="min-w-0 flex-1">
+          <h2 id="server-state" className="flex items-center gap-2 text-h2 font-semibold tracking-tight tabular-nums" aria-live="polite">
+            {((at === 'loading' && !error) || at === 'task') && <Spinner aria-hidden />}
+            {headline}
+          </h2>
+          {subline && <p className="mt-0.5 text-sm text-muted-foreground">{subline}</p>}
+          {at === 'running' && state && (
+            <HeroAddresses state={state} prefs={prefs.prefs} saving={prefs.saving} onLan={(on) => void prefs.change({ lanAccess: on })} />
+          )}
+        </div>
+        {(at === 'running' || at === 'stopped') && (
+          <HeroActions bridge={bridge} running={at === 'running'} onStart={() => void startAgain()} onChanged={() => void load()} />
+        )}
       </div>
       {at === 'starting' && <Working text={stepText(s, step, lang)} />}
       {/* The headline turns for upkeep; its steps read under it. */}
       {at === 'task' && step && <p className="text-muted-foreground tabular-nums">{stepText(s, step, lang)}</p>}
       {shownError && <ErrorPanel error={shownError} disabled={at === 'starting' || at === 'task'} onAction={act} />}
-      {(at === 'running' || at === 'stopped') && (
-        <Buttons>
-          {at === 'running' && <Button onClick={() => void bridge.openLink('hub')}>{s.server.open}</Button>}
-          {at === 'stopped' && <Button onClick={() => void startAgain()}>{s.server.start}</Button>}
-        </Buttons>
-      )}
     </section>
   );
 
@@ -179,35 +182,19 @@ export function ServerView(props: { bridge: Bridge; lang: Lang; version: string;
   const bodies: Record<Tab, () => ReactNode> = {
     status: () =>
       state && (
-        <>
-          <dl className="overflow-hidden rounded-xl bg-card shadow-card [&>div+div]:border-t [&>div+div]:border-subtle">
-            {SERVICES.map((name) => (
-              <div key={name} className="flex min-h-11 items-center gap-3 px-4">
-                <dt className="min-w-0 flex-1 truncate font-medium">{s.server.services[name]}</dt>
-                <dd>
-                  <Pill tone={HEALTH_TONES[state.status[name]]}>{s.server.health[state.status[name]]}</Pill>
-                </dd>
-              </div>
-            ))}
-            {state.status.url && (
-              <div className="flex min-h-11 items-center gap-3 px-4">
-                <dt className="flex-1 font-medium">{s.server.address}</dt>
-                <dd className="selectable truncate text-sm text-muted-foreground tabular-nums">{state.status.url}</dd>
-              </div>
-            )}
-          </dl>
-          {at === 'running' && (
-            <div className="flex items-center gap-4 rounded-xl bg-card px-4 py-3.5 shadow-card">
-              <div className="min-w-0 flex-1">
-                <h2 className="text-h2 font-semibold tracking-tight">{s.server.collectTitle}</h2>
-                <p className="mt-0.5 text-sm text-muted-foreground">{s.server.collectBody}</p>
-              </div>
-              <Button variant="outline" onClick={() => setCollecting(true)}>
-                {s.server.collectButton}
-              </Button>
-            </div>
-          )}
-        </>
+        <StatusTab
+          bridge={bridge}
+          lang={lang}
+          state={state}
+          running={at === 'running'}
+          prefs={prefs.prefs}
+          saving={prefs.saving}
+          onPrefs={(patch) => void prefs.change(patch)}
+          pollMs={SERVER_POLL_MS}
+          formatBytes={(b) => formatBytes(b, lang)}
+          onWizard={() => setCollecting(true)}
+          onChanged={() => void load()}
+        />
       ),
     env: () => (
       <IntegrationsSection bridge={bridge} lang={lang} running={at === 'running'} reload={`${reload}:${saves}`} onSaved={onSaved} />
@@ -225,7 +212,10 @@ export function ServerView(props: { bridge: Bridge; lang: Lang; version: string;
   const head = s.control.head[tab];
   const actions =
     tab === 'status' ? (
-      <Button variant="outline" onClick={() => void bridge.openLink('logs')}>
+      <Button
+        variant="outline"
+        onClick={() => void bridge.openLogsFolder().catch((err: unknown) => toast.error(errorText(s, asUiError(err).key)))}
+      >
         <FolderOpenIcon data-icon="inline-start" aria-hidden />
         {s.server.logs}
       </Button>

@@ -3,11 +3,14 @@
 //! exists: what starts, what opens and what is deleted is decided here.
 use crate::app::{self, App, UiError};
 use crate::i18n::Lang;
-use crate::server::backup::{self, Backup, Settings};
+use crate::prefs::Prefs;
+use crate::server::backup::{self, Backup, Place, Settings};
 use crate::server::integrations::{self, Account, Applied, Change, Integrations, Issue, View};
 use crate::server::remote::ShareStep;
+use crate::server::logs::{self, Level, Line};
+use crate::server::memory::{self, Probe};
 use crate::server::update::{Checked, Task};
-use crate::server::{self, ServerError, Source, Supervisor, payload};
+use crate::server::{self, Part, ServerError, Source, Supervisor, payload, services};
 use crate::state::{self, Role, Screen};
 use serde::Serialize;
 use std::path::{Path, PathBuf};
@@ -136,6 +139,31 @@ pub struct ServerState {
     pub data_bytes: Option<u64>,
     /// The server is shared on the internet now, for the sidebar's mark.
     pub sharing: bool,
+    /// Seconds since the running server finished starting.
+    pub uptime_secs: Option<u64>,
+    /// Postgres, the hub, the web app and this computer's agent, in that order.
+    pub services: Vec<ServiceUse>,
+    /// The web app's address on the local network, while that access is on and the server runs.
+    pub lan_url: Option<String>,
+    /// The public address while sharing works.
+    pub public_url: Option<String>,
+    /// The backups kept in the data folder: part of `data_bytes`.
+    pub backup_bytes: Option<u64>,
+    pub backup_count: Option<usize>,
+    /// Free space on the disk that holds the data.
+    pub free_bytes: Option<u64>,
+    /// The folder the server's data lives in.
+    pub data_dir: Option<String>,
+}
+
+/// What one part of the server uses, while it runs.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ServiceUse {
+    /// `postgres`, `hub`, `web` or `agent`.
+    pub name: &'static str,
+    pub port: Option<u16>,
+    pub mem_bytes: Option<u64>,
 }
 
 #[tauri::command]
@@ -157,6 +185,14 @@ pub async fn server_state(state: AppState<'_>) -> Result<ServerState, ()> {
                 error: Some(UiError::from(&error)),
                 data_bytes: None,
                 sharing: false,
+                uptime_secs: None,
+                services: service_use(&app, None),
+                lan_url: None,
+                public_url: None,
+                backup_bytes: None,
+                backup_count: None,
+                free_bytes: None,
+                data_dir: None,
             };
         };
         let starting = app.server_starting.load(Ordering::Acquire);
@@ -168,7 +204,20 @@ pub async fn server_state(state: AppState<'_>) -> Result<ServerState, ()> {
         }
         let data_bytes = data_size(&app, sup);
         let work = sup.work();
+        let paths = sup.paths();
+        let kept: Vec<Backup> = backup::list(paths, None)
+            .into_iter()
+            .filter(|b| b.place == Place::Data)
+            .collect();
         ServerState {
+            uptime_secs: sup.uptime().map(|d| d.as_secs()),
+            services: service_use(&app, Some(sup)),
+            lan_url: sup.lan_url(),
+            public_url: sup.shared_origin(),
+            backup_bytes: Some(kept.iter().map(|b| b.bytes).sum()),
+            backup_count: Some(kept.len()),
+            free_bytes: backup::free_bytes(&paths.root),
+            data_dir: Some(paths.root.display().to_string()),
             error: status.error.as_ref().map(UiError::from),
             status,
             starting,
@@ -699,6 +748,171 @@ fn dir_size(dir: &Path) -> u64 {
             _ => 0,
         })
         .sum()
+}
+
+/// The ports and memory of the server's parts and of this computer's agent. The agent has no port;
+/// its memory shows while its engine runs.
+fn service_use(app: &App, sup: Option<&Arc<Supervisor>>) -> Vec<ServiceUse> {
+    let usage = sup.and_then(|s| s.usage());
+    let mem = |part: Part| {
+        usage
+            .as_ref()
+            .and_then(|u| u.memory.iter().find(|(p, _)| *p == part).map(|(_, b)| *b))
+    };
+    let running = usage.is_some();
+    let agent_pid = app
+        .last()
+        .and_then(|snap| snap.status)
+        .filter(|s| s.running)
+        .and_then(|s| s.pid)
+        .and_then(|pid| u32::try_from(pid).ok());
+    let agent_mem = agent_pid.and_then(|pid| {
+        memory::resident(&[Probe { pid, tree: false }])
+            .first()
+            .copied()
+            .flatten()
+    });
+    vec![
+        ServiceUse {
+            name: "postgres",
+            port: usage.as_ref().map(|u| u.pg_port),
+            mem_bytes: mem(Part::Postgres),
+        },
+        ServiceUse {
+            name: "hub",
+            port: running.then(services::hub_port),
+            mem_bytes: mem(Part::Hub),
+        },
+        ServiceUse {
+            name: "web",
+            port: usage.as_ref().map(|u| u.web_port),
+            mem_bytes: mem(Part::Web),
+        },
+        ServiceUse {
+            name: "agent",
+            port: None,
+            mem_bytes: agent_mem,
+        },
+    ]
+}
+
+/// Stops the server: the web app, the hub, then Postgres. Sharing stays on for the next start.
+#[tauri::command]
+pub async fn stop_server(handle: AppHandle, state: AppState<'_>) -> Result<(), UiError> {
+    let app = state.inner().clone();
+    blocking(move || {
+        exclusive(&handle, &app, |sup, _| {
+            sup.stop();
+            Ok(())
+        })
+    })
+    .await
+}
+
+/// Stops the whole server and starts it again.
+#[tauri::command]
+pub async fn restart_server(handle: AppHandle, state: AppState<'_>) -> Result<(), UiError> {
+    let app = state.inner().clone();
+    blocking(move || exclusive(&handle, &app, |sup, progress| sup.restart(progress))).await
+}
+
+/// Restarts one part of the running server; Postgres brings the hub and the web app back with it.
+#[tauri::command]
+pub async fn restart_service(
+    handle: AppHandle,
+    state: AppState<'_>,
+    name: Part,
+) -> Result<(), UiError> {
+    let app = state.inner().clone();
+    blocking(move || when_free(&handle, &app, &|sup| sup.restart_part(name))).await
+}
+
+/// The newest `limit` lines of the server's logs, from one source or all of them, at `level` or
+/// worse, oldest first. Keys are masked before they leave the app.
+#[tauri::command]
+pub async fn server_logs(
+    state: AppState<'_>,
+    source: Option<logs::Source>,
+    level: Level,
+    limit: u32,
+) -> Result<Vec<Line>, UiError> {
+    let app = state.inner().clone();
+    blocking(move || {
+        let sup = app.server.clone().ok_or_else(|| unavailable(&app))?;
+        let sources = match source {
+            Some(one) => vec![one],
+            None => logs::Source::ALL.to_vec(),
+        };
+        let limit = (limit as usize).clamp(1, logs::MAX_LINES);
+        Ok(logs::read(sup.paths(), &sources, level, limit))
+    })
+    .await
+}
+
+/// Opens the folder of the server's logs.
+#[tauri::command]
+pub fn open_logs_folder(state: AppState<'_>) -> Result<(), UiError> {
+    let app = state.inner();
+    let sup = app
+        .server
+        .as_ref()
+        .ok_or_else(|| UiError::from(&unavailable(app)))?;
+    app::open_folder(&sup.paths().logs());
+    Ok(())
+}
+
+#[tauri::command]
+pub fn server_prefs(state: AppState<'_>) -> Prefs {
+    state
+        .config_dir
+        .as_deref()
+        .map(Prefs::load)
+        .unwrap_or_default()
+}
+
+/// Keeps the choices and applies them now: start at login is set with the system, and a change of
+/// access from the local network restarts the web app and the hub.
+#[tauri::command]
+pub async fn save_server_prefs(
+    handle: AppHandle,
+    state: AppState<'_>,
+    prefs: Prefs,
+) -> Result<Prefs, UiError> {
+    let app = state.inner().clone();
+    blocking(move || {
+        let dir = app
+            .config_dir
+            .clone()
+            .ok_or_else(|| ServerError::new("INTERNAL", "the app has no settings folder"))?;
+        let before = Prefs::load(&dir);
+        prefs
+            .save(&dir)
+            .map_err(|e| ServerError::io("save the choices", e))?;
+        if prefs.open_at_login != before.open_at_login {
+            apply_open_at_login(&handle, prefs.open_at_login).map_err(|e| {
+                ServerError::new("INTERNAL", &format!("set start at login: {e}"))
+            })?;
+        }
+        if let Some(sup) = &app.server
+            && sup.set_lan_access(prefs.lan_access)
+        {
+            when_free(&handle, &app, &|sup| sup.restart_for_lan())?;
+        }
+        Ok(prefs)
+    })
+    .await
+}
+
+/// Makes the app start, or not, when the person logs in. Nothing changes when it already matches.
+pub fn apply_open_at_login(handle: &AppHandle, on: bool) -> Result<(), String> {
+    use tauri_plugin_autostart::ManagerExt;
+    let autostart = handle.autolaunch();
+    let enabled = autostart.is_enabled().map_err(|e| e.to_string())?;
+    match (on, enabled) {
+        (true, false) => autostart.enable().map_err(|e| e.to_string()),
+        (false, true) => autostart.disable().map_err(|e| e.to_string()),
+        _ => Ok(()),
+    }
 }
 
 #[cfg(test)]

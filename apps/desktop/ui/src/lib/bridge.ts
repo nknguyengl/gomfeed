@@ -111,6 +111,49 @@ export interface ServerState {
   dataBytes: number | null;
   /** The server is shared on the internet now. */
   sharing: boolean;
+  /** Seconds since the running server finished starting. */
+  uptimeSecs: number | null;
+  /** Postgres, the hub, the web app and this computer's agent, in that order. */
+  services: ServiceUse[];
+  /** The web app's address on the local network, while that access is on and the server runs. */
+  lanUrl: string | null;
+  /** The public address while sharing works. */
+  publicUrl: string | null;
+  /** The backups kept in the data folder: part of `dataBytes`. */
+  backupBytes: number | null;
+  backupCount: number | null;
+  /** Free space on the disk that holds the data. */
+  freeBytes: number | null;
+  dataDir: string | null;
+}
+
+/** A part of the server that restarts on its own. */
+export type ServerPart = 'postgres' | 'hub' | 'web';
+
+/** What one part uses while it runs; the agent has no port. */
+export interface ServiceUse {
+  name: ServerPart | 'agent';
+  port: number | null;
+  memBytes: number | null;
+}
+
+export type LogSource = 'postgres' | 'hub' | 'web' | 'supervisor';
+export type LogLevel = 'info' | 'warn' | 'error';
+
+export interface LogLine {
+  /** Milliseconds since the Unix epoch. */
+  at: number;
+  source: LogSource;
+  level: LogLevel;
+  /** With anything that looks like a key masked. */
+  text: string;
+}
+
+/** The app's own choices for the server role. */
+export interface ServerPrefs {
+  openAtLogin: boolean;
+  keepRunning: boolean;
+  lanAccess: boolean;
 }
 
 export interface Backup {
@@ -249,6 +292,19 @@ export const bridge = {
   serverAccounts: () => invoke<Accounts>('server_accounts'),
   /** Opens the browser on a one-time page to set the account's new password; the link never reaches the window. */
   openResetLink: (userId: string) => invoke<void>('open_reset_link', { userId }),
+  /** Stops the server; sharing stays on for the next start. */
+  stopServer: () => invoke<void>('stop_server'),
+  /** Stops the whole server and starts it again; resolves once it runs. */
+  restartServer: () => invoke<void>('restart_server'),
+  /** Restarts one part; Postgres brings the hub and the web app back with it. */
+  restartService: (name: ServerPart) => invoke<void>('restart_service', { name }),
+  /** The newest lines at `level` or worse, oldest first; `source` null reads them all. */
+  serverLogs: (source: LogSource | null, level: LogLevel, limit: number) =>
+    invoke<LogLine[]>('server_logs', { source, level, limit }),
+  openLogsFolder: () => invoke<void>('open_logs_folder'),
+  serverPrefs: () => invoke<ServerPrefs>('server_prefs'),
+  /** Applied at once: start at login with the system, access from the network by restarting the web app. */
+  saveServerPrefs: (prefs: ServerPrefs) => invoke<ServerPrefs>('save_server_prefs', { prefs }),
   onServerProgress: (cb: (step: ServerStep) => void): Promise<UnlistenFn> => listen<ServerStep>('server-progress', (e) => cb(e.payload)),
   onServerChanged: (cb: () => void): Promise<UnlistenFn> => listen('server-changed', () => cb()),
   wizardState: (networksSkipped: boolean) => invoke<WizardState>('wizard_state', { networksSkipped }),

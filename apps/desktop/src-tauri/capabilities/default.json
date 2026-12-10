@@ -37,6 +37,13 @@
     "allow-save-integrations",
     "allow-server-accounts",
     "allow-open-reset-link",
+    "allow-stop-server",
+    "allow-restart-server",
+    "allow-restart-service",
+    "allow-server-logs",
+    "allow-open-logs-folder",
+    "allow-server-prefs",
+    "allow-save-server-prefs",
     "core:window:allow-close"
   ]
 }

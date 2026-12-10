@@ -1,0 +1,84 @@
+//! The app's own choices, kept as `prefs.json` in its settings folder. A missing or unreadable file
+//! gives the defaults, and a field this version does not know is ignored, so an older or newer
+//! app reads the same file.
+use serde::{Deserialize, Serialize};
+use std::path::Path;
+
+const FILE: &str = "prefs.json";
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Prefs {
+    /// The app starts when the person logs in to the computer.
+    pub open_at_login: bool,
+    /// Closing the window leaves the app, and the server, running in the tray. Off: closing quits.
+    pub keep_running: bool,
+    /// The web app listens on the local network too, not only on this computer.
+    pub lan_access: bool,
+}
+
+impl Default for Prefs {
+    fn default() -> Self {
+        Self {
+            open_at_login: true,
+            keep_running: true,
+            lan_access: false,
+        }
+    }
+}
+
+impl Prefs {
+    /// The saved choices in `dir`, or the defaults.
+    pub fn load(dir: &Path) -> Self {
+        std::fs::read(dir.join(FILE))
+            .ok()
+            .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+            .unwrap_or_default()
+    }
+
+    /// Writes the choices to `dir`, whole or not at all: a crash mid-write leaves the old file.
+    pub fn save(&self, dir: &Path) -> std::io::Result<()> {
+        std::fs::create_dir_all(dir)?;
+        let json = serde_json::to_vec_pretty(self).map_err(std::io::Error::other)?;
+        let tmp = dir.join(format!("{FILE}.tmp"));
+        std::fs::write(&tmp, json)?;
+        std::fs::rename(&tmp, dir.join(FILE))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn defaults_to_opening_at_login_and_running_in_the_background_without_lan() {
+        let dir = crate::server::test_dir("prefs-default");
+        let prefs = Prefs::load(&dir);
+        assert!(prefs.open_at_login && prefs.keep_running && !prefs.lan_access);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join(FILE), b"not json").unwrap();
+        assert_eq!(Prefs::load(&dir), Prefs::default());
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn keeps_saved_choices_and_ignores_unknown_fields() {
+        let dir = crate::server::test_dir("prefs-save");
+        let prefs = Prefs {
+            open_at_login: false,
+            keep_running: false,
+            lan_access: true,
+        };
+        prefs.save(&dir).unwrap();
+        assert_eq!(Prefs::load(&dir), prefs);
+        assert!(!dir.join("prefs.json.tmp").exists());
+        std::fs::write(
+            dir.join(FILE),
+            br#"{"keepRunning":false,"someLaterChoice":true}"#,
+        )
+        .unwrap();
+        let read = Prefs::load(&dir);
+        assert!(read.open_at_login && !read.keep_running && !read.lan_access);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+}

@@ -184,17 +184,41 @@ pub fn hub_env(
     out
 }
 
+/// Lets the hub take calls from one more origin, such as the web app's address on the local network.
+pub fn trust_origin(env: &mut Env, origin: &str) {
+    match env.iter_mut().rev().find(|(k, _)| k == "HUB_TRUSTED_ORIGINS") {
+        Some((_, v)) => {
+            let mut list = v.clone();
+            list.push(",");
+            list.push(origin);
+            *v = list;
+        }
+        None => env.push(("HUB_TRUSTED_ORIGINS".into(), origin.into())),
+    }
+}
+
+/// This computer's address on the local network: the one its default route leaves from. A UDP
+/// `connect` only picks the route, nothing is sent. `None` offline.
+pub fn lan_address() -> Option<std::net::IpAddr> {
+    let socket = std::net::UdpSocket::bind("0.0.0.0:0").ok()?;
+    socket.connect("192.0.2.1:9").ok()?;
+    let ip = socket.local_addr().ok()?.ip();
+    (!ip.is_loopback() && !ip.is_unspecified()).then_some(ip)
+}
+
 /// The hub's own origin: the public address while sharing is on, else the web app on this computer.
 pub fn auth_url<'a>(origin: &'a str, public: Option<&'a str>) -> &'a str {
     public.unwrap_or(origin)
 }
 
-pub fn web_env(web_port: u16) -> Env {
+/// The web app's environment. `lan` makes it listen on every interface, so other computers on the
+/// network reach it; otherwise only this computer does.
+pub fn web_env(web_port: u16, lan: bool) -> Env {
     let mut out = base_env(None);
     out.extend(env(&[
         ("NODE_ENV", "production".into()),
         ("NEXT_TELEMETRY_DISABLED", "1".into()),
-        ("HOSTNAME", "127.0.0.1".into()),
+        ("HOSTNAME", if lan { "0.0.0.0" } else { "127.0.0.1" }.into()),
         ("PORT", web_port.to_string().into()),
         // The pages read it at run time; the build only bakes it into the `/api` rewrites.
         ("HUB_URL", format!("http://127.0.0.1:{}", hub_port()).into()),
@@ -372,13 +396,32 @@ mod tests {
         let path = lookup(&hub, "PATH").unwrap();
         assert!(path.starts_with(&*layout.pg_bin.to_string_lossy()));
 
-        let web = web_env(4000);
+        let web = web_env(4000, false);
         assert_eq!(lookup(&web, "HOSTNAME"), Some("127.0.0.1"));
+        let lan = web_env(4000, true);
+        assert_eq!(lookup(&lan, "HOSTNAME"), Some("0.0.0.0"));
         let hub_url = format!("http://127.0.0.1:{}", hub_port());
         assert_eq!(lookup(&web, "HUB_URL"), Some(hub_url.as_str()));
         for value in s.values() {
             assert!(!web.iter().any(|(_, v)| v.to_str() == Some(value)));
         }
+    }
+
+    #[test]
+    fn the_hub_trusts_the_local_network_address_only_when_added() {
+        let layout = Layout::new(Path::new("/p"));
+        let paths = Paths::new("/data");
+        let s = secrets();
+        let origin = "http://127.0.0.1:4000";
+        let mut hub = hub_env(&layout, &paths, &s, &Integrations::default(), 5555, origin, None);
+        assert_eq!(lookup(&hub, "HUB_TRUSTED_ORIGINS"), Some(origin));
+        trust_origin(&mut hub, "http://192.168.1.20:4000");
+        assert_eq!(
+            lookup(&hub, "HUB_TRUSTED_ORIGINS"),
+            Some("http://127.0.0.1:4000,http://192.168.1.20:4000")
+        );
+        assert_eq!(lookup(&hub, "BETTER_AUTH_URL"), Some(origin));
+        assert_eq!(lookup(&hub, "HOST"), Some("127.0.0.1"));
     }
 
     #[test]

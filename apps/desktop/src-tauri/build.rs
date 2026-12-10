@@ -29,6 +29,13 @@ const COMMANDS: &[&str] = &[
     "save_integrations",
     "server_accounts",
     "open_reset_link",
+    "stop_server",
+    "restart_server",
+    "restart_service",
+    "server_logs",
+    "open_logs_folder",
+    "server_prefs",
+    "save_server_prefs",
 ];
 
 /// The server payload this app installs is the one released with the hub of the same source tree.

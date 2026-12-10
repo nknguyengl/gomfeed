@@ -36,6 +36,10 @@ getrandom = "0.3"
 base64 = "0.22"
 # The public address as a QR code, for a phone.
 qrcode = { version = "0.14", default-features = false }
+# Memory of the server's own processes, read by pid; processes live in the "system" feature.
+sysinfo = { version = "0.38.4", default-features = false, features = ["system"] }
+# Masking keys in log lines before the window sees them.
+regex = { version = "1", default-features = false, features = ["std", "perf", "unicode-perl"] }
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"

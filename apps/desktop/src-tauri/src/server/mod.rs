@@ -5,6 +5,8 @@ pub mod check;
 pub mod health;
 pub mod integrations;
 pub mod log;
+pub mod logs;
+pub mod memory;
 pub mod paths;
 pub mod payload;
 pub mod postgres;
@@ -313,6 +315,34 @@ pub enum Step {
     Restore,
 }
 
+/// A part of the server that restarts on its own.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Part {
+    Postgres,
+    Hub,
+    Web,
+}
+
+impl Part {
+    fn noun(self) -> &'static str {
+        match self {
+            Part::Postgres => "database",
+            Part::Hub => "hub",
+            Part::Web => "web app",
+        }
+    }
+}
+
+/// What the running parts use.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Usage {
+    pub pg_port: u16,
+    pub web_port: u16,
+    /// Resident bytes per part; Postgres counts its children too.
+    pub memory: Vec<(Part, u64)>,
+}
+
 /// Where the payload comes from.
 pub enum Source {
     /// The release of the version this app was built for.
@@ -376,6 +406,10 @@ pub struct Supervisor {
     share_halted: AtomicBool,
     /// Held while `Saved` is read and written back, so two changes do not undo each other.
     saved: Mutex<()>,
+    /// When the running server finished starting; a restart of one service keeps it.
+    started_at: Mutex<Option<Instant>>,
+    /// The web app listens on the local network, not only on this computer.
+    lan: AtomicBool,
     /// The tunnel the tests use in place of the real one.
     #[cfg(test)]
     fake_tunnel: Mutex<Option<PathBuf>>,
@@ -413,6 +447,8 @@ impl Supervisor {
             share_backoff: Mutex::new(Backoff::default()),
             share_halted: AtomicBool::new(false),
             saved: Mutex::new(()),
+            started_at: Mutex::new(None),
+            lan: AtomicBool::new(false),
             #[cfg(test)]
             fake_tunnel: Mutex::new(None),
             #[cfg(test)]
@@ -517,6 +553,172 @@ impl Supervisor {
         out
     }
 
+    /// How long the server has run since it last finished starting. A restart of one part keeps
+    /// counting; stopping or restarting the whole server starts again from zero.
+    pub fn uptime(&self) -> Option<Duration> {
+        self.started_at.lock().unwrap().map(|t| t.elapsed())
+    }
+
+    /// The ports and resident memory of the running parts. `None` when nothing runs, or while a
+    /// restart holds the server: a poll never waits for it.
+    pub fn usage(&self) -> Option<Usage> {
+        let (pg_port, web_port, pids) = {
+            let guard = self.running.try_lock().ok()?;
+            let run = guard.as_ref()?;
+            let mut pids: Vec<(Part, u32)> = Vec::new();
+            if let Some(pid) = run.pg.postmaster_pid() {
+                pids.push((Part::Postgres, pid));
+            }
+            for (part, svc) in [(Part::Hub, &run.hub), (Part::Web, &run.web)] {
+                if let Some(svc) = svc {
+                    pids.push((part, svc.pid()));
+                }
+            }
+            (run.pg_port, run.web_port, pids)
+        };
+        let probes: Vec<memory::Probe> = pids
+            .iter()
+            .map(|(part, pid)| memory::Probe {
+                pid: *pid,
+                tree: *part == Part::Postgres,
+            })
+            .collect();
+        let memory = pids
+            .iter()
+            .zip(memory::resident(&probes))
+            .filter_map(|((part, _), bytes)| Some((*part, bytes?)))
+            .collect();
+        Some(Usage {
+            pg_port,
+            web_port,
+            memory,
+        })
+    }
+
+    /// Whether the web app is set to listen on the local network.
+    pub fn lan_access(&self) -> bool {
+        self.lan.load(Ordering::SeqCst)
+    }
+
+    /// Sets whether the web app listens on the local network from its next start; true when this
+    /// changed it. A running server takes it after [`Self::restart_for_lan`].
+    pub fn set_lan_access(&self, on: bool) -> bool {
+        self.lan.swap(on, Ordering::SeqCst) != on
+    }
+
+    /// The web app's address on the local network, while the server runs with that access on.
+    pub fn lan_url(&self) -> Option<String> {
+        let port = self.running.try_lock().ok()?.as_ref()?.web_port;
+        self.lan_origin_for(port)
+    }
+
+    fn lan_origin_for(&self, web_port: u16) -> Option<String> {
+        if !self.lan_access() {
+            return None;
+        }
+        Some(match services::lan_address()? {
+            std::net::IpAddr::V4(ip) => format!("http://{ip}:{web_port}"),
+            std::net::IpAddr::V6(ip) => format!("http://[{ip}]:{web_port}"),
+        })
+    }
+
+    /// Starts the web app and the hub again so the web app listens where it is now told and the hub
+    /// trusts its address on the network. Nothing to do when the server is not running.
+    pub fn restart_for_lan(&self) -> Result<(), ServerError> {
+        if self.running.lock().unwrap().is_none() {
+            return Ok(());
+        }
+        self.restart_part(Part::Web)?;
+        self.restart_part(Part::Hub)
+    }
+
+    /// Stops the whole server and starts it again on the version in use.
+    pub fn restart(self: &Arc<Self>, progress: &dyn Fn(Step)) -> Result<(), ServerError> {
+        self.check_quitting()?;
+        self.stop();
+        self.start(Source::Download, progress)
+    }
+
+    /// Restarts one part of the running server and waits until it answers. Postgres takes the web
+    /// app and the hub down with it and brings them back after it, in the start order.
+    pub fn restart_part(&self, part: Part) -> Result<(), ServerError> {
+        let _guard = self.maint.lock().unwrap();
+        self.check_quitting()?;
+        let mut guard = self.running.lock().unwrap();
+        let run = guard
+            .as_mut()
+            .ok_or_else(|| ServerError::new("NOT_RUNNING", "Gomfeed is not running"))?;
+        log::shared(self.paths.logs().join(log::EVENTS))
+            .lock()
+            .unwrap()
+            .line(&format!("the {} is starting again, as asked", part.noun()));
+        let affected: &[Part] = match part {
+            Part::Postgres => &[Part::Postgres, Part::Hub, Part::Web],
+            Part::Hub => &[Part::Hub],
+            Part::Web => &[Part::Web],
+        };
+        let mark = |health: Health| {
+            self.set_status(|s| {
+                for p in affected {
+                    match p {
+                        Part::Postgres => s.postgres = health,
+                        Part::Hub => s.hub = health,
+                        Part::Web => s.web = health,
+                    }
+                }
+            })
+        };
+        mark(Health::Starting);
+        let result = self.restart_part_in(run, part);
+        match &result {
+            Ok(()) => mark(Health::Up),
+            Err(e) => {
+                mark(Health::Down);
+                log::shared(self.paths.logs().join(log::EVENTS))
+                    .lock()
+                    .unwrap()
+                    .line(&format!("the {} did not start again: {e}", part.noun()));
+            }
+        }
+        result
+    }
+
+    fn restart_part_in(&self, run: &mut Running, part: Part) -> Result<(), ServerError> {
+        match part {
+            Part::Hub => self.restart_hub_in(run),
+            Part::Web => {
+                if let Some(old) = run.web.take() {
+                    old.stop(Duration::from_secs(5));
+                }
+                self.spawn_web(run)?;
+                self.edit_saved(|s| s.web_pid = run.web.as_ref().map(Service::pid));
+                self.wait_ready(run, "web")
+            }
+            Part::Postgres => {
+                // The web app and the hub hold connections: they go first, as on a full stop.
+                if let Some(web) = run.web.take() {
+                    web.stop(Duration::from_secs(5));
+                }
+                if let Some(hub) = run.hub.take() {
+                    hub.stop(Duration::from_secs(10));
+                }
+                self.edit_saved(|s| {
+                    s.hub_pid = None;
+                    s.web_pid = None;
+                });
+                run.pg.stop();
+                run.pg.clear_stale()?;
+                run.pg.start(&self.job)?;
+                self.spawn_web(run)?;
+                self.edit_saved(|s| s.web_pid = run.web.as_ref().map(Service::pid));
+                self.wait_ready(run, "web")?;
+                self.spawn_hub(run)?;
+                self.edit_saved(|s| s.hub_pid = run.hub.as_ref().map(Service::pid));
+                self.wait_ready(run, "hub")
+            }
+        }
+    }
+
     /// Installs what is missing and starts Postgres, `hub prestart`, the hub and the web app, each
     /// once the one before is ready. Blocks until the web app answers or a step fails. An update or a
     /// restore an earlier run left half done is undone first.
@@ -565,6 +767,7 @@ impl Supervisor {
             Ok(run) => {
                 let url = run.origin();
                 *self.running.lock().unwrap() = Some(run);
+                *self.started_at.lock().unwrap() = Some(Instant::now());
                 self.set_status(|s| {
                     s.phase = Phase::Running;
                     s.postgres = Health::Up;
@@ -723,7 +926,7 @@ impl Supervisor {
     }
 
     fn spawn_hub(&self, run: &mut Running) -> Result<(), ServerError> {
-        let env = services::hub_env(
+        let mut env = services::hub_env(
             &run.layout,
             &self.paths,
             &run.secrets,
@@ -732,13 +935,17 @@ impl Supervisor {
             &run.origin(),
             self.public_origin().as_deref(),
         );
+        if let Some(lan) = self.lan_origin_for(run.web_port) {
+            services::trust_origin(&mut env, &lan);
+        }
         let cmd = services::hub_command(&run.layout, env);
         run.hub = Some(Service::spawn("hub", cmd, &self.job, &self.paths.logs())?);
         Ok(())
     }
 
     fn spawn_web(&self, run: &mut Running) -> Result<(), ServerError> {
-        let cmd = services::web_command(&run.layout, services::web_env(run.web_port));
+        let env = services::web_env(run.web_port, self.lan.load(Ordering::SeqCst));
+        let cmd = services::web_command(&run.layout, env);
         run.web = Some(Service::spawn("web", cmd, &self.job, &self.paths.logs())?);
         Ok(())
     }
@@ -809,6 +1016,7 @@ impl Supervisor {
             let _ = handle.join();
         }
         let run = self.running.lock().unwrap().take();
+        *self.started_at.lock().unwrap() = None;
         if let Some(run) = run {
             self.set_status(|s| s.phase = Phase::Stopping);
             self.shut_down(run);
@@ -1080,6 +1288,43 @@ mod tests {
             run_logged(cmd, None, &log, Duration::from_millis(300)).unwrap(),
             None
         );
+        std::fs::remove_dir_all(tmp).unwrap();
+    }
+
+    #[test]
+    fn reports_ports_and_restarts_only_while_running() {
+        let tmp = test_dir("usage");
+        let sup = Supervisor::new(Paths::new(&tmp), false).unwrap();
+        assert_eq!(sup.usage(), None);
+        assert_eq!(sup.uptime(), None);
+        let err = sup.restart_part(Part::Web).unwrap_err();
+        assert_eq!(err.code, "NOT_RUNNING");
+        sup.pretend_running(4321);
+        let usage = sup.usage().unwrap();
+        assert_eq!(usage.web_port, 4321);
+        // Nothing was started, so there is no process to measure.
+        assert!(usage.memory.is_empty());
+        sup.stop();
+        assert_eq!(sup.usage(), None);
+        std::fs::remove_dir_all(tmp).unwrap();
+    }
+
+    #[test]
+    fn offers_a_local_network_address_only_when_access_is_on() {
+        let tmp = test_dir("lan");
+        let sup = Supervisor::new(Paths::new(&tmp), false).unwrap();
+        sup.pretend_running(4321);
+        assert!(!sup.lan_access());
+        assert_eq!(sup.lan_url(), None);
+        assert!(sup.set_lan_access(true));
+        assert!(!sup.set_lan_access(true));
+        // Offline machines have no such address; when there is one it is the web app's port.
+        if let Some(url) = sup.lan_url() {
+            assert!(url.starts_with("http://") && url.ends_with(":4321"), "{url}");
+            assert!(!url.contains("127.0.0.1"));
+        }
+        assert!(sup.set_lan_access(false));
+        assert_eq!(sup.lan_url(), None);
         std::fs::remove_dir_all(tmp).unwrap();
     }
 }

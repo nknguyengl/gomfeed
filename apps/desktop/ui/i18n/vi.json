@@ -212,8 +212,9 @@
     },
     "services": {
       "postgres": "Cơ sở dữ liệu",
-      "hub": "Máy chủ",
-      "web": "Trang web"
+      "hub": "Bộ gom bài và AI",
+      "web": "Máy chủ web",
+      "agent": "Agent trên máy này"
     },
     "health": {
       "up": "Đang chạy",
@@ -226,9 +227,6 @@
     "open": "Mở Gomfeed",
     "logs": "Xem nhật ký",
     "start": "Khởi động",
-    "collectTitle": "Thu thập trên máy này",
-    "collectBody": "Cài agent ở đây để đọc nhóm và trang bằng Chrome của máy này.",
-    "collectButton": "Cài đặt",
     "tasks": {
       "update": "Đang cập nhật Gomfeed lên {version}…",
       "restore": "Đang khôi phục dữ liệu…",
@@ -359,6 +357,85 @@
       "resetOpen": "Mở trang đặt mật khẩu",
       "resetOpened": "Đã mở trang đặt mật khẩu cho {email} trong trình duyệt.",
       "guide": "Hướng dẫn",
+      "cancel": "Huỷ"
+    },
+    "status": {
+      "uptime": "Hoạt động {time}",
+      "days": "{n} ngày",
+      "hours": "{n} giờ",
+      "minutes": "{n} phút",
+      "underMinute": "chưa tới 1 phút",
+      "copyAddress": "Sao chép địa chỉ",
+      "copied": "Đã chép địa chỉ.",
+      "lan": "Trong mạng nội bộ",
+      "lanOff": "Đang tắt",
+      "lanNoNetwork": "Máy này chưa vào mạng nào",
+      "lanSwitch": "Cho máy khác trong mạng truy cập",
+      "lanNote": "Máy khác cùng mạng Wi-Fi hoặc mạng dây mở được Gomfeed bằng địa chỉ này, vẫn phải đăng nhập như thường. Máy chủ web khởi động lại để áp dụng.",
+      "public": "Qua Internet",
+      "stop": "Dừng",
+      "restart": "Khởi động lại",
+      "stopTitle": "Dừng máy chủ?",
+      "stopBody": "Mọi người sẽ không mở được Gomfeed cho đến khi bạn khởi động lại.",
+      "restartTitle": "Khởi động lại máy chủ?",
+      "restartBody": "Gomfeed tạm ngừng trong lúc khởi động lại, thường dưới một phút. Người đang mở Gomfeed có thể phải tải lại trang.",
+      "restartPartTitle": "Khởi động lại {name}?",
+      "restartPartBody": "{name} tạm ngừng vài giây. Người đang mở Gomfeed có thể phải tải lại trang.",
+      "restartPostgresBody": "Máy chủ web và Bộ gom bài và AI cũng khởi động lại theo, nên Gomfeed tạm ngừng trong lúc này.",
+      "restarted": "Gomfeed đã chạy lại.",
+      "restartedPart": "{name} đã chạy lại.",
+      "partsTitle": "Thành phần",
+      "partsBody": "Mỗi thành phần chạy như một tiến trình riêng trên máy này.",
+      "columns": {
+        "part": "Thành phần",
+        "state": "Trạng thái",
+        "port": "Cổng",
+        "memory": "Bộ nhớ",
+        "actions": "Thao tác"
+      },
+      "subs": {
+        "web": "Giao diện cho cả nhóm",
+        "hub": "Gom bài theo lịch, gắn chủ đề và chấm điểm",
+        "postgres": "PostgreSQL tích hợp, dữ liệu trong thư mục ứng dụng",
+        "agent": "Đọc nhóm và trang bằng hồ sơ Chrome của bạn"
+      },
+      "restartPart": "Khởi động lại {name}",
+      "viewLogs": "Xem nhật ký {name}",
+      "openAgent": "Mở cài đặt agent",
+      "agentWaiting": "Chờ kết nối",
+      "agentNotice": "Agent trên máy này chưa kết nối hồ sơ Chrome.",
+      "agentNoticeBody": "Gom bài và chấm điểm vẫn chạy, nhưng chưa đọc được nhóm và trang bằng tài khoản của bạn.",
+      "agentConnect": "Kết nối hồ sơ Chrome",
+      "logsTitle": "Nhật ký gần đây",
+      "logsBody": "Tất cả thành phần, mới nhất ở dưới",
+      "logsOnly": "Chỉ {name}, mới nhất ở dưới",
+      "logsAllParts": "Xem mọi thành phần",
+      "logsLabel": "Nhật ký máy chủ",
+      "filterLabel": "Lọc nhật ký",
+      "filters": {
+        "info": "Tất cả",
+        "warn": "Cảnh báo",
+        "error": "Lỗi"
+      },
+      "empty": {
+        "info": "Chưa có dòng nhật ký nào.",
+        "warn": "Không có cảnh báo hay lỗi nào.",
+        "error": "Không có lỗi nào."
+      },
+      "storageTitle": "Dung lượng và khởi động",
+      "legendData": "Cơ sở dữ liệu",
+      "legendBackups": "Bản sao lưu ({count} bản)",
+      "legendFree": "Ổ đĩa còn trống",
+      "meterLabel": "Dữ liệu {data}, sao lưu {backups}, ổ đĩa còn trống {free}",
+      "openAtLogin": "Mở cùng máy tính",
+      "openAtLoginBody": "Máy chủ sẵn sàng khi bạn đăng nhập.",
+      "keepRunning": "Chạy nền khi đóng cửa sổ",
+      "keepRunningBody": "Biểu tượng ở thanh menu (khay hệ thống trên Windows) giữ máy chủ chạy tiếp."
+    },
+    "quitOnClose": {
+      "title": "Thoát Gomfeed?",
+      "body": "Chạy nền khi đóng cửa sổ đang tắt, nên đóng cửa sổ sẽ dừng máy chủ. Mọi người sẽ không mở được Gomfeed cho đến khi bạn mở lại ứng dụng.",
+      "quit": "Thoát",
       "cancel": "Huỷ"
     }
   },
