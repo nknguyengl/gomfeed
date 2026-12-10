@@ -156,3 +156,54 @@ fn main() {
             _ => {}
         });
 }
+
+#[cfg(test)]
+mod tests {
+    /// The command names in `generate_handler!`, in `build.rs` and as `allow-*` in the capability file
+    /// must agree: Tauri refuses a call from the window to any command missing from the last two.
+    #[test]
+    fn every_command_is_allowed_for_the_window() {
+        let main = include_str!("main.rs");
+        let start = main
+            .find("generate_handler![")
+            .expect("main.rs registers its commands");
+        let list = &main[start..start + main[start..].find(']').unwrap()];
+        let handled: Vec<&str> = list
+            .lines()
+            .skip(1)
+            .filter_map(|line| line.trim().strip_suffix(','))
+            .map(|path| path.rsplit("::").next().unwrap())
+            .collect();
+        assert!(handled.len() > 10, "read the command list: {handled:?}");
+
+        let build = include_str!("../build.rs");
+        let declared = &build[build.find("const COMMANDS").unwrap()..];
+        let declared = &declared[..declared.find("];").unwrap()];
+        let capability: serde_json::Value =
+            serde_json::from_str(include_str!("../capabilities/default.json")).unwrap();
+        let allowed: Vec<&str> = capability["permissions"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|p| p.as_str())
+            .collect();
+
+        for command in &handled {
+            assert!(
+                declared.contains(&format!("\"{command}\"")),
+                "{command} is not in build.rs COMMANDS"
+            );
+            let permission = format!("allow-{}", command.replace('_', "-"));
+            assert!(
+                allowed.contains(&permission.as_str()),
+                "{permission} is not in capabilities/default.json"
+            );
+        }
+        let declared_count = declared.matches("\",").count();
+        assert_eq!(
+            declared_count,
+            handled.len(),
+            "build.rs lists a command main.rs does not register"
+        );
+    }
+}
