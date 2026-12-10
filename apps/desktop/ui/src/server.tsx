@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { AccountsTab } from './control/accounts-tab';
 import { EnvTab } from './control/env-tab';
+import { ShareTab } from './control/share-tab';
 import { ControlShell, PageHead } from './control/shell';
 import { HeroActions, HeroAddresses, StatusTab, useServerPrefs } from './control/status-tab';
 import type { NavBadge, Tab } from './control/sidebar';
@@ -19,7 +20,6 @@ import {
 } from './lib/bridge';
 import { errorText, fill, STRINGS, StringsContext, type Strings } from './lib/i18n';
 import { ServerDataSection } from './server-data';
-import { ShareSection } from './share';
 import { ErrorPanel, Pill, type Tone, Working } from './steps';
 import { Wizard } from './wizard';
 
@@ -112,7 +112,7 @@ export function ServerView(props: { bridge: Bridge; lang: Lang; version: string;
     };
   }, [bridge, load]);
 
-  // The switches of the status tab and the hero's local network access share one saved copy.
+  // The switches of the status and share tabs and the hero's local network access share one saved copy.
   const prefs = useServerPrefs(bridge, s, () => void load());
 
   const startAgain = async () => {
@@ -204,7 +204,16 @@ export function ServerView(props: { bridge: Bridge; lang: Lang; version: string;
     backup: () => (
       <ServerDataSection bridge={bridge} lang={lang} part="backups" reload={reload} formatBytes={(b) => formatBytes(b, lang)} onDeleted={props.onDeleted} />
     ),
-    share: () => <ShareSection bridge={bridge} lang={lang} reload={reload} />,
+    share: () => (
+      <ShareTab
+        bridge={bridge}
+        lang={lang}
+        reload={reload}
+        prefs={prefs.prefs}
+        saving={prefs.saving}
+        onPrefs={(patch) => void prefs.change(patch)}
+      />
+    ),
   };
 
   const head = s.control.head[tab];

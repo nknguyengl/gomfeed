@@ -259,8 +259,6 @@
     "deleteConfirm": "Gõ {word} để xác nhận",
     "deleteForever": "Xoá vĩnh viễn",
     "share": {
-      "title": "Mở từ máy khác",
-      "body": "Qua Tailscale Funnel, Gomfeed có một địa chỉ https mở được từ điện thoại và máy khác. Không cần cài gì thêm, chỉ cần một tài khoản Tailscale.",
       "public": "Địa chỉ này công khai trên internet. Ai có địa chỉ đều mở được trang đăng nhập và tự tạo được tài khoản, workspace riêng.",
       "turnOn": "Bật chia sẻ",
       "turnOff": "Tắt chia sẻ",
@@ -273,14 +271,76 @@
       "openPage": "Mở lại trang",
       "working": "Đang bật chia sẻ…",
       "address": "Địa chỉ công khai",
-      "copy": "Sao chép",
+      "copy": "Sao chép địa chỉ",
       "copied": "Đã chép",
       "qr": "Mã QR của địa chỉ công khai",
       "signInAgain": "Mỗi lần bật hoặc tắt chia sẻ, mọi người cần đăng nhập lại.",
       "keyDays": "Khoá Tailscale của Gomfeed hết hạn sau {days} ngày, khi đó chia sẻ sẽ ngừng. Trong trang máy của Tailscale, tắt hạn khoá (Disable key expiry) cho máy của Gomfeed.",
       "signOut": "Đăng xuất Tailscale",
       "signOutBody": "Đăng xuất sẽ tắt chia sẻ và xoá phần đăng nhập Tailscale của Gomfeed. Lần sau bạn đăng nhập lại, và nếu máy cũ còn trong tailnet thì địa chỉ thành gomfeed-1. Xoá máy cũ trong trang máy của Tailscale để giữ tên gomfeed.",
-      "signOutConfirm": "Đăng xuất"
+      "signOutConfirm": "Đăng xuất",
+      "cardTitle": "Chia sẻ qua internet",
+      "cardBody": "Máy này phải bật thì thành viên ở xa mới mở được Gomfeed.",
+      "states": {
+        "off": "Đang tắt",
+        "login": "Chờ bạn",
+        "connect": "Chờ duyệt",
+        "approve": "Chờ cho phép",
+        "working": "Đang xử lý",
+        "on": "Đang bật",
+        "lost": "Mất kết nối"
+      },
+      "howTo": {
+        "login": "Đăng nhập Tailscale trong trình duyệt. Chưa có tài khoản thì tạo miễn phí.",
+        "connect": "Nếu tailnet yêu cầu, quản trị viên duyệt máy này.",
+        "approve": "Cho phép HTTPS và Funnel để có địa chỉ công khai."
+      },
+      "stepsLabel": "Các bước bật chia sẻ",
+      "steps": {
+        "login": "Đăng nhập Tailscale",
+        "connect": "Duyệt máy",
+        "approve": "Cho phép HTTPS"
+      },
+      "stepTitles": {
+        "login": "Đăng nhập Tailscale trong trình duyệt",
+        "connect": "Quản trị viên tailnet cần duyệt máy",
+        "approve": "Cho phép HTTPS và Funnel"
+      },
+      "waiting": {
+        "login": "Đang chờ bạn đăng nhập…",
+        "connect": "Đang chờ duyệt máy…",
+        "approve": "Đang chờ cho phép…"
+      },
+      "qrCaption": "Mở trên điện thoại",
+      "onNote": "Gửi địa chỉ này cho thành viên ở xa.",
+      "openPublic": "Mở thử",
+      "lostRetrying": "Gomfeed tự thử lại mỗi phút. Thành viên trong mạng nội bộ vẫn dùng bình thường.",
+      "signOutTitle": "Đăng xuất Tailscale?",
+      "account": {
+        "title": "Tài khoản Tailscale",
+        "signedOut": "Chưa đăng nhập. Gomfeed hỏi đăng nhập khi bạn bật chia sẻ lần đầu.",
+        "account": "Tài khoản",
+        "machine": "Tên máy",
+        "keyExpiry": "Khoá máy hết hạn",
+        "never": "Không hết hạn",
+        "unknown": "—",
+        "machines": "Trang máy",
+        "shareOnStart": "Bật lại khi mở ứng dụng",
+        "shareOnStartBody": "Chia sẻ đang bật lúc thoát thì tự bật lại khi mở ứng dụng. Tắt thì mỗi lần mở, chia sẻ bắt đầu ở trạng thái tắt nhưng vẫn giữ đăng nhập Tailscale."
+      },
+      "facts": {
+        "title": "Cần biết trước khi chia sẻ",
+        "works": "Máy này vẫn là máy chủ.",
+        "worksBody": "Tailscale Funnel chuyển truy cập từ internet tới máy này qua kết nối mã hoá. Dữ liệu Gomfeed không lưu ở Tailscale.",
+        "public": "Địa chỉ là công khai.",
+        "publicBody": "Ai có địa chỉ đều mở được trang đăng nhập. Tên *.ts.net có trong nhật ký chứng chỉ công khai, nên đừng đặt tên máy chứa thông tin riêng.",
+        "signIn": "Lớp bảo vệ là đăng nhập Gomfeed.",
+        "signInBody": "Mỗi thành viên chỉ thấy dữ liệu trong workspace của mình. Mỗi lần bật hoặc tắt chia sẻ, mọi người phải đăng nhập lại.",
+        "links": "Chỉ mở link của login.tailscale.com.",
+        "linksBody": "Gomfeed không bao giờ mở link đăng nhập từ nguồn khác.",
+        "logs": "Nhật ký ở lại máy này.",
+        "logsBody": "Gomfeed không gửi nhật ký cho Tailscale."
+      }
     },
     "integrations": {
       "set": "Đã đặt",
