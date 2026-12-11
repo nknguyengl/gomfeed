@@ -84,16 +84,22 @@ mod tests {
     fn stops_a_tunnel_left_behind_only_when_its_pid_still_runs_the_tunnel() {
         let dir = super::super::test_dir("watchdog-tunnel");
         let paths = Paths::new(dir.join("data"));
-        let tunnel = dir.join("gomfeed-tunnel");
-        std::fs::copy("/bin/sleep", &tunnel).unwrap();
-        let mut ours = std::process::Command::new(&tunnel)
-            .arg("30")
-            .spawn()
-            .unwrap();
-        let mut other = std::process::Command::new("/bin/sleep")
-            .arg("30")
-            .spawn()
-            .unwrap();
+        // System programs stand in for the tunnel and for an unrelated program: macOS kills a copy
+        // of a system program at start, which would let the test pass without stopping anything.
+        let tunnel = std::path::PathBuf::from("/bin/sleep");
+        // Each leads its own process group, as the app starts the tunnel.
+        let start = |program: &std::path::Path, arg: &str| {
+            let mut cmd = std::process::Command::new(program);
+            cmd.arg(arg)
+                .stdin(std::process::Stdio::piped())
+                .stdout(std::process::Stdio::null());
+            process::own_group(&mut cmd);
+            cmd.spawn().unwrap()
+        };
+        let mut ours = start(&tunnel, "30");
+        // `cat` with an open stdin runs until it is stopped.
+        let mut other = start(std::path::Path::new("/bin/cat"), "-");
+        assert!(ours.try_wait().unwrap().is_none());
         let wait_gone = |child: &mut std::process::Child| {
             let until = std::time::Instant::now() + std::time::Duration::from_secs(5);
             while std::time::Instant::now() < until {
