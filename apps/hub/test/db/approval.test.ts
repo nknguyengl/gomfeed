@@ -702,9 +702,13 @@ describe('draft edits', () => {
     await su.query(`update leads set claimed_at = now() - interval '3 hours' where id = any($1::uuid[])`, [[worked.id, idle.id]]);
 
     expect((await call(operator, ws, 'PATCH', `/leads/${worked.id}/draft`, { version: worked.version, text: 'Đang sửa' })).status).toBe(200);
-    for (let tries = 0; (await leadRow(idle.id)).assignee_member_id !== null; tries++) {
-      if (tries > 100) throw new Error('the idle claim was never released');
+    // A scheduled pass of the hub may be running: `maintain` returns at once until it ends, so the
+    // wait is on the clock, not on a number of calls.
+    const deadline = Date.now() + 20_000;
+    while ((await leadRow(idle.id)).assignee_member_id !== null) {
+      if (Date.now() > deadline) throw new Error('the idle claim was never released');
       await hub.app.get(LeadPipeline).maintain();
+      await new Promise((resolve) => setTimeout(resolve, 100));
     }
     expect(await leadRow(worked.id)).toMatchObject({ status: 'drafted', assignee_member_id: operator.memberId, draft_edited_by: operator.memberId });
     const res = await call(operator, ws, 'POST', `/leads/${worked.id}/decide`, { action: 'skip', version: worked.version + 1 });
