@@ -4,7 +4,9 @@
 # image and a Windows installer) that runs those install scripts for members who never open a terminal.
 # Signs the macOS binaries with an Apple certificate and the release manifests with ed25519, unpacks each
 # archive on a runner without admin rights and checks that a modified file is refused, then attests every
-# build output and writes SHA256SUMS.txt.
+# build output and writes SHA256SUMS.txt. The desktop app's own update files (the signed app as
+# Gomfeed-<version>-universal.app.tar.gz, the Windows installer) are signed with the app's updater key and
+# listed in desktop-update.json, which installed apps read from latest/download/ once a day.
 #
 # Modes (decided by the prepare job):
 #   release  a `v*` tag push. apps/agent/release/manifest-public-keys.txt must pin a key, or the run fails.
@@ -12,11 +14,14 @@
 #            build gets the AGENT_RELEASE_BASE_URL variable as its release URL. The Apple signing jobs
 #            (codesign-macos, and desktop-app on macOS) use the same environment and its MACOS_APP_* or
 #            MACOS_SELF_SIGNED_* secrets (packaging/agent/macos/signing.sh release-keychain), so a release
-#            run waits for approval once per job that uses it.
+#            run waits for approval once per job that uses it. desktop-updater signs the app's update files
+#            there with TAURI_SIGNING_PRIVATE_KEY and TAURI_SIGNING_PRIVATE_KEY_PASSWORD; the public key in
+#            apps/desktop/src-tauri/tauri.conf.json must be that key's, or the run fails.
 #   test     a manual run from a branch (a manual run on a tag is refused). A throwaway key is generated for
 #            the run and pinned into the build, so the whole pipeline runs without any secret. Artifact
 #            names end in `-test`, and the build has no release URL, so it never updates itself. The macOS
-#            binaries are signed with a throwaway self-signed certificate.
+#            binaries are signed with a throwaway self-signed certificate, and the app's update files with a
+#            throwaway updater key whose public half is built into that run's app.
 # Attestations are made in both modes; only a release run's come from a `refs/tags/v*` ref, which is what
 # docs/agent-install.md's `gh attestation verify --source-ref` checks. Publishing only creates a draft
 # GitHub Release of this repository, only in release mode, and only after approval in the `release`
@@ -55,6 +60,7 @@ jobs:
       suffix: ${{ steps.meta.outputs.suffix }}
       release_url: ${{ steps.meta.outputs.release_url }}
       test_public_key: ${{ steps.test-key.outputs.public_key }}
+      test_updater_public_key: ${{ steps.test-updater-key.outputs.public_key }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -175,6 +181,32 @@ jobs:
         with:
           name: test-signing-key
           path: ${{ runner.temp }}/test-key
+          retention-days: 1
+          if-no-files-found: error
+      # The same for the desktop app's updater key (minisign, made by the pinned Tauri CLI): desktop-app builds
+      # the public half into the app, desktop-updater signs with the private half.
+      - name: throwaway updater key
+        id: test-updater-key
+        if: steps.meta.outputs.mode == 'test'
+        working-directory: apps/desktop
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/test-updater-key"
+          mkdir -p "$dir"
+          password="$(openssl rand -hex 24)"
+          printf '%s' "$password" > "$dir/password"
+          pnpm exec tauri signer generate --ci --password "$password" --write-keys "$dir/updater.key" > /dev/null
+          public_key="$(tr -d '\r\n' < "$dir/updater.key.pub")"
+          if ! [[ "$public_key" =~ ^[A-Za-z0-9+/]+=*$ ]]; then
+            echo "::error::the Tauri CLI did not write a base64 public key"
+            exit 1
+          fi
+          echo "public_key=$public_key" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.meta.outputs.mode == 'test'
+        with:
+          name: test-updater-key
+          path: ${{ runner.temp }}/test-updater-key
           retention-days: 1
           if-no-files-found: error
 
@@ -751,12 +783,20 @@ jobs:
           go-version-file: apps/tunnel/go.mod
           cache: false
       # The app's version is the release's, whatever apps/desktop/package.json says. The tunnel the app
-      # bundles (bundle.externalBin) is built first and says the same version.
+      # bundles (bundle.externalBin) is built first and says the same version. The app trusts updates signed
+      # by the key in tauri.conf.json; a test build trusts only its run's throwaway key instead.
       - name: build
         working-directory: apps/desktop
+        env:
+          TEST_UPDATER_PUBLIC_KEY: ${{ needs.prepare.outputs.test_updater_public_key }}
         run: |
           set -euo pipefail
-          config="{\"version\":\"$VERSION\"}"
+          if [ -n "$TEST_UPDATER_PUBLIC_KEY" ]; then
+            config="{\"version\":\"$VERSION\",\"plugins\":{\"updater\":{\"pubkey\":\"$TEST_UPDATER_PUBLIC_KEY\"}}}"
+          else
+            node scripts/updater-manifest.ts pubkey --config src-tauri/tauri.conf.json > /dev/null
+            config="{\"version\":\"$VERSION\"}"
+          fi
           if [ "$RUNNER_OS" = macOS ]; then
             scripts/build-tunnel.sh --universal --version "$VERSION"
             pnpm tauri build --ci --no-sign --target universal-apple-darwin --bundles app --config "$config"
@@ -867,9 +907,12 @@ jobs:
             "$stage/Gomfeed.app/Contents/MacOS/gomfeed-tunnel"
           codesign --force --sign "$IDENTITY" --keychain "$keychain" --options runtime "${timestamp[@]}" "$stage/Gomfeed.app"
           codesign --verify --deep --strict --verbose=2 "$stage/Gomfeed.app"
-          ln -s /Applications "$stage/Applications"
           out="$RUNNER_TEMP/desktop"
           mkdir -p "$out"
+          # The installed app's update: its updater unpacks the archive and takes the one folder at its top as
+          # the new app, so the archive holds exactly Gomfeed.app and no AppleDouble (._) files beside it.
+          COPYFILE_DISABLE=1 tar --no-mac-metadata -czf "$out/Gomfeed-$VERSION-universal.app.tar.gz" -C "$stage" Gomfeed.app
+          ln -s /Applications "$stage/Applications"
           dmg="$out/Gomfeed-$VERSION-universal.dmg"
           hdiutil create -volname Gomfeed -srcfolder "$stage" -fs HFS+ -format UDZO -ov "$dmg"
           if [ -z "${SELF_SIGNED:-}" ] && [ "$MODE" = release ]; then
@@ -882,9 +925,20 @@ jobs:
         run: packaging/agent/macos/signing.sh delete-keychain --keychain "$RUNNER_TEMP/signing.keychain-db"
       # The signature must be valid, sealed and made by the identity above; Gatekeeper may refuse it only
       # because no Apple-trusted identity signed it, which is what the web guide's "Open Anyway" steps are for.
+      # The update archive must unpack to the same signed app.
       - name: smoke
         run: |
           set -euo pipefail
+          update="$RUNNER_TEMP/desktop/Gomfeed-$VERSION-universal.app.tar.gz"
+          stray="$(tar -tzf "$update" | grep -v '^Gomfeed\.app/' || true)"
+          if [ -n "$stray" ] || tar -tzf "$update" | grep -q '/\._'; then
+            echo "::error::the update archive holds more than Gomfeed.app: $stray"
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/update"
+          tar -xzf "$update" -C "$RUNNER_TEMP/update"
+          codesign --verify --deep --strict --verbose=2 "$RUNNER_TEMP/update/Gomfeed.app"
+          [ "$("$RUNNER_TEMP/update/Gomfeed.app/Contents/MacOS/gomfeed-desktop" --version)" = "$VERSION" ]
           mnt="$RUNNER_TEMP/mnt"
           mkdir -p "$mnt"
           dmg="$RUNNER_TEMP/desktop/Gomfeed-$VERSION-universal.dmg"
@@ -941,11 +995,102 @@ jobs:
           path: ${{ runner.temp }}/desktop
           if-no-files-found: error
 
+  # Signs the desktop app's update files (the signed macOS app as a .app.tar.gz, the Windows installer) and
+  # writes desktop-update.json, which installed apps read from latest/download/. The app's locked dependencies
+  # are installed without their build scripts, only the pinned Tauri CLI runs, and the only secrets here are the updater key and its password: never
+  # the Apple identity or the manifest signing key. Every signature is checked against the public key the app
+  # was built with before anything is uploaded.
+  desktop-updater:
+    needs: [prepare, desktop-app, desktop-sign-macos]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: ${{ needs.prepare.outputs.mode == 'release' && 'release' || '' }}
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      MODE: ${{ needs.prepare.outputs.mode }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile --ignore-scripts --filter desktop
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: desktop-macos${{ needs.prepare.outputs.suffix }}
+          path: ${{ runner.temp }}/macos
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: desktop-windows${{ needs.prepare.outputs.suffix }}
+          path: ${{ runner.temp }}/windows
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.prepare.outputs.mode == 'test'
+        with:
+          name: test-updater-key
+          path: ${{ runner.temp }}/test-updater-key
+      - name: sign the update files
+        working-directory: apps/desktop
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ needs.prepare.outputs.mode == 'release' && secrets.TAURI_SIGNING_PRIVATE_KEY || '' }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ needs.prepare.outputs.mode == 'release' && secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD || '' }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/update"
+          mkdir -p "$out"
+          cp "$RUNNER_TEMP/macos/Gomfeed-$VERSION-universal.app.tar.gz" "$RUNNER_TEMP/windows/Gomfeed-Setup-$VERSION-x64.exe" "$out/"
+          if [ "$MODE" = test ]; then
+            TAURI_SIGNING_PRIVATE_KEY="$(cat "$RUNNER_TEMP/test-updater-key/updater.key")"
+            TAURI_SIGNING_PRIVATE_KEY_PASSWORD="$(cat "$RUNNER_TEMP/test-updater-key/password")"
+            export TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PASSWORD
+          elif [ -z "$TAURI_SIGNING_PRIVATE_KEY" ] || [ -z "$TAURI_SIGNING_PRIVATE_KEY_PASSWORD" ]; then
+            echo "::error::the release environment needs TAURI_SIGNING_PRIVATE_KEY and TAURI_SIGNING_PRIVATE_KEY_PASSWORD (docs/agent-release-signing.md)"
+            exit 1
+          else
+            # The CLI refuses a key or password with a final newline, which a pasted secret may carry.
+            TAURI_SIGNING_PRIVATE_KEY="$(printf '%s' "$TAURI_SIGNING_PRIVATE_KEY")"
+            TAURI_SIGNING_PRIVATE_KEY_PASSWORD="$(printf '%s' "$TAURI_SIGNING_PRIVATE_KEY_PASSWORD")"
+            export TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PASSWORD
+          fi
+          # --app-version puts the version in the signed comment: the app refuses a file signed for another.
+          for file in "Gomfeed-$VERSION-universal.app.tar.gz" "Gomfeed-Setup-$VERSION-x64.exe"; do
+            pnpm exec tauri signer sign --app-version "$VERSION" "$out/$file" > /dev/null
+            [ -s "$out/$file.sig" ]
+          done
+      # The URLs use the release host the app is built with, under download/v<version>/, which never changes.
+      - name: write and check desktop-update.json
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/update"
+          base="$(sed -n 's/^const DEFAULT_RELEASES: &str = "\(.*\)";$/\1/p' apps/desktop/src-tauri/src/server/payload.rs)"
+          [ -n "$base" ] || { echo "::error::DEFAULT_RELEASES not found in payload.rs"; exit 1; }
+          node apps/desktop/scripts/updater-manifest.ts write --version "$VERSION" --base "$base" \
+            --mac "$out/Gomfeed-$VERSION-universal.app.tar.gz" --windows "$out/Gomfeed-Setup-$VERSION-x64.exe" \
+            --out "$out/desktop-update.json"
+          if [ "$MODE" = test ]; then
+            cp "$RUNNER_TEMP/test-updater-key/updater.key.pub" "$RUNNER_TEMP/trusted.pub"
+          else
+            node apps/desktop/scripts/updater-manifest.ts pubkey --config apps/desktop/src-tauri/tauri.conf.json > "$RUNNER_TEMP/trusted.pub"
+          fi
+          node apps/desktop/scripts/updater-manifest.ts check --manifest "$out/desktop-update.json" --dir "$out" \
+            --pubkey-file "$RUNNER_TEMP/trusted.pub"
+          # The files themselves are in desktop-macos and desktop-windows; this artifact adds what signs them.
+          rm "$out/Gomfeed-$VERSION-universal.app.tar.gz" "$out/Gomfeed-Setup-$VERSION-x64.exe"
+          cat "$out/desktop-update.json"
+          ls -l "$out"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-update${{ needs.prepare.outputs.suffix }}
+          path: ${{ runner.temp }}/update
+          if-no-files-found: error
+
   # Attests what anyone can download (install archives, update archives, index) and the intermediate outputs
   # they were made from (agent.mjs bundle, launcher binaries), then lists the downloads in SHA256SUMS.txt.
   # The only job with id-token and attestations permissions; it holds no secret.
   attest:
-    needs: [prepare, bundle-js, platform, codesign-macos, sign, package, smoke, desktop-app, desktop-sign-macos]
+    needs: [prepare, bundle-js, platform, codesign-macos, sign, package, smoke, desktop-app, desktop-sign-macos, desktop-updater]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -990,7 +1135,7 @@ jobs:
           # The archives' own SHA256SUMS.txt is replaced by the one written below, which lists them too.
           cp "$RUNNER_TEMP"/dist/gomfeed-* "$RUNNER_TEMP/release/index.json" "$RUNNER_TEMP/release/index.json.sig" "$out/"
           cp "$RUNNER_TEMP/release/$VERSION/agent-$VERSION-"*.tar.gz "$out/"
-          cp "$RUNNER_TEMP"/desktop/Gomfeed-* "$out/"
+          cp "$RUNNER_TEMP"/desktop/Gomfeed-* "$RUNNER_TEMP/desktop/desktop-update.json" "$out/"
           # Named after the version and platform so each binary is its own attestation subject.
           for p in darwin-arm64 darwin-x64 win32-x64; do
             dir="$RUNNER_TEMP/bin/$p"
