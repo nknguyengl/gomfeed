@@ -1,15 +1,15 @@
 # Connected services and accounts in the desktop app
 
-When the Gomfeed app runs Gomfeed on your computer, its window has two tabs for what a server operator would otherwise set in `.env` or with the hub's commands: **Environment**, the keys of outside services, and **Accounts**, who is an administrator and a new password for someone locked out. The **How to get a key** and **Guide** buttons in the window open the parts of this page.
+When the Gomfeed app runs Gomfeed on your computer, its window has two tabs for what a server operator would otherwise set in `.env` or with the hub's commands: **Service keys**, the keys of outside services, under **Advanced** in the sidebar, and **Accounts**, who is an administrator and a new password for someone locked out. The **How to get a key** and **Guide** buttons in the window open the parts of this page.
 
 ## How keys are kept
 
 - Keys stay on this computer, in `integrations.json` in the server's data folder ([agent-install.md](agent-install.md#gomfeed-on-this-computer-updates-backups-restore)), kept private like the server's other secrets. The window never shows a saved key again: it says **Set** or **Not set**, and offers **Replace** and **Remove**.
-- The database backups do not hold them. After **Delete data…**, or on another computer, a restored backup brings back the accounts and their data but not these keys: enter them again. Only a `.gfbackup` file made with **Settings and encryption keys** carries them, and restoring it brings them back ([agent-install.md](agent-install.md#gomfeed-on-this-computer-updates-backups-restore)).
+- The database backups do not hold them. After **Delete data…**, or on another computer, a restored backup brings back the accounts and their data but not these keys: enter them again. Only a `.gfbackup` file made with **Settings and security keys** carries them, and restoring it brings them back ([agent-install.md](agent-install.md#gomfeed-on-this-computer-updates-backups-restore)).
 - **Save** first has Gomfeed check the new settings, without changing anything. A key in the wrong form is marked under its field and nothing is saved. Settings that pass are saved, and a running Gomfeed restarts with them, which stops it for a few seconds. If it does not start with them, the app puts the settings before back, starts it again and says so; the settings you typed stay in the window, the keys do not.
 - Changes wait in the bar at the bottom of the window until **Save and restart** (**Save** while Gomfeed is stopped); **Discard changes** drops them.
 - A setting left empty turns its service off, and the rest of Gomfeed goes on without it.
-- **Import from .env file** reads a `.env` (from a Docker install, for example) and fills the fields with the variables of this page it holds, as unsaved changes: check them, then save. It names the variables it left out, never their values. Nothing is saved or written to a file by the import, and the window never writes keys out to a file.
+- **Fill in from an old settings file (.env)** reads a `.env` (from a Docker install, for example) and fills the fields with the variables of this page it holds, as unsaved changes: check them, then save. It names the variables it left out, never their values. Nothing is saved or written to a file by the import, and the window never writes keys out to a file.
 
 ## YouTube
 
@@ -37,9 +37,9 @@ The mail's links use the address people open Gomfeed at: the public address whil
 
 Sorts the posts collected, finds and scores leads, drafts comments and suggests an industry when a workspace is created, for every workspace. With **Provider** on **None**, none of this runs.
 
-- **Ollama** runs models on your own computer. Install [Ollama](https://ollama.com), pull a model (`ollama pull <model>`), and set **AI server address** to `http://127.0.0.1:11434`. Ollama needs no key.
+- **Ollama** runs models on your own computer. Install [Ollama](https://ollama.com), pull a model (`ollama pull <model>`), and set **AI service address** to `http://127.0.0.1:11434`. Ollama needs no key.
 - **Anthropic**: create a key in the [Anthropic Console](https://console.anthropic.com/) under **API Keys** and paste it into **Key**. Anthropic takes no address.
-- **OpenAI-compatible**: any service that speaks the OpenAI chat completions API, hosted or your own. Set **AI server address** to its base address, usually ending in `/v1`, and **Key** if it needs one.
+- **OpenAI-compatible**: any service that speaks the OpenAI chat completions API, hosted or your own. Set **AI service address** to its base address, usually ending in `/v1`, and **Key** if it needs one.
 
 **Check key** asks the provider with the settings in the window (the saved key when the field is left empty) whether it answers, without saving: a wrong key, an address Gomfeed cannot reach or is not allowed to call, no answer in time, or an error such as an unknown model each get their own sentence.
 

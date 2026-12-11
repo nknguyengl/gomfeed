@@ -62,6 +62,13 @@ describe('the words of the window', () => {
     expect(hits).toEqual([]);
   });
 
+  it('the Vietnamese words write the brand and place the tone marks one way', () => {
+    const hits = [...VI]
+      .filter(([, text]) => /Gom Feed|\b(khoá|xoá|hoá|huỷ|tuỳ)/i.test(text))
+      .map(([key, text]) => `${key}: ${text}`);
+    expect(hits).toEqual([]);
+  });
+
   it('no sentence carries an error code for the member to read', () => {
     for (const strings of [VI, EN]) {
       const hits = [...strings].filter(([, text]) => /\((Mã|Code):/i.test(text)).map(([key]) => key);

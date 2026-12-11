@@ -66,7 +66,7 @@ Agents and members reconnect by themselves. Work done after the dump was taken i
 
 ## Moving to the desktop app
 
-A hub run with docker compose moves into the desktop app that runs Gomfeed on one computer ([agent-install.md](agent-install.md#gomfeed-on-this-computer-updates-backups-restore)) with the **Move data from a Docker install** card of its **Backups** tab:
+A hub run with docker compose moves into the desktop app that runs Gomfeed on one computer ([agent-install.md](agent-install.md#gomfeed-on-this-computer-updates-backups-restore)) with the **Move data from a Docker install (advanced)** card of its **Backups** tab:
 
 1. On the Docker host, from the repository root, dump the database:
 
