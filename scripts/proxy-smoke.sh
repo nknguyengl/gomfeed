@@ -127,7 +127,11 @@ hub_health="$(curl --http2 --fail --silent --insecure "${base}/healthz")" || fai
 case "$hub_health" in *'"ok":true'*) ;; *) fail "/healthz did not come from the hub: ${hub_health}" ;; esac
 agent_code="$(curl --http2 --silent --insecure --output "$work/agent.json" --write-out '%{http_code}' "${base}/agent/v1/jobs/next")"
 grep -q '"error":{"code":' "$work/agent.json" || fail "/agent/v1 answered ${agent_code} without the hub's error body: $(head -c 300 "$work/agent.json")"
-for path in / /login /sign-up; do
+# The root opens the app: the front page lives on gomfeed.com, not in a self-hosted install.
+root_headers="$(curl --http2 --silent --insecure --output /dev/null --dump-header - "${base}/" | tr -d '\r')" || fail "GET / failed"
+printf '%s\n' "$root_headers" | head -n 1 | grep -qE '^HTTP/2 30[78] *$' || fail "/ did not redirect: $(printf '%s\n' "$root_headers" | head -n 1)"
+printf '%s\n' "$root_headers" | grep -qix 'location: /app' || fail "/ did not redirect to /app: $(printf '%s\n' "$root_headers" | grep -i '^location:')"
+for path in /login /sign-up; do
   curl --http2 --silent --insecure --output "$work/page.html" --dump-header "$work/page.headers" "${base}${path}" \
     || fail "GET ${path} failed"
   grep -qi '^content-type: text/html' "$work/page.headers" || fail "${path} is not an HTML page: $(head -n 1 "$work/page.headers")"
@@ -137,7 +141,7 @@ icon_code="$(curl --http2 --silent --insecure --output /dev/null --write-out '%{
 [ "$icon_code" = "200" ] || fail "the web app's /icon.svg answered ${icon_code}"
 published_web="$(compose port web 3200 2>/dev/null || true)"
 case "$published_web" in "" | ":0") ;; *) fail "the web app publishes port 3200 (${published_web}) next to the proxy" ;; esac
-step "routing: /healthz, /api and /agent to the hub, pages to the web app"
+step "routing: /healthz, /api and /agent to the hub, pages to the web app, / to /app"
 
 # Both started with error reporting on.
 compose logs --no-color hub >"$work/hub.log" 2>&1 || fail "could not read the hub's log"

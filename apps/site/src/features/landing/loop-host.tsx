@@ -1,12 +1,10 @@
 'use client';
 
 import { useEffect, useRef, useState, useSyncExternalStore, type ComponentProps } from 'react';
-
-import { cn } from '@/lib/utils';
-
-import { prefersStill, runLoop, type LoopControl } from './motion/loop';
+import { cn } from '@gomfeed/web-kit/cn';
 import { useReducedMotion } from '@gomfeed/web-kit/use-reduced-motion';
 
+import { prefersStill, runLoop, type LoopControl } from './motion/loop';
 import { PauseButton, useOffscreen } from './motion/motion-hold';
 import { SCENES, type SceneName } from './motion/scenes';
 

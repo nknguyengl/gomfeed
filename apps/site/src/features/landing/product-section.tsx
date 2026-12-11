@@ -1,8 +1,7 @@
 import type { CSSProperties } from 'react';
 import { useFormatter, useTranslations } from 'next-intl';
-
 import { BrandMark } from '@gomfeed/web-kit/brand-mark';
-import { cn } from '@/lib/utils';
+import { cn } from '@gomfeed/web-kit/cn';
 
 import {
   DOCK_LEADS,

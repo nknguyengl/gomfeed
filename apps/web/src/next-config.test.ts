@@ -25,6 +25,10 @@ describe('next config', () => {
     });
   });
 
+  it('opens the app at the root, since the front page lives on gomfeed.com', async () => {
+    expect(await config.redirects?.()).toEqual([{ source: '/', destination: '/app', permanent: false }]);
+  });
+
   it('turns on forbidden() and lets the event stream idle past the proxy default', () => {
     expect(config.experimental).toMatchObject({ authInterrupts: true, proxyTimeout: 120_000 });
   });

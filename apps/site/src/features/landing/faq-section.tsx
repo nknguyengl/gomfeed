@@ -1,8 +1,6 @@
 import { useTranslations } from 'next-intl';
 import type { CSSProperties } from 'react';
-
-import { supportLinkProps } from '@/lib/support-link';
-import { cn } from '@/lib/utils';
+import { cn } from '@gomfeed/web-kit/cn';
 
 import { CheckTick } from './landing-icons';
 import { LoopHost } from './loop-host';
@@ -40,8 +38,8 @@ function PostChecklist() {
   );
 }
 
-/** The common questions; the link to ask more shows only where this hub names a place for support. */
-export function FaqSection({ supportUrl }: { supportUrl: string | null }) {
+/** The common questions. */
+export function FaqSection() {
   const t = useTranslations('landing');
   return (
     <section className="lp-section lp-grow" id="faq" style={{ '--hm': 2 } as CSSProperties} aria-labelledby="faq-h">
@@ -50,11 +48,6 @@ export function FaqSection({ supportUrl }: { supportUrl: string | null }) {
           <div className="lp-span-5 lp-stack">
             <h2 id="faq-h">{t('faq.title')}</h2>
             <p className="lp-muted">{t('faq.text')}</p>
-            {supportUrl ? (
-              <a className="lp-link" {...supportLinkProps(supportUrl)}>
-                {t('faq.link')}
-              </a>
-            ) : null}
             <LoopHost className="lp-panel lp-faq-panel" pauseLabel={t('pause')} playLabel={t('play')}>
               <div className="lp-stage" aria-hidden="true">
                 <div className="lp-at-rise lp-fit lp-place-checks">

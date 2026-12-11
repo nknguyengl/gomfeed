@@ -1,7 +1,6 @@
 import { FaqSection } from './faq-section';
 import { FeaturesSection } from './features-section';
 import { HeroSection } from './hero-section';
-import type { LandingAccess } from './landing-access';
 import { LandingFooter } from './landing-footer';
 import { LandingNav } from './landing-nav';
 import { ProductSection } from './product-section';
@@ -10,23 +9,20 @@ import { StepsSection } from './steps-section';
 
 import './landing.css';
 
-/**
- * The public front page of this install: what Gom Feed does, how to start, who runs it, and the way
- * in that `access` allows.
- */
-export function LandingPage({ access, supportUrl }: { access: LandingAccess; supportUrl: string | null }) {
+/** The front page of gomfeed.com: what Gom Feed does, how it works, and where to download it. */
+export function LandingPage() {
   return (
     <div className="landing">
-      <LandingNav access={access} />
+      <LandingNav />
       <main id="top" tabIndex={-1}>
-        <HeroSection access={access} />
+        <HeroSection />
         <ProductSection />
         <StepsSection />
         <FeaturesSection />
         <PromiseSection />
-        <FaqSection supportUrl={supportUrl} />
+        <FaqSection />
       </main>
-      <LandingFooter access={access} supportUrl={supportUrl} />
+      <LandingFooter />
     </div>
   );
 }

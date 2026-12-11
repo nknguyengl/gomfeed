@@ -1,0 +1,25 @@
+import { describe, expect, it } from 'vitest';
+
+import en from '../../messages/en.json';
+import vi from '../../messages/vi.json';
+
+function keyPaths(node: unknown, prefix = ''): string[] {
+  if (typeof node !== 'object' || node === null) return [prefix];
+  return Object.entries(node).flatMap(([key, value]) => keyPaths(value, prefix ? `${prefix}.${key}` : key));
+}
+
+describe('messages', () => {
+  it('have the same keys in Vietnamese and English', () => {
+    expect(keyPaths(en).sort()).toEqual(keyPaths(vi).sort());
+  });
+
+  it('have no empty strings', () => {
+    for (const catalog of [vi, en]) {
+      const empty = keyPaths(catalog).filter((path) => {
+        const value = path.split('.').reduce<unknown>((node, key) => (node as Record<string, unknown>)[key], catalog);
+        return typeof value !== 'string' || value.trim() === '';
+      });
+      expect(empty).toEqual([]);
+    }
+  });
+});

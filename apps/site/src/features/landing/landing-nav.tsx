@@ -1,9 +1,8 @@
-import { useTranslations } from 'next-intl';
-
+import { useLocale, useTranslations } from 'next-intl';
 import { BrandMark } from '@gomfeed/web-kit/brand-mark';
-import { LinkButton } from '@/components/app/link-button';
 
-import { type LandingAccess, SOURCE_URL, waysIn } from './landing-access';
+import { LinkButton } from '../../components/link-button';
+import { docsHref, downloadHref, SOURCE_URL } from './landing-links';
 import { LandingNavToggle } from './landing-nav-toggle';
 
 export const NAV_SECTIONS = [
@@ -13,13 +12,13 @@ export const NAV_SECTIONS = [
   { id: 'faq', key: 'faq' },
 ] as const;
 
-/** The bar fixed over the page: the mark, the four sections, the guides, the source code, and the way in. */
-export function LandingNav({ access }: { access: LandingAccess }) {
+/** The bar fixed over the page: the mark, the four sections, the guides, the source code, and the download. */
+export function LandingNav() {
   const t = useTranslations('landing');
-  const { main } = waysIn(access);
+  const locale = useLocale();
   const links = [
     ...NAV_SECTIONS.map((s) => ({ href: `#${s.id}`, label: t(`nav.${s.key}`) })),
-    { href: '/docs', label: t('nav.docs') },
+    { href: docsHref(locale), label: t('nav.docs') },
     { href: SOURCE_URL, label: t('nav.source') },
   ];
   return (
@@ -40,7 +39,7 @@ export function LandingNav({ access }: { access: LandingAccess }) {
           ))}
         </nav>
         <div className="lp-nav__actions">
-          <LinkButton href={main.href}>{t(`way.${main.key}`)}</LinkButton>
+          <LinkButton href={downloadHref(locale)}>{t('way.download')}</LinkButton>
         </div>
         <LandingNavToggle label={t('menu')} navLabel={t('navLabel')} links={links} />
       </div>

@@ -1,5 +1,4 @@
 import { useTranslations } from 'next-intl';
-
 import { BrandMark } from '@gomfeed/web-kit/brand-mark';
 
 import { HERO_LEADS, NETWORK_NAMES, NETWORKS } from './landing-data';

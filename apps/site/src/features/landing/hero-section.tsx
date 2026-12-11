@@ -1,11 +1,10 @@
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Fragment } from 'react';
 
-import { LinkButton } from '@/components/app/link-button';
-
+import { LinkButton } from '../../components/link-button';
 import { HeroEntrance } from './hero-entrance';
 import { HeroFlow } from './hero-flow';
-import { type LandingAccess, waysIn } from './landing-access';
+import { downloadHref } from './landing-links';
 import { ActionArrow } from './landing-icons';
 import { LoopHost } from './loop-host';
 
@@ -30,9 +29,9 @@ function MaskedWords({ text }: { text: string }) {
   ));
 }
 
-export function HeroSection({ access }: { access: LandingAccess }) {
+export function HeroSection() {
   const t = useTranslations('landing');
-  const { main } = waysIn(access);
+  const locale = useLocale();
   const title = t('hero.title');
   return (
     // the hold script changes data-enter before React hydrates the hero
@@ -49,8 +48,8 @@ export function HeroSection({ access }: { access: LandingAccess }) {
           </h1>
           <p className="lp-hero__lead">{t('hero.lead')}</p>
           <div className="lp-btn-row">
-            <LinkButton size="lg" href={main.href}>
-              {t(`way.${main.key}`)}
+            <LinkButton size="lg" href={downloadHref(locale)}>
+              {t('way.download')}
               <ActionArrow />
             </LinkButton>
             <a className="lp-text-action" href="#cach-lam">

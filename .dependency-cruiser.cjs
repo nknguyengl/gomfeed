@@ -112,6 +112,13 @@ module.exports = {
       to: { path: '^(apps|packages)/', pathNot: ['^apps/web/', '^packages/contracts/', '^packages/web-kit/'] },
     },
     {
+      name: 'site-only-web-kit',
+      comment: 'gomfeed.com is static files: of the workspace it may import only its own code and the web kit, never the app, the hub or the agent.',
+      severity: 'error',
+      from: { path: '^apps/site/' },
+      to: { path: '^(apps|packages)/', pathNot: ['^apps/site/', '^packages/web-kit/'] },
+    },
+    {
       name: 'cli-without-nest',
       comment: 'The hub CLI runs from source without a build, so nothing it reaches may load Nest (decorators).',
       severity: 'error',
@@ -142,7 +149,7 @@ module.exports = {
   ],
   options: {
     doNotFollow: { path: 'node_modules' },
-    exclude: { path: '(^|/)(dist|build|\\.next|coverage|test-results|playwright-report)/|\\.gen\\.ts$' },
+    exclude: { path: '(^|/)(dist|build|out|\\.next|coverage|test-results|playwright-report)/|\\.gen\\.ts$' },
     tsPreCompilationDeps: true,
     tsConfig: { fileName: 'tsconfig.depcruise.json' },
     enhancedResolveOptions: {

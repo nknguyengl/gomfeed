@@ -1,0 +1,301 @@
+{
+  "landing": {
+    "meta": {
+      "title": "Gom Feed: find customers asking to buy what you sell",
+      "description": "Gom Feed reads Facebook, TikTok, Threads, YouTube and more, scores every post and drafts a reply. You approve before anything is posted.",
+      "ogAlt": "Posts from Facebook, TikTok, Threads, YouTube and more flow into Gom Feed and become a list of likely customers"
+    },
+    "skip": "Skip to content",
+    "home": "Gom Feed, back to top",
+    "navLabel": "Main",
+    "nav": {
+      "product": "Product",
+      "how": "How it works",
+      "features": "Features",
+      "faq": "FAQ",
+      "docs": "Guides",
+      "source": "Source code"
+    },
+    "way": {
+      "download": "Download the app"
+    },
+    "menu": "Menu",
+    "pause": "Pause the animation",
+    "play": "Play the animation",
+    "hero": {
+      "pillTag": "Open source",
+      "pillText": "Run it on your own server",
+      "title": "Find customers asking to buy what you sell",
+      "lead": "Gom Feed reads Facebook, TikTok, Threads, YouTube and more, scores every post and drafts a reply. You approve before anything is posted.",
+      "secondary": "See how it works",
+      "flowLabel": "Posts from Facebook, TikTok, Threads, YouTube and more flow into Gom Feed and become a list of likely customers",
+      "sources": {
+        "facebook": "Any good filter around 5 million?",
+        "tiktok": "RO or Nano for well water?",
+        "threads": "Where can I replace a filter?",
+        "youtube": "Need a countertop filter"
+      },
+      "leads": {
+        "ha": "Ready to buy, has a budget",
+        "quan": "Needs a filter swap, nearby",
+        "anh": "Asking about a countertop unit"
+      }
+    },
+    "product": {
+      "title": "Whoever just asked to buy shows up on the radar",
+      "text": "Each dot is someone asking to buy in the last 24 hours: the closer to the centre, the newer, and orange dots are hot leads. The newest leads sit right beside it; open one and a drafted reply is ready for you to edit and approve.",
+      "link": "See the three steps",
+      "windowLabel": "The Overview screen: a radar of the leads of the last 24 hours, next to the leads just caught",
+      "crumb": "Overview",
+      "listening": "Listening",
+      "day": {
+        "unit": "leads in the last 24 hours",
+        "hot": "<hot><n>{count}</n> hot leads</hot> nobody took yet. Reply early before they go cold."
+      },
+      "tiles": {
+        "waiting": "Awaiting reply",
+        "posted": "Replied",
+        "items": "All posts read"
+      },
+      "rings": {
+        "hour": "1 hour",
+        "six": "6 hours",
+        "day": "24 hours"
+      },
+      "tag": {
+        "hot": "Hot",
+        "good": "Good match",
+        "watch": "Worth a look"
+      },
+      "dock": {
+        "title": "Leads just caught",
+        "all": "View all"
+      },
+      "card": {
+        "new": "New",
+        "phone": "Left a number",
+        "reply": "Reply",
+        "claim": "Claim"
+      },
+      "leads": {
+        "ha": {
+          "age": "2 minutes ago",
+          "source": "Thu Duc residents",
+          "text": "Our tap water has been turning yellow lately and leaves scale overnight. Does anyone know a good filter for around 5 million?"
+        },
+        "quan": {
+          "age": "18 minutes ago",
+          "source": "District 9 buy and sell",
+          "text": "Need the cartridges swapped on an RO filter in District 9. Whoever can do it this week, call me."
+        },
+        "anh": {
+          "age": "41 minutes ago",
+          "text": "Small rented room, so I am looking for a countertop filter with no installation. What is everyone using?"
+        },
+        "khang": {
+          "age": "1 hour ago",
+          "source": "Turnkey house building HCMC",
+          "text": "Three-storey house almost finished, need advice on a whole-house filter, budget about 20 million."
+        }
+      },
+      "feed": {
+        "title": "Happening now",
+        "listening": "Listening to 6 sources on 4 channels",
+        "runs": {
+          "thuDuc": "Read Thu Duc residents, 4 new posts",
+          "tiktok": "Reading TikTok: water filters",
+          "quan9": "Read District 9 buy and sell, 2 new posts"
+        }
+      },
+      "sources": {
+        "title": "Listening to",
+        "rows": {
+          "thuDuc": {
+            "name": "Thu Duc residents",
+            "meta": "Read 2 minutes ago · 318 posts",
+            "leads": "4 leads"
+          },
+          "quan9": {
+            "name": "District 9 buy and sell",
+            "meta": "Read 19 minutes ago · 206 posts",
+            "leads": "2 leads"
+          },
+          "tiktok": {
+            "name": "TikTok: water filters",
+            "meta": "Reading · 142 posts",
+            "leads": "2 leads"
+          }
+        }
+      }
+    },
+    "steps": {
+      "title": "Start with Gom Feed in 3 steps",
+      "link": {
+        "title": "Paste your shop's link",
+        "text": "A website or a Facebook page. Gom Feed reads it and suggests your industry."
+      },
+      "sources": {
+        "title": "Get post sources for your industry",
+        "text": "Gom Feed suggests groups and topics that fit your industry from this server's catalog. Add sources of your own as you like."
+      },
+      "review": {
+        "title": "Approve replies to customers",
+        "text": "Every matching post comes with a draft. You edit, approve, then post."
+      },
+      "search": {
+        "group": "Suggested industries",
+        "home": "Home <b>water filters</b>",
+        "kitchen": "Kitchen appliances",
+        "appliances": "Household electronics",
+        "best": "Best match",
+        "near": "Close",
+        "foot": "<kbd>Enter</kbd> to pick an industry"
+      },
+      "checklist": {
+        "title": "Sources for water filters",
+        "items": {
+          "residents": "Thu Duc residents",
+          "reviews": "Home appliance reviews",
+          "forum": "Forum: water filter advice",
+          "threads": "Threads: filter cartridges",
+          "youtube": "YouTube: filter reviews"
+        }
+      },
+      "notify": {
+        "draft": "A draft awaits your approval",
+        "draftBody": "Trần Thu Hà asks about a 5 million filter",
+        "replied": "Lê Minh Quân replied",
+        "repliedBody": "Asks the price of a filter swap",
+        "posted": "6 replies posted",
+        "postedBody": "Today, across 3 groups"
+      }
+    },
+    "features": {
+      "title": "Gom Feed does the time-consuming part.",
+      "titleMuted": "You still make the call.",
+      "read": {
+        "title": "Read many social networks at once",
+        "text": "Facebook groups, TikTok, Threads, YouTube and more in one list of likely customers.",
+        "alt": "Gom Feed connected to Facebook, TikTok, Threads, YouTube and more."
+      },
+      "filter": {
+        "title": "Surface the posts worth answering",
+        "text": "Every post gets a match score and a one-line reason, so you read the best ones first."
+      },
+      "pace": {
+        "title": "Keep a safe posting pace",
+        "text": "Cap comments per account, set posting hours and ramp up new accounts slowly."
+      },
+      "telegram": {
+        "title": "Approve right from Telegram or Discord",
+        "text": "A bot sends matching posts to Telegram or Discord, so you approve them without opening your computer. Zalo tells you when a new lead arrives."
+      },
+      "stat": {
+        "label": "Posts matching 80% or more",
+        "range": "Last 14 days",
+        "delta": "{count} posts",
+        "sub": "vs. yesterday",
+        "axisFirst": "Nov 18",
+        "axisMid": "Nov 25",
+        "axisToday": "Today"
+      },
+      "toggles": {
+        "title": "Account posting pace",
+        "count": "{on} / {total} on",
+        "daily": "At most 20 comments a day",
+        "dailySub": "Counted per account",
+        "hours": "Post only from 8:00 to 21:00",
+        "hoursSub": "Outside those hours, posts wait until morning",
+        "rampUp": "Ramp up new accounts",
+        "rampUpSub": "5 comments a day in the first week",
+        "auto": "Post right after approval",
+        "autoSub": "Off: you post by hand"
+      },
+      "alerts": {
+        "match": "{score}% match",
+        "ha": "Trần Thu Hà asks about a 5 million filter",
+        "khang": "Vũ Đức Khang asks about a whole-house filter"
+      }
+    },
+    "time": {
+      "now": "just now",
+      "minutes": "{count} min",
+      "hours": "{count} h"
+    },
+    "approve": "Approve",
+    "edit": "Edit",
+    "promise": {
+      "title": "Approve before posting",
+      "text": "Gom Feed never comments on your behalf. Every reply waits for you to read, edit and approve.",
+      "draftLabel": "Drafted reply",
+      "haMeta": "Trần Thu Hà · Facebook · 92% match",
+      "haPost": "Our tap water keeps turning yellow. Any good filter around 5 million dong?",
+      "haDraft": "Hi Hà, yellow water usually means alum. We have a 9-stage RO unit at 4.9 million, installed in Thu Duc the same day.",
+      "quanMeta": "Lê Minh Quân · Threads · 84% match",
+      "quanPost": "Anyone know where to replace filters in Thu Duc? Ours has been running for over a year.",
+      "quanDraft": "Hi Quân, we replace filters at home in Thu Duc and stock them for common RO units. What model do you have?"
+    },
+    "faq": {
+      "title": "Common questions about Gom Feed",
+      "text": "Seven things sellers often ask before they start.",
+      "panel": {
+        "title": "Before a reply is posted",
+        "read": "You read the draft",
+        "approved": "You approved it",
+        "quota": "The account is under its daily limit",
+        "hours": "Within posting hours"
+      },
+      "items": {
+        "what": {
+          "q": "What kind of software is Gom Feed?",
+          "a": "Open-source software under the Apache-2.0 license. Anyone can run it on a server of their own."
+        },
+        "operator": {
+          "q": "Who holds my data?",
+          "a": "Whoever runs this server. They decide who may use it and answer for the data it collects. The Gom Feed project receives no data from the installs."
+        },
+        "autoPost": {
+          "q": "Does Gom Feed post comments on its own?",
+          "a": "No. A reply is posted only after you approve it. You post it yourself, or let the agent on your computer post it."
+        },
+        "start": {
+          "q": "What do I need to get started?",
+          "a": "Your shop's website or Facebook page link. Gom Feed reads it and suggests your industry."
+        },
+        "safety": {
+          "q": "Are my social media accounts safe?",
+          "a": "Your login sessions stay on your computer, inside the agent app. Gom Feed never takes your password."
+        },
+        "install": {
+          "q": "Do I have to install anything?",
+          "a": "Not if you post yourself. The Windows and macOS agent is only needed to post from your computer or read private groups."
+        },
+        "sources": {
+          "q": "Where does Gom Feed find posts?",
+          "a": "On Facebook, Threads, YouTube and more, depending on what this server has turned on, and on TikTok with an account of your own. You add sources of your own as you like, with no limit on how many."
+        }
+      }
+    },
+    "footer": {
+      "title": "See who is asking to buy what you sell",
+      "text": "Download the app to start.",
+      "lede": "Find customers in social media posts.",
+      "product": "Product",
+      "leadList": "Lead radar",
+      "features": "Features",
+      "how": "How it works",
+      "threeSteps": "Three steps to start",
+      "promise": "Approve before posting",
+      "account": "Download",
+      "help": "FAQ",
+      "faq": "Common questions",
+      "safety": "Account safety",
+      "copyright": "Gom Feed · open source",
+      "trademark": "Product names and logos belong to their owners.",
+      "guides": "Guides",
+      "source": "Source code",
+      "license": "Apache-2.0 license",
+      "linksLabel": "Source code and support"
+    }
+  }
+}

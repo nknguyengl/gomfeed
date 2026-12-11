@@ -1,19 +1,17 @@
-import { useTranslations } from 'next-intl';
-
+import { useLocale, useTranslations } from 'next-intl';
 import { BrandMark } from '@gomfeed/web-kit/brand-mark';
-import { LinkButton } from '@/components/app/link-button';
-import { supportLinkProps } from '@/lib/support-link';
 
-import { FooterPause } from './footer-pause';
+import { LinkButton } from '../../components/link-button';
 import { FooterLines } from './footer-lines';
-import { type LandingAccess, LICENSE_URL, SOURCE_URL, waysIn } from './landing-access';
+import { FooterPause } from './footer-pause';
+import { docsHref, downloadHref, LICENSE_URL, SOURCE_URL } from './landing-links';
 import { ActionArrow } from './landing-icons';
 
-/** The closing call to action and the site links: the sections, the ways in, the guides, the source code and its license. */
-export function LandingFooter({ access, supportUrl }: { access: LandingAccess; supportUrl: string | null }) {
+/** The closing call to action and the site links: the sections, the download, the guides, the source code and its license. */
+export function LandingFooter() {
   const t = useTranslations('landing');
-  const { main, other } = waysIn(access);
-  const ways = other ? [main, other] : [main];
+  const locale = useLocale();
+  const download = downloadHref(locale);
   const columns = [
     {
       title: t('footer.product'),
@@ -31,12 +29,12 @@ export function LandingFooter({ access, supportUrl }: { access: LandingAccess; s
     },
     {
       title: t('footer.account'),
-      links: ways.map((w) => ({ href: w.href, label: t(`way.${w.key}`) })),
+      links: [{ href: download, label: t('way.download') }],
     },
     {
       title: t('footer.help'),
       links: [
-        { href: '/docs', label: t('footer.guides') },
+        { href: docsHref(locale), label: t('footer.guides') },
         { href: '#faq', label: t('footer.faq') },
         { href: '#loi-hua', label: t('footer.safety') },
         { href: SOURCE_URL, label: t('footer.source') },
@@ -51,10 +49,10 @@ export function LandingFooter({ access, supportUrl }: { access: LandingAccess; s
         <div className="lp-footer__cta">
           <div>
             <h2 id="close-h">{t('footer.title')}</h2>
-            <p>{t(`footer.text.${access}`)}</p>
+            <p>{t('footer.text')}</p>
           </div>
-          <LinkButton size="lg" href={main.href}>
-            {t(`way.${main.key}`)}
+          <LinkButton size="lg" href={download}>
+            {t('way.download')}
             <ActionArrow />
           </LinkButton>
         </div>
@@ -85,7 +83,6 @@ export function LandingFooter({ access, supportUrl }: { access: LandingAccess; s
               <span>{t('footer.copyright')}</span>
               <nav aria-label={t('footer.linksLabel')}>
                 <a href={LICENSE_URL}>{t('footer.license')}</a>
-                {supportUrl ? <a {...supportLinkProps(supportUrl)}>{t('footer.support')}</a> : null}
               </nav>
             </div>
             <span>{t('footer.trademark')}</span>

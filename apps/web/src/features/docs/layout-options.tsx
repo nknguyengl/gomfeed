@@ -28,7 +28,7 @@ export async function docsLayoutOptions(): Promise<BaseLayoutProps> {
   }
   return {
     nav: {
-      url: '/',
+      url: '/app',
       title: (
         <span className="inline-flex items-center gap-2 font-semibold" aria-label={t('home')}>
           <BrandMark className="size-6" />

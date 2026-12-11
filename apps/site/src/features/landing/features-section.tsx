@@ -1,7 +1,6 @@
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
-
-import { cn } from '@/lib/utils';
+import { cn } from '@gomfeed/web-kit/cn';
 
 import { HUB_SPOKES, NETWORK_NAMES, STAT_PREV, STAT_VALUES } from './landing-data';
 import { NetworkLogo, UiIcon } from './landing-icons';

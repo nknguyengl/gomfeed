@@ -37,10 +37,15 @@ const nextConfig: NextConfig = {
   experimental: {
     // `forbidden()` renders forbidden.tsx for a page the member may not open.
     authInterrupts: true,
-    // Several root layouts (the front page, the guides and the app): a path no route matches renders global-not-found.tsx.
+    // Two root layouts (the guides and the app): a path no route matches renders global-not-found.tsx.
     globalNotFound: true,
     // The hub pings the event stream every 25s; the rewrite proxy's default idle timeout is 30s.
     proxyTimeout: 120_000,
+  },
+  // The front page lives on gomfeed.com (apps/site); a self-hosted install opens on the app, which
+  // sends a visitor without a session on to sign in. Not permanent, so a browser does not keep it.
+  async redirects() {
+    return [{ source: '/', destination: '/app', permanent: false }];
   },
   // Same origin for the browser: /api goes to the hub, so its cookies and CSRF check see this origin.
   // /agent too, so `gomfeed login --url <this origin>` reaches the hub's agent API as behind the proxy.

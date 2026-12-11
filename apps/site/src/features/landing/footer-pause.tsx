@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-
 import { useReducedMotion } from '@gomfeed/web-kit/use-reduced-motion';
 
 import { PauseButton, useOffscreen } from './motion/motion-hold';
