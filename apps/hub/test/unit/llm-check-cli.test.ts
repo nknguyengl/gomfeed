@@ -40,7 +40,7 @@ beforeEach(() => {
   answer = { status: 200, body: {} };
 });
 
-const KEY = 'sk-test-secret-key-1234567890';
+const KEY = `sk-test-${'x'.repeat(24)}`;
 
 const openAiEnv = () => ({
   HUB_LLM_KIND: 'openai_compatible',
