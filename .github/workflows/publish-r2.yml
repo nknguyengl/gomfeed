@@ -1,0 +1,241 @@
+# Copies a published GitHub Release to the release host (https://releases.gomfeed.com, a Cloudflare R2
+# bucket), where the desktop app, the install scripts, the web app's download links and the agents'
+# self-update read it. Publishing the draft on GitHub is the only gate: this workflow copies what was
+# published and nothing else.
+#
+# Layout on the host (the paths GitHub Releases uses, so only the base URL differs):
+#   download/<tag>/*            every asset of the release; never replaced once there (rclone --immutable)
+#   latest/download/*           the newest stable `v*` release's assets, SHA256SUMS.txt last (cached 60 s)
+#   <version>/, index.json*     the agent's self-update files, by packaging/agent/publish-release.sh
+#   server-releases.json        the published `server-v*` releases, shaped as GitHub's release list
+#                               (tag_name, draft, prerelease, body, published_at), which the app reads
+# Every asset is checked against the release's SHA256SUMS.txt and the index against index.json.sig before
+# anything is uploaded. Nothing is ever deleted from the bucket.
+#
+# Runs when a person publishes a release (a release published by GITHUB_TOKEN starts no workflow), or by
+# hand with a tag, to copy again after a failure or to copy an older release. The workflow file and the
+# pinned keys are read from the release's own commit, so a release tagged before this file existed needs
+# the manual run.
+#
+# The bucket credentials live in the `release` environment (R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY,
+# R2_ENDPOINT secrets; RELEASE_DEST variable, `r2:<bucket>`) and reach only the upload steps.
+name: publish-r2
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to copy, e.g. v0.1.6 or server-v0.1.0'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-r2
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.tag }}
+  RELEASE_BASE_URL: https://releases.gomfeed.com/
+  RCLONE_VERSION: v1.76.1
+  RCLONE_SHA256: 76e009a1d5d9325eeec3f9e0f6140c48f7b06a8cc66cec4d8ce8f1024ffa6c31
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: release
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: check the release
+        id: meta
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          case "$TAG" in
+            v[0-9]*) kind=agent; version="${TAG#v}" ;;
+            server-v[0-9]*) kind=server; version="${TAG#server-v}" ;;
+            *) echo "::error::$TAG is neither a v<version> nor a server-v<version> tag"; exit 1 ;;
+          esac
+          [[ "$version" =~ ^[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,6}(-[0-9A-Za-z.-]{1,32})?$ ]] \
+            || { echo "::error::$TAG has an invalid version"; exit 1; }
+          info="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease,tagName)"
+          [ "$(jq -r .isDraft <<<"$info")" = false ] || { echo "::error::$TAG is still a draft; publish it first"; exit 1; }
+          prerelease="$(jq -r .isPrerelease <<<"$info")"
+          # The newest stable agent release takes latest/download/.
+          newest="$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases --limit 200 \
+            --json tagName --jq '.[].tagName | select(test("^v[0-9]")) | ltrimstr("v")' | sort -V | tail -n 1)"
+          latest=false
+          [ "$kind" = agent ] && [ "$prerelease" = false ] && [ "$version" = "$newest" ] && latest=true
+          {
+            echo "kind=$kind"
+            echo "version=$version"
+            echo "latest=$latest"
+          } >> "$GITHUB_OUTPUT"
+          echo "$TAG: $kind $version, prerelease $prerelease, latest/download $latest" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.TAG }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      # release-manifest.ts needs the agent's own dependencies, nothing else.
+      - run: pnpm install --frozen-lockfile --filter agent...
+
+      - name: install rclone
+        run: |
+          set -euo pipefail
+          zip="rclone-$RCLONE_VERSION-linux-amd64.zip"
+          curl --fail --silent --show-error --location --retry 3 -o "$RUNNER_TEMP/$zip" \
+            "https://downloads.rclone.org/$RCLONE_VERSION/$zip"
+          echo "$RCLONE_SHA256  $RUNNER_TEMP/$zip" | sha256sum -c -
+          unzip -q -j "$RUNNER_TEMP/$zip" "rclone-$RCLONE_VERSION-linux-amd64/rclone" -d "$RUNNER_TEMP/bin"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: download and verify the assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KIND: ${{ steps.meta.outputs.kind }}
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          assets="$RUNNER_TEMP/assets"
+          mkdir "$assets"
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir "$assets"
+          (cd "$assets" && sha256sum --strict -c SHA256SUMS.txt)
+          # Every asset is listed, so nothing unchecked is uploaded. A line is `<64 hex><space><space or *><name>`.
+          for f in "$assets"/*; do
+            name="$(basename "$f")"
+            [ "$name" = SHA256SUMS.txt ] && continue
+            awk -v n="$name" 'substr($0, 67) == n { found = 1 } END { exit !found }' "$assets/SHA256SUMS.txt" \
+              || { echo "::error::$name is not listed in SHA256SUMS.txt"; exit 1; }
+          done
+          if [ "$KIND" = agent ]; then
+            # The release source publish-release.sh takes: index.json, its signature, <version>/archives.
+            src="$RUNNER_TEMP/release-source"
+            mkdir -p "$src/$VERSION"
+            cp "$assets/index.json" "$assets/index.json.sig" "$src/"
+            cp "$assets"/agent-"$VERSION"-*.tar.gz "$src/$VERSION/"
+            node apps/agent/scripts/release-manifest.ts verify --release "$src"
+          else
+            node apps/agent/scripts/release-manifest.ts verify --in "$assets/index.json" --sig "$assets/index.json.sig"
+          fi
+
+      - name: upload download/<tag>/
+        env:
+          RCLONE_CONFIG_R2_TYPE: s3
+          RCLONE_CONFIG_R2_PROVIDER: Cloudflare
+          RCLONE_CONFIG_R2_NO_CHECK_BUCKET: 'true'
+          RCLONE_CONFIG_R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          RCLONE_CONFIG_R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          RCLONE_CONFIG_R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          RELEASE_DEST: ${{ vars.RELEASE_DEST }}
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_DEST" =~ ^r2:[A-Za-z0-9._/-]+$ ]] || { echo "::error::RELEASE_DEST must be r2:<bucket>"; exit 1; }
+          # Files the release has replace nothing: a different file under a published name is refused.
+          rclone copy --immutable --checksum --retries 3 \
+            --header-upload 'Cache-Control: public, max-age=31536000, immutable' \
+            "$RUNNER_TEMP/assets" "${RELEASE_DEST%/}/download/$TAG"
+
+      - name: upload the agent's self-update files
+        if: steps.meta.outputs.kind == 'agent'
+        env:
+          RCLONE_CONFIG_R2_TYPE: s3
+          RCLONE_CONFIG_R2_PROVIDER: Cloudflare
+          RCLONE_CONFIG_R2_NO_CHECK_BUCKET: 'true'
+          RCLONE_CONFIG_R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          RCLONE_CONFIG_R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          RCLONE_CONFIG_R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          RELEASE_DEST: ${{ vars.RELEASE_DEST }}
+        run: packaging/agent/publish-release.sh "$RUNNER_TEMP/release-source"
+
+      - name: update latest/download/
+        if: steps.meta.outputs.latest == 'true'
+        env:
+          RCLONE_CONFIG_R2_TYPE: s3
+          RCLONE_CONFIG_R2_PROVIDER: Cloudflare
+          RCLONE_CONFIG_R2_NO_CHECK_BUCKET: 'true'
+          RCLONE_CONFIG_R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          RCLONE_CONFIG_R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          RCLONE_CONFIG_R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          RELEASE_DEST: ${{ vars.RELEASE_DEST }}
+        run: |
+          set -euo pipefail
+          short='Cache-Control: public, max-age=60'
+          dest="${RELEASE_DEST%/}/latest/download"
+          # The install scripts pick the version from SHA256SUMS.txt, so it lands after the files it lists.
+          rclone copy --checksum --retries 3 --header-upload "$short" --exclude SHA256SUMS.txt \
+            "$RUNNER_TEMP/assets" "$dest"
+          rclone copyto --checksum --retries 3 --header-upload "$short" \
+            "$RUNNER_TEMP/assets/SHA256SUMS.txt" "$dest/SHA256SUMS.txt"
+
+      - name: update server-releases.json
+        if: steps.meta.outputs.kind == 'server'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RCLONE_CONFIG_R2_TYPE: s3
+          RCLONE_CONFIG_R2_PROVIDER: Cloudflare
+          RCLONE_CONFIG_R2_NO_CHECK_BUCKET: 'true'
+          RCLONE_CONFIG_R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          RCLONE_CONFIG_R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          RCLONE_CONFIG_R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          RELEASE_DEST: ${{ vars.RELEASE_DEST }}
+        run: |
+          set -euo pipefail
+          list="$RUNNER_TEMP/server-releases.json"
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '.[] | select(.draft | not) | select(.tag_name | test("^server-v[0-9]"))
+                  | {tag_name, draft, prerelease, body, published_at}' \
+            | jq -s 'sort_by(.published_at) | reverse' > "$list"
+          jq -e --arg tag "$TAG" 'any(.[]; .tag_name == $tag)' "$list" >/dev/null \
+            || { echo "::error::the release list does not hold $TAG"; exit 1; }
+          rclone copyto --checksum --retries 3 \
+            --header-upload 'Cache-Control: public, max-age=60' --header-upload 'Content-Type: application/json' \
+            "$list" "${RELEASE_DEST%/}/server-releases.json"
+
+      - name: read back through the public URL
+        env:
+          KIND: ${{ steps.meta.outputs.kind }}
+          LATEST: ${{ steps.meta.outputs.latest }}
+        run: |
+          set -euo pipefail
+          base="${RELEASE_BASE_URL%/}"
+          # The byte count of one uploaded file as the host serves it.
+          served_size() {
+            curl --fail --silent --show-error --head --location --max-time 30 "$1" \
+              | tr -d '\r' | awk 'tolower($1) == "content-length:" { n = $2 } END { print n }'
+          }
+          check() {
+            local url="$1" file="$2" size
+            size="$(served_size "$url")" || { echo "::error::$url cannot be read"; exit 1; }
+            [ "$size" = "$(wc -c <"$file" | tr -d ' ')" ] || { echo "::error::$url has ${size:-no} bytes, not the uploaded size"; exit 1; }
+            echo "ok: $url"
+          }
+          check "$base/download/$TAG/SHA256SUMS.txt" "$RUNNER_TEMP/assets/SHA256SUMS.txt"
+          check "$base/download/$TAG/index.json" "$RUNNER_TEMP/assets/index.json"
+          archive="$(find "$RUNNER_TEMP/assets" -maxdepth 1 -type f \( -name '*.tar.zst' -o -name '*.tar.gz' \) | sort | head -n 1)"
+          check "$base/download/$TAG/$(basename "$archive")" "$archive"
+          # The 60-second files may still be cached from before; a stale copy is a warning, not a failure.
+          if [ "$KIND" = server ]; then
+            curl --fail --silent --show-error --max-time 30 "$base/server-releases.json" \
+              | jq -e --arg tag "$TAG" 'any(.[]; .tag_name == $tag)' >/dev/null \
+              || echo "::warning::$base/server-releases.json does not list $TAG yet; the cache holds it for up to 60 s"
+          fi
+          if [ "$LATEST" = true ]; then
+            curl --fail --silent --show-error --max-time 30 "$base/latest/download/SHA256SUMS.txt" \
+              | cmp -s - "$RUNNER_TEMP/assets/SHA256SUMS.txt" \
+              || echo "::warning::$base/latest/download/SHA256SUMS.txt is not this release's yet; the cache holds it for up to 60 s"
+          fi
+          echo "copied $TAG to $base/download/$TAG/" >> "$GITHUB_STEP_SUMMARY"

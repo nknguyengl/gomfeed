@@ -19,10 +19,11 @@
 # gives every file the same Team ID and adds only Node's JIT entitlements.
 #
 # Publishing creates a draft GitHub Release `server-v<version>` of this repository, in release mode only and
-# after approval in the `release` environment. A version with a suffix (`1.4.0-beta.2`) is marked as a
+# after approval in the `release` environment. Once a person publishes the draft, publish-r2.yml copies it to
+# https://releases.gomfeed.com and adds it to server-releases.json, the list the desktop app reads. A version with a suffix (`1.4.0-beta.2`) is marked as a
 # pre-release: only the app's beta channel offers it, and the stable channel waits for a plain version. Its assets are flat: index.json names each archive as
 # `<version>/server-<version>-<platform>.tar.zst`, and the desktop app downloads the asset of that file
-# name from the same release.
+# name from the same release's folder on the release host (download/server-v<version>/).
 #
 # No pull request can start this workflow. Every action is pinned to a commit because this workflow
 # handles signing keys.

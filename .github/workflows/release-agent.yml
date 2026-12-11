@@ -21,8 +21,9 @@
 # docs/agent-install.md's `gh attestation verify --source-ref` checks. Publishing only creates a draft
 # GitHub Release of this repository, only in release mode, and only after approval in the `release`
 # environment. The release carries the install archives, the desktop app, SHA256SUMS.txt and the signed
-# self-update files (index.json, index.json.sig, agent-<version>-<platform>.tar.gz). Agents update from
-# the release URL, a plain https host the operator fills from those files (deploy/agent-releases/README.md).
+# self-update files (index.json, index.json.sig, agent-<version>-<platform>.tar.gz). Once a person publishes
+# the draft, publish-r2.yml copies the release to the release host (https://releases.gomfeed.com), which is
+# also the release URL agents update from (deploy/agent-releases/README.md).
 #
 # No pull request can start this workflow. Every action is pinned to a commit because this workflow
 # handles the signing key.
@@ -1041,5 +1042,5 @@ jobs:
             --draft \
             --target "$GITHUB_SHA" \
             --title "gomfeed $VERSION" \
-            --notes "gomfeed $VERSION. Members install the Gomfeed app (Gomfeed-universal.dmg, Gomfeed-Setup-x64.exe); a terminal install uses install.sh or install.ps1. Check a download with SHA256SUMS.txt and 'gh attestation verify <file> --repo $GITHUB_REPOSITORY' (docs/agent-install.md). Agents update themselves from index.json, index.json.sig and agent-$VERSION-*.tar.gz once those are copied to the release URL (deploy/agent-releases/README.md)." \
+            --notes "gomfeed $VERSION. Members install the Gomfeed app (Gomfeed-universal.dmg, Gomfeed-Setup-x64.exe); a terminal install uses install.sh or install.ps1. Check a download with SHA256SUMS.txt and 'gh attestation verify <file> --repo $GITHUB_REPOSITORY' (docs/agent-install.md). Publishing this release copies it to https://releases.gomfeed.com (publish-r2.yml), where installs, the app and the agents' self-update read it." \
             "$RUNNER_TEMP"/downloads/*
