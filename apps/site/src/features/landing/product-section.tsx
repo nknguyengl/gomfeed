@@ -201,7 +201,7 @@ function Overview() {
           <i />
         </span>
         <span className="ui-win__crumb">
-          Gom Feed <i>/</i> <b>{t('crumb')}</b>
+          Gomfeed <i>/</i> <b>{t('crumb')}</b>
         </span>
         <span className="ui-spacer" />
         <span className="ui-ov__live">{t('listening')}</span>

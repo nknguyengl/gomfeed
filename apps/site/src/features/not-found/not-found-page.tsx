@@ -12,7 +12,7 @@ export function NotFoundPage() {
       <main className="lp-wrap lp-nf__main">
         <a className="lp-logo" href={homeHref('vi')}>
           <BrandMark />
-          Gom Feed
+          Gomfeed
         </a>
         <section className="lp-nf__lang">
           <h1>Không tìm thấy trang này</h1>

@@ -65,7 +65,7 @@ export function LandingFooter({ onHome = true }: { onHome?: boolean }) {
             <div className="lp-span-4 lp-stack">
               <a className="lp-logo" href={onHome ? '#top' : homeHref(locale)} aria-label={t('home')}>
                 <BrandMark />
-                Gom Feed
+                Gomfeed
               </a>
               <p className="lp-footer__lede">{t('footer.lede')}</p>
             </div>

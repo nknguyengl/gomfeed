@@ -24,7 +24,7 @@ function Wire({ side, paths }: { side: 'in' | 'out'; paths: string[] }) {
   );
 }
 
-/** Posts from four networks run into Gom Feed and come out as three scored leads. */
+/** Posts from four networks run into Gomfeed and come out as three scored leads. */
 export function HeroFlow() {
   const t = useTranslations('landing.hero');
   return (
@@ -43,7 +43,7 @@ export function HeroFlow() {
         <span className="lp-flow__ring" />
         <span className="lp-flow__ring" />
         <BrandMark />
-        <b>Gom Feed</b>
+        <b>Gomfeed</b>
       </div>
       <Wire side="out" paths={OUT_PATHS} />
       <div className="lp-flow__col lp-flow__col--out">

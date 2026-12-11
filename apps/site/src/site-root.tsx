@@ -10,7 +10,7 @@ import '@gomfeed/web-kit/styles/theme.css';
 
 export const SITE_METADATA: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: { default: 'Gom Feed', template: '%s · Gom Feed' },
+  title: { default: 'Gomfeed', template: '%s · Gomfeed' },
 };
 
 /**

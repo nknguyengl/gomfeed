@@ -6,7 +6,7 @@ import { HUB_SPOKES, NETWORK_NAMES, STAT_PREV, STAT_VALUES } from './landing-dat
 import { NetworkLogo, UiIcon } from './landing-icons';
 import { LoopHost } from './loop-host';
 
-/** Gom Feed in the middle, the four networks around it, a comet running in along each line. */
+/** Gomfeed in the middle, the four networks around it, a comet running in along each line. */
 function NetworkHubDiagram({ label }: { label: string }) {
   const paths = HUB_SPOKES.map(({ x, y }) => {
     const c = (x + 50) / 2;
@@ -39,7 +39,7 @@ function NetworkHubDiagram({ label }: { label: string }) {
       ))}
       <span className="lp-dg__node lp-dg__core" style={{ left: '50%', top: '50%' }} aria-hidden="true">
         <UiIcon name="inbox" />
-        Gom Feed
+        Gomfeed
       </span>
     </div>
   );

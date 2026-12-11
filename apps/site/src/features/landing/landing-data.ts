@@ -129,7 +129,7 @@ export const RADAR_DUST = (() => {
 export const STAT_VALUES = [6, 9, 7, 11, 8, 12, 10, 9, 13, 11, 12, 10, 13, 14];
 export const STAT_PREV = [5, 6, 6, 8, 7, 9, 8, 8, 9, 9, 10, 9, 10, 9];
 
-/** The hub diagram: where each network sits around Gom Feed, in percent of the panel. */
+/** The hub diagram: where each network sits around Gomfeed, in percent of the panel. */
 export const HUB_SPOKES: { network: Network; x: number; y: number }[] = [
   { network: 'facebook', x: 78, y: 28 },
   { network: 'tiktok', x: 78, y: 72 },

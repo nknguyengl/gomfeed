@@ -6,7 +6,7 @@ import { renderWithSite } from '../../test/render';
 import { LandingPage } from './landing-page';
 
 describe('the landing page', () => {
-  it('names what Gom Feed does in Vietnamese and in English', () => {
+  it('names what Gomfeed does in Vietnamese and in English', () => {
     const { unmount } = renderWithSite(<LandingPage />);
     expect(screen.getByRole('heading', { level: 1, name: 'Tìm khách đang hỏi mua thứ bạn bán' })).toBeTruthy();
     unmount();

@@ -8,7 +8,7 @@ import { LoopHost } from './loop-host';
 const bold = (chunks: ReactNode) => <b>{chunks}</b>;
 const kbd = (chunks: ReactNode) => <kbd>{chunks}</kbd>;
 
-/** The shop link typed in, and the industries Gom Feed suggests for it. */
+/** The shop link typed in, and the industries Gomfeed suggests for it. */
 function IndustrySearch() {
   const t = useTranslations('landing.steps.search');
   const rows = [

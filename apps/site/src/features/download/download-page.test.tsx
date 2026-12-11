@@ -10,7 +10,7 @@ const RELEASES = 'https://releases.gomfeed.com/latest/download';
 describe('the download page', () => {
   it('offers the app for each system, its checksums and its release notes', () => {
     renderWithSite(<DownloadPage />);
-    expect(screen.getByRole('heading', { level: 1, name: 'Tải Gom Feed' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: 'Tải Gomfeed' })).toBeTruthy();
     const mac = screen.getByRole('article', { name: 'macOS' });
     const windows = screen.getByRole('article', { name: 'Windows' });
     expect(within(mac).getByRole('link', { name: /Tải cho macOS/ }).getAttribute('href')).toBe(`${RELEASES}/Gomfeed-universal.dmg`);

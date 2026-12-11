@@ -11,8 +11,8 @@ describe('localizeGuideHref', () => {
   it('leads an English page to the English guides, anchors and all', () => {
     expect(localizeGuideHref('en', '/docs/leads')).toBe('/en/docs/leads');
     expect(localizeGuideHref('en', '/docs')).toBe('/en/docs');
-    expect(localizeGuideHref('en', '/docs/sources-and-topics#tune-which-posts-count-as-leads')).toBe(
-      '/en/docs/sources-and-topics#tune-which-posts-count-as-leads',
+    expect(localizeGuideHref('en', '/docs/leads#tune-which-posts-count-as-leads')).toBe(
+      '/en/docs/leads#tune-which-posts-count-as-leads',
     );
   });
 

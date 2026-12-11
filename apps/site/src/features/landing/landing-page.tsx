@@ -9,7 +9,7 @@ import { StepsSection } from './steps-section';
 
 import './landing.css';
 
-/** The front page of gomfeed.com: what Gom Feed does, how it works, and where to download it. */
+/** The front page of gomfeed.com: what Gomfeed does, how it works, and where to download it. */
 export function LandingPage() {
   return (
     <div className="landing">

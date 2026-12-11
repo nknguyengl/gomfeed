@@ -18,7 +18,7 @@ export const SETUP_COMMAND = 'gomfeed setup --url https://gomfeed.example.com';
 
 /**
  * The download page: the desktop app for each system, the agent's one-line install, and the way
- * to run Gom Feed on a server. The files come straight from the release host.
+ * to run Gomfeed on a server. The files come straight from the release host.
  */
 export function DownloadPage() {
   const t = useTranslations('download');

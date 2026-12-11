@@ -32,7 +32,7 @@ export function LandingNav({ onHome = true }: { onHome?: boolean }) {
         </a>
         <a className="lp-logo" href={onHome ? '#top' : homeHref(locale)} aria-label={t('home')}>
           <BrandMark />
-          Gom Feed
+          Gomfeed
         </a>
         <nav className="lp-nav__links" aria-label={t('navLabel')}>
           {links.map((l) => (

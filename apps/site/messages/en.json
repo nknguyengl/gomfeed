@@ -1,12 +1,12 @@
 {
   "landing": {
     "meta": {
-      "title": "Gom Feed: find customers asking to buy what you sell",
-      "description": "An open-source app for Mac and Windows. Gom Feed reads Facebook, TikTok, Threads, YouTube and more on your own computer, scores every post and drafts a reply. You approve before anything is posted.",
-      "ogAlt": "Posts from Facebook, TikTok, Threads, YouTube and more flow into Gom Feed and become a list of likely customers"
+      "title": "Gomfeed: find customers asking to buy what you sell",
+      "description": "An open-source app for Mac and Windows. Gomfeed reads Facebook, TikTok, Threads, YouTube and more on your own computer, scores every post and drafts a reply. You approve before anything is posted.",
+      "ogAlt": "Posts from Facebook, TikTok, Threads, YouTube and more flow into Gomfeed and become a list of likely customers"
     },
     "skip": "Skip to content",
-    "home": "Gom Feed, back to top",
+    "home": "Gomfeed, back to top",
     "navLabel": "Main",
     "nav": {
       "product": "Product",
@@ -29,9 +29,9 @@
       "pillTag": "Open source",
       "pillText": "Runs on your own computer",
       "title": "Find customers asking to buy what you sell",
-      "lead": "Download Gom Feed for Mac or Windows. The app reads Facebook, TikTok, Threads, YouTube and more, scores every post and drafts a reply. You approve before anything is posted.",
+      "lead": "Download Gomfeed for Mac or Windows. The app reads Facebook, TikTok, Threads, YouTube and more, scores every post and drafts a reply. You approve before anything is posted.",
       "secondary": "See how it works",
-      "flowLabel": "Posts from Facebook, TikTok, Threads, YouTube and more flow into Gom Feed and become a list of likely customers",
+      "flowLabel": "Posts from Facebook, TikTok, Threads, YouTube and more flow into Gomfeed and become a list of likely customers",
       "sources": {
         "facebook": "Any good filter around 5 million?",
         "tiktok": "RO or Nano for well water?",
@@ -132,14 +132,14 @@
       }
     },
     "steps": {
-      "title": "Start with Gom Feed in 3 steps",
+      "title": "Start with Gomfeed in 3 steps",
       "link": {
         "title": "Get the app, say what you sell",
-        "text": "Open the app and choose to run Gom Feed on this computer. Paste your website or Facebook page, and Gom Feed suggests your industry."
+        "text": "Open the app and choose to run Gomfeed on this computer. Paste your website or Facebook page, and Gomfeed suggests your industry."
       },
       "sources": {
         "title": "Open Facebook, get sources for your industry",
-        "text": "Log in to Facebook with your own account in the app's own Chrome window. Gom Feed suggests groups and keywords that fit your industry; add sources of your own as you like."
+        "text": "Log in to Facebook with your own account in the app's own Chrome window. Gomfeed suggests groups and keywords that fit your industry; add sources of your own as you like."
       },
       "review": {
         "title": "Approve replies to customers",
@@ -174,12 +174,12 @@
       }
     },
     "features": {
-      "title": "Gom Feed does the time-consuming part.",
+      "title": "Gomfeed does the time-consuming part.",
       "titleMuted": "You still make the call.",
       "read": {
         "title": "Read many social networks at once",
         "text": "Facebook groups, TikTok, Threads, YouTube and more in one list of likely customers.",
-        "alt": "Gom Feed connected to Facebook, TikTok, Threads, YouTube and more."
+        "alt": "Gomfeed connected to Facebook, TikTok, Threads, YouTube and more."
       },
       "filter": {
         "title": "Surface the posts worth answering",
@@ -191,7 +191,7 @@
       },
       "telegram": {
         "title": "Approve right from Telegram or Discord",
-        "text": "A bot sends matching posts to Telegram or Discord, so you can approve them from your phone while the computer running Gom Feed is on. Zalo tells you when a new lead arrives."
+        "text": "A bot sends matching posts to Telegram or Discord, so you can approve them from your phone while the computer running Gomfeed is on. Zalo tells you when a new lead arrives."
       },
       "stat": {
         "label": "Posts matching 80% or more",
@@ -229,7 +229,7 @@
     "edit": "Edit",
     "promise": {
       "title": "Approve before posting",
-      "text": "Gom Feed never comments on your behalf. Every reply waits for you to read, edit and approve.",
+      "text": "Gomfeed never comments on your behalf. Every reply waits for you to read, edit and approve.",
       "draftLabel": "Drafted reply",
       "haMeta": "Trần Thu Hà · Facebook · 92% match",
       "haPost": "Our tap water keeps turning yellow. Any good filter around 5 million dong?",
@@ -239,7 +239,7 @@
       "quanDraft": "Hi Quân, we replace filters at home in Thu Duc and stock them for common RO units. What model do you have?"
     },
     "faq": {
-      "title": "Common questions about Gom Feed",
+      "title": "Common questions about Gomfeed",
       "text": "Eight things sellers often ask before they start.",
       "panel": {
         "title": "Before a reply is posted",
@@ -250,36 +250,36 @@
       },
       "items": {
         "what": {
-          "q": "What kind of software is Gom Feed?",
-          "a": "An open-source app under the Apache-2.0 license, for Mac and Windows. Gom Feed reads Facebook groups, Threads, YouTube and more, reads TikTok with your own account, and finds the people asking to buy what you sell."
+          "q": "What kind of software is Gomfeed?",
+          "a": "An open-source app under the Apache-2.0 license, for Mac and Windows. Gomfeed reads Facebook groups, Threads, YouTube and more, reads TikTok with your own account, and finds the people asking to buy what you sell."
         },
         "data": {
           "q": "Where is my data?",
-          "a": "On your computer. The posts it read, your leads and your settings sit in a database on that computer; the Gom Feed project receives no data from the app. If you use an AI service over the internet, post text goes to that provider to be read and scored."
+          "a": "On your computer. The posts it read, your leads and your settings sit in a database on that computer; the Gomfeed project receives no data from the app. If you use an AI service over the internet, post text goes to that provider to be read and scored."
         },
         "start": {
           "q": "What do I need to get started?",
-          "a": "A Mac on macOS 13 or later, or a Windows 10 or 11 PC, with Google Chrome and about 1 GB of disk space. Add your shop's website or Facebook page so Gom Feed can suggest your industry."
+          "a": "A Mac on macOS 13 or later, or a Windows 10 or 11 PC, with Google Chrome and about 1 GB of disk space. Add your shop's website or Facebook page so Gomfeed can suggest your industry."
         },
         "ai": {
           "q": "Do I need my own AI?",
-          "a": "Yes. Gom Feed uses AI to sort posts, find and score leads, and draft comments. In the app's window, the system AI section offers Ollama running on the same computer, Anthropic, or any OpenAI-compatible service. You pay that provider for what you use."
+          "a": "Yes. Gomfeed uses AI to sort posts, find and score leads, and draft comments. In the app's window, the system AI section offers Ollama running on the same computer, Anthropic, or any OpenAI-compatible service. You pay that provider for what you use."
         },
         "running": {
           "q": "Does my computer have to stay on?",
-          "a": "Gom Feed reads posts only while the computer is on and the app runs. Turn the computer off and reading stops; turn it on and it carries on. The app opens when you log in to your computer and keeps running in the menu bar, unless you turn either off in the app."
+          "a": "Gomfeed reads posts only while the computer is on and the app runs. Turn the computer off and reading stops; turn it on and it carries on. The app opens when you log in to your computer and keeps running in the menu bar, unless you turn either off in the app."
         },
         "autoPost": {
-          "q": "Does Gom Feed post comments on its own?",
+          "q": "Does Gomfeed post comments on its own?",
           "a": "No. A reply is posted only after you approve it. You post it yourself, or turn on posting so the app posts with the accounts in its Chrome window."
         },
         "safety": {
           "q": "Are my social media accounts safe?",
-          "a": "Your accounts stay in the app's own Chrome window, on your computer. Gom Feed never asks for your password, and posts only within the limits and hours you set."
+          "a": "Your accounts stay in the app's own Chrome window, on your computer. Gomfeed never asks for your password, and posts only within the limits and hours you set."
         },
         "compliance": {
           "q": "What about the law?",
-          "a": "Gom Feed reads posts and names of real people. Whoever runs it is responsible for complying with personal-data law, each network's terms and each group's rules, as the compliance section of the repository's README says."
+          "a": "Gomfeed reads posts and names of real people. Whoever runs it is responsible for complying with personal-data law, each network's terms and each group's rules, as the compliance section of the repository's README says."
         }
       }
     },
@@ -296,7 +296,7 @@
       "help": "FAQ",
       "faq": "Common questions",
       "safety": "Account safety",
-      "copyright": "Gom Feed · open source",
+      "copyright": "Gomfeed · open source",
       "trademark": "Product names and logos belong to their owners.",
       "guides": "Guides",
       "source": "Source code",
@@ -307,16 +307,16 @@
     }
   },
   "docs": {
-    "home": "Gom Feed, home",
+    "home": "Gomfeed, home",
     "download": "Download the app"
   },
   "download": {
     "meta": {
-      "title": "Download Gom Feed for macOS and Windows",
-      "description": "Download the Gom Feed app for Mac and Windows, install the agent from the command line, or run Gom Feed on a server of your own."
+      "title": "Download Gomfeed for macOS and Windows",
+      "description": "Download the Gomfeed app for Mac and Windows, install the agent from the command line, or run Gomfeed on a server of your own."
     },
-    "title": "Download Gom Feed",
-    "lead": "Gom Feed runs on your own computer. Download the app, open it and follow the steps it shows.",
+    "title": "Download Gomfeed",
+    "lead": "Gomfeed runs on your own computer. Download the app, open it and follow the steps it shows.",
     "desktop": "The desktop app",
     "match": "Fits this computer",
     "mac": {
@@ -334,17 +334,17 @@
     "notes": "Release notes",
     "cli": {
       "title": "Command-line agent",
-      "text": "Gom Feed already runs on another computer? Install the agent so this one reads social networks through Chrome for it. No administrator rights needed.",
+      "text": "Gomfeed already runs on another computer? Install the agent so this one reads social networks through Chrome for it. No administrator rights needed.",
       "mac": "macOS, in Terminal",
       "windows": "Windows, in PowerShell",
       "copy": "Copy command",
       "copied": "Copied",
-      "setup": "Once installed, run the command below with your Gom Feed's address instead of the example.",
+      "setup": "Once installed, run the command below with your Gomfeed's address instead of the example.",
       "guide": "Agent install guide"
     },
     "selfHost": {
       "title": "Run it on a server",
-      "text": "Want Gom Feed running all day on a server of your own, for a whole team? The source is open under the Apache-2.0 license and runs with Docker Compose.",
+      "text": "Want Gomfeed running all day on a server of your own, for a whole team? The source is open under the Apache-2.0 license and runs with Docker Compose.",
       "repo": "Source on GitHub",
       "compose": "Run with Docker Compose"
     }

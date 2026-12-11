@@ -510,7 +510,7 @@
   }
 }
 
-/* the hero's flow: posts from four networks drawn into Gom Feed, leads out */
+/* the hero's flow: posts from four networks drawn into Gomfeed, leads out */
 .lp-flow {
   --w: 300px;
   --wo: var(--w);
@@ -1211,7 +1211,7 @@
   .ui-dock::after { display: none; }
 }
 
-/* search: the industry Gom Feed suggests from a shop's link */
+/* search: the industry Gomfeed suggests from a shop's link */
 .ui-search__field { display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 12px 0 16px; border-bottom: 1px solid var(--u-line); }
 .ui-search__field .ui-icon { width: 18px; height: 18px; color: var(--u-muted); }
 .ui-search__q { display: inline-flex; align-items: center; min-width: 0; font-size: 15px; white-space: pre; overflow: hidden; }
