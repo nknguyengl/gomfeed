@@ -28,6 +28,7 @@ The URL is permanent once a build carries it: a member's agent keeps asking that
 |---|---|---|
 | `download/<tag>/<file>` | every asset of the release `<tag>` (`v<version>` or `server-v<version>`) | a year, never replaced |
 | `latest/download/<file>` | the newest stable `v*` release's assets; `SHA256SUMS.txt` is uploaded last | 60 s |
+| `latest/download/desktop-update.json` | part of the above: the list the installed desktop app checks once a day; it points at the signed update files in `download/v<version>/` ([App updates](../../docs/agent-release-signing.md#app-updates)) | 60 s |
 | `index.json`, `index.json.sig`, `<version>/` | the agent's self-update files, uploaded by `publish-release.sh` ([layout](#layout)); only the newest stable `v*` release replaces the index, any other adds its `<version>/` folder (`--archives-only`) | as above |
 | `server-releases.json` | the published `server-v*` releases (`tag_name`, `draft`, `prerelease`, `body`, `published_at`), shaped as GitHub's release list; the desktop app's update check reads it | 60 s |
 

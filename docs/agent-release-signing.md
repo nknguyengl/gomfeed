@@ -140,8 +140,10 @@ The workflow also builds the Gomfeed app ([`apps/desktop`](../apps/desktop)), fo
 |---|---|
 | `Gomfeed-universal.dmg`, `Gomfeed-<version>-universal.dmg` | the macOS disk image; the app asks to be moved to Applications |
 | `Gomfeed-Setup-x64.exe`, `Gomfeed-Setup-<version>-x64.exe` | the Windows installer, per user (no admin), with the WebView2 bootstrapper for machines that lack WebView2 |
+| `Gomfeed-<version>-universal.app.tar.gz` | the signed macOS app alone, the file an installed app updates itself from |
+| `*.app.tar.gz.sig`, `Gomfeed-Setup-<version>-x64.exe.sig`, `desktop-update.json` | the app's update signatures and the file that lists them ([App updates](#app-updates)) |
 
-`attest` attests the four files and lists them in `SHA256SUMS.txt` with the rest. In test mode only the artifact names end in `-test`, like the archives.
+`attest` attests these files and lists them in `SHA256SUMS.txt` with the rest. In test mode only the artifact names end in `-test`, like the archives.
 
 **macOS signing.** `desktop-app` installs dependencies and runs their build scripts, so it holds no secret and builds the app unsigned (`tauri build --no-sign --bundles app`). `desktop-sign-macos` runs in the `release` environment with nothing installed: it takes the identity from `signing.sh release-keychain`, signs the bundled `gomfeed-tunnel` first and then the app bundle as a whole (which signs `gomfeed-desktop` and seals its resources, but leaves any other executable unsigned and the bundle failing `--verify --deep --strict`), makes the disk image with `hdiutil` (the app and an Applications link). Only a Developer ID signs the disk image: Gatekeeper refuses to mount a downloaded image signed by any other identity (a self-signed image never opened in testing, an unsigned one opened at once), and an unsigned image leaves the check to the app inside. Signing only the files inside would leave the bundle unsealed, and macOS would call the app "damaged", with no way to open it. The certificate is imported non-extractable. Use **one persistent self-signed certificate** until a Developer ID exists. macOS identifies the app by its certificate, so a new certificate each run would make every release look like a new app. Login items and keychain prompts would then come back after every update. Make the certificate once, on any Mac, and store it in the `release` environment:
 
@@ -171,6 +173,22 @@ It also asks Gatekeeper (`spctl -a -vv`), which may only *reject* the app for la
 
 **Release before the web.** The web's download buttons redirect to `latest/download/<name>` on the release host, which `publish-r2.yml` fills from the newest stable `v*` release. Files there are added or replaced, never removed. `build-release-local.sh` builds no app, and its release becomes the latest too (the install scripts read `latest`), so after a local release the buttons keep serving the previous release's app, which the new `SHA256SUMS.txt` no longer lists, until the next workflow release.
 
+### App updates
+
+An installed app checks `latest/download/desktop-update.json` on the release host once a day and installs a newer stable version when the person clicks ([agent-install.md](agent-install.md#update-the-app)). Its update files are signed with the **updater key**, a minisign key separate from the agent's project key, whose public half is `plugins.updater.pubkey` in [`tauri.conf.json`](../apps/desktop/src-tauri/tauri.conf.json). `requireSignedVersion` is on, so the app also refuses a file signed for another version than the one the list announces.
+
+- **Where it lives.** The release owner's Mac keeps the key in `~/.config/gomfeed/release/`: `desktop-updater.key` (the private key, encrypted), `desktop-updater.password` and `desktop-updater.key.pub`, all mode 600 and outside the repository. Keep a copy in your own secret store: an app trusts only this key, so losing it means every installed app has to be installed again by hand once.
+- **Secrets.** The `release` environment holds `TAURI_SIGNING_PRIVATE_KEY` (the contents of `desktop-updater.key`) and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. Set them from the files, so neither passes through a terminal or the shell history:
+
+  ```sh
+  gh secret set TAURI_SIGNING_PRIVATE_KEY --env release < ~/.config/gomfeed/release/desktop-updater.key
+  gh secret set TAURI_SIGNING_PRIVATE_KEY_PASSWORD --env release < ~/.config/gomfeed/release/desktop-updater.password
+  ```
+
+- **The jobs.** `desktop-sign-macos` packs the signed `Gomfeed.app` into `Gomfeed-<version>-universal.app.tar.gz` with the system `tar` (exactly `Gomfeed.app/` at the top, no AppleDouble files), and its smoke step unpacks it and verifies the signature again. `desktop-updater` installs the app's locked dependencies without their build scripts (`--ignore-scripts`), runs only the pinned Tauri CLI and the manifest script, holds only the two secrets above, signs the archive and the versioned Windows installer with `tauri signer sign --app-version`, writes `desktop-update.json` with [`updater-manifest.ts`](../apps/desktop/scripts/updater-manifest.ts) and checks every signature against the key in `tauri.conf.json`, so a release with a mismatched key or a missing secret fails before anything is published. The list points at `download/v<version>/`, never at `latest/`. Both Mac kinds get the universal archive.
+- **Test mode.** `prepare` makes a throwaway updater key, `desktop-app` builds its public half into that run's app (`--config plugins.updater.pubkey`), and `desktop-updater` signs with the private half. A test build therefore refuses every real update, and a real app refuses the test files.
+- **Rotate the key.** Generate a new one (`pnpm --dir apps/desktop exec tauri signer generate --write-keys …`), put its public half in `tauri.conf.json`, and release that build signed with the **old** secrets: installed apps trust the old key, update to the build that trusts the new one, and only then do the secrets change to the new key. Skipping that release leaves every installed app unable to update until it is installed again by hand.
+
 ## The server payload
 
 The desktop app that runs a whole Gomfeed server downloads it as a separate payload: Node, the hub with its production dependencies, the web server and a trimmed Postgres 18, one archive per target. It is released by [`.github/workflows/release-server.yml`](../.github/workflows/release-server.yml), separately from the agent; the comment at the top of the file is the reference for its jobs.
@@ -198,4 +216,5 @@ The same workflow built and published releases v0.1.0 to v0.1.6 in release mode 
 - The `publish` job of `release-server.yml` for server-v0.1.1 was refused with HTTP 403 when creating the draft, twice, with the same `contents: write` as `release-agent.yml`, whose draft was created; that draft was made by hand from the run's `server-downloads` artifact after checking its sums and attestations.
 - The persistent self-signed certificate used since 0.1.6 (`CN=Gomfeed`, SHA-1 `96:FD:37:C4:4C:F4:A6:A2:17:AC:08:E5:79:87:8F:A5:2F:E2:DE:6D`, valid to 2036-12-03) must be stored in this repository's `release` environment as `MACOS_SELF_SIGNED_P12` and `MACOS_SELF_SIGNED_PASSWORD`; with another certificate the next app looks new to macOS once. Signing with a real Developer ID certificate waits for an Apple Developer account.
 - The Windows files carry no Authenticode signature ([Windows signing later](#windows-signing-later)); the desktop installer has been installed only on a CI runner ([agent-install.md](agent-install.md#not-verified-yet)).
-- `build-release-local.sh` does not build the desktop app: a release made with it carries no `Gomfeed-*` files.
+- `build-release-local.sh` does not build the desktop app: a release made with it carries no `Gomfeed-*` files and no `desktop-update.json`, so installed apps keep the version they have until the next workflow release.
+- The `desktop-updater` job has not run in either mode yet, and the `release` environment needs the two updater secrets ([App updates](#app-updates)) before the first release that carries it. That release is installed by hand once; the release after it is the first real self-update.
