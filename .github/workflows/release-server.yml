@@ -161,8 +161,9 @@ jobs:
       - run: pnpm install --frozen-lockfile --ignore-scripts --filter 'agent...'
       - name: build the payload
         run: packaging/server/build-server-payload.sh --out "$RUNNER_TEMP/payload"
-      # A tar keeps the execute bits that artifact uploads drop.
-      - run: tar -cf "$RUNNER_TEMP/tree.tar" -C "$RUNNER_TEMP/payload" tree
+      # A tar keeps the execute bits that artifact uploads drop. Relative paths only: on Windows Git Bash's tar
+      # reads the drive letter in D:\a\_temp\tree.tar as a remote host.
+      - run: cd "$RUNNER_TEMP" && tar -cf tree.tar -C payload tree
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: server-tree-${{ matrix.platform }}${{ needs.prepare.outputs.suffix }}
