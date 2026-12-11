@@ -297,5 +297,9 @@
       "license": "Giấy phép Apache-2.0",
       "linksLabel": "Mã nguồn và hỗ trợ"
     }
+  },
+  "docs": {
+    "home": "Gom Feed, về trang chủ",
+    "download": "Tải ứng dụng"
   }
 }

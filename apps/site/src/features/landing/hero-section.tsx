@@ -4,7 +4,7 @@ import { Fragment } from 'react';
 import { LinkButton } from '../../components/link-button';
 import { HeroEntrance } from './hero-entrance';
 import { HeroFlow } from './hero-flow';
-import { downloadHref } from './landing-links';
+import { downloadHref } from '../../site-links';
 import { ActionArrow } from './landing-icons';
 import { LoopHost } from './loop-host';
 

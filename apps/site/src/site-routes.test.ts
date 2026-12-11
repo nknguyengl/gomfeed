@@ -9,20 +9,30 @@ const APP = path.join(import.meta.dirname, 'app');
 
 /** The folder holding a language's pages: Vietnamese in the `(vi)` group at the root, the others under their code. */
 const localeDir = (locale: string) => path.join(APP, locale === DEFAULT_LOCALE ? `(${locale})` : locale);
+const read = (locale: string, file: string) => readFileSync(path.join(localeDir(locale), file), 'utf8');
+
+/** The search index sits beside the language folders: one file holds both languages. */
+const SHARED_ROUTES = ['search.json'];
 
 describe('the pages of each language', () => {
-  it.each(LOCALES)('%s has its own root layout and front page, rendered in that language', (locale) => {
-    for (const file of ['layout.tsx', 'page.tsx']) {
+  it.each(LOCALES)('%s has its front page and its guides, each rendered in that language', (locale) => {
+    for (const file of ['(site)/layout.tsx', '(site)/page.tsx', 'docs/layout.tsx', 'docs/[[...slug]]/page.tsx']) {
       const source = path.join(localeDir(locale), file);
       expect(existsSync(source), source).toBe(true);
     }
-    expect(readFileSync(path.join(localeDir(locale), 'layout.tsx'), 'utf8')).toContain(`<SiteRoot locale="${locale}">`);
-    expect(readFileSync(path.join(localeDir(locale), 'page.tsx'), 'utf8')).toContain(`setRequestLocale('${locale}')`);
+    expect(read(locale, '(site)/layout.tsx')).toContain(`<SiteRoot locale="${locale}">`);
+    expect(read(locale, '(site)/page.tsx')).toContain(`setRequestLocale('${locale}')`);
+    expect(read(locale, 'docs/layout.tsx')).toContain(`<DocsRoot locale="${locale}">`);
+    expect(read(locale, 'docs/[[...slug]]/page.tsx')).toContain(`guideParams('${locale}')`);
+  });
+
+  it.each(LOCALES)('%s gives the front page and the guides each their own root, so their styles stay apart', (locale) => {
+    expect(existsSync(path.join(localeDir(locale), 'layout.tsx'))).toBe(false);
   });
 
   it('keeps every page inside a language folder, so none renders without a language', () => {
     const folders = readdirSync(APP, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name);
-    expect(folders.sort()).toEqual(LOCALES.map((l) => path.basename(localeDir(l))).sort());
+    expect(folders.sort()).toEqual([...LOCALES.map((l) => path.basename(localeDir(l))), ...SHARED_ROUTES].sort());
   });
 
   it('serves Vietnamese at the root and the other languages under their code', () => {

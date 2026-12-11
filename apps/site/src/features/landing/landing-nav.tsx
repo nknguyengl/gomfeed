@@ -2,7 +2,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { BrandMark } from '@gomfeed/web-kit/brand-mark';
 
 import { LinkButton } from '../../components/link-button';
-import { docsHref, downloadHref, SOURCE_URL } from './landing-links';
+import { docsHref, downloadHref, SOURCE_URL } from '../../site-links';
 import { LandingNavToggle } from './landing-nav-toggle';
 
 export const NAV_SECTIONS = [

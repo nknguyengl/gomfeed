@@ -297,5 +297,9 @@
       "license": "Apache-2.0 license",
       "linksLabel": "Source code and support"
     }
+  },
+  "docs": {
+    "home": "Gom Feed, home",
+    "download": "Download the app"
   }
 }

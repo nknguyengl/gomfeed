@@ -29,6 +29,17 @@ function frontmatter(source: string): Record<string, string> {
   );
 }
 
+/** Every link target in a page's Markdown, `[text](target "title")`, without the title. */
+const linkTargets = (source: string) => [...source.matchAll(/\]\(\s*<?([^)\s>]+)/g)].map((match) => match[1] ?? '');
+
+/**
+ * The same pages are served by every self-hosted install (any address, the language from a cookie)
+ * and by gomfeed.com (the language in the path). A link to the guides works on both; any other
+ * address must be written out in full, since `/sign-up` exists only on an install.
+ */
+const worksOnEveryHost = (target: string) =>
+  target.startsWith('#') || /^\/docs(\/|#|$)/.test(target) || target.startsWith('https://');
+
 describe('the guides content', () => {
   it('has pages', () => {
     expect(pages.length).toBeGreaterThan(5);
@@ -47,6 +58,21 @@ describe('the guides content', () => {
     const data = frontmatter(readFileSync(join(ROOT, file), 'utf8'));
     expect(data.title?.trim()).toBeTruthy();
     expect(data.description?.trim()).toBeTruthy();
+  });
+
+  it.each(pages)('links from %s only to the guides or to a full https address', (file) => {
+    const targets = linkTargets(readFileSync(join(ROOT, file), 'utf8'));
+    expect(targets.filter((target) => !worksOnEveryHost(target))).toEqual([]);
+  });
+
+  it('reads link targets, titles and all', () => {
+    expect(linkTargets('See [leads](/docs/leads#approve) and [site](https://gomfeed.com "Home") or [up](/sign-up).')).toEqual([
+      '/docs/leads#approve',
+      'https://gomfeed.com',
+      '/sign-up',
+    ]);
+    expect(['/docs', '/docs/faq', '#top', 'https://gomfeed.com/download'].every(worksOnEveryHost)).toBe(true);
+    expect(['/sign-up', '/install.ps1', '/docsearch', 'http://gomfeed.com', 'faq.mdx'].some(worksOnEveryHost)).toBe(false);
   });
 
   it('leaves out the running details', () => {

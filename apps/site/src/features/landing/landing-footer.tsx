@@ -4,7 +4,7 @@ import { BrandMark } from '@gomfeed/web-kit/brand-mark';
 import { LinkButton } from '../../components/link-button';
 import { FooterLines } from './footer-lines';
 import { FooterPause } from './footer-pause';
-import { docsHref, downloadHref, LICENSE_URL, SOURCE_URL } from './landing-links';
+import { docsHref, downloadHref, LICENSE_URL, SOURCE_URL } from '../../site-links';
 import { ActionArrow } from './landing-icons';
 
 /** The closing call to action and the site links: the sections, the download, the guides, the source code and its license. */

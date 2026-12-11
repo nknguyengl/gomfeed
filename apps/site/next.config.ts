@@ -1,7 +1,10 @@
+import { createMDX } from 'fumadocs-mdx/next';
 import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
 
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
+// The guides, compiled from the web app's MDX where src/lib/docs-source.ts reads them.
+const withMDX = createMDX();
 
 /**
  * gomfeed.com is plain files: `next build` exports every page to `out/`, which Cloudflare serves
@@ -20,4 +23,4 @@ const nextConfig: NextConfig = {
   agentRules: false,
 };
 
-export default withNextIntl(nextConfig);
+export default withMDX(withNextIntl(nextConfig));

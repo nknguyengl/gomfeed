@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { SITE_METADATA, SiteRoot } from '../../site-root';
+import { SITE_METADATA, SiteRoot } from '../../../site-root';
 
 export const metadata = SITE_METADATA;
 
