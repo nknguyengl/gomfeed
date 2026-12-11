@@ -34,11 +34,15 @@ const linkTargets = (source: string) => [...source.matchAll(/\]\(\s*<?([^)\s>]+)
 
 /**
  * The same pages are served by every self-hosted install (any address, the language from a cookie)
- * and by gomfeed.com (the language in the path). A link to the guides works on both; any other
- * address must be written out in full, since `/sign-up` exists only on an install.
+ * and by gomfeed.com (the language in the path). A link to the guides or to the install scripts
+ * works on both, each host serving its own copy; any other address must be written out in full,
+ * since `/sign-up` exists only on an install.
  */
 const worksOnEveryHost = (target: string) =>
-  target.startsWith('#') || /^\/docs(\/|#|$)/.test(target) || target.startsWith('https://');
+  target.startsWith('#') ||
+  /^\/docs(\/|#|$)/.test(target) ||
+  /^\/install\.(sh|ps1)$/.test(target) ||
+  target.startsWith('https://');
 
 describe('the guides content', () => {
   it('has pages', () => {
@@ -71,8 +75,8 @@ describe('the guides content', () => {
       'https://gomfeed.com',
       '/sign-up',
     ]);
-    expect(['/docs', '/docs/faq', '#top', 'https://gomfeed.com/download'].every(worksOnEveryHost)).toBe(true);
-    expect(['/sign-up', '/install.ps1', '/docsearch', 'http://gomfeed.com', 'faq.mdx'].some(worksOnEveryHost)).toBe(false);
+    expect(['/docs', '/docs/faq', '#top', '/install.ps1', 'https://gomfeed.com/download/'].every(worksOnEveryHost)).toBe(true);
+    expect(['/sign-up', '/install.ps1x', '/download/', '/docsearch', 'http://gomfeed.com', 'faq.mdx'].some(worksOnEveryHost)).toBe(false);
   });
 
   it('leaves out the running details', () => {

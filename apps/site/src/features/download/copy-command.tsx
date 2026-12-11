@@ -15,13 +15,17 @@ export function CopyCommand({ label, command, copyLabel, copiedLabel }: { label:
     return () => clearTimeout(id);
   }, [copied]);
 
-  const copy = () =>
-    navigator.clipboard.writeText(command).then(
-      () => setCopied(true),
-      () => {
-        if (code.current) window.getSelection()?.selectAllChildren(code.current);
-      },
-    );
+  const select = () => {
+    if (code.current) window.getSelection()?.selectAllChildren(code.current);
+  };
+  // Outside a secure page, and in some in-app browsers, there is no clipboard object at all.
+  const copy = () => {
+    try {
+      navigator.clipboard.writeText(command).then(() => setCopied(true), select);
+    } catch {
+      select();
+    }
+  };
 
   return (
     <figure className="lp-dl-cmd">

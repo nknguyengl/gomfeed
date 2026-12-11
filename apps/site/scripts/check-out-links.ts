@@ -1,12 +1,15 @@
 // Checks the exported site in out/: every link and asset a page names inside the site must be a
 // file the static host serves, and none may lead to the web app (/app, /api, /login, /sign-up),
-// which gomfeed.com does not have. Run after `next build`.
+// which gomfeed.com does not have. The site's own absolute URLs (canonical, alternates, share
+// picture) are checked as paths. Run after `next build`.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
+import { SITE_URL } from '../src/site-config.ts';
+
 const OUT = join(import.meta.dirname, '..', 'out');
 const APP_ONLY = /^\/(?:app|api|login|sign-up)(?:[/?#]|$)/;
-const ATTR = /\s(?:href|src)="([^"]*)"/g;
+const ATTR = /\s(href|src|content)="([^"]*)"/g;
 
 function* htmlFiles(dir: string): Generator<string> {
   for (const name of readdirSync(dir)) {
@@ -32,8 +35,10 @@ const problems: string[] = [];
 let checked = 0;
 for (const file of htmlFiles(OUT)) {
   const page = relative(OUT, file);
-  for (const [, raw = ''] of readFileSync(file, 'utf8').matchAll(ATTR)) {
-    const value = raw.replaceAll('&amp;', '&');
+  for (const [, attr, raw = ''] of readFileSync(file, 'utf8').matchAll(ATTR)) {
+    let value = raw.replaceAll('&amp;', '&');
+    if (value.startsWith(`${SITE_URL}/`)) value = value.slice(SITE_URL.length);
+    else if (attr === 'content') continue;
     if (!value.startsWith('/') || value.startsWith('//')) {
       if (/^(?:https:|mailto:|#|data:)/.test(value) || value === '') continue;
       problems.push(`${page}: ${value} is neither a site path nor https`);

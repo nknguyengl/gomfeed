@@ -92,13 +92,13 @@ The shell follows ReUI's `c-sidebar-1`, adapted to Gom Feed (`src/app/(app)/w/[w
 | `src/components/app/` | House components built on the generated ones (shell, `Panel`, `AppDataTable`, `FilterPills`, `StatusBadge`, …). |
 | `src/data/` | The data layer (below). |
 | `src/lib/` | Formatting, URL parsers, lead stages, text matching. |
-| `src/styles/` | `tokens.css` (DS values) and `theme.css` (shadcn/ReUI variables). |
+| `src/styles/` | `theme.test.ts`, which checks the theme the app imports from `packages/web-kit/src/styles/` (`tokens.css`, the DS values, and `theme.css`, the shadcn/ReUI variables). |
 | `messages/` | `vi.json` and `en.json`. |
 
 ## Tokens
 
-- `src/styles/tokens.css` holds the DS values under DS names (`--bg`, `--surface`, `--text-muted`, …). Where the DS and shadcn give one name two meanings, shadcn keeps the name: the DS brand ink is `--brand` (not `--accent`) and its blue status tone is `--tone-info` (not `--info`).
-- `src/styles/theme.css` maps those values onto the shadcn/ReUI variables (`--primary`, `--muted-foreground`, …), in one `:root` block and one `.dark` block. Components read only the shadcn/ReUI names, so a token change reaches every installed component without editing it. `theme.test.ts` checks this file.
+- `packages/web-kit/src/styles/tokens.css` holds the DS values under DS names (`--bg`, `--surface`, `--text-muted`, …). Where the DS and shadcn give one name two meanings, shadcn keeps the name: the DS brand ink is `--brand` (not `--accent`) and its blue status tone is `--tone-info` (not `--info`).
+- `packages/web-kit/src/styles/theme.css` maps those values onto the shadcn/ReUI variables (`--primary`, `--muted-foreground`, …), in one `:root` block and one `.dark` block. Components read only the shadcn/ReUI names, so a token change reaches every installed component without editing it. `theme.test.ts` checks this file.
 - Code the app writes itself may also use `bg-brand`, `text-link`, `bg-surface-raised`, `text-subtle`, `border-subtle`, `shadow-subtle`, `shadow-elevated`, `shadow-rail` (the selected row or card), `shadow-card` (the hairline card edge), the status tone pairs (`text-ok` on `bg-ok-bg`, and `warn`, `err`, `tone-info`, `off`), the hot-lead accent (`text-hot`, `bg-hot`, `bg-hot-bg`, `border-hot/30`; from a score of 75 up, `HOT_SCORE` in `@gomfeed/contracts`) and `focus-mark` / `focus-mark-inset` (the DS focus outline). `--brand` is never a text color.
 - No raw hex or px in `.tsx` (a `min-w-[…px]` floor excepted). `src/test/conventions.test.ts` enforces this, along with the badge and button variants the DS allows and that no shipped file imports the test fixtures or the fake fetcher in `src/test/`.
 - Breakpoints follow the DS (640, 900, 1180px, bounds included), plus `xl` at 1440px where a list and its detail sit side by side. `use-mobile.ts` uses the 900px bound, not shadcn's 768px; `theme.test.ts` keeps the two equal.
