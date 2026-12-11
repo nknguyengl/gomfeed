@@ -1,0 +1,95 @@
+/* The download page, on the landing's palette and grid: a reading page, not one screen per section. */
+.lp-dl-section { padding: var(--lp-s8) 0; }
+.lp-dl > .lp-dl-section:first-child { padding-top: calc(var(--lp-nav) + var(--lp-s8)); }
+.lp-dl h1 { font-size: var(--lp-t-h2); line-height: 1.1; }
+.lp-dl-lead { font-size: var(--lp-t-lead); max-width: 56ch; }
+.lp-dl-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------ a system's card */
+.lp-dl-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--lp-s4);
+  padding: var(--lp-s6);
+  border: 1px solid var(--lp-line);
+  border-radius: 16px;
+  background: var(--lp-card);
+  transition: border-color var(--lp-out) var(--lp-ease);
+}
+.lp-dl-card[data-match] { border-color: var(--lp-ink); }
+@media (min-width: 720px) {
+  .lp-grid > .lp-dl-card.lp-span-6 { grid-column: auto / span 6; }
+}
+.lp-dl-card__head { display: flex; align-items: center; gap: var(--lp-s3); flex-wrap: wrap; }
+.lp-dl-card h3 { font-size: var(--lp-t-h3); line-height: 1.2; font-weight: 560; letter-spacing: -0.02em; }
+.lp-dl-card__match {
+  display: none;
+  padding: 2px var(--lp-s2);
+  border-radius: 999px;
+  background: var(--lp-ink);
+  color: var(--lp-bg);
+  font-size: var(--lp-t-label);
+  font-weight: 500;
+}
+.lp-dl-card[data-match] .lp-dl-card__match { display: inline-block; }
+.lp-dl-card > p { max-width: 46ch; }
+.lp-dl-file { margin-top: calc(-1 * var(--lp-s2)); font: var(--lp-t-label) / 1.4 var(--font-mono, ui-monospace, monospace); color: var(--lp-muted); }
+.lp-dl-note { font-size: var(--lp-t-small); color: var(--lp-muted); }
+.lp-dl-links { display: flex; flex-wrap: wrap; gap: var(--lp-s2) var(--lp-s5); margin-top: auto; font-size: var(--lp-t-small); }
+.lp-dl-card .lp-dl-links { padding-top: var(--lp-s2); }
+.lp-dl-links > a:not(.lp-link) {
+  color: var(--lp-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--lp-line-strong);
+  transition: color var(--lp-out) var(--lp-ease);
+}
+.lp-dl-links > a:not(.lp-link):hover { color: var(--lp-ink); }
+.lp-dl-links--stack { flex-direction: column; align-items: flex-start; gap: var(--lp-s4); font-size: var(--lp-t-body); }
+.lp-dl h2 { font-size: var(--lp-t-h3); line-height: 1.2; }
+
+/* ------------------------------------------------------------------ commands to paste */
+.lp-dl-cmds { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--lp-s5); }
+.lp-dl-cmd { margin: 0; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--lp-s2); }
+.lp-dl-cmd > figcaption { font-size: var(--lp-t-small); color: var(--lp-muted); }
+.lp-dl-cmd__row {
+  display: flex;
+  align-items: center;
+  gap: var(--lp-s3);
+  padding: var(--lp-s2) var(--lp-s2) var(--lp-s2) var(--lp-s4);
+  border: 1px solid var(--lp-line);
+  border-radius: 10px;
+  background: var(--lp-card);
+}
+.lp-dl-cmd__row > code {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  white-space: nowrap;
+  font: var(--lp-t-small) / 1.6 var(--font-mono, ui-monospace, monospace);
+}
+.lp-dl-cmd__copy {
+  flex: none;
+  height: 32px;
+  padding: 0 var(--lp-s3);
+  border: 1px solid var(--lp-line-strong);
+  border-radius: 8px;
+  background: var(--lp-bg);
+  color: var(--lp-ink);
+  font: 500 var(--lp-t-label) / 1 var(--font-sans);
+  cursor: pointer;
+  transition: border-color var(--lp-out) var(--lp-ease);
+}
+.lp-dl-cmd__copy:hover { border-color: var(--lp-ink); }
+.lp-dl-cmd__copy:focus-visible { outline: 2px solid var(--lp-ink); outline-offset: 2px; }
+/* the landing zeroes heading and paragraph margins, so the column spaces its parts with a gap */
+.lp-dl .lp-stack { display: grid; gap: var(--lp-s4); align-content: start; justify-items: start; }
+.lp-dl .lp-stack > * + * { margin-top: 0; }

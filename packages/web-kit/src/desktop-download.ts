@@ -41,3 +41,12 @@ export function detectDesktopOs(platformHint: string | null | undefined, userAge
   if (/Macintosh|Mac OS X/i.test(ua)) return 'mac';
   return undefined;
 }
+
+/**
+ * The one-line install of the agent for a system. The scripts (packaging/install) are served by
+ * `origin` at /install.sh and /install.ps1: a Gomfeed web app, or gomfeed.com.
+ */
+export function installCommand(os: DesktopOs, origin: string): string {
+  const base = origin.replace(/\/+$/, '');
+  return os === 'mac' ? `curl -fsSL ${base}/install.sh | sh` : `irm ${base}/install.ps1 | iex`;
+}

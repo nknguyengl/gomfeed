@@ -7,7 +7,7 @@ import { LoopHost } from './loop-host';
 
 const CHECKS = ['read', 'approved', 'quota', 'hours'] as const;
 const CHECKS_DONE = 3;
-const QUESTIONS = ['what', 'operator', 'autoPost', 'start', 'safety', 'install', 'sources'] as const;
+const QUESTIONS = ['what', 'data', 'start', 'ai', 'running', 'autoPost', 'safety', 'compliance'] as const;
 
 /** What has to hold before a reply goes out, ticked off one by one. */
 function PostChecklist() {

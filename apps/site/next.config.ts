@@ -21,6 +21,8 @@ const nextConfig: NextConfig = {
   transpilePackages: ['@gomfeed/web-kit'],
   // `next dev` would otherwise write an AGENTS.md into the app; the repo keeps its own agent docs.
   agentRules: false,
+  // One branded 404.html for every address the site does not have (src/app/global-not-found.tsx).
+  experimental: { globalNotFound: true },
 };
 
 export default withMDX(withNextIntl(nextConfig));

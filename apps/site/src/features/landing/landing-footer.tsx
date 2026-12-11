@@ -1,43 +1,49 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { BrandMark } from '@gomfeed/web-kit/brand-mark';
 
-import { LinkButton } from '../../components/link-button';
+import { docsHref, downloadHref, homeHref, ISSUES_URL, LICENSE_URL, sectionHref, SOURCE_URL } from '../../site-links';
+import { DownloadButton, OtherSystemsLink } from '../download/download-button';
 import { FooterLines } from './footer-lines';
 import { FooterPause } from './footer-pause';
-import { docsHref, downloadHref, LICENSE_URL, SOURCE_URL } from '../../site-links';
-import { ActionArrow } from './landing-icons';
+import { downloadLabels } from './landing-download';
 
-/** The closing call to action and the site links: the sections, the download, the guides, the source code and its license. */
-export function LandingFooter() {
+/**
+ * The closing call to action and the site links: the sections, the download, the guides, the
+ * source code, its license and its issue tracker. Off the front page (`onHome` false) the
+ * section links lead back to it.
+ */
+export function LandingFooter({ onHome = true }: { onHome?: boolean }) {
   const t = useTranslations('landing');
   const locale = useLocale();
   const download = downloadHref(locale);
+  const section = (id: string) => sectionHref(locale, id, onHome);
   const columns = [
     {
       title: t('footer.product'),
       links: [
-        { href: '#san-pham', label: t('footer.leadList') },
-        { href: '#tinh-nang', label: t('footer.features') },
+        { href: section('san-pham'), label: t('footer.leadList') },
+        { href: section('tinh-nang'), label: t('footer.features') },
       ],
     },
     {
       title: t('footer.how'),
       links: [
-        { href: '#cach-lam', label: t('footer.threeSteps') },
-        { href: '#loi-hua', label: t('footer.promise') },
+        { href: section('cach-lam'), label: t('footer.threeSteps') },
+        { href: section('loi-hua'), label: t('footer.promise') },
       ],
     },
     {
-      title: t('footer.account'),
+      title: t('footer.download'),
       links: [{ href: download, label: t('way.download') }],
     },
     {
       title: t('footer.help'),
       links: [
         { href: docsHref(locale), label: t('footer.guides') },
-        { href: '#faq', label: t('footer.faq') },
-        { href: '#loi-hua', label: t('footer.safety') },
+        { href: section('faq'), label: t('footer.faq') },
+        { href: section('loi-hua'), label: t('footer.safety') },
         { href: SOURCE_URL, label: t('footer.source') },
+        { href: ISSUES_URL, label: t('footer.issues') },
       ],
     },
   ];
@@ -50,16 +56,14 @@ export function LandingFooter() {
           <div>
             <h2 id="close-h">{t('footer.title')}</h2>
             <p>{t('footer.text')}</p>
+            <OtherSystemsLink label={t('way.others')} allHref={download} />
           </div>
-          <LinkButton size="lg" href={download}>
-            {t('way.download')}
-            <ActionArrow />
-          </LinkButton>
+          <DownloadButton size="lg" labels={downloadLabels(t)} allHref={download} />
         </div>
         <div className="lp-footer__links">
           <div className="lp-grid">
             <div className="lp-span-4 lp-stack">
-              <a className="lp-logo" href="#top" aria-label={t('home')}>
+              <a className="lp-logo" href={onHome ? '#top' : homeHref(locale)} aria-label={t('home')}>
                 <BrandMark />
                 Gom Feed
               </a>

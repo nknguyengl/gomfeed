@@ -1,0 +1,12 @@
+.lp-nf__main {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--lp-s7);
+  padding-block: var(--lp-s8);
+}
+.lp-nf__lang { display: grid; gap: var(--lp-s3); max-width: 640px; }
+.lp-nf__lang + .lp-nf__lang { padding-top: var(--lp-s7); border-top: 1px solid var(--lp-line); }
+.lp-nf h1, .lp-nf h2 { font-size: var(--lp-t-h3); line-height: 1.2; }
+.lp-nf__links { display: flex; flex-wrap: wrap; align-items: center; gap: var(--lp-s3) var(--lp-s5); margin-top: var(--lp-s3) !important; }

@@ -1640,3 +1640,15 @@
 .ui-tg.is-active { background: var(--u-fill); }
 .ui-check.is-now .ui-check__box { box-shadow: 0 0 0 3px color-mix(in oklab, var(--u-ink) 12%, transparent); }
 .ui-checks.is-reset * { transition: none !important; }
+
+/* ------------------------------------------------------------------ the way to the other systems under a download button */
+.lp-dl-alt { font-size: var(--lp-t-small); color: var(--lp-muted); }
+.lp-dl-alt[data-os="any"] { visibility: hidden; }
+.lp-dl-alt > a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--lp-line-strong);
+  transition: text-decoration-color var(--lp-out) var(--lp-ease);
+}
+.lp-dl-alt > a:hover { text-decoration-color: currentColor; }
+.lp-btn-row > .lp-dl-alt { flex-basis: 100%; text-align: center; }

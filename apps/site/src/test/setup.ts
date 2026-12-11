@@ -13,6 +13,18 @@ if (typeof globalThis.ResizeObserver !== 'function') {
   };
 }
 
+// Reduced motion everywhere: the panels stand still, so no loop needs an observer jsdom lacks.
+window.matchMedia = (query: string): MediaQueryList => ({
+  matches: query.includes('prefers-reduced-motion'),
+  media: query,
+  onchange: null,
+  addListener: () => {},
+  removeListener: () => {},
+  addEventListener: () => {},
+  removeEventListener: () => {},
+  dispatchEvent: () => false,
+});
+
 afterEach(() => {
   cleanup();
 });

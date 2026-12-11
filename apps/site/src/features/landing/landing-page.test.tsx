@@ -1,26 +1,11 @@
 import { screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
+import { browseAs, MAC_SAFARI } from '../../test/browser';
 import { renderWithSite } from '../../test/render';
 import { LandingPage } from './landing-page';
 
-/** Reduced motion: the panels stand still, so no loop needs an observer jsdom lacks. */
-function preferStill() {
-  window.matchMedia = (query: string): MediaQueryList => ({
-    matches: query.includes('prefers-reduced-motion'),
-    media: query,
-    onchange: null,
-    addListener: () => {},
-    removeListener: () => {},
-    addEventListener: () => {},
-    removeEventListener: () => {},
-    dispatchEvent: () => false,
-  });
-}
-
 describe('the landing page', () => {
-  beforeEach(preferStill);
-
   it('names what Gom Feed does in Vietnamese and in English', () => {
     const { unmount } = renderWithSite(<LandingPage />);
     expect(screen.getByRole('heading', { level: 1, name: 'Tìm khách đang hỏi mua thứ bạn bán' })).toBeTruthy();
@@ -61,6 +46,21 @@ describe('the landing page', () => {
     const all = [...container.querySelectorAll('a')].map((a) => a.getAttribute('href')!);
     for (const href of all) expect(href, href).not.toMatch(/blog|pricing|plans|terms|privacy|tu-khoa/);
     expect(container.textContent).not.toMatch(/miễn phí|dùng thử/i);
+  });
+
+  it('downloads the app for the visitor\'s system from the hero and the footer, and keeps the bar and the footer column on the download page', () => {
+    browseAs({ userAgent: MAC_SAFARI });
+    renderWithSite(<LandingPage />);
+    expect(new Set(hrefs('Tải cho macOS'))).toEqual(new Set(['https://releases.gomfeed.com/latest/download/Gomfeed-universal.dmg']));
+    expect(hrefs('Tải cho macOS')).toHaveLength(2);
+    expect(hrefs('Tải ứng dụng')).toEqual(['/download/', '/download/']);
+    expect(new Set(hrefs('Hệ khác / Xem tất cả'))).toEqual(new Set(['/download/']));
+  });
+
+  it('answers eight questions, and takes problems to the issue tracker', () => {
+    const { container } = renderWithSite(<LandingPage />);
+    expect(container.querySelectorAll('#faq .lp-faq__item')).toHaveLength(8);
+    expect(hrefs('Báo lỗi, góp ý')).toEqual(['https://github.com/nknguyengl/gomfeed/issues']);
   });
 
   it('links the English guides from the English page', () => {

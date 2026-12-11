@@ -2,7 +2,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { BrandMark } from '@gomfeed/web-kit/brand-mark';
 
 import { LinkButton } from '../../components/link-button';
-import { docsHref, downloadHref, SOURCE_URL } from '../../site-links';
+import { docsHref, downloadHref, homeHref, sectionHref, SOURCE_URL } from '../../site-links';
 import { LandingNavToggle } from './landing-nav-toggle';
 
 export const NAV_SECTIONS = [
@@ -12,12 +12,15 @@ export const NAV_SECTIONS = [
   { id: 'faq', key: 'faq' },
 ] as const;
 
-/** The bar fixed over the page: the mark, the four sections, the guides, the source code, and the download. */
-export function LandingNav() {
+/**
+ * The bar fixed over the page: the mark, the four sections, the guides, the source code, and the
+ * download. Off the front page (`onHome` false) the mark and the sections lead back to it.
+ */
+export function LandingNav({ onHome = true }: { onHome?: boolean }) {
   const t = useTranslations('landing');
   const locale = useLocale();
   const links = [
-    ...NAV_SECTIONS.map((s) => ({ href: `#${s.id}`, label: t(`nav.${s.key}`) })),
+    ...NAV_SECTIONS.map((s) => ({ href: sectionHref(locale, s.id, onHome), label: t(`nav.${s.key}`) })),
     { href: docsHref(locale), label: t('nav.docs') },
     { href: SOURCE_URL, label: t('nav.source') },
   ];
@@ -27,7 +30,7 @@ export function LandingNav() {
         <a className="lp-skip" href="#top">
           {t('skip')}
         </a>
-        <a className="lp-logo" href="#top" aria-label={t('home')}>
+        <a className="lp-logo" href={onHome ? '#top' : homeHref(locale)} aria-label={t('home')}>
           <BrandMark />
           Gom Feed
         </a>

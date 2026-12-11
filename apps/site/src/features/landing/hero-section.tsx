@@ -1,11 +1,11 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { Fragment } from 'react';
 
-import { LinkButton } from '../../components/link-button';
+import { downloadHref } from '../../site-links';
+import { DownloadButton, OtherSystemsLink } from '../download/download-button';
 import { HeroEntrance } from './hero-entrance';
 import { HeroFlow } from './hero-flow';
-import { downloadHref } from '../../site-links';
-import { ActionArrow } from './landing-icons';
+import { downloadLabels } from './landing-download';
 import { LoopHost } from './loop-host';
 
 /**
@@ -33,6 +33,7 @@ export function HeroSection() {
   const t = useTranslations('landing');
   const locale = useLocale();
   const title = t('hero.title');
+  const download = downloadHref(locale);
   return (
     // the hold script changes data-enter before React hydrates the hero
     <section className="lp-hero" data-enter aria-labelledby="hero-h" suppressHydrationWarning>
@@ -48,13 +49,11 @@ export function HeroSection() {
           </h1>
           <p className="lp-hero__lead">{t('hero.lead')}</p>
           <div className="lp-btn-row">
-            <LinkButton size="lg" href={downloadHref(locale)}>
-              {t('way.download')}
-              <ActionArrow />
-            </LinkButton>
+            <DownloadButton size="lg" labels={downloadLabels(t)} allHref={download} />
             <a className="lp-text-action" href="#cach-lam">
               {t('hero.secondary')}
             </a>
+            <OtherSystemsLink label={t('way.others')} allHref={download} />
           </div>
         </div>
         <LoopHost

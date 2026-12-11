@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { detectDesktopOs } from './desktop-download.ts';
+import { detectDesktopOs, installCommand, latestAssetUrl } from './desktop-download.ts';
 
 const MAC_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
 const WIN_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
@@ -26,5 +26,20 @@ describe('detectDesktopOs', () => {
     expect(detectDesktopOs(null, ANDROID_UA)).toBeUndefined();
     expect(detectDesktopOs(null, LINUX_UA)).toBeUndefined();
     expect(detectDesktopOs(null, null)).toBeUndefined();
+  });
+});
+
+describe('latestAssetUrl', () => {
+  it('names each file of the latest release on the release host', () => {
+    expect(latestAssetUrl('mac')).toBe('https://releases.gomfeed.com/latest/download/Gomfeed-universal.dmg');
+    expect(latestAssetUrl('windows')).toBe('https://releases.gomfeed.com/latest/download/Gomfeed-Setup-x64.exe');
+    expect(latestAssetUrl('checksums', 'https://example.test/releases/')).toBe('https://example.test/releases/latest/download/SHA256SUMS.txt');
+  });
+});
+
+describe('installCommand', () => {
+  it('pipes the script of each system from the origin that serves it', () => {
+    expect(installCommand('mac', 'https://gomfeed.com')).toBe('curl -fsSL https://gomfeed.com/install.sh | sh');
+    expect(installCommand('windows', 'https://gomfeed.com/')).toBe('irm https://gomfeed.com/install.ps1 | iex');
   });
 });

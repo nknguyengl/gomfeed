@@ -7,6 +7,7 @@ import type { ComponentProps } from 'react';
 import { getMDXComponents } from '@gomfeed/web-kit/docs/mdx-components';
 
 import { docsSource } from '../../lib/docs-source';
+import { shareMetadata } from '../../page-metadata';
 import { LOCALES, type SiteLocale } from '../../site-config';
 import { localizeGuideHref } from './guide-href';
 
@@ -58,6 +59,6 @@ export async function guideMetadata(locale: SiteLocale, params: GuideParams): Pr
     title: page.data.title,
     description: page.data.description,
     alternates: { canonical: page.url, languages },
-    openGraph: { title: page.data.title, description: page.data.description, url: page.url, type: 'article' },
+    ...(await shareMetadata(locale, { title: page.data.title, description: page.data.description, url: page.url, type: 'article' })),
   };
 }

@@ -2,7 +2,7 @@
   "landing": {
     "meta": {
       "title": "Gom Feed: tìm khách đang hỏi mua thứ bạn bán",
-      "description": "Gom Feed đọc Facebook, TikTok, Threads, YouTube và nhiều nguồn khác, chấm điểm từng bài và viết sẵn câu trả lời. Bạn duyệt rồi mới đăng.",
+      "description": "Ứng dụng mã nguồn mở cho Mac và Windows. Gom Feed đọc Facebook, TikTok, Threads, YouTube và nhiều nguồn khác ngay trên máy của bạn, chấm điểm từng bài và viết sẵn câu trả lời. Bạn duyệt rồi mới đăng.",
       "ogAlt": "Bài đăng từ Facebook, TikTok, Threads, YouTube và nhiều nguồn khác chảy về Gom Feed rồi thành danh sách khách tiềm năng"
     },
     "skip": "Tới nội dung",
@@ -17,16 +17,19 @@
       "source": "Mã nguồn"
     },
     "way": {
-      "download": "Tải ứng dụng"
+      "download": "Tải ứng dụng",
+      "mac": "Tải cho macOS",
+      "windows": "Tải cho Windows",
+      "others": "Hệ khác / Xem tất cả"
     },
     "menu": "Menu",
     "pause": "Tạm dừng chuyển động",
     "play": "Chạy chuyển động",
     "hero": {
       "pillTag": "Mã nguồn mở",
-      "pillText": "Tự cài trên máy chủ của bạn",
+      "pillText": "Chạy ngay trên máy của bạn",
       "title": "Tìm khách đang hỏi mua thứ bạn bán",
-      "lead": "Gom Feed đọc Facebook, TikTok, Threads, YouTube và nhiều nguồn khác, chấm điểm từng bài và viết sẵn câu trả lời. Bạn duyệt rồi mới đăng.",
+      "lead": "Tải Gom Feed về máy Mac hoặc Windows. App đọc Facebook, TikTok, Threads, YouTube và nhiều nguồn khác, chấm điểm từng bài và viết sẵn câu trả lời. Bạn duyệt rồi mới đăng.",
       "secondary": "Xem cách làm",
       "flowLabel": "Bài đăng từ Facebook, TikTok, Threads, YouTube và nhiều nguồn khác chảy về Gom Feed rồi thành danh sách khách tiềm năng",
       "sources": {
@@ -131,16 +134,16 @@
     "steps": {
       "title": "Bắt đầu với Gom Feed trong 3 bước",
       "link": {
-        "title": "Dán link cửa hàng của bạn",
-        "text": "Website hoặc fanpage Facebook. Gom Feed đọc và gợi ý ngành của bạn."
+        "title": "Tải app, cho biết bạn bán gì",
+        "text": "Mở app và chọn chạy Gom Feed trên máy này. Dán link website hoặc fanpage, Gom Feed gợi ý ngành của bạn."
       },
       "sources": {
-        "title": "Nhận nguồn bài đăng theo ngành",
-        "text": "Gom Feed gợi ý nhóm và chủ đề hợp ngành từ danh mục máy chủ này có. Bạn thêm nguồn riêng tuỳ ý."
+        "title": "Mở Facebook, nhận nguồn theo ngành",
+        "text": "Vào Facebook bằng tài khoản của bạn trong cửa sổ Chrome riêng của app. Gom Feed gợi ý nhóm và từ khoá hợp ngành, bạn thêm nguồn riêng tuỳ ý."
       },
       "review": {
         "title": "Duyệt câu trả lời cho khách",
-        "text": "Mỗi bài khớp có sẵn bản nháp. Bạn sửa, duyệt, rồi đăng."
+        "text": "Mỗi khách tiềm năng có sẵn bản nháp. Bạn sửa, duyệt, rồi đăng."
       },
       "search": {
         "group": "Ngành gợi ý",
@@ -188,7 +191,7 @@
       },
       "telegram": {
         "title": "Duyệt bài ngay trên Telegram, Discord",
-        "text": "Bot gửi bài khớp vào Telegram hoặc Discord để bạn bấm duyệt mà không cần mở máy tính. Zalo báo khi có khách mới."
+        "text": "Bot gửi bài khớp vào Telegram hoặc Discord để bạn bấm duyệt trên điện thoại, miễn là máy chạy Gom Feed đang bật. Zalo báo khi có khách mới."
       },
       "stat": {
         "label": "Bài khớp từ 80% trở lên",
@@ -237,7 +240,7 @@
     },
     "faq": {
       "title": "Câu hỏi thường gặp về Gom Feed",
-      "text": "Bảy điều người bán hay hỏi trước khi bắt đầu.",
+      "text": "Tám điều người bán hay hỏi trước khi bắt đầu.",
       "panel": {
         "title": "Trước khi một bài được đăng",
         "read": "Bạn đã đọc bản nháp",
@@ -248,37 +251,41 @@
       "items": {
         "what": {
           "q": "Gom Feed là phần mềm gì?",
-          "a": "Phần mềm mã nguồn mở theo giấy phép Apache-2.0. Ai cũng tự cài được trên máy chủ của mình."
+          "a": "Ứng dụng mã nguồn mở theo giấy phép Apache-2.0, chạy trên máy Mac và Windows. Gom Feed đọc nhóm Facebook, Threads, YouTube và nhiều nguồn khác, đọc TikTok bằng tài khoản của chính bạn, rồi tìm người đang hỏi mua thứ bạn bán."
         },
-        "operator": {
-          "q": "Ai giữ dữ liệu của tôi?",
-          "a": "Người vận hành máy chủ này. Họ quyết định ai được dùng và chịu trách nhiệm về dữ liệu thu thập. Dự án Gom Feed không nhận dữ liệu từ các bản cài."
+        "data": {
+          "q": "Dữ liệu của tôi nằm ở đâu?",
+          "a": "Trên máy của bạn. Bài đã đọc, khách tiềm năng và cài đặt nằm trong cơ sở dữ liệu ngay trên máy; dự án Gom Feed không nhận dữ liệu nào từ app. Nếu bạn dùng AI qua mạng, nội dung bài được gửi tới nhà cung cấp AI đó để đọc và chấm điểm."
+        },
+        "start": {
+          "q": "Tôi cần chuẩn bị gì?",
+          "a": "Một máy Mac chạy macOS 13 trở lên hoặc máy Windows 10, 11, có Google Chrome và chừng 1 GB trống. Thêm link website hoặc fanpage của cửa hàng để Gom Feed gợi ý ngành."
+        },
+        "ai": {
+          "q": "Có cần AI riêng không?",
+          "a": "Có. Gom Feed dùng AI để phân loại bài, tìm và chấm điểm khách tiềm năng, viết bình luận nháp. Trong cửa sổ của app, phần AI của hệ thống cho chọn Ollama chạy ngay trên máy, Anthropic, hoặc một dịch vụ tương thích OpenAI. Chi phí AI do bạn trả cho nhà cung cấp đó."
+        },
+        "running": {
+          "q": "Máy có cần bật suốt không?",
+          "a": "Gom Feed chỉ đọc bài khi máy bật và app đang chạy. Tắt máy thì việc đọc dừng, mở lại thì chạy tiếp. App tự mở khi bạn vào máy và chạy nền trên thanh menu, trừ khi bạn tắt hai điều này trong app."
         },
         "autoPost": {
           "q": "Gom Feed có tự đăng bình luận không?",
-          "a": "Không. Câu trả lời chỉ được đăng sau khi bạn duyệt. Bạn tự đăng, hoặc để agent trên máy bạn đăng."
-        },
-        "start": {
-          "q": "Tôi cần chuẩn bị gì để bắt đầu?",
-          "a": "Link website hoặc fanpage Facebook của cửa hàng. Gom Feed đọc và gợi ý ngành cho bạn."
+          "a": "Không. Câu trả lời chỉ được đăng sau khi bạn duyệt. Bạn tự đăng, hoặc bật đăng bình luận để app đăng bằng tài khoản trong cửa sổ Chrome của app."
         },
         "safety": {
           "q": "Tài khoản mạng xã hội của tôi có an toàn không?",
-          "a": "Phiên đăng nhập nằm trên máy của bạn, trong ứng dụng agent. Gom Feed không nhận mật khẩu."
+          "a": "Tài khoản của bạn ở trong cửa sổ Chrome riêng của app, trên máy của bạn. Gom Feed không hỏi mật khẩu, và chỉ đăng theo giới hạn và khung giờ bạn đặt."
         },
-        "install": {
-          "q": "Dùng Gom Feed có phải cài gì không?",
-          "a": "Không, nếu bạn tự đăng. Agent cho Windows và macOS chỉ cần khi đăng từ máy bạn hoặc đọc nhóm kín."
-        },
-        "sources": {
-          "q": "Gom Feed lấy bài đăng từ đâu?",
-          "a": "Từ Facebook, Threads, YouTube và nhiều nguồn khác, tuỳ những nguồn máy chủ này bật, và từ TikTok bằng tài khoản của chính bạn. Bạn thêm nguồn riêng tuỳ ý, không giới hạn số lượng."
+        "compliance": {
+          "q": "Tôi cần lưu ý gì về pháp lý?",
+          "a": "Gom Feed đọc bài và tên của người thật. Người chạy Gom Feed tự chịu trách nhiệm tuân thủ luật bảo vệ dữ liệu cá nhân, điều khoản của từng mạng xã hội và nội quy của từng nhóm, như phần trách nhiệm tuân thủ trong README của kho mã."
         }
       }
     },
     "footer": {
       "title": "Xem ai đang hỏi mua thứ bạn bán",
-      "text": "Tải ứng dụng về máy để bắt đầu.",
+      "text": "Tải app về máy để bắt đầu.",
       "lede": "Tìm khách từ bài đăng mạng xã hội.",
       "product": "Sản phẩm",
       "leadList": "Radar khách tiềm năng",
@@ -286,7 +293,6 @@
       "how": "Cách làm",
       "threeSteps": "Ba bước bắt đầu",
       "promise": "Duyệt rồi mới đăng",
-      "account": "Tải về",
       "help": "Hỏi đáp",
       "faq": "Câu hỏi thường gặp",
       "safety": "An toàn tài khoản",
@@ -295,11 +301,52 @@
       "guides": "Hướng dẫn",
       "source": "Mã nguồn",
       "license": "Giấy phép Apache-2.0",
-      "linksLabel": "Mã nguồn và hỗ trợ"
+      "linksLabel": "Mã nguồn và hỗ trợ",
+      "download": "Tải về",
+      "issues": "Báo lỗi, góp ý"
     }
   },
   "docs": {
     "home": "Gom Feed, về trang chủ",
     "download": "Tải ứng dụng"
+  },
+  "download": {
+    "meta": {
+      "title": "Tải Gom Feed cho macOS và Windows",
+      "description": "Tải app Gom Feed cho Mac và Windows, cài agent bằng dòng lệnh, hoặc tự chạy Gom Feed trên máy chủ của bạn."
+    },
+    "title": "Tải Gom Feed",
+    "lead": "Gom Feed chạy ngay trên máy tính của bạn. Tải app, mở lên và làm theo từng bước trong app.",
+    "desktop": "App cho máy tính",
+    "match": "Hợp với máy này",
+    "mac": {
+      "name": "macOS",
+      "detail": "Một bản cho Apple silicon và Intel. Cần macOS 13 trở lên.",
+      "button": "Tải cho macOS"
+    },
+    "windows": {
+      "name": "Windows",
+      "detail": "Bản x64 cho Windows 10 và 11. Cài cho riêng tài khoản của bạn, không cần quyền quản trị.",
+      "button": "Tải cho Windows",
+      "smartScreen": "Lần đầu mở, Windows có thể hiện “Windows đã bảo vệ PC của bạn”. Bấm Thông tin thêm, rồi Vẫn chạy."
+    },
+    "checksums": "Mã kiểm tra",
+    "notes": "Ghi chú phát hành",
+    "cli": {
+      "title": "Agent dòng lệnh",
+      "text": "Gom Feed đã chạy ở máy khác? Cài agent để máy này đọc mạng xã hội qua Chrome cho Gom Feed đó. Không cần quyền quản trị.",
+      "mac": "macOS, trong Terminal",
+      "windows": "Windows, trong PowerShell",
+      "copy": "Sao chép lệnh",
+      "copied": "Đã chép",
+      "setup": "Cài xong, chạy lệnh dưới đây, thay địa chỉ mẫu bằng địa chỉ Gom Feed của bạn.",
+      "guide": "Hướng dẫn cài agent"
+    },
+    "selfHost": {
+      "title": "Tự chạy trên máy chủ",
+      "text": "Muốn Gom Feed chạy cả ngày trên máy chủ riêng cho cả nhóm? Mã nguồn mở theo giấy phép Apache-2.0 và chạy bằng Docker Compose.",
+      "repo": "Kho mã trên GitHub",
+      "compose": "Chạy bằng Docker Compose"
+    }
   }
 }

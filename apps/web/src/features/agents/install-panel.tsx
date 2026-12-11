@@ -4,7 +4,7 @@ import { ChevronDownIcon, DownloadIcon, InfoIcon, TriangleAlertIcon } from 'luci
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import { type ReactNode, type RefObject, useRef, useState } from 'react';
-import { DESKTOP_OSES, type DesktopOs } from '@gomfeed/web-kit/desktop-download';
+import { DESKTOP_OSES, type DesktopOs, installCommand } from '@gomfeed/web-kit/desktop-download';
 
 import { CopyButton } from '@/components/app/copy-button';
 import { Panel, PanelHead, PanelSection, PanelTitle } from '@/components/app/panel';
@@ -57,15 +57,8 @@ const OPEN_STEPS = {
   ],
 } as const satisfies Record<DesktopOs, readonly OpenStep[]>;
 
-/** The one-line install for each channel; the scripts are served by this origin (packaging/install). */
-export function installCommand(channel: Channel, origin: string): string {
-  switch (channel) {
-    case 'macos':
-      return `curl -fsSL ${origin}/install.sh | sh`;
-    case 'windows':
-      return `irm ${origin}/install.ps1 | iex`;
-  }
-}
+/** The system each command tab installs for. */
+const CHANNEL_OS = { macos: 'mac', windows: 'windows' } as const satisfies Record<Channel, DesktopOs>;
 
 /** Logs in through the browser to this origin, opens Chrome for the networks and starts the agent. */
 export function setupCommand(origin: string): string {
@@ -316,7 +309,7 @@ export function InstallPanel({ origin, os }: { origin: string; os?: DesktopOs })
                 {CHANNELS.map((value) => (
                   <TabsContent key={value} value={value} className="flex flex-col gap-2 pt-1">
                     <span className="text-muted-foreground">{t(`channels.${value}.hint`)}</span>
-                    <CommandRow command={installCommand(value, origin)} copyLabel={t('copyInstall')} testId={`install-${value}`} />
+                    <CommandRow command={installCommand(CHANNEL_OS[value], origin)} copyLabel={t('copyInstall')} testId={`install-${value}`} />
                   </TabsContent>
                 ))}
               </Tabs>

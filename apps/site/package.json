@@ -9,11 +9,12 @@
     "node": "^26.13.0"
   },
   "scripts": {
-    "dev": "next dev --port 3300 --hostname 127.0.0.1",
-    "build": "next build",
+    "dev": "node scripts/copy-install-scripts.ts && next dev --port 3300 --hostname 127.0.0.1",
+    "build": "node scripts/copy-install-scripts.ts && next build",
     "typecheck": "next typegen && tsc --noEmit",
     "lint": "eslint .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:out": "node scripts/check-out-links.ts"
   },
   "dependencies": {
     "@gomfeed/web-kit": "workspace:*",
