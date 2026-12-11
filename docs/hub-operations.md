@@ -149,7 +149,7 @@ A workspace invitation still brings a new person into a workspace: they sign up,
 The hub sends two mails through [Resend](https://resend.com)'s HTTP API: password reset and workspace invitations. Two variables turn it on, and both reach the container through the explicit list in `compose.yaml`:
 
 - `HUB_RESEND_API_KEY`: an API key from Resend (`re_…`), with permission to send only. It goes in the `Authorization` header and nowhere else; log lines redact anything shaped like it.
-- `HUB_MAIL_FROM`: the sender, `no-reply@mail.example.com` or `Gom Feed <no-reply@mail.example.com>`, on a domain verified in Resend.
+- `HUB_MAIL_FROM`: the sender, `no-reply@mail.example.com` or `Gomfeed <no-reply@mail.example.com>`, on a domain verified in Resend.
 
 Set both or neither: one without the other stops the hub at start. With neither, there is no forgotten-password page, and invitation links are copied by hand from the members page. `GET /api/public-config` answers `"mail": true` or `false`, and the web app shows the forgotten-password link only with `true`. Turning mail on or off changes nothing for sign-up and sign-in.
 

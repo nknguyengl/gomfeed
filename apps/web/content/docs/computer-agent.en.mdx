@@ -16,11 +16,11 @@ Only owners and admins can add computers and social accounts.
 
 ## Install the Gomfeed app
 
-In Gom Feed, open **Agents** and press **Add a computer**. It works best to open that page on the computer you want to set up.
+In Gomfeed, open **Agents** and press **Add a computer**. It works best to open that page on the computer you want to set up.
 
 1. **Download the app**: a .dmg for a Mac, an .exe for Windows.
 2. **Open the app the first time**: Gomfeed has no Apple or Microsoft certificate yet, so the computer warns once. The **Add a computer** page shows each step to get past the warning on your system. On a Mac this needs the password of an administrator account.
-3. **Follow the app**: the **Set up Gomfeed** window goes through five steps: **Google Chrome**, **Install Gomfeed**, **Sign in to Gomfeed** (your browser opens Gom Feed and you click **Allow**), **Sign in to social networks** (click **Open Chrome** and sign in to your accounts), and **Done**.
+3. **Follow the app**: the **Set up Gomfeed** window goes through five steps: **Google Chrome**, **Install Gomfeed**, **Sign in to Gomfeed** (your browser opens Gomfeed and you click **Allow**), **Sign in to social networks** (click **Open Chrome** and sign in to your accounts), and **Done**.
 
 After that, Gomfeed runs in the background whenever the computer is on, and stays in the menu bar (Mac) or the system tray (Windows) even when you close the window. From that icon you can **Pause** or **Resume**, turn posting comments on or off, **Open Chrome to sign in to social networks** to sign in to a network again, or **Open setup** to go through the steps again. **Quit** only closes the icon; Gomfeed keeps running in the background.
 
@@ -34,9 +34,9 @@ In **Add a computer**, **Computer without a browser** creates an enrollment toke
 
 Open **Accounts**, press **Add account**, pick the platform, then assign the account to an agent profile. An unassigned account gets no jobs. In the **May post** column, choose which members may post comments with that account.
 
-To assign several accounts at once, tick the boxes at the start of their rows, press **Assign agent** and pick the computer. Gom Feed picks a free profile of that computer for each platform, one account of each platform per profile. Any account it could not assign, for example because the computer has no free profile left for that platform, is listed with the reason.
+To assign several accounts at once, tick the boxes at the start of their rows, press **Assign agent** and pick the computer. Gomfeed picks a free profile of that computer for each platform, one account of each platform per profile. Any account it could not assign, for example because the computer has no free profile left for that platform, is listed with the reason.
 
-The login sessions stay in the agent's Chrome on your computer. The agent uses its own Chrome profile and never touches yours. Gom Feed never takes your social media passwords.
+The login sessions stay in the agent's Chrome on your computer. The agent uses its own Chrome profile and never touches yours. Gomfeed never takes your social media passwords.
 
 ## Allow posting comments
 
@@ -48,7 +48,7 @@ In **Agents**, each computer shows **Posting on** or **Posting off**. With a com
 
 Open **Advanced (command line)** on the **Add a computer** page if you are used to Terminal or PowerShell. This installs for your user only and needs no administrator rights.
 
-The **Add a computer** page shows these commands with your Gom Feed address. Here `https://gomfeed.example.com` is only an example.
+The **Add a computer** page shows these commands with your Gomfeed address. Here `https://gomfeed.example.com` is only an example.
 
 **1. Install.** Run the command for your system:
 
@@ -60,7 +60,7 @@ curl -fsSL https://gomfeed.example.com/install.sh | sh
 irm https://gomfeed.example.com/install.ps1 | iex
 ```
 
-**2. Set up.** Run `gomfeed setup --url https://gomfeed.example.com`. It opens Gom Feed so you can approve the computer, opens Chrome so you can log in to the social networks, and starts the agent in the background. If the computer says `gomfeed` is not found, open a new terminal window and run it again.
+**2. Set up.** Run `gomfeed setup --url https://gomfeed.example.com`. It opens Gomfeed so you can approve the computer, opens Chrome so you can log in to the social networks, and starts the agent in the background. If the computer says `gomfeed` is not found, open a new terminal window and run it again.
 
 | Command | What it does |
 | --- | --- |

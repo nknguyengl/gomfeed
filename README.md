@@ -1,12 +1,12 @@
-# Gom Feed
+# Gomfeed
 
-Gom Feed is a self-hosted hub for small sales teams. It collects posts on a schedule from Facebook, Threads, Reddit, Bluesky, X, Instagram, TikTok, YouTube and forums, labels them with an LLM, finds the posts where someone is looking to buy, and turns those into leads the team can answer, with a drafted reply and a member's approval before anything is posted.
+Gomfeed is a self-hosted hub for small sales teams. It collects posts on a schedule from Facebook, Threads, Reddit, Bluesky, X, Instagram, TikTok, YouTube and forums, labels them with an LLM, finds the posts where someone is looking to buy, and turns those into leads the team can answer, with a drafted reply and a member's approval before anything is posted.
 
 There is no hosted service: you run your own hub, with your own model provider and your own accounts.
 
 ## Responsibility for compliance
 
-Gom Feed collects posts, profile names and comments written by real people. **Whoever runs it is solely responsible for how it is used**, in particular for:
+Gomfeed collects posts, profile names and comments written by real people. **Whoever runs it is solely responsible for how it is used**, in particular for:
 
 - complying with the personal-data protection law where they operate and where the people whose posts they collect live, for example Vietnam's Law on Personal Data Protection (No. 91/2025/QH15) and its decrees, and the EU General Data Protection Regulation (GDPR): a lawful basis for collecting and processing, data minimisation, retention limits, answering the people concerned, and any registration or impact assessment the law requires;
 - complying with the terms of service of every platform they read from or post to, and with the rules of every group they read;
@@ -84,7 +84,7 @@ HUB_LLM_MODEL_SUGGEST_INDUSTRY=<stronger model>
 
 ## TikTok
 
-The server never reads TikTok. A member adds a TikTok account in the web app, logs in to TikTok once in the agent's Chrome profile, and adds TikTok search sources read with that account: their own agent searches the keyword and reads the comments under the recent videos, like a Facebook group read with an account. Gom Feed only reads TikTok: a TikTok lead is answered by hand on the video, then marked posted. Upgrading a server that ran the old TikTok reader: [docs/hub-operations.md](docs/hub-operations.md#upgrading-from-the-server-tiktok-reader).
+The server never reads TikTok. A member adds a TikTok account in the web app, logs in to TikTok once in the agent's Chrome profile, and adds TikTok search sources read with that account: their own agent searches the keyword and reads the comments under the recent videos, like a Facebook group read with an account. Gomfeed only reads TikTok: a TikTok lead is answered by hand on the video, then marked posted. Upgrading a server that ran the old TikTok reader: [docs/hub-operations.md](docs/hub-operations.md#upgrading-from-the-server-tiktok-reader).
 
 ## Agent (`apps/agent`)
 
@@ -149,4 +149,4 @@ The hub CLI keeps `import-sqlite` and `cutover` for the data of an install of th
 
 ## License
 
-Gom Feed is licensed under the [Apache License, Version 2.0](LICENSE). See [NOTICE](NOTICE) for the attribution notice that must accompany redistributions.
+Gomfeed is licensed under the [Apache License, Version 2.0](LICENSE). See [NOTICE](NOTICE) for the attribution notice that must accompany redistributions.

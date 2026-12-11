@@ -1,6 +1,6 @@
 # gomfeed.com (`apps/site`)
 
-The public site: what Gom Feed does, where to download the app, and the user guides. It is plain files. `next build` exports every page to `apps/site/out/`, and Cloudflare serves that folder as the static assets of the `gomfeed-site` Worker, with no Worker script. Nothing on it reads a cookie, a header or a session. It has no sign-up, no sign-in and no account pages: those belong to whichever server a person runs (the self-hosted web app opens at `/app`).
+The public site: what Gomfeed does, where to download the app, and the user guides. It is plain files. `next build` exports every page to `apps/site/out/`, and Cloudflare serves that folder as the static assets of the `gomfeed-site` Worker, with no Worker script. Nothing on it reads a cookie, a header or a session. It has no sign-up, no sign-in and no account pages: those belong to whichever server a person runs (the self-hosted web app opens at `/app`).
 
 ## Routes
 

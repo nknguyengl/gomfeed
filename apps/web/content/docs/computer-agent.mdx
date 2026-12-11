@@ -16,11 +16,11 @@ Chỉ chủ sở hữu và quản trị viên được thêm máy và tài kho�
 
 ## Cài ứng dụng Gomfeed
 
-Trong Gom Feed, mở mục **Agent**, bấm **Thêm máy**. Tốt nhất là mở trang này ngay trên máy bạn muốn cài.
+Trong Gomfeed, mở mục **Agent**, bấm **Thêm máy**. Tốt nhất là mở trang này ngay trên máy bạn muốn cài.
 
 1. **Tải ứng dụng**: tệp .dmg cho Mac, tệp .exe cho Windows.
 2. **Mở ứng dụng lần đầu**: Gomfeed chưa có chứng chỉ của Apple hay Microsoft nên máy sẽ cảnh báo một lần. Trang **Thêm máy** hướng dẫn từng bước bỏ qua cảnh báo cho máy của bạn. Trên Mac, bước này cần mật khẩu của tài khoản quản trị máy.
-3. **Làm theo ứng dụng**: cửa sổ **Cài đặt Gomfeed** đi qua năm việc: **Google Chrome**, **Cài đặt Gomfeed**, **Đăng nhập Gomfeed** (trình duyệt mở Gom Feed, bạn bấm **Cho phép**), **Đăng nhập mạng xã hội** (bấm **Mở Chrome** rồi đăng nhập các tài khoản), và **Hoàn tất**.
+3. **Làm theo ứng dụng**: cửa sổ **Cài đặt Gomfeed** đi qua năm việc: **Google Chrome**, **Cài đặt Gomfeed**, **Đăng nhập Gomfeed** (trình duyệt mở Gomfeed, bạn bấm **Cho phép**), **Đăng nhập mạng xã hội** (bấm **Mở Chrome** rồi đăng nhập các tài khoản), và **Hoàn tất**.
 
 Xong, Gomfeed chạy nền mỗi khi bật máy và nằm trên thanh menu (Mac) hoặc khay hệ thống (Windows), kể cả khi bạn đóng cửa sổ. Từ biểu tượng đó, bạn **Tạm dừng** hoặc **Tiếp tục**, bật hoặc tắt đăng bình luận, **Mở Chrome để đăng nhập mạng xã hội** khi cần đăng nhập lại, hoặc **Mở các bước cài đặt** để xem lại các bước. **Thoát** chỉ đóng biểu tượng; Gomfeed vẫn chạy nền.
 
@@ -34,9 +34,9 @@ Agent chạy dưới tên người duyệt máy, và ngừng hoạt động nế
 
 Mở mục **Tài khoản**, bấm **Thêm tài khoản**, chọn nền tảng, rồi gán tài khoản cho một hồ sơ trình duyệt của agent. Tài khoản chưa gán sẽ không nhận việc. Ở cột **Được đăng**, chọn thành viên nào được đăng bình luận bằng tài khoản đó.
 
-Để gán nhiều tài khoản một lúc, đánh dấu các ô ở đầu dòng rồi bấm **Gán agent** và chọn máy. Gom Feed tự chọn hồ sơ còn trống của máy cho từng nền tảng, mỗi hồ sơ giữ một tài khoản của mỗi nền tảng. Tài khoản nào không gán được, ví dụ vì máy đã hết hồ sơ trống cho nền tảng đó, được liệt kê kèm lý do.
+Để gán nhiều tài khoản một lúc, đánh dấu các ô ở đầu dòng rồi bấm **Gán agent** và chọn máy. Gomfeed tự chọn hồ sơ còn trống của máy cho từng nền tảng, mỗi hồ sơ giữ một tài khoản của mỗi nền tảng. Tài khoản nào không gán được, ví dụ vì máy đã hết hồ sơ trống cho nền tảng đó, được liệt kê kèm lý do.
 
-Phiên đăng nhập nằm trong Chrome của agent trên máy bạn. Agent dùng một hồ sơ Chrome riêng, không đụng tới hồ sơ Chrome của bạn. Gom Feed không nhận mật khẩu mạng xã hội của bạn.
+Phiên đăng nhập nằm trong Chrome của agent trên máy bạn. Agent dùng một hồ sơ Chrome riêng, không đụng tới hồ sơ Chrome của bạn. Gomfeed không nhận mật khẩu mạng xã hội của bạn.
 
 ## Cho phép đăng bình luận
 
@@ -48,7 +48,7 @@ Trong mục **Agent**, mỗi máy hiện **Được đăng** hoặc **Không đ�
 
 Mở **Cách nâng cao (dòng lệnh)** ở trang **Thêm máy** nếu bạn quen dùng Terminal hoặc PowerShell. Cách này chỉ cài cho người dùng của bạn, không cần quyền quản trị.
 
-Trang **Thêm máy** hiện sẵn các lệnh với địa chỉ Gom Feed của bạn. Ở đây `https://gomfeed.example.com` chỉ là ví dụ.
+Trang **Thêm máy** hiện sẵn các lệnh với địa chỉ Gomfeed của bạn. Ở đây `https://gomfeed.example.com` chỉ là ví dụ.
 
 **1. Cài đặt.** Chạy lệnh cho hệ điều hành của bạn:
 
@@ -60,7 +60,7 @@ curl -fsSL https://gomfeed.example.com/install.sh | sh
 irm https://gomfeed.example.com/install.ps1 | iex
 ```
 
-**2. Thiết lập.** Chạy `gomfeed setup --url https://gomfeed.example.com`. Lệnh này mở Gom Feed để bạn duyệt máy, mở Chrome để bạn đăng nhập các mạng xã hội, rồi chạy agent ở chế độ nền. Nếu máy báo không tìm thấy lệnh `gomfeed`, hãy mở một cửa sổ terminal mới rồi chạy lại.
+**2. Thiết lập.** Chạy `gomfeed setup --url https://gomfeed.example.com`. Lệnh này mở Gomfeed để bạn duyệt máy, mở Chrome để bạn đăng nhập các mạng xã hội, rồi chạy agent ở chế độ nền. Nếu máy báo không tìm thấy lệnh `gomfeed`, hãy mở một cửa sổ terminal mới rồi chạy lại.
 
 | Lệnh | Việc làm |
 | --- | --- |

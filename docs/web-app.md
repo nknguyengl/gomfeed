@@ -1,6 +1,6 @@
 # Web app (`apps/web`)
 
-The new Gom Feed web app: Next.js 16 (App Router) on shadcn base-nova and ReUI, styled with the Gom Feed design system (DS). It talks to the hub and replaces the earlier Vite SPA, now removed. On a server it runs as a Docker image behind Caddy, next to the hub ([below](#in-docker-behind-caddy), [hub-operations.md](hub-operations.md#running-on-a-server)).
+The new Gomfeed web app: Next.js 16 (App Router) on shadcn base-nova and ReUI, styled with the Gomfeed design system (DS). It talks to the hub and replaces the earlier Vite SPA, now removed. On a server it runs as a Docker image behind Caddy, next to the hub ([below](#in-docker-behind-caddy), [hub-operations.md](hub-operations.md#running-on-a-server)).
 
 ## Run it
 
@@ -70,7 +70,7 @@ Inside a page, actions follow the permissions `/api/me` lists for the workspace 
 
 ## App shell
 
-The shell follows ReUI's `c-sidebar-1`, adapted to Gom Feed (`src/app/(app)/w/[ws]/layout.tsx`, `src/components/app/`):
+The shell follows ReUI's `c-sidebar-1`, adapted to Gomfeed (`src/app/(app)/w/[ws]/layout.tsx`, `src/components/app/`):
 
 - **Layout.** The sidebar is the `inset` variant. From 901px up the screen sits in a card beside it that holds the viewport height and scrolls inside. Below that the page scrolls and the sidebar is a drawer. The top bar's button, the strip on the sidebar's edge, or Cmd/Ctrl+B narrow the sidebar to a rail of icons, as in ReUI's `c-sidebar-2`: names show as tooltips, while counts, row menus and group labels hide; a failing source still marks the Sources icon with a red dot. The layout reads the `sidebar_state` cookie, so a reload keeps the choice.
 - **Head.** The workspace switcher shows the workspace and the viewer's role, switches workspace, and links to creating one.
