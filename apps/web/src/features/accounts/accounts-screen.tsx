@@ -36,6 +36,7 @@ import { getVisibleSelectedRows } from '@/lib/data-table-utils';
 import { errorDetailsOf, useDescribeError } from '@/lib/describe-error';
 import { formatDateTime } from '@/lib/format';
 import { useCan } from '@/lib/permissions';
+import { useProfileName } from '@/lib/agent-display';
 import { ACCOUNTS_TABLE, accountsSearchParams } from '@/lib/search-params';
 import { useHubTableQuery } from '@/lib/use-table-extra-filters';
 import { ACCOUNT_HEALTH_TONE } from '@/lib/status-tone';
@@ -201,6 +202,7 @@ function AccountsActionBar({ table, items, onAssign }: { table: AccountsTable; i
  */
 export function AccountsScreen({ ws }: { ws: string }) {
   const t = useTranslations('accounts');
+  const profileName = useProfileName();
   const te = useTranslations('errors');
   const now = useNow();
   const fetcher = useHubFetcher();
@@ -274,7 +276,7 @@ export function AccountsScreen({ ws }: { ws: string }) {
         cell: ({ row: { original: account } }) =>
           account.assignment ? (
             <span className="text-sm whitespace-nowrap">
-              {account.assignment.hostname} <span className="text-muted-foreground font-mono text-xs">· {account.assignment.profile}</span>
+              {account.assignment.hostname} <span className="text-muted-foreground font-mono text-xs">· {profileName(account.assignment.profile)}</span>
             </span>
           ) : (
             <span className="text-muted-foreground text-sm">{t('unassigned')}</span>
@@ -327,7 +329,7 @@ export function AccountsScreen({ ws }: { ws: string }) {
           ]
         : []),
     ];
-  }, [t, now, memberRows, canManage, unlockingId, unlockNow, setParams]);
+  }, [t, now, memberRows, canManage, unlockingId, unlockNow, setParams, profileName]);
 
   const pageCount = page ? Math.ceil(page.total / page.perPage) : -1;
   const items = page?.items ?? NO_ACCOUNTS;

@@ -167,7 +167,7 @@ function OutreachSettingsFields({ ws, settings, accounts }: { ws: string; settin
             </div>
             <FormField label={t('threshold')} error={issueText(errors.threshold)} description={t('thresholdHint')}>
               {(control) => (
-                <Input {...control} type="number" inputMode="decimal" min={0} max={1} step={0.05} value={draft.threshold} onChange={(e) => edit({ threshold: e.target.value })} className="w-36" />
+                <Input {...control} type="number" inputMode="decimal" min={0} max={100} step={1} value={draft.threshold} onChange={(e) => edit({ threshold: e.target.value })} className="w-36" />
               )}
             </FormField>
             {platforms.length === 0 ? (

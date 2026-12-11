@@ -28,18 +28,18 @@ const rowOf = (hostname: string) => {
 describe('AgentsTable', () => {
   it('lists every agent with its status, version and who owns it', async () => {
     renderWithApp(<AgentsTable ws={WS} />);
-    const table = await findLoadedTable('Danh sách agent');
+    const table = await findLoadedTable('Danh sách máy');
     expect(within(table).getAllByRole('row').slice(1)).toHaveLength(AGENT_LIST.items.length);
     expect(rowOf('DESKTOP-SALES-7').getByText('Cũ')).toBeTruthy();
     expect(rowOf('old-thinkpad').getByText('Thành viên cũ')).toBeTruthy();
     expect(rowOf('old-thinkpad').getByText('Đã thu hồi')).toBeTruthy();
-    expect(screen.getByText('Agent dưới bản 0.9.0 không nhận việc.')).toBeTruthy();
+    expect(screen.getByText('Máy dùng bản cũ hơn 0.9.0 sẽ tạm dừng cho tới khi cập nhật ứng dụng Gomfeed.')).toBeTruthy();
   });
 
   it('sends its page, sort and filters to the hub and keeps the jobs keys apart', async () => {
     const fetcher = vi.fn<HubFetcher>(createFakeFetcher());
     renderWithApp(<AgentsTable ws={WS} />, { fetcher, searchParams: '?page=1&perPage=10&sort=hostname.asc&status=online,offline&writes=false&jobs.state=failed' });
-    const table = await findLoadedTable('Danh sách agent');
+    const table = await findLoadedTable('Danh sách máy');
     const query = lastAgentRead(fetcher);
     expect(Object.fromEntries(query)).toEqual({ page: '1', perPage: '10', sort: 'hostname.asc', status: 'offline,online', writes: 'false' });
     const expected = AGENT_LIST.items.filter((agent) => agent.status !== 'revoked' && !agent.writes).map((agent) => agent.hostname).sort();
@@ -48,49 +48,51 @@ describe('AgentsTable', () => {
 
   it('says when no agent matches the filters', async () => {
     renderWithApp(<AgentsTable ws={WS} />, { searchParams: '?status=revoked&writes=true' });
-    await findLoadedTable('Danh sách agent');
-    expect(screen.getByText('Không có agent nào khớp bộ lọc.')).toBeTruthy();
-    expect(screen.queryByText('Chưa có agent')).toBeNull();
+    await findLoadedTable('Danh sách máy');
+    expect(screen.getByText('Không có máy nào khớp bộ lọc.')).toBeTruthy();
+    expect(screen.queryByText('Chưa có máy nào')).toBeNull();
   });
 
   it('tells whether an agent may post and how to turn posting on', async () => {
     renderWithApp(<AgentsTable ws={WS} />);
-    await findLoadedTable('Danh sách agent');
+    await findLoadedTable('Danh sách máy');
     expect(rowOf('mac-mini-01').getByTestId('agent-writes').dataset.writes).toBe('true');
     const off = rowOf('mac-mini-02').getByTestId('agent-writes');
     expect(off.dataset.writes).toBe('false');
-    expect(off.textContent).toContain('gomfeed writes on');
+    expect(off.textContent).toContain('bấm biểu tượng Gomfeed rồi chọn Bật đăng bình luận');
+    // Sellers are never asked to type a command.
+    expect(off.textContent).not.toContain('gomfeed writes on');
   });
 
   it('hides Rotate and Revoke from a member who cannot manage agents', async () => {
     renderWithApp(<AgentsTable ws={WS} />, withPermissions(['workspace:read']));
-    await findLoadedTable('Danh sách agent');
+    await findLoadedTable('Danh sách máy');
     expect(screen.queryByRole('button', { name: /^Tùy chọn nâng cao/ })).toBeNull();
   });
 
   it('keeps Rotate and Revoke folded under Advanced until it is opened', async () => {
     const user = userEvent.setup();
     renderWithApp(<AgentsTable ws={WS} />);
-    await findLoadedTable('Danh sách agent');
+    await findLoadedTable('Danh sách máy');
     expect(screen.queryByRole('menuitem')).toBeNull();
     const advanced = rowOf('mac-mini-01').getByRole('button', { name: 'Tùy chọn nâng cao cho mac-mini-01' });
     expect(advanced.textContent).toBe('Nâng cao');
 
     await user.click(advanced);
     const menu = await screen.findByRole('menu');
-    expect(within(menu).getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Đổi khóa', 'Thu hồi']);
+    expect(within(menu).getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Cấp lại mã kết nối', 'Thu hồi']);
   });
 
   it('offers only Delete on a revoked agent, and Delete on no live one', async () => {
     renderWithApp(<AgentsTable ws={WS} />);
-    await findLoadedTable('Danh sách agent');
+    await findLoadedTable('Danh sách máy');
     expect(rowOf('old-thinkpad').getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Xóa old-thinkpad']);
     expect(rowOf('mac-mini-01').queryByRole('button', { name: /^Xóa/ })).toBeNull();
   });
 
   it('hides Delete from a member who cannot manage agents', async () => {
     renderWithApp(<AgentsTable ws={WS} />, withPermissions(['workspace:read']));
-    await findLoadedTable('Danh sách agent');
+    await findLoadedTable('Danh sách máy');
     expect(screen.queryByRole('button', { name: /^Xóa/ })).toBeNull();
   });
 
@@ -100,7 +102,7 @@ describe('AgentsTable', () => {
     renderWithApp(<AgentsTable ws={WS} />, { fetcher });
     await user.click(await screen.findByRole('button', { name: 'Xóa old-thinkpad' }));
     const dialog = await screen.findByRole('alertdialog');
-    expect(dialog.textContent).toContain('lịch sử chạy việc');
+    expect(dialog.textContent).toContain('lịch sử việc đã làm');
     const reads = agentReads(fetcher).length;
     await user.click(within(dialog).getByRole('button', { name: 'Xóa' }));
 
@@ -126,7 +128,7 @@ describe('AgentsTable', () => {
     const dialog = await screen.findByRole('alertdialog');
     await user.click(within(dialog).getByRole('button', { name: 'Xóa' }));
 
-    expect(await within(dialog).findByText(/Hãy xử lý ở mục Tiếp cận/)).toBeTruthy();
+    expect(await within(dialog).findByText(/Xử lý ở mục Bình luận chưa rõ đã đăng trong Tiếp cận/)).toBeTruthy();
     expect(toast).not.toHaveBeenCalledWith('Đã xóa old-thinkpad');
   });
 
@@ -149,8 +151,8 @@ describe('AgentsTable', () => {
     const user = userEvent.setup();
     renderWithApp(<AgentsTable ws={WS} />);
     await user.click(await screen.findByRole('button', { name: 'Tùy chọn nâng cao cho mac-mini-01' }));
-    await user.click(await screen.findByRole('menuitem', { name: 'Đổi khóa' }));
-    await waitFor(() => expect(toast).toHaveBeenCalledWith('mac-mini-01 sẽ đổi khóa ở lần hỏi việc tới'));
+    await user.click(await screen.findByRole('menuitem', { name: 'Cấp lại mã kết nối' }));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith('mac-mini-01 sẽ dùng mã mới ở lần kết nối tới'));
   });
 
   it('names the agent whose key could not be rotated', async () => {
@@ -162,8 +164,8 @@ describe('AgentsTable', () => {
         : base(path, init);
     renderWithApp(<AgentsTable ws={WS} />, { fetcher });
     await user.click(await screen.findByRole('button', { name: 'Tùy chọn nâng cao cho mac-mini-01' }));
-    await user.click(await screen.findByRole('menuitem', { name: 'Đổi khóa' }));
-    expect((await screen.findByRole('alert')).textContent).toMatch(/^Không đổi khóa được cho mac-mini-01\. /);
+    await user.click(await screen.findByRole('menuitem', { name: 'Cấp lại mã kết nối' }));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/^Không cấp lại mã kết nối cho mac-mini-01 được\. /);
   });
 
   describe('on a phone', () => {
@@ -173,7 +175,7 @@ describe('AgentsTable', () => {
     });
 
     const cardOf = async (hostname: string) => {
-      const list = await screen.findByRole('list', { name: 'Danh sách agent' });
+      const list = await screen.findByRole('list', { name: 'Danh sách máy' });
       await waitFor(() => expect(within(list).getAllByRole('article')).toHaveLength(AGENT_LIST.items.length));
       return within(within(list).getByRole('article', { name: hostname }));
     };
@@ -186,7 +188,7 @@ describe('AgentsTable', () => {
       expect(card.getByText('Trực tuyến')).toBeTruthy();
       expect(card.getByText('0.8.2')).toBeTruthy();
       expect(card.getByText('Cũ')).toBeTruthy();
-      expect(card.getByText(/^Lần cuối thấy/)).toBeTruthy();
+      expect(card.getByText(/^Lần cuối kết nối/)).toBeTruthy();
       expect(card.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Tùy chọn nâng cao cho DESKTOP-SALES-7']);
       expect((await cardOf('old-thinkpad')).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Xóa old-thinkpad']);
     });

@@ -37,7 +37,7 @@ describe('parseLeadSettings', () => {
   });
 
   it('trims the tags, drops repeats, pool rules and rules of deleted sources', () => {
-    const draft = { ...leadSettingsDraftOf(saved), keywords: ['app', ' web', '', 'web '], minScore: '0.75', rules: { [SOURCE]: '', [GONE_SOURCE]: MEMBER } };
+    const draft = { ...leadSettingsDraftOf(saved), keywords: ['app', ' web', '', 'web '], minScore: '75', rules: { [SOURCE]: '', [GONE_SOURCE]: MEMBER } };
     const parsed = parseLeadSettings(draft, new Set([SOURCE]));
     if (!parsed.ok) throw new Error('expected a valid draft');
     expect(parsed.value.keywords).toEqual(['app', 'web']);
@@ -45,8 +45,8 @@ describe('parseLeadSettings', () => {
     expect(parsed.value.assignmentRules).toEqual([]);
   });
 
-  it('refuses a threshold outside [0, 1] and a bad number of hours', () => {
-    const draft = { ...leadSettingsDraftOf(saved), minScore: '1.2', staleAfterHours: '1.5' };
+  it('refuses a score outside 0–100 percent and a bad number of hours', () => {
+    const draft = { ...leadSettingsDraftOf(saved), minScore: '120', staleAfterHours: '1.5' };
     expect(parseLeadSettings(draft, new Set())).toEqual({
       ok: false,
       errors: { minScore: { code: 'scoreRange' }, staleAfterHours: { code: 'hoursRange' } },
@@ -95,7 +95,7 @@ describe('sameLeadSettingsDraft', () => {
     const draft = leadSettingsDraftOf(saved);
     expect(sameLeadSettingsDraft(draft, { ...draft, rules: { ...draft.rules, [GONE_SOURCE]: '' } })).toBe(true);
     expect(sameLeadSettingsDraft(draft, { ...draft, industryId: null })).toBe(false);
-    expect(sameLeadSettingsDraft(draft, { ...draft, minScore: '0.9' })).toBe(false);
+    expect(sameLeadSettingsDraft(draft, { ...draft, minScore: '90' })).toBe(false);
     expect(sameLeadSettingsDraft(draft, { ...draft, excludeKeywords: [...draft.excludeKeywords, 'bên em nhận'] })).toBe(false);
     expect(sameLeadSettingsDraft(draft, { ...draft, excludeKeywords: [] })).toBe(false);
     expect(sameLeadSettingsDraft(draft, { ...draft, rules: { [SOURCE]: '' } })).toBe(false);

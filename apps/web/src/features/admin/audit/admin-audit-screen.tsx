@@ -15,7 +15,7 @@ import { ActiveFilterChip, useFilterDisplayMode, useReportActiveFilters } from '
 import { Button } from '@/components/ui/button';
 import { useHubFetcher, useNow } from '@/data/data-source-context';
 import { systemAuditQuery } from '@/data/queries';
-import { KNOWN_AUDIT_ACTIONS } from '@/features/audit/audit-log';
+import { KNOWN_AUDIT_ACTIONS } from '@/features/audit/audit-actions';
 import { useDataTable } from '@/hooks/use-data-table';
 import type { DataTableFeatures } from '@/lib/data-table-features';
 import { formatDateTime } from '@/lib/format';

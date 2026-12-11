@@ -18,6 +18,7 @@ import type { InvitationRow } from '@/data/hub/members';
 import { TEST_WORKSPACE_ID } from '@/test/workspace';
 
 import { ACCOUNT_ID } from './accounts';
+import { TEAMMATE_NAME } from './members';
 import { SOURCE_ID } from './sources';
 import { ago, ahead, fixtureId, ID_PREFIX, ME, TEAMMATE } from './workspace';
 
@@ -230,21 +231,34 @@ export const INVITATION_ROWS: InvitationRow[] = [
   { id: fixtureId(ID_PREFIX.invitation, 2), email: 'old@example.com', role: 'member', status: 'accepted', expiresAt: ago(60 * 24) },
 ];
 
-const auditEntry = (n: number, minutes: number, action: string, target: string | null, metadata: Record<string, unknown> = {}, actor: 'user' | 'system' = 'user') => ({
+const auditEntry = (
+  n: number,
+  minutes: number,
+  action: string,
+  target: { id: string; name: string | null } | null,
+  metadata: Record<string, unknown> = {},
+  actor: 'user' | 'system' = 'user',
+) => ({
   id: fixtureId(ID_PREFIX.audit, n),
   at: ago(minutes),
   actorType: actor,
   actorId: actor === 'user' ? ME : null,
   actorName: actor === 'user' ? 'Nguyễn Văn An' : null,
   action,
-  target,
+  target: target?.id ?? null,
+  targetName: target?.name ?? null,
   metadata,
 });
 
-/** Newest first: a role change, a settings change, an invitation and the workspace's creation. */
+/**
+ * Newest first: a role change, a settings change, a computer removed since, an action this web
+ * build does not know yet, an invitation and the workspace's creation.
+ */
 export const AUDIT_ENTRIES: AuditEntry[] = AuditEntry.array().parse([
-  auditEntry(1, 30, 'member.role_changed', TEAMMATE, { from: 'viewer', to: 'member' }),
-  auditEntry(2, 60 * 5, 'workspace.settings_updated', TEST_WORKSPACE_ID, { fields: ['timezone'] }),
-  auditEntry(3, 60 * 24, 'member.invited', 'mai@example.com', { role: 'viewer' }),
-  auditEntry(4, 60 * 24 * 30, 'workspace.created', TEST_WORKSPACE_ID, {}, 'system'),
+  auditEntry(1, 30, 'member.role_changed', { id: TEAMMATE, name: TEAMMATE_NAME }, { from: 'viewer', to: 'operator' }),
+  auditEntry(2, 60 * 5, 'workspace.settings_updated', { id: TEST_WORKSPACE_ID, name: null }, { timezone: { from: 'Asia/Bangkok', to: 'Asia/Ho_Chi_Minh' } }),
+  auditEntry(3, 60 * 8, 'agent.revoked', { id: fixtureId(ID_PREFIX.audit, 99), name: null }),
+  auditEntry(4, 60 * 12, 'future.thing_done', null, { detail: 'x' }, 'system'),
+  auditEntry(5, 60 * 24, 'member.invited', { id: fixtureId(ID_PREFIX.invitation, 1), name: 'mai@example.com' }, { role: 'viewer' }),
+  auditEntry(6, 60 * 24 * 30, 'workspace.created', { id: TEST_WORKSPACE_ID, name: null }, { slug: 'gomfeed-studio' }, 'system'),
 ]);

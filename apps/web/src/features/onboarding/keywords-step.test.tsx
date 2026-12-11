@@ -47,7 +47,7 @@ describe('KeywordsStep', () => {
     expect(within(items[0]!).getByText('2 nguồn')).toBeTruthy();
     expect(within(items[1]!).getByText('Facebook · nhóm')).toBeTruthy();
     expect(within(items[1]!).getByText('1 nguồn')).toBeTruthy();
-    expect(within(items[1]!).getByText('Nhóm kín cần agent đăng nhập Facebook')).toBeTruthy();
+    expect(within(items[1]!).getByText('Nhóm kín: cần cài ứng dụng Gomfeed trên máy tính và đăng nhập Facebook')).toBeTruthy();
     expect(screen.queryByText(/cần làm app/)).toBeNull();
     expect(screen.queryByRole('switch')).toBeNull();
     expect(screen.getByText(/tự thêm khi có nhóm đạt chuẩn/)).toBeTruthy();
@@ -63,7 +63,7 @@ describe('KeywordsStep', () => {
     });
     const items = whereItems('Nơi hệ thống tìm');
     expect(items.map((item) => item.textContent)).toEqual(['Facebook · nhóm5 nguồn', 'Reddit · subreddit2 nguồn']);
-    expect(screen.queryByText('Nhóm kín cần agent đăng nhập Facebook')).toBeNull();
+    expect(screen.queryByText('Nhóm kín: cần cài ứng dụng Gomfeed trên máy tính và đăng nhập Facebook')).toBeNull();
     expect(screen.queryByText(/Chưa có nguồn cho ngành này/)).toBeNull();
     expect(screen.getByText(/Hệ thống đọc sẵn các nguồn này cho ngành của bạn/)).toBeTruthy();
   });

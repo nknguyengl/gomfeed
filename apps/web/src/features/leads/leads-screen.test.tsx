@@ -65,7 +65,7 @@ describe('LeadsScreen', () => {
     expect(read).toContain('minScore=0.5');
     expect(filterTrigger('Trạng thái').textContent).toContain(VI.states.leadStatus.drafted);
     expect(filterTrigger('Người xử lý').textContent).toContain('Tôi đang xử lý');
-    expect(filterTrigger('Điểm tối thiểu').textContent).toContain('Từ 50 điểm');
+    expect(filterTrigger('Điểm tối thiểu').textContent).toContain('Từ 50%');
   });
 
   it('asks the hub for the channel and the time range in the URL', async () => {
@@ -98,7 +98,7 @@ describe('LeadsScreen', () => {
     expect(onUrlUpdate.mock.lastCall?.[0].queryString).toBe(`?status=pending_approval&assignee=${TEAMMATE}`);
     await waitFor(() => expect(cardNames()).toEqual(names(LEADS.filter((l) => l.status === 'pending_approval' && l.assignee === TEAMMATE))));
 
-    await chooseFilter(user, 'Điểm tối thiểu', 'Từ 90 điểm');
+    await chooseFilter(user, 'Điểm tối thiểu', 'Từ 90%');
     expect(onUrlUpdate.mock.lastCall?.[0].queryString).toBe(`?status=pending_approval&assignee=${TEAMMATE}&minScore=0.9`);
   });
 
@@ -120,7 +120,7 @@ describe('LeadsScreen', () => {
       const statuses = within(sheet).getByRole('group', { name: 'Trạng thái' });
       await user.click(within(statuses).getByRole('button', { name: VI.states.leadStatus.pending_approval }));
       expect(onUrlUpdate.mock.lastCall?.[0].queryString).toBe('?status=pending_approval');
-      await user.click(within(within(sheet).getByRole('group', { name: 'Điểm tối thiểu' })).getByRole('button', { name: 'Từ 90 điểm' }));
+      await user.click(within(within(sheet).getByRole('group', { name: 'Điểm tối thiểu' })).getByRole('button', { name: 'Từ 90%' }));
       expect(onUrlUpdate.mock.lastCall?.[0].queryString).toBe('?status=pending_approval&minScore=0.9');
 
       await user.click(within(sheet).getByRole('button', { name: 'Xem kết quả' }));
@@ -160,7 +160,7 @@ describe('LeadsScreen', () => {
   it('keeps a former member and an unlisted score from the URL as their own options', async () => {
     renderWithApp(<LeadsScreen ws={WS} />, { searchParams: '?assignee=e0000000-0000-4000-8000-0000000000ee&minScore=0.65' });
     await waitFor(() => expect(filterTrigger('Người xử lý').textContent).toContain('Thành viên cũ'));
-    expect(filterTrigger('Điểm tối thiểu').textContent).toContain('Từ 65 điểm');
+    expect(filterTrigger('Điểm tối thiểu').textContent).toContain('Từ 65%');
   });
 
   it('opens a lead with its post, score, draft and history, and closes it again', async () => {

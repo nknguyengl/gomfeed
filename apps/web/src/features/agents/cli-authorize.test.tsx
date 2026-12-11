@@ -85,14 +85,14 @@ describe('CliAuthorize', () => {
   it('explains when the member manages agents nowhere, and offers only Cancel', () => {
     const viewerOnly = TEST_ME.workspaces.filter((w) => w.role === 'viewer');
     renderWithApp(<CliAuthorize request={REQUEST} workspaces={viewerOnly} email={TEST_ME.user.email} />);
-    expect(screen.getByText(/chưa quản lý agent/)).toBeTruthy();
+    expect(screen.getByText(/chưa có quyền thêm máy/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Cho phép' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Hủy' })).toBeTruthy();
   });
 
   it('shows an error and nothing to approve for a malformed link', () => {
     renderWithApp(<CliAuthorize request={null} workspaces={TEST_ME.workspaces} email={TEST_ME.user.email} />);
-    expect(screen.getByText(/thiếu hoặc bị hỏng/)).toBeTruthy();
+    expect(screen.getByText(/Liên kết này hỏng hoặc đã hết hạn/)).toBeTruthy();
     expect(screen.queryByRole('button')).toBeNull();
   });
 });

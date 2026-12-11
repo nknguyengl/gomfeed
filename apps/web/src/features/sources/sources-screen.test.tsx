@@ -282,7 +282,7 @@ describe('SourcesScreen', () => {
 
     await chooseOption(user, 'Loại nguồn', 'Facebook · nhóm');
     expect(within(sheet).queryByRole('combobox', { name: 'Bảng tin' })).toBeNull();
-    expect(within(sheet).getByRole<HTMLInputElement>('textbox', { name: 'Nhóm' }).placeholder).toBe('Phần cuối link nhóm, vd: hoichushop');
+    expect(within(sheet).getByRole<HTMLInputElement>('textbox', { name: 'Nhóm' }).placeholder).toBe('Dán link nhóm, vd: facebook.com/groups/hoichushop');
     expect(within(sheet).getAllByRole('radio')).toHaveLength(2);
   });
 

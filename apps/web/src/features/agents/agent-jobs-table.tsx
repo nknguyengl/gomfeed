@@ -16,7 +16,7 @@ import { DataTableColumnHeader } from '@/components/data-table/data-table-column
 import { useHubFetcher, useNow } from '@/data/data-source-context';
 import { agentJobsQuery, agentsQuery } from '@/data/queries';
 import { useDataTable } from '@/hooks/use-data-table';
-import { JOB_KIND_KEYS } from '@/lib/agent-display';
+import { JOB_KIND_KEYS, useProfileName } from '@/lib/agent-display';
 import type { DataTableFeatures } from '@/lib/data-table-features';
 import { errorDetailsOf } from '@/lib/describe-error';
 import { AGENT_JOBS_TABLE } from '@/lib/search-params';
@@ -32,6 +32,7 @@ const NO_JOBS: AgentJobSummary[] = [];
  */
 export function AgentJobsTable({ ws }: { ws: string }) {
   const t = useTranslations();
+  const profileName = useProfileName();
   const now = useNow();
   const fetcher = useHubFetcher();
   const { query: hubQuery } = useHubTableQuery(AGENT_JOBS_TABLE);
@@ -44,18 +45,6 @@ export function AgentJobsTable({ ws }: { ws: string }) {
     const header: ColumnDef<DataTableFeatures, AgentJobSummary>['header'] = ({ column }) => <DataTableColumnHeader column={column} />;
     const kindOptions = (Object.keys(JOB_KINDS) as JobKind[]).map((value) => ({ value, label: t(`agents.jobs.kinds.${JOB_KIND_KEYS[value]}`) }));
     return [
-      {
-        id: 'id',
-        accessorKey: 'id',
-        header,
-        meta: { label: t('agents.jobs.job') },
-        size: 100,
-        cell: ({ row }) => (
-          <code className="font-mono text-xs" title={row.original.id}>
-            {row.original.id.slice(0, 8)}
-          </code>
-        ),
-      },
       {
         id: 'kind',
         accessorKey: 'kind',
@@ -82,7 +71,7 @@ export function AgentJobsTable({ ws }: { ws: string }) {
           multiple: false,
         },
         size: 150,
-        cell: ({ row }) => <span className="block truncate">{hostOf.get(row.original.agentId) ?? row.original.agentId.slice(0, 8)}</span>,
+        cell: ({ row }) => <span className="block truncate">{hostOf.get(row.original.agentId) ?? t('agents.jobs.agentGone')}</span>,
       },
       {
         id: 'profile',
@@ -90,7 +79,7 @@ export function AgentJobsTable({ ws }: { ws: string }) {
         header,
         meta: { label: t('agents.jobs.profile') },
         size: 120,
-        cell: ({ row }) => <span className="block truncate">{row.original.profile}</span>,
+        cell: ({ row }) => <span className="block truncate">{profileName(row.original.profile)}</span>,
       },
       {
         id: 'attempt',
@@ -137,7 +126,7 @@ export function AgentJobsTable({ ws }: { ws: string }) {
         cell: ({ row }) => <RelativeTime at={row.original.finishedAt} now={now} />,
       },
     ];
-  }, [t, now, agents]);
+  }, [t, now, agents, profileName]);
 
   const pageCount = page ? Math.ceil(page.total / page.perPage) : -1;
   const { table } = useDataTable({

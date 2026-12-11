@@ -14,7 +14,7 @@ describe('Score', () => {
   it('shows the score out of 100 and names it for screen readers', () => {
     renderWithApp(<Score score={0.643} />);
     expect(screen.getByText('64')).toBeTruthy();
-    expect(screen.getByText('Điểm 64')).toBeTruthy();
+    expect(screen.getByText('Điểm 64%')).toBeTruthy();
     expect(chip('64').hasAttribute('data-high')).toBe(false);
   });
 
@@ -32,7 +32,7 @@ describe('Score', () => {
 
   it('speaks English when the locale is English', () => {
     renderWithApp(<Score score={0.9} />, { locale: 'en' });
-    expect(screen.getByText('Score 90')).toBeTruthy();
+    expect(screen.getByText('Score 90%')).toBeTruthy();
   });
 
   describe('as a bar', () => {
@@ -42,7 +42,7 @@ describe('Score', () => {
       expect(fill.style.width).toBe('42%');
       expect(fill.className).toContain('bg-primary');
       expect(container.querySelector('[data-slot=score-track]')?.getAttribute('aria-hidden')).toBe('true');
-      expect(screen.getByText('Điểm 42')).toBeTruthy();
+      expect(screen.getByText('Điểm 42%')).toBeTruthy();
     });
 
     it('turns warm for a hot lead', () => {

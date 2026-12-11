@@ -8,7 +8,7 @@ import { useTranslations } from 'next-intl';
 import { useCallback, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
-import { OS_NAMES } from '@/lib/agent-display';
+import { OS_NAMES, useProfileName } from '@/lib/agent-display';
 import { ConfirmDialog } from '@/components/app/confirm-dialog';
 import { AppDataTable } from '@/components/app/data-table/app-data-table';
 import { TableToolbar } from '@/components/app/data-table/table-toolbar';
@@ -46,6 +46,7 @@ const NO_AGENTS: AgentSummary[] = [];
  */
 export function AgentsTable({ ws }: { ws: string }) {
   const t = useTranslations();
+  const profileName = useProfileName();
   const now = useNow();
   const fetcher = useHubFetcher();
   const qc = useQueryClient();
@@ -163,7 +164,7 @@ export function AgentsTable({ ws }: { ws: string }) {
       },
       {
         id: 'profiles',
-        accessorFn: (agent) => agent.profiles.join(', '),
+        accessorFn: (agent) => agent.profiles.map(profileName).join(', '),
         header,
         meta: { label: t('agents.table.profiles') },
         size: 150,
@@ -221,7 +222,7 @@ export function AgentsTable({ ws }: { ws: string }) {
           ]
         : []),
     ];
-  }, [t, now, minVersion, canManage, actionsOf]);
+  }, [t, now, minVersion, canManage, actionsOf, profileName]);
 
   const pageCount = page ? Math.ceil(page.total / page.perPage) : -1;
   const { table } = useDataTable({

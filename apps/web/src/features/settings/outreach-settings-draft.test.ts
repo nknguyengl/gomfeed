@@ -18,7 +18,7 @@ const settings = OutreachSettings.parse({
 
 describe('outreach settings draft', () => {
   it('picks the saved accounts by platform and drops accounts that no longer exist', () => {
-    expect(outreachSettingsDraftOf(settings, ACCOUNTS)).toEqual({ start: 8, end: 22, autoPost: false, threshold: '0.85', accounts: { x: ACCOUNT_ID.xOps }, acceptTos: false });
+    expect(outreachSettingsDraftOf(settings, ACCOUNTS)).toEqual({ start: 8, end: 22, autoPost: false, threshold: '85', accounts: { x: ACCOUNT_ID.xOps }, acceptTos: false });
   });
 
   it('refuses to turn auto-post on before the risk is accepted', () => {
@@ -36,8 +36,8 @@ describe('outreach settings draft', () => {
     expect(later.ok && 'acceptTos' in later.value).toBe(false);
   });
 
-  it('flags equal hours and a threshold outside 0–1', () => {
-    const draft = { ...outreachSettingsDraftOf(settings, ACCOUNTS), start: 9, end: 9, threshold: '1.2' };
+  it('flags equal hours and a threshold outside 0–100 percent', () => {
+    const draft = { ...outreachSettingsDraftOf(settings, ACCOUNTS), start: 9, end: 9, threshold: '120' };
     expect(parseOutreachSettings(draft, true)).toEqual({ ok: false, errors: { activeHours: { code: 'sameHours' }, threshold: { code: 'thresholdRange' } } });
   });
 });

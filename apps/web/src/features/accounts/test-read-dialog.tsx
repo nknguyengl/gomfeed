@@ -19,6 +19,7 @@ import { useHubFetcher } from '@/data/data-source-context';
 import { testReadAccount } from '@/data/hub/accounts';
 import { wsKey } from '@/data/queries';
 import { useDescribeError } from '@/lib/describe-error';
+import { facebookGroupOf } from '@/lib/facebook-group';
 
 /** Every feed the agent can read, the platform it belongs to (the hub refuses a mismatch) and its label key. */
 const FEEDS = {
@@ -65,7 +66,7 @@ export function TestReadDialog({ ws, account, onClose }: TestReadDialogProps) {
 
   const feed = FeedSource.safeParse(
     source === 'facebook.group'
-      ? { source, group: group.trim() }
+      ? { source, group: facebookGroupOf(group) }
       : source === 'x.feed'
         ? { source, type: timeline }
         : source === 'tiktok.search'
@@ -112,7 +113,7 @@ export function TestReadDialog({ ws, account, onClose }: TestReadDialogProps) {
               )}
             </FormField>
             {source === 'facebook.group' ? (
-              <FormField label={t('group')}>
+              <FormField label={t('group')} description={t('groupHint')}>
                 {(control) => (
                   <Input {...control} aria-invalid={groupInvalid ? true : undefined} value={group} autoComplete="off" disabled={jobId !== undefined} onChange={(e) => setGroup(e.target.value)} />
                 )}
@@ -152,7 +153,7 @@ export function TestReadDialog({ ws, account, onClose }: TestReadDialogProps) {
               <Alert variant="success" role="status">
                 <CircleCheckIcon aria-hidden />
                 <AlertDescription className="text-foreground block">
-                  {t.rich('queued', { id: jobId.slice(0, 8), code: (chunks) => <code className="font-mono text-xs">{chunks}</code> })}{' '}
+                  {t('queued')}{' '}
                   <Link href={`/w/${ws}/agents`} className="font-medium underline-offset-4 hover:underline">
                     {t('follow')}
                   </Link>

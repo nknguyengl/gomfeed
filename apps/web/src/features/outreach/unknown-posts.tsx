@@ -130,8 +130,8 @@ function UnknownCard({ ws, item, approver, canDecide, onDecide }: UnknownCardPro
         <div className="flex flex-col gap-2">
           <h3 className="text-xs font-semibold">{t('screenshots')}</h3>
           <div className="flex flex-wrap gap-2">
-            {item.artifacts.map((artifact) => {
-              const name = t('screenshot', { job: artifact.jobId.slice(0, 8) });
+            {item.artifacts.map((artifact, index) => {
+              const name = t('screenshot', { n: index + 1 });
               const href = artifactUrl(ws, artifact.id);
               return artifact.contentType.startsWith('image/') ? (
                 <a key={artifact.id} href={href} target="_blank" rel="noopener noreferrer" className="block overflow-hidden rounded-lg border">

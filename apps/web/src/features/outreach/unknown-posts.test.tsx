@@ -20,7 +20,7 @@ if (!CHECKED || !UNCHECKED) throw new Error('two unknown writes');
 const recording = (base: HubFetcher = createFakeFetcher()) => vi.fn<HubFetcher>(base);
 
 const cards = async () => {
-  await screen.findByRole('list', { name: 'Danh sách bài chưa rõ kết quả' });
+  await screen.findByRole('list', { name: 'Danh sách bình luận chưa rõ đã đăng' });
   return screen.getAllByTestId('unknown-post').map((card) => within(card));
 };
 
@@ -43,10 +43,10 @@ describe('UnknownPosts', () => {
     if (!checked || !unchecked) throw new Error('two cards');
     expect(checked.getByText(CHECKED.post.text)).toBeTruthy();
     expect(checked.getByText('không thấy bình luận')).toBeTruthy();
-    const shot = checked.getByRole('img', { name: `Ảnh chụp của lượt chạy ${CHECKED.post.jobId.slice(0, 8)}` });
+    const shot = checked.getByRole('img', { name: 'Ảnh chụp màn hình 1' });
     expect(shot.getAttribute('src')).toBe(`/api/w/${WS}/artifacts/${CHECKED.artifacts[0]?.id}`);
     // The page the check saved opens as a link, next to the screenshot that opens full size.
-    expect(checked.getAllByRole('link', { name: /^Ảnh chụp của lượt chạy / }).map((link) => link.getAttribute('href'))).toEqual(CHECKED.artifacts.map((artifact) => `/api/w/${WS}/artifacts/${artifact.id}`));
+    expect(checked.getAllByRole('link', { name: /^Ảnh chụp màn hình \d+$/ }).map((link) => link.getAttribute('href'))).toEqual(CHECKED.artifacts.map((artifact) => `/api/w/${WS}/artifacts/${artifact.id}`));
     expect((checked.getByRole('button', { name: 'Đánh dấu chưa đăng' }) as HTMLButtonElement).disabled).toBe(false);
 
     expect(unchecked.getByText('tài khoản đã xóa')).toBeTruthy();
@@ -54,7 +54,7 @@ describe('UnknownPosts', () => {
     const notPosted = unchecked.getByRole('button', { name: 'Đánh dấu chưa đăng' }) as HTMLButtonElement;
     expect(notPosted.disabled).toBe(true);
     expect(notPosted.getAttribute('aria-describedby')).toBe(`not-posted-hint-${UNCHECKED.post.jobId}`);
-    expect(document.getElementById(`not-posted-hint-${UNCHECKED.post.jobId}`)?.textContent).toMatch(/^Chỉ chọn được khi/);
+    expect(document.getElementById(`not-posted-hint-${UNCHECKED.post.jobId}`)?.textContent).toMatch(/^Bấm Kiểm tra lại trước/);
   });
 
   it('marks a write posted with the link of the comment', async () => {
@@ -93,7 +93,7 @@ describe('UnknownPosts', () => {
     await user.click(checked?.getByRole('button', { name: 'Đánh dấu chưa đăng' }) as HTMLElement);
     await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Chưa đăng, thử lại' }));
     await waitFor(() => expect(bodyOf(fetcher, `/outreach/unknown/${CHECKED.post.jobId}/resolve`)).toEqual({ outcome: 'not_posted' }));
-    expect(toast).toHaveBeenCalledWith('Đã đánh dấu chưa đăng: lượt đăng mới đã được xếp');
+    expect(toast).toHaveBeenCalledWith('Đã đánh dấu chưa đăng. Gomfeed sẽ đăng lại.');
   });
 
   it('says the write changed when someone else resolved it first', async () => {
@@ -103,7 +103,7 @@ describe('UnknownPosts', () => {
     await user.click(checked?.getByRole('button', { name: 'Đánh dấu đã đăng' }) as HTMLElement);
     const dialog = within(await screen.findByRole('alertdialog'));
     await user.click(dialog.getByRole('button', { name: 'Đã đăng' }));
-    expect(await dialog.findByText(/^Lần đăng này vừa thay đổi/)).toBeTruthy();
+    expect(await dialog.findByText(/^Bình luận này vừa thay đổi/)).toBeTruthy();
   });
 
   it('queues a check of the page', async () => {
@@ -112,7 +112,7 @@ describe('UnknownPosts', () => {
     renderWithApp(<UnknownPosts ws={WS} />, { fetcher });
     const [, unchecked] = await cards();
     await user.click(unchecked?.getByRole('button', { name: 'Kiểm tra lại' }) as HTMLElement);
-    await waitFor(() => expect(toast).toHaveBeenCalledWith('Đã xếp một lần kiểm tra trang'));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith('Máy sẽ kiểm tra trang thêm một lần'));
     expect(fetcher.mock.calls.some(([path, init]) => path.endsWith(`/outreach/unknown/${UNCHECKED.post.jobId}/verify`) && init?.method === 'POST')).toBe(true);
   });
 
@@ -125,7 +125,7 @@ describe('UnknownPosts', () => {
 
   it('says when there is nothing to resolve', async () => {
     renderWithApp(<UnknownPosts ws={WS} />, { fetcher: createFakeFetcher('empty') });
-    expect(await screen.findByText('Không có bài nào chưa rõ kết quả')).toBeTruthy();
+    expect(await screen.findByText('Không có bình luận nào chưa rõ')).toBeTruthy();
     // Nothing posted yet: sample cards show what will land here.
     await waitFor(() => expect(document.querySelector('[data-slot="empty-preview"]')).not.toBeNull());
   });
@@ -136,7 +136,7 @@ describe('UnknownPosts', () => {
       path.endsWith('/leads/counts') ? Promise.resolve(new Response(JSON.stringify({ total: 12, posted: 5, postedManually: 0 }), { headers: { 'content-type': 'application/json' } })) : empty(path, init);
     const fetcher = recording(posted);
     renderWithApp(<UnknownPosts ws={WS} />, { fetcher });
-    expect(await screen.findByText('Không có bài nào chưa rõ kết quả')).toBeTruthy();
+    expect(await screen.findByText('Không có bình luận nào chưa rõ')).toBeTruthy();
     await waitFor(() => expect(fetcher.mock.calls.some(([path]) => path.endsWith('/leads/counts'))).toBe(true));
     expect(document.querySelector('[data-slot="empty-preview"]')).toBeNull();
   });

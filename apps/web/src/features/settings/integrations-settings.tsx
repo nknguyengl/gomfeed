@@ -91,7 +91,12 @@ export function IntegrationsSettings({ ws }: { ws: string }) {
   );
 }
 
+/** The step-by-step guide for creating each bot lives in the user docs. */
+const GUIDE_HREF = '/docs/approvals';
+const LINK_CLASS = 'text-link w-fit font-medium underline-offset-4 hover:underline';
+
 function BotCard({ name, logo, region, description, children }: { name: string; logo: BrandName; region: string; description: string; children: ReactNode }) {
+  const t = useTranslations('settings.integrations');
   return (
     <Card role="region" aria-label={region}>
       <CardHeader>
@@ -101,7 +106,12 @@ function BotCard({ name, logo, region, description, children }: { name: string; 
             {name}
           </h2>
         </CardTitle>
-        <CardDescription>{description}</CardDescription>
+        <CardDescription className="flex flex-col gap-1">
+          <span>{description}</span>
+          <a href={GUIDE_HREF} target="_blank" rel="noopener" className={LINK_CLASS}>
+            {t('guide')}
+          </a>
+        </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">{children}</CardContent>
     </Card>

@@ -25,7 +25,7 @@ describe('BulkAssignDialog', () => {
       path.endsWith('/agents') ? json(200, { ...AGENT_LIST, items: AGENT_LIST.items.filter((agent) => agent.status === 'revoked') }) : base(path, init);
     renderWithApp(<BulkAssignDialog ws={WS} accounts={ACCOUNT_LIST.items.slice(0, 1)} onClose={vi.fn()} onAssigned={vi.fn()} />, { fetcher: onlyRevoked });
     const dialog = await screen.findByRole('dialog');
-    await waitFor(() => expect(dialog.textContent).toContain('Chưa có agent nào đang hoạt động để gán.'));
+    await waitFor(() => expect(dialog.textContent).toContain('Chưa có máy nào đang chạy để gán.'));
     expect(within(dialog).getByRole('button', { name: 'Gán' }).hasAttribute('disabled')).toBe(true);
   });
 

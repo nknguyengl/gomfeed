@@ -24,14 +24,35 @@ async function loaded() {
 }
 
 describe('AuditLog', () => {
-  it('lists the entries newest first, with who did it and the details', async () => {
+  it('lists the entries newest first as sentences, with who did it, on what, and the details', async () => {
     renderWithApp(<AuditLog ws={WS} />);
     await loaded();
-    expect(rows().map((row) => within(row).getByText(/\./, { selector: 'code' }).textContent)).toEqual(AUDIT_ENTRIES.map((e) => e.action));
-    const [roleChange, , , created] = rows();
+    expect(rows().map((row) => row.querySelectorAll('td')[1]!.textContent)).toEqual([
+      'Đổi vai trò thành viên',
+      'Đổi tên hoặc múi giờ của không gian làm việc',
+      'Thu hồi quyền của máy',
+      'Một thay đổi khác trong không gian làm việc',
+      'Mời thành viên',
+      'Tạo không gian làm việc',
+    ]);
+    const [roleChange, settings, revoked, unknown, invited, created] = rows();
     expect(within(roleChange!).getByText('Nguyễn Văn An')).toBeTruthy();
-    expect(within(roleChange!).getByText('{"from":"viewer","to":"member"}')).toBeTruthy();
-    expect(within(created!).getByText('Hệ thống')).toBeTruthy();
+    expect(within(roleChange!).getByText('Lê Quốc Huy')).toBeTruthy();
+    expect(within(roleChange!).getByText('Từ Chỉ xem thành Nhân viên')).toBeTruthy();
+    expect(within(settings!).getByText('Không gian làm việc này')).toBeTruthy();
+    expect(within(settings!).getByText('Múi giờ: Asia/Bangkok → Asia/Ho_Chi_Minh')).toBeTruthy();
+    expect(within(revoked!).getByText('Máy đã gỡ')).toBeTruthy();
+    expect(within(invited!).getByText('mai@example.com')).toBeTruthy();
+    expect(within(invited!).getByText('Vai trò: Chỉ xem')).toBeTruthy();
+    expect(within(created!).getByText('Gomfeed')).toBeTruthy();
+    // No id, verb or raw metadata reaches the page.
+    rows().forEach((row, i) => {
+      const entry = AUDIT_ENTRIES[i]!;
+      expect(row.textContent).not.toContain(entry.action);
+      if (entry.target) expect(row.textContent).not.toContain(entry.target);
+      expect(row.textContent).not.toMatch(/[{}"]/);
+    });
+    expect(within(unknown!).getAllByText('—')).toHaveLength(2);
   });
 
   it('reads the first page from the hub and offers no pagination for a single page', async () => {
@@ -53,7 +74,7 @@ describe('AuditLog', () => {
     await loaded();
     expect(rows()).toHaveLength(1);
     expect(auditCalls(fetcher).every((path) => path.includes('action=member.invited'))).toBe(true);
-    expect(columnFilter(/^Hành động/).textContent).toContain('member.invited');
+    expect(columnFilter(/^Việc đã làm/).textContent).toContain('Mời thành viên');
     unmount();
 
     renderWithApp(<AuditLog ws={WS} />, { fetcher, searchParams: '?action=inArray.member.invited,member.role_changed' });
@@ -82,8 +103,8 @@ describe('AuditLog', () => {
     const fetcher = vi.fn<HubFetcher>(createFakeFetcher());
     renderWithApp(<AuditLog ws={WS} />, { fetcher, onUrlUpdate, searchParams: '?page=2&perPage=10' });
     await loaded();
-    await user.click(columnFilter('Hành động'));
-    await user.click(await screen.findByRole('option', { name: 'workspace.created' }));
+    await user.click(columnFilter('Việc đã làm'));
+    await user.click(await screen.findByRole('option', { name: 'Tạo không gian làm việc' }));
     await waitFor(() => expect(lastUrl(onUrlUpdate).get('action')).toBe('workspace.created'));
     expect(lastUrl(onUrlUpdate).has('page')).toBe(false);
     await waitFor(() => expect(lastAuditCall(fetcher).get('action')).toBe('workspace.created'));
@@ -97,7 +118,7 @@ describe('AuditLog', () => {
     await user.click(within(table()).getByRole('button', { name: 'Thời điểm' }));
     await user.click(await screen.findByRole('menuitemcheckbox', { name: 'Tăng dần' }));
     await waitFor(() => expect(lastAuditCall(fetcher).get('sort')).toBe('at.asc'));
-    await waitFor(() => expect(within(rows()[0]!).getByText(AUDIT_ENTRIES.at(-1)!.action)).toBeTruthy());
+    await waitFor(() => expect(within(rows()[0]!).getByText('Tạo không gian làm việc')).toBeTruthy());
   });
 
   it('says when nothing matches the filters, and when nothing is recorded', async () => {

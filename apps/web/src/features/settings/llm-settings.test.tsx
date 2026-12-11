@@ -25,12 +25,12 @@ const SECRET = `sk-ant-${'x'.repeat(20)}1234`;
 const recording = (mode?: 'empty') => vi.fn<HubFetcher>(createFakeFetcher(mode));
 const bodiesOf = (fetcher: ReturnType<typeof recording>, suffix: string, method: string) =>
   fetcher.mock.calls.filter(([path, init]) => path.endsWith(suffix) && (init?.method ?? 'GET') === method).map(([, init]) => JSON.parse(String(init?.body)) as unknown);
-const addForm = async () => within(await screen.findByRole('form', { name: 'Thêm nhà cung cấp LLM' }));
+const addForm = async () => within(await screen.findByRole('form', { name: 'Thêm nhà cung cấp AI' }));
 
 describe('LlmSettings', () => {
   it('lists the providers with a stored key by its last four characters only', async () => {
     renderWithApp(<LlmSettings ws={WS} />);
-    const table = within(await findLoadedTable('Nhà cung cấp LLM'));
+    const table = within(await findLoadedTable('Nhà cung cấp AI'));
     expect(table.getAllByTestId('llm-key').map((cell) => cell.textContent)).toEqual(['Không có', '••••k9Qz']);
     expect(table.getByText('http://127.0.0.1:11434')).toBeTruthy();
     expect(table.getByText('API Anthropic')).toBeTruthy();
@@ -38,7 +38,7 @@ describe('LlmSettings', () => {
 
   it('says every task uses the hub default when there is no provider', async () => {
     renderWithApp(<LlmSettings ws={WS} />, { fetcher: recording('empty') });
-    expect(await screen.findByText('Chưa có nhà cung cấp nào: mọi tác vụ dùng mô hình mặc định của hệ thống.')).toBeTruthy();
+    expect(await screen.findByText('Chưa có nhà cung cấp nào: mọi việc dùng AI mặc định của Gomfeed.')).toBeTruthy();
     expect(screen.queryByRole('table')).toBeNull();
   });
 
@@ -47,7 +47,7 @@ describe('LlmSettings', () => {
     const fetcher = recording();
     const { queryClient } = renderWithApp(<LlmSettings ws={WS} />, { fetcher });
     const form = await addForm();
-    expect(form.getByLabelText('Base URL')).toBeTruthy();
+    expect(form.getByLabelText('Địa chỉ máy chủ AI (Base URL)')).toBeTruthy();
     await chooseOption(user, form.getByLabelText('Loại'), 'Anthropic');
     expect(form.queryByLabelText('Base URL')).toBeNull();
     expect(form.getByLabelText('Mô hình')).toHaveProperty('value', DEFAULT_ANTHROPIC_MODEL);
@@ -77,10 +77,10 @@ describe('LlmSettings', () => {
     await chooseOption(user, form.getByLabelText('Loại'), 'OpenAI-compatible');
     await user.clear(form.getByLabelText('Mô hình'));
     await user.type(form.getByLabelText('Mô hình'), 'gpt-x');
-    await user.type(form.getByLabelText('Base URL'), 'https://llm.example.com/v1?key=abc');
+    await user.type(form.getByLabelText('Địa chỉ máy chủ AI (Base URL)'), 'https://llm.example.com/v1?key=abc');
     await user.click(form.getByRole('button', { name: 'Thêm nhà cung cấp' }));
     expect(form.getByText('no query or fragment in the URL')).toBeTruthy();
-    expect(form.getByLabelText('Base URL').getAttribute('aria-invalid')).toBe('true');
+    expect(form.getByLabelText('Địa chỉ máy chủ AI (Base URL)').getAttribute('aria-invalid')).toBe('true');
     expect(bodiesOf(fetcher, '/llm/providers', 'POST')).toEqual([]);
   });
 
@@ -103,15 +103,15 @@ describe('LlmSettings', () => {
     const user = userEvent.setup();
     const fetcher = recording();
     renderWithApp(<LlmSettings ws={WS} />, { fetcher });
-    const form = within(await screen.findByRole('form', { name: 'Định tuyến LLM' }));
+    const form = within(await screen.findByRole('form', { name: 'Nhà cung cấp cho từng việc' }));
     const score = form.getByLabelText('Chấm điểm khách tiềm năng');
-    expect(await optionTexts(user, score)).toEqual(['Mặc định của hệ thống (qwen2.5:7b)', 'Ollama trên máy (qwen2.5:7b)', `Anthropic (${DEFAULT_ANTHROPIC_MODEL})`]);
-    const save = form.getByRole('button', { name: 'Lưu định tuyến' });
+    expect(await optionTexts(user, score)).toEqual(['Mặc định của Gomfeed (qwen2.5:7b)', 'Ollama trên máy (qwen2.5:7b)', `Anthropic (${DEFAULT_ANTHROPIC_MODEL})`]);
+    const save = form.getByRole('button', { name: 'Lưu lựa chọn' });
     expect(save.matches(':disabled')).toBe(true);
     await chooseOption(user, score, `Anthropic (${DEFAULT_ANTHROPIC_MODEL})`);
-    await chooseOption(user, form.getByLabelText('Soạn trả lời'), 'Mặc định của hệ thống (qwen2.5:14b)');
+    await chooseOption(user, form.getByLabelText('Soạn trả lời'), 'Mặc định của Gomfeed (qwen2.5:14b)');
     await user.click(save);
-    await waitFor(() => expect(toast).toHaveBeenCalledWith('Đã lưu định tuyến'));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith('Đã lưu lựa chọn'));
     expect(bodiesOf(fetcher, '/llm/routing', 'PUT')).toEqual([
       { routes: { classify: LLM_PROVIDER_ID.ollama, detect: LLM_PROVIDER_ID.ollama, score: LLM_PROVIDER_ID.anthropic, draft: null, suggest_industry: null } },
     ]);

@@ -26,7 +26,7 @@
     "items": "Items",
     "leads": "Leads",
     "outreach": "Outreach",
-    "unknownPosts": "Posts with unknown outcome",
+    "unknownPosts": "Comments with unclear result",
     "replies": "Replies",
     "agents": "Agents",
     "accounts": "Accounts",
@@ -147,7 +147,7 @@
       "off": "Off"
     },
     "score": {
-      "value": "Score {value}",
+      "value": "Score {value}%",
       "none": "Not scored yet"
     },
     "postState": {
@@ -445,7 +445,7 @@
       "kind": "Kind",
       "target": "Target",
       "targetPlaceholder": {
-        "group": "The end of the group link, e.g. hoichushop",
+        "group": "Paste the group link, e.g. facebook.com/groups/hoichushop",
         "q": "Keyword to search",
         "user": "Username, without @",
         "sub": "Subreddit, without r/",
@@ -662,7 +662,7 @@
       "channel": "Channel",
       "since": "Time range",
       "minScore": "Minimum score",
-      "atLeast": "{score} or more"
+      "atLeast": "{score}% or more"
     },
     "list": "Leads",
     "claimedByYou": "Handled by you",
@@ -1376,7 +1376,7 @@
   },
   "agents": {
     "title": "Agents",
-    "description": "Machines that run a browser for Gomfeed: they read feeds and post comments with real accounts.",
+    "description": "Computers with the Gomfeed app. They use your social accounts to read posts and post comments.",
     "status": {
       "online": "Online",
       "offline": "Offline",
@@ -1385,35 +1385,35 @@
     "writes": {
       "on": "Posting on",
       "off": "Posting off",
-      "howTo": "Choose <b>Turn on posting comments</b> from the Gomfeed icon on {hostname}, or run <code>gomfeed writes on</code>"
+      "howTo": "On {hostname}, click the Gomfeed icon and choose <b>Turn on posting comments</b>."
     },
     "jobState": {
       "queued": "Queued",
-      "leased": "Leased",
-      "started": "Started",
+      "leased": "Picked up",
+      "started": "Running",
       "succeeded": "Succeeded",
       "failed": "Failed",
       "unknown": "Unknown",
       "cancelled": "Cancelled"
     },
     "outdated": "Outdated",
-    "outdatedHint": "Below {minVersion}: gets no jobs until it updates",
+    "outdatedHint": "Outdated: update the Gomfeed app to {minVersion} to keep working",
     "formerMember": "Former member",
-    "minVersion": "Agents below version {minVersion} get no jobs.",
+    "minVersion": "Computers on a version older than {minVersion} pause until the Gomfeed app is updated.",
     "empty": {
-      "title": "No agent yet",
-      "description": "Enroll a machine so Gomfeed can read feeds and post comments through its browser."
+      "title": "No computer yet",
+      "description": "Add a computer so Gomfeed can read posts and post comments with your accounts on it."
     },
     "table": {
-      "label": "Agents",
-      "host": "Host",
+      "label": "Computers",
+      "host": "Computer",
       "version": "Version",
       "owner": "Owner",
-      "profiles": "Profiles",
+      "profiles": "Browser profiles",
       "status": "Status",
-      "writes": "Posting",
-      "lastSeen": "Last seen",
-      "enrolled": "Enrolled",
+      "writes": "Comments",
+      "lastSeen": "Last online",
+      "enrolled": "Added",
       "actions": "Actions"
     },
     "advanced": {
@@ -1421,31 +1421,30 @@
       "named": "Advanced options for {hostname}"
     },
     "rotate": {
-      "action": "Rotate",
-      "done": "{hostname} switches to a new secret on its next poll",
-      "failed": "Could not rotate the key of {hostname}. {error}"
+      "action": "Reset connection key",
+      "done": "{hostname} uses the new key next time it connects",
+      "failed": "Could not reset the connection key of {hostname}. {error}"
     },
     "revoke": {
       "action": "Revoke",
-      "title": "Revoke this agent?",
-      "description": "{hostname} gets no more jobs; its pending jobs are cancelled and its accounts unassigned. This cannot be undone.",
+      "title": "Revoke this computer?",
+      "description": "{hostname} stops reading posts and posting comments. Its waiting tasks are cancelled and the accounts on it are unassigned. This cannot be undone.",
       "done": "Revoked {hostname}"
     },
     "delete": {
       "action": "Delete",
       "named": "Delete {hostname}",
-      "title": "Delete this agent?",
-      "description": "{hostname} and the whole job history of this machine are removed from the workspace for good. Comments already posted and leads stay. This cannot be undone.",
+      "title": "Delete this computer?",
+      "description": "{hostname} and the whole task history of this computer are removed from the workspace for good. Comments already posted and leads stay. This cannot be undone.",
       "done": "Deleted {hostname}",
-      "busy": "This computer still has a comment nobody has marked as posted or not, or a job still running. Resolve it in Outreach, then try again."
+      "busy": "This computer is still working on a task, or has a comment with an unclear result. Settle it under Comments with unclear result in Outreach, then delete again."
     },
     "jobs": {
-      "title": "Recent jobs",
-      "label": "Agent jobs",
-      "none": "No job yet.",
-      "noneMatch": "No job matches the filters.",
-      "job": "Job",
-      "kind": "Kind",
+      "title": "Recent tasks",
+      "label": "Tasks",
+      "none": "No task yet.",
+      "noneMatch": "No task matches the filters.",
+      "kind": "Task",
       "kinds": {
         "readFeed": "Read a feed",
         "writeComment": "Post a comment",
@@ -1453,32 +1452,33 @@
         "readReplies": "Read replies"
       },
       "state": "State",
-      "agent": "Agent",
-      "profile": "Profile",
-      "attempt": "Attempt",
-      "rows": "Rows",
+      "agent": "Computer",
+      "profile": "Browser profile",
+      "attempt": "Try",
+      "rows": "Posts",
       "error": "Error",
-      "created": "Created",
-      "finished": "Finished"
+      "created": "Given",
+      "finished": "Finished",
+      "agentGone": "Removed computer"
     },
     "enroll": {
       "action": "Add a computer",
       "title": "Add a computer",
-      "description": "Install gomfeed on the computer that will run the agent, then approve it for this workspace in the browser. It runs under the owner who approves it and stops working if they leave the workspace.",
-      "formLabel": "Create an enrollment token",
+      "description": "Install the Gomfeed app on the computer, sign in, then click Allow on the page that opens. The computer runs under the name of whoever allows it and stops if that person leaves the workspace.",
+      "formLabel": "Create a sign-up code",
       "owner": "Owner",
       "me": "Me ({email})",
-      "create": "Create token",
-      "tokenTitle": "Enrollment token",
-      "shownOnce": "<b>Shown once.</b> Copy it now: it is not stored in this page and cannot be shown again. It works one time and expires at <expires></expires>.",
-      "runThis": "Run this on the owner's machine:",
-      "token": "Token:",
+      "create": "Create code",
+      "tokenTitle": "Sign-up code",
+      "shownOnce": "<b>Shown once.</b> Copy it now: this page does not keep it and cannot show it again. The code works one time and expires at <expires></expires>.",
+      "runThis": "Run this on the computer to add:",
+      "token": "Code:",
       "copyCommand": "Copy command",
-      "copyToken": "Copy token only",
+      "copyToken": "Copy code only",
       "done": "Done",
-      "back": "Back to agents",
-      "headlessFold": "Advanced: a computer without a browser",
-      "headlessDescription": "Create a one-time token, run the command below on that computer after installing, and paste the token when it asks. The token enrolls one computer, once, within an hour."
+      "back": "Back to computers",
+      "headlessFold": "Advanced: a server without a screen (for technical users)",
+      "headlessDescription": "Create a one-time sign-up code. After installing, run the command below on that computer and paste the code when asked. The code works for one computer and expires after an hour."
     },
     "install": {
       "title": "Install Gomfeed on a computer",
@@ -1495,22 +1495,22 @@
         }
       },
       "setupStep": "2. Set up",
-      "setupHint": "Opens this site to approve the computer, then Chrome to log in to the networks, and starts the agent in the background. Open a new terminal first if gomfeed is not found.",
+      "setupHint": "This opens Gomfeed so you can allow the computer, opens Chrome so you can log in to your social networks, and lets Gomfeed run whenever the computer is on. If the computer cannot find the gomfeed command, open a new Terminal or PowerShell window and run it again.",
       "copyInstall": "Copy install command",
       "copySetup": "Copy setup command",
       "downloadTitle": "Download the app",
       "otherSystem": "The Gomfeed app runs on macOS and Windows. Open this page on the computer you want to set up, or pick its system at the top right.",
       "wizardTitle": "Follow the app",
-      "wizardHint": "Once open, the app walks you through each step: approve this computer on Gomfeed, log in to the networks, and it then runs in the background whenever the computer is on.",
+      "wizardHint": "Once open, the app walks you through each step: allow this computer on Gomfeed, log in to your social networks, and it then runs whenever the computer is on.",
       "advanced": "Advanced (command line)",
       "channel": "Install method",
       "desktop": {
         "openStep": "Open the app the first time",
-        "checksums": "See the checksums (SHA-256) of the files.",
+        "checksums": "File checksums (for technical users)",
         "mac": {
           "tab": "macOS",
           "download": "Download Gomfeed for macOS",
-          "file": "A .dmg for Macs with Apple or Intel chips, macOS 13 or later.",
+          "file": "A .dmg file for Macs with Apple or Intel chips, macOS 13 or later.",
           "steps": {
             "1": {
               "title": "Drag Gomfeed to Applications",
@@ -1530,7 +1530,7 @@
             }
           },
           "older": "On macOS 14 and older you can also right-click Gomfeed in Applications and choose Open.",
-          "why": "Gomfeed has not bought Apple's certificate yet, so macOS asks once. The app is signed and checked with Gomfeed's own key."
+          "why": "Gomfeed is not registered with Apple yet, so your Mac asks once. The app is still safe: Gomfeed checks every update itself."
         },
         "windows": {
           "tab": "Windows",
@@ -1557,14 +1557,14 @@
           "sacTitle": "If Windows says Smart App Control blocked the app",
           "sacLink": "Does Windows mention Smart App Control? See what to do.",
           "sacIntro": "Smart App Control has no Run anyway. You have two options.",
-          "sacTryTitle": "Option 1: keep Smart App Control and try the command-line install",
-          "sacTryBody": "This changes no Windows setting. Try the install under Advanced.",
+          "sacTryTitle": "Option 1 (needs typing commands): keep Smart App Control and install from the command line",
+          "sacTryBody": "No Windows setting changes, but you type a command from the Advanced section. If you are not used to typing commands, use option 2.",
           "sacTryAction": "Open Advanced",
           "sacOffTitle": "Option 2: turn Smart App Control off",
           "sacOffBody": "Open Windows Security → App & browser control → Smart App Control → Off.",
           "sacWarnTitle": "Once off, it does not come back on its own",
           "sacWarnBody": "Smart App Control only comes back by reinstalling Windows.",
-          "why": "Gomfeed has not bought Microsoft's certificate yet, so Windows asks once. Every release lists checksums so you can compare the file you downloaded."
+          "why": "Gomfeed is not registered with Microsoft yet, so Windows asks once. The app is still safe: Gomfeed checks every update itself."
         },
         "shots": {
           "macNotOpened": {
@@ -1589,7 +1589,7 @@
       }
     },
     "preview": {
-      "caption": "Each enrolled machine shows here with its status.",
+      "caption": "Each computer you add shows here with its status.",
       "rows": {
         "a": {
           "host": "lans-macbook",
@@ -1602,35 +1602,37 @@
       }
     },
     "cliAuthorize": {
-      "title": "Sign in gomfeed on this computer",
-      "machine": "<b>{host}</b> ({os}) asks to run an agent for you.",
-      "body": "Allow it to collect and post with your accounts in this workspace. You will own the agent and can revoke it at any time on the Agents page.",
+      "title": "Allow this computer to use Gomfeed",
+      "machine": "<b>{host}</b> ({os}) asks to run Gomfeed for you.",
+      "body": "This computer will read posts and post comments with your accounts in this workspace. You can remove it at any time on the Agents page.",
       "workspace": "Workspace",
       "allow": "Allow",
       "cancel": "Cancel",
-      "returning": "Going back to gomfeed…",
-      "noWorkspace": "You do not manage agents in any workspace. Ask an owner or admin of your workspace to sign in gomfeed, or to give you the admin role.",
-      "invalid": "This sign-in link is incomplete or damaged. Run gomfeed login again in the terminal.",
+      "returning": "Going back to the Gomfeed app…",
+      "noWorkspace": "You cannot add computers in any workspace yet. Ask an owner to add it for you, or to give you the admin role.",
+      "invalid": "This link is broken or has expired. Open the Gomfeed app on your computer and click Sign in again.",
       "myWorkspaces": "Go to my workspaces",
       "signedInAs": "Signed in as {email}."
     },
-    "noneMatch": "No agent matches the filters.",
+    "noneMatch": "No computer matches the filters.",
     "card": {
-      "lastSeen": "Last seen"
-    }
+      "lastSeen": "Last online"
+    },
+    "defaultProfile": "Default",
+    "guide": "See the guide"
   },
   "accounts": {
     "title": "Social accounts",
-    "description": "The accounts agents read feeds and post replies with, each on one profile.",
+    "description": "Social accounts your computers use to read posts and post comments. Each is tied to one browser profile.",
     "add": "Add account",
     "empty": {
       "title": "No account yet",
-      "description": "Add a social account, then assign it to an agent profile to start reading."
+      "description": "Add a social account, then assign it to a browser profile on a computer to start reading."
     },
     "table": {
       "label": "Social accounts",
       "handle": "Account",
-      "assignment": "Agent · profile",
+      "assignment": "Computer · browser profile",
       "readLimits": "Read limits",
       "health": "Health",
       "grants": "May post",
@@ -1643,8 +1645,8 @@
     "health": {
       "ready": "Ready",
       "locked": "Locked until {until}",
-      "lockedHint": "Locked after a checkpoint",
-      "strikes": "{count, plural, one {# strike} other {# strikes}}",
+      "lockedHint": "The network asked to verify this account. Sign in on the computer to verify it.",
+      "strikes": "{count, plural, one {# verification request} other {# verification requests}}",
       "runsToday": "{count, plural, one {# run today} other {# runs today}}",
       "lastError": "Last error"
     },
@@ -1657,16 +1659,16 @@
       "member": "{name} may post with {handle}"
     },
     "limits": {
-      "summary": "{cap} runs a day, {hours}",
+      "summary": "{cap} reads a day, {hours}",
       "anyHour": "any hour",
       "overnight": "{span} (overnight)",
-      "dailyRuns": "Daily runs",
+      "dailyRuns": "Reads a day",
       "activeHours": "Active hours",
       "allDay": "All day",
       "from": "From",
       "until": "Until",
       "overnightHint": "Runs past midnight: from {start} until {end} the next day.",
-      "hint": "Hours are in the workspace time zone. Outside them, or once the daily runs are used up, the collector does not read with this account.",
+      "hint": "Hours are in the workspace time zone. Outside them, or once the day's reads are used up, the computer does not read with this account.",
       "errors": {
         "wholeNumber": "Enter a whole number",
         "atLeast": "At least {min}",
@@ -1675,21 +1677,21 @@
       }
     },
     "assignment": {
-      "agent": "Agent",
-      "profile": "Profile",
+      "agent": "Computer",
+      "profile": "Browser profile",
       "option": "{hostname} ({owner}, {status})",
-      "moveHint": "Queued jobs of this account move with it to the new profile. Unassigned accounts get no jobs."
+      "moveHint": "Waiting tasks move with the account to the new profile. An account without a profile does not read or post."
     },
     "form": {
       "platform": "Platform",
-      "handle": "Handle",
+      "handle": "Username",
       "label": "Label",
       "optional": "(optional)",
       "labelPlaceholder": "e.g. Sales Facebook"
     },
     "create": {
       "title": "Add account",
-      "description": "Agents use this account on the profile it is assigned to.",
+      "description": "The computer uses this account on the browser profile it is assigned to.",
       "submit": "Add account",
       "done": "Added {handle}"
     },
@@ -1709,7 +1711,7 @@
       "action": "Delete",
       "named": "Delete {handle}",
       "title": "Delete account?",
-      "description": "The {platform} account {handle} is removed from the workspace. Its open jobs are cancelled; a job already running is asked to stop.",
+      "description": "Removes the {platform} account {handle} from the workspace. Waiting tasks are cancelled and a task already running stops.",
       "confirm": "Delete account",
       "done": "Deleted {handle}"
     },
@@ -1717,18 +1719,18 @@
       "action": "Test read",
       "named": "Test read with {handle}",
       "title": "Test read with {handle}",
-      "description": "Queues one feed read on the account's profile. The job shows in the job table of the Agents page.",
-      "feed": "Feed",
-      "group": "Group id or slug",
+      "description": "Have the computer read a few posts with this account. See the result under Recent tasks on the Agents page.",
+      "feed": "Read from",
+      "group": "Group link or name",
       "query": "Search keywords",
-      "timeline": "Timeline",
+      "timeline": "Which feed",
       "forYou": "For you",
       "following": "Following",
-      "rows": "Rows",
+      "rows": "Posts",
       "unassigned": "This account has no browser profile, so the read will be refused.",
-      "submit": "Queue read",
-      "queued": "Read job <code>{id}</code> queued.",
-      "follow": "Follow it in recent jobs",
+      "submit": "Test read",
+      "queued": "Test read sent. See the result under Recent tasks on the Agents page.",
+      "follow": "See it on the Agents page",
       "done": "Done",
       "feeds": {
         "facebookGroup": "Facebook group",
@@ -1736,24 +1738,25 @@
         "threadsFeed": "Threads home feed",
         "redditFeed": "Reddit home feed",
         "instagramExplore": "Instagram explore",
-        "xFeed": "X timeline",
+        "xFeed": "X home feed",
         "tiktokSearch": "TikTok search"
-      }
+      },
+      "groupHint": "Paste the group link, e.g. facebook.com/groups/banhangonline"
     },
     "bulk": {
-      "assign": "Assign agent",
+      "assign": "Assign computer",
       "clear": "Clear selection",
       "select": "Select {handle}",
-      "title": "{count, plural, one {Assign # account to an agent} other {Assign # accounts to an agent}}",
-      "hint": "Gomfeed picks a free profile of the agent for each platform. Accounts on another agent move to this one, with their pending jobs.",
-      "agent": "Agent",
-      "noAgent": "No active agent to assign to yet.",
+      "title": "{count, plural, one {Assign # account to a computer} other {Assign # accounts to a computer}}",
+      "hint": "Gomfeed picks a free browser profile on the computer for each network. Accounts on another computer move to this one, with their waiting tasks.",
+      "agent": "Computer",
+      "noAgent": "No running computer to assign to yet.",
       "confirm": "Assign",
       "done": "{count, plural, one {Assigned # account} other {Assigned # accounts}}",
       "skippedTitle": "{count, plural, one {# account was not assigned} other {# accounts were not assigned}}",
       "skipped": {
-        "already_assigned": "already on this agent",
-        "no_free_profile": "the agent has no free profile for this platform",
+        "already_assigned": "already on this computer",
+        "no_free_profile": "the computer has no free browser profile for this network",
         "not_found": "the account no longer exists"
       },
       "selectedOnPage": "{count, plural, other {# selected on this page}}"
@@ -1767,7 +1770,7 @@
   "outreach": {
     "title": "Outreach",
     "description": "Each account's posting budget and every comment posting attempt.",
-    "unknownLink": "Unknown posts",
+    "unknownLink": "Comments with unclear result",
     "approver": {
       "auto": "auto-post",
       "you": "you",
@@ -1780,27 +1783,27 @@
       "account": "Account",
       "limits": "Limits",
       "used": "Used",
-      "nextSlot": "Next slot",
+      "nextSlot": "Next post possible at",
       "state": "State",
       "actions": "Actions",
       "custom": "custom",
       "default": "default",
-      "summary": "{perHour}/hour · {perDay}/day · {gap} min gap ±{jitter}",
-      "noSlot": "None in 24 h",
+      "summary": "{perHour}/hour · {perDay}/day · about {gap} min apart",
+      "noSlot": "No posting slot in the next 24 hours",
       "locked": "Locked until {until}",
       "rampUpUntil": "Half limits until {until}",
-      "rampUpOff": "Ramp-up off",
+      "rampUpOff": "Half limits for new accounts off",
       "noAutoPost": "No auto-post: {reason}",
       "autoPostBlock": {
-        "ramp_up": "new account, ramping up",
+        "ramp_up": "new account, on half limits",
         "recent_lock": "locked in the last 7 days"
       },
       "ready": "Ready",
-      "rampUp": "Ramp-up (half limits for the first {days} days)",
-      "rampUpNamed": "Ramp-up for {handle}",
+      "rampUp": "New account: half limits for the first {days} days",
+      "rampUpNamed": "New account: half limits for {handle}",
       "usedHour": "{used}/{max} last hour",
       "usedDay": "{used}/{max} today",
-      "rampUpShort": "Ramp-up",
+      "rampUpShort": "New account",
       "platform": "Platform",
       "noneMatch": "No account matches the filters."
     },
@@ -1817,7 +1820,7 @@
         "perHour": "Per hour",
         "perDay": "Per day",
         "minGapMinutes": "Minimum gap (minutes)",
-        "jitterMinutes": "Random jitter (± minutes)"
+        "jitterMinutes": "Random shift (minutes)"
       },
       "errors": {
         "whole": "Enter a whole number",
@@ -1834,7 +1837,7 @@
       "comment": "Comment",
       "attempt": "Attempt",
       "approvedBy": "Approved by",
-      "notBefore": "Not before",
+      "notBefore": "Earliest",
       "finished": "Finished",
       "error": "Error",
       "removed": "removed",
@@ -1847,47 +1850,47 @@
     "post": {
       "title": "Posting",
       "attempt": "Attempt {attempt}",
-      "notBefore": "not before {time}",
+      "notBefore": "from {time}",
       "openComment": "Open the comment",
       "unknown": "The agent may or may not have posted.",
       "resolve": "Resolve it"
     },
     "unknown": {
-      "title": "Unknown posts",
-      "description": "The agent may or may not have posted these. Check the page and say which; a late result from the agent still wins over your word.",
+      "title": "Comments with unclear result",
+      "description": "The computer is not sure these comments were posted. Open the post, check for the comment, then pick the result. If the computer reports back later, Gomfeed uses its result.",
       "back": "Back to outreach",
-      "list": "Writes with an unknown outcome",
-      "label": "Unknown write on {account}",
+      "list": "Comments with unclear result",
+      "label": "Unclear comment on {account}",
       "removedAccount": "removed account",
-      "meta": "{platform} · attempt {attempt} · approved by {approver}",
+      "meta": "{platform} · try {attempt} · approved by {approver}",
       "started": "Started",
-      "heartbeat": "Last sign of life",
+      "heartbeat": "Computer last checked in",
       "openPost": "Open post",
       "lead": "Lead",
       "empty": {
-        "title": "No write with an unknown outcome",
-        "description": "When the agent cannot tell whether it posted, the attempt shows up here."
+        "title": "No unclear comments",
+        "description": "When a computer is not sure a comment was posted, it shows up here."
       },
       "verify": {
         "none": "No check of the page yet.",
         "last": "Last check:",
         "found": "comment found",
         "notFound": "no comment found",
-        "state": "check {state}",
+        "state": "Page check: {state}",
         "comment": "Comment"
       },
       "screenshots": "Screenshots",
-      "screenshot": "Screenshot of job {job}",
+      "screenshot": "Screenshot {n}",
       "markPosted": "Mark as posted",
       "markNotPosted": "Mark as not posted",
       "checkAgain": "Check again",
       "checking": "Checking…",
-      "checkQueued": "Queued another check of the page",
-      "notPostedHint": "Allowed once a check of the page, finished after the agent last showed signs of life, found no comment.",
-      "conflict": "This write changed meanwhile (the agent reported back, or someone resolved it). The list was reloaded.",
+      "checkQueued": "The computer will check the page once more",
+      "notPostedHint": "Click Check again first. This opens only when the check finds no comment.",
+      "conflict": "This comment changed meanwhile (the computer reported back, or someone settled it). The list was reloaded.",
       "posted": {
         "title": "Mark as posted?",
-        "description": "You checked the page and the comment is there. The decision goes to the audit log.",
+        "description": "You saw the comment on the page. This is recorded in the Activity log.",
         "confirm": "It is posted",
         "link": "Comment link (optional)",
         "linkError": "Enter the https link of the comment, or leave it empty",
@@ -1895,12 +1898,12 @@
       },
       "notPosted": {
         "title": "Mark as not posted?",
-        "description": "A new attempt is queued, which needs a free posting slot of the account. The decision goes to the audit log.",
+        "description": "Gomfeed posts again when the account has a posting slot free. This is recorded in the Activity log.",
         "confirm": "Not posted, try again",
-        "done": "Marked as not posted: a new attempt is scheduled"
+        "done": "Marked as not posted. Gomfeed will post again."
       },
       "preview": {
-        "caption": "Posts with an unknown outcome show here for you to confirm.",
+        "caption": "Comments with an unclear result show here for you to confirm.",
         "rows": {
           "a": {
             "account": "Lan Phạm",
@@ -1916,7 +1919,7 @@
   },
   "replies": {
     "title": "Replies",
-    "description": "Replies under the comments the workspace posted. Marking one seen clears it for everyone.",
+    "description": "Replies under the comments you posted. When one person marks a reply seen, it is seen for everyone.",
     "list": "Replies",
     "unseenOnly": "Unseen only",
     "markAll": "Mark all seen",
@@ -1963,7 +1966,7 @@
   },
   "settings": {
     "title": "Settings",
-    "description": "Set up the workspace, members, lead rules, integrations and language models.",
+    "description": "Workspace, members, how leads are found, and chat notifications.",
     "pickPage": "Pick a settings page",
     "navLabel": "Settings pages",
     "workspace": {
@@ -1973,17 +1976,17 @@
       "formLabel": "Workspace settings",
       "name": "Name",
       "timezone": "Time zone",
-      "meta": "Slug <code>{slug}</code> · last updated {at}",
+      "meta": "Last updated {at}",
       "save": "Save changes",
       "saved": "Settings saved",
       "readOnly": "Only owners and admins can change these settings.",
-      "timezoneInvalid": "Pick a real IANA time zone, e.g. Asia/Ho_Chi_Minh",
+      "timezoneInvalid": "Pick a time zone from the list, e.g. Asia/Ho_Chi_Minh (Vietnam)",
       "delete": {
         "title": "Delete workspace",
         "description": "Every member loses access at once. The data is kept for {days} days, then deleted for good; to restore it within that time, contact the system administrator.",
         "open": "Delete workspace…",
         "confirmTitle": "Delete “{name}”?",
-        "confirmDescription": "The workspace is locked for every member at once, and its collection schedules, bots and agents stop. After {days} days, all its data is deleted for good.",
+        "confirmDescription": "Every member loses access at once. Gomfeed stops reading sources and sending notices, and the computers stop. After {days} days all data is deleted for good.",
         "nameLabel": "Type “{name}” to confirm",
         "action": "Delete for good",
         "done": "“{name}” deleted"
@@ -2034,7 +2037,7 @@
       "noneMatch": "No member matches the filters."
     },
     "topics": {
-      "title": "Lead topics",
+      "title": "Lead settings",
       "description": "Which items are screened for leads, how leads are scored and drafted, and who gets them.",
       "loadFailed": "Could not load the lead settings",
       "formLabel": "Lead settings",
@@ -2053,10 +2056,10 @@
         "afterSave": "The counts update after you save.",
         "loadFailed": "Could not load how many posts are kept out."
       },
-      "minScore": "Minimum score (0–1)",
-      "minScoreHint": "Leads below it are kept but not drafted.",
+      "minScore": "Minimum score to draft a reply (%)",
+      "minScoreHint": "Higher is stricter, e.g. 60%. Leads below it are kept but get no draft.",
       "staleAfterHours": "Stale after (hours)",
-      "staleAfterHoursHint": "A lead not yet approved whose post is older becomes stale.",
+      "staleAfterHoursHint": "A lead not yet approved whose post is older than this becomes stale.",
       "language": "Analysis language",
       "languageHint": "The language of the reasons why a post is a lead and why it got its score. Applies to leads found from when you save.",
       "languages": {
@@ -2065,7 +2068,7 @@
       },
       "serviceProfile": "Service profile",
       "services": "Services",
-      "servicesHint": "Press Enter to add, as drafts should mention them.",
+      "servicesHint": "Type each service exactly as drafts should name it, then press Enter.",
       "servicesAdd": "Add a service",
       "servicesNone": "No services yet.",
       "addTag": "Add",
@@ -2074,7 +2077,7 @@
       "areaHint": "Where you take clients, such as \"Ho Chi Minh City\" or \"Australia, Singapore\". Leave empty if you serve anywhere.",
       "tone": "Tone",
       "notes": "Notes",
-      "notesHint": "Anything else the drafter should know. Optional.",
+      "notesHint": "Anything to keep in mind when drafting replies. Optional.",
       "assignment": "Assignment",
       "assignmentHint": "Leads of a source can go straight to one member instead of the shared pool.",
       "noSources": "No source yet. Leads of a source can go straight to one member instead of the shared pool.",
@@ -2088,7 +2091,7 @@
       "saved": "Lead settings saved",
       "readOnly": "Only owners and admins can change the lead settings.",
       "errors": {
-        "scoreRange": "Enter a number between 0 and 1",
+        "scoreRange": "Enter a number between 0 and 100",
         "hoursRange": "Enter a whole number of hours between 1 and 720",
         "keyword": "Keyword {n}: {message}",
         "service": "Service {n}: {message}"
@@ -2097,7 +2100,7 @@
         "title": "Industry",
         "none": "No industry yet. Describe what you sell to pick one; Gomfeed looks for leads only once the workspace has an industry.",
         "description": "What do you sell, which customers do you look for?",
-        "descriptionHint": "At least 10 characters. Gomfeed also reads the workspace’s latest posts.",
+        "descriptionHint": "Describe what you sell and to whom, at least 10 characters. Gomfeed also reads the latest posts to learn more.",
         "suggest": "Suggest an industry",
         "suggesting": "Suggesting…",
         "matchTitle": "A matching industry",
@@ -2129,11 +2132,11 @@
       "aMember": "a member",
       "formerMember": "a former member",
       "autoPostToggle": "Approve and post good leads automatically",
-      "threshold": "Auto-post threshold (0–1)",
-      "thresholdHint": "Drafted leads scoring at least this much are approved by Gomfeed, with the same budget and anti-spam checks.",
+      "threshold": "Minimum score to auto-post (%)",
+      "thresholdHint": "Drafted leads at or above this score are approved and posted by Gomfeed, within the posting limits and anti-spam rules.",
       "noAccounts": "No social account yet: auto-post needs one account per platform to post with.",
       "accountsLabel": "Auto-post accounts",
-      "accountsHint": "At most one account per platform posts automatically. New accounts (ramp-up) and accounts locked in the last 7 days are skipped.",
+      "accountsHint": "One account per network can auto-post. Gomfeed skips new accounts and accounts locked in the last 7 days.",
       "accountFor": "Auto-post account for {platform}",
       "none": "None",
       "lastSaved": "Last saved {at}",
@@ -2143,42 +2146,42 @@
       "readOnly": "Only owners and admins can change the outreach settings.",
       "errors": {
         "sameHours": "Start and end hours must differ",
-        "thresholdRange": "Enter a number between 0 and 1",
+        "thresholdRange": "Enter a number between 0 and 100",
         "tosRequired": "Accept the risk first: posting on its own can break the platform rules and get the account locked."
       }
     },
     "integrations": {
       "title": "Chat apps",
-      "description": "Telegram and Discord bots send drafted lead cards to members to approve right in the chat. The Zalo bot only sends notices; leads are approved on the web.",
-      "loadFailed": "Could not load the integrations",
+      "description": "Set up a bot so members get leads in chat. Telegram and Discord: approve in the chat. Zalo: notices only, approve on the web.",
+      "loadFailed": "Could not load the chat settings",
       "tokenLabel": "Bot token",
-      "tokenInvalid": "This is not a valid bot token",
+      "tokenInvalid": "This bot token is not right. Copy the whole token again from BotFather or Discord.",
       "bot": "Bot",
       "disconnect": "Disconnect",
       "notConnected": "Not connected",
       "running": "Running",
-      "tokenRejected": "Token rejected",
+      "tokenRejected": "The bot token no longer works; it may have been reset. Get a new one and paste it.",
       "quota": "Over the message quota",
       "telegram": {
         "region": "Telegram bot",
-        "description": "Members who link their Telegram chat get a card for every drafted lead and can approve, edit or skip it from there. Create a bot with BotFather and paste its token here.",
-        "conflict": "Polled elsewhere",
+        "description": "Members who link Telegram get each lead with its draft and can approve, edit or skip it in the chat. To create a bot: open @BotFather in Telegram, send /newbot, follow the steps, and paste the bot token here.",
+        "conflict": "This bot is used by another program. Stop that program or create a new bot.",
         "confirmTitle": "Disconnect Telegram?",
-        "confirmBody": "The token is deleted and every member's Telegram link is removed. Cards already sent stop working.",
+        "confirmBody": "The bot token is deleted and every member's Telegram link is removed. Messages the bot already sent stop working.",
         "saved": "Telegram bot saved",
         "removed": "Telegram disconnected"
       },
       "discord": {
         "region": "Discord bot",
-        "description": "Members who link their Discord account in your server get a direct message with a card for every drafted lead and can approve, edit or skip it from there. Create an application in the Discord developer portal, add a bot to it, and paste the bot token and your server ID here.",
+        "description": "Members who link Discord get a direct message with each draft and can approve, edit or skip it there. Setting up a Discord bot takes a few steps on Discord's developer site.",
         "noGuild": "Not in the server",
         "inGuild": "in {guild}",
         "notInGuildHint": "The bot is not in the server yet, or it was removed from it. Add it, then members can link.",
         "invite": "Add the bot to the server",
         "guildId": "Server ID",
-        "guildInvalid": "Enter the server ID: right-click the server in Discord, then Copy Server ID",
+        "guildInvalid": "Enter the server ID. In Discord, open User Settings → Advanced → turn on Developer Mode, then right-click the server and choose Copy Server ID.",
         "confirmTitle": "Disconnect Discord?",
-        "confirmBody": "The token is deleted and every member's Discord link is removed. Cards already sent stop working.",
+        "confirmBody": "The bot token is deleted and every member's Discord link is removed. Messages the bot already sent stop working.",
         "saved": "Discord bot saved",
         "removed": "Discord disconnected"
       },
@@ -2188,7 +2191,7 @@
         "limits": "The free Zalo Bot plan allows 50 users and 3,000 messages a month. Over the quota, Gomfeed stops sending and tries again every hour.",
         "quotaHint": "Zalo refuses messages because the bot is over the quota of its plan. Waiting notices are sent once Zalo accepts them again.",
         "confirmTitle": "Disconnect Zalo?",
-        "confirmBody": "The token is deleted and every member's Zalo link is removed. Members stop getting notices in Zalo.",
+        "confirmBody": "The bot token is deleted and every member's Zalo link is removed. Members stop getting notices in Zalo.",
         "saved": "Zalo bot saved",
         "removed": "Zalo disconnected"
       },
@@ -2200,14 +2203,15 @@
         "FORBIDDEN": "{platform} does not let the bot do this yet. Check that the bot is still in the server and has the permissions it needs.",
         "UPSTREAM_BROKEN": "{platform} reported a problem while running the bot. Gomfeed will try again by itself; if it stays, open Details and send them to whoever set up Gomfeed for you.",
         "other": "The {platform} bot ran into a problem. If it stays, open Details and send them to whoever set up Gomfeed for you."
-      }
+      },
+      "guide": "See the step-by-step guide"
     },
     "llm": {
-      "title": "Language models",
-      "description": "The workspace's model providers and which provider runs each task.",
-      "loadFailed": "Could not load the LLM settings",
+      "title": "AI providers",
+      "description": "The workspace's AI providers, and which provider does each job.",
+      "loadFailed": "Could not load the AI settings",
       "providers": "Providers",
-      "empty": "No provider yet: every task uses the default model.",
+      "empty": "No provider yet: every job uses Gomfeed's default AI.",
       "added": "Added {name}",
       "edited": "Saved {name}",
       "save": "Save",
@@ -2216,11 +2220,11 @@
       "editTitle": "Edit {name}",
       "editDescription": "The kind cannot change; the API key changes under Key.",
       "form": {
-        "addLabel": "Add an LLM provider",
+        "addLabel": "Add an AI provider",
         "kind": "Kind",
         "name": "Name",
-        "baseUrl": "Base URL",
-        "baseUrlHint": "Requests go under its path ({example}); no query or fragment.",
+        "baseUrl": "AI server address (Base URL)",
+        "baseUrlHint": "Gomfeed calls paths under this address ({example}). Do not add ? or # at the end.",
         "model": "Model",
         "apiKey": "API key",
         "apiKeyOptional": "API key (optional)",
@@ -2228,10 +2232,10 @@
         "add": "Add provider"
       },
       "table": {
-        "label": "LLM providers",
+        "label": "AI providers",
         "name": "Name",
         "kind": "Kind",
-        "endpoint": "Endpoint",
+        "endpoint": "Address",
         "anthropicApi": "Anthropic API",
         "model": "Model",
         "key": "Key",
@@ -2243,7 +2247,7 @@
       "key": {
         "action": "Key",
         "title": "API key of {name}",
-        "description": "The key is write-only: Gomfeed never sends it back, only its last four characters.",
+        "description": "Gomfeed never shows the key again, only its last four characters.",
         "anthropicHint": "An Anthropic provider always needs a key; replace it instead of removing it.",
         "remove": "Remove key",
         "saved": "Saved the key of {name}",
@@ -2251,7 +2255,7 @@
       },
       "delete": {
         "title": "Delete the provider?",
-        "description": "{name} and its key are deleted. Tasks routed to it fall back to the default model.",
+        "description": "{name} and its key are deleted. Jobs using it go back to Gomfeed's default AI.",
         "action": "Delete",
         "named": "Delete {name}",
         "done": "Deleted {name}"
@@ -2272,14 +2276,14 @@
         }
       },
       "routing": {
-        "title": "Routing",
-        "description": "Pick the provider that runs each task; leave it empty to use the default model.",
-        "formLabel": "LLM routing",
-        "hubDefault": "Default ({model})",
-        "hubDefaultNone": "Default (none configured: the task does not run)",
+        "title": "Used for",
+        "description": "Pick the provider for each job; leave it empty to use Gomfeed's default AI.",
+        "formLabel": "Provider for each job",
+        "hubDefault": "Gomfeed default ({model})",
+        "hubDefaultNone": "Gomfeed default (not set up: this job does not run)",
         "deletedProvider": "Deleted provider",
-        "save": "Save routing",
-        "saved": "Saved the routing",
+        "save": "Save choices",
+        "saved": "Saved the choices",
         "tasks": {
           "classify": "Classify topics",
           "detect": "Detect leads",
@@ -2294,11 +2298,11 @@
   "profile": {
     "links": {
       "title": "My links",
-      "description": "Get drafted lead cards in Telegram or Discord and approve them from the chat, or get notices in Zalo and approve on the web.",
+      "description": "Get leads with their drafts in Telegram or Discord and approve them in the chat. With Zalo you get a notice and approve on the web.",
       "loadFailed": "Could not load the links",
       "mine": "My links",
       "linkedChats": "Linked chats",
-      "none": "No chat is linked to your membership yet.",
+      "none": "You have not linked any chat yet.",
       "listLabel": "Links",
       "linkedChat": "Linked chat",
       "linked": "Linked",
@@ -2313,12 +2317,12 @@
       "newCode": "Get a new code",
       "getCode": "Get {channel} link code",
       "openTelegram": "Open in Telegram",
-      "sendTo": "or send <code></code> to @{bot}",
-      "sendToBot": "or send <code></code> to the bot",
-      "runIn": "run <code></code> in {guild}",
-      "runInServer": "run <code></code> in the Discord server of the workspace",
-      "sendToZalo": "In Zalo, open a private chat with the bot {bot} and send <code></code>",
-      "sendToZaloBot": "In Zalo, open a private chat with the bot of the workspace and send <code></code>",
+      "sendTo": "or type the line <code></code> exactly and send it to @{bot}",
+      "sendToBot": "or type the line <code></code> exactly and send it to the bot",
+      "runIn": "in {guild}, type the line <code></code> exactly into the chat box and send it",
+      "runInServer": "in the workspace's Discord server, type the line <code></code> exactly into the chat box and send it",
+      "sendToZalo": "In Zalo, open a private chat with the bot {bot}, copy the whole line <code></code> and send it to the bot",
+      "sendToZaloBot": "In Zalo, open a private chat with the workspace's bot, copy the whole line <code></code> and send it to the bot",
       "telegram": {
         "intro": "Link your Telegram chat to receive a card for each drafted lead and approve, edit or skip it from your phone.",
         "linked": "Telegram is linked. Cards for new drafted leads will arrive in that chat."
@@ -2338,7 +2342,7 @@
         },
         "discord": {
           "badge": "DMs closed",
-          "hint": "The bot cannot send you direct messages. Allow direct messages from server members in the privacy settings of the server, then press a button on one of the cards the bot sent you, or link again with a new code, to receive cards."
+          "hint": "The bot cannot message you directly. To fix: 1) In Discord, right-click the server → Privacy settings → turn on Direct messages. 2) Press any button on a card the bot sent, or link again with a new code."
         },
         "zalo": {
           "badge": "Zalo refuses messages",
@@ -2353,19 +2357,137 @@
     "label": "Audit log",
     "columns": {
       "at": "When",
-      "actor": "Actor",
-      "action": "Action",
-      "target": "Target",
+      "actor": "Who",
+      "action": "What",
+      "target": "On",
       "details": "Details"
     },
     "actor": {
-      "system": "System",
-      "agent": "Agent",
+      "system": "Gomfeed",
+      "agent": "A computer running Gomfeed",
       "deleted": "Deleted user"
     },
     "empty": "Nothing recorded yet.",
     "noneMatch": "No entry matches the filters.",
-    "loadFailed": "Could not read the audit log"
+    "loadFailed": "Could not read the audit log",
+    "actions": {
+      "other": "Another change in the workspace",
+      "workspace": {
+        "created": "Created the workspace",
+        "settings_updated": "Changed the workspace's name or time zone",
+        "deleted": "Deleted the workspace",
+        "delete_denied": "Tried to delete the workspace without permission",
+        "restored": "Restored the workspace"
+      },
+      "secret": {
+        "key_created": "Created the key that protects the workspace's data",
+        "write": "Saved a secret",
+        "read": "Opened a secret"
+      },
+      "system": {
+        "write": "The Gomfeed team changed data"
+      },
+      "member": {
+        "invited": "Invited a member",
+        "role_changed": "Changed a member's role",
+        "removed": "Removed a member",
+        "linked": "Linked a member's chat",
+        "unlinked": "Unlinked a member's chat",
+        "link_failed": "A chat link did not work"
+      },
+      "invitation": {
+        "accepted": "Accepted an invitation and joined"
+      },
+      "agent": {
+        "enrollment_created": "Created a sign-up code for a new computer",
+        "cli_authorized": "Allowed a computer to use Gomfeed",
+        "enrolled": "Added a computer",
+        "secret_issued": "Gave a computer its connection key",
+        "secret_rotated": "A computer switched to its new connection key",
+        "rotation_requested": "Reset a computer's connection key",
+        "revoked": "Revoked a computer",
+        "deleted": "Deleted a computer",
+        "offline_alerted": "Warned that a computer went offline",
+        "update_rolled_back": "A computer went back to its previous version after a failed update"
+      },
+      "social_account": {
+        "created": "Added a social account",
+        "updated": "Edited a social account",
+        "deleted": "Removed a social account",
+        "granted": "Let a member use an account",
+        "grant_revoked": "Stopped letting a member use an account",
+        "locked": "Paused an account because the network asked to verify it",
+        "unlocked": "Unlocked an account",
+        "test_read": "Ran a test read with an account"
+      },
+      "source": {
+        "created": "Added a source",
+        "updated": "Edited a source",
+        "deleted": "Deleted a source",
+        "run": "Had a source read now",
+        "suggested_added": "Added suggested sources"
+      },
+      "lead": {
+        "settings_updated": "Changed how leads are found",
+        "approved": "Approved a draft",
+        "skipped": "Skipped a lead",
+        "posted_manually": "Marked a lead as answered by hand",
+        "draft_edited": "Edited a draft",
+        "decide_denied": "Tried to approve or skip without permission",
+        "draft_edit_denied": "Tried to edit a draft without permission"
+      },
+      "industry": {
+        "moved": "Changed the industry"
+      },
+      "outreach": {
+        "settings_updated": "Changed auto-post settings",
+        "settings_denied": "Tried to change auto-post settings without permission",
+        "tos_accepted": "Accepted the auto-post terms",
+        "write_limits_updated": "Changed an account's posting limits",
+        "write_limits_denied": "Tried to change posting limits without permission",
+        "unknown_resolved": "Settled a comment with an unclear result",
+        "resolve_denied": "Tried to settle a comment without permission",
+        "verify_requested": "Asked a computer to check the page",
+        "double_post": "Found a comment posted twice"
+      },
+      "telegram": {
+        "bot_configured": "Connected the Telegram bot",
+        "bot_removed": "Removed the Telegram bot",
+        "configure_denied": "Tried to set up the Telegram bot without permission"
+      },
+      "discord": {
+        "bot_configured": "Connected the Discord bot",
+        "bot_removed": "Removed the Discord bot",
+        "configure_denied": "Tried to set up the Discord bot without permission"
+      },
+      "zalo": {
+        "bot_configured": "Connected the Zalo bot",
+        "bot_removed": "Removed the Zalo bot",
+        "configure_denied": "Tried to set up the Zalo bot without permission"
+      },
+      "llm": {
+        "provider_created": "Added an AI provider",
+        "provider_updated": "Edited an AI provider",
+        "provider_deleted": "Deleted an AI provider",
+        "routing_updated": "Changed which AI does each task"
+      }
+    },
+    "targets": {
+      "workspace": "This workspace",
+      "member": "Someone who has left",
+      "agent": "A removed computer",
+      "account": "A removed account",
+      "source": "A deleted source",
+      "lead": "A lead",
+      "provider": "A deleted AI provider"
+    },
+    "details": {
+      "roleChange": "From {from} to {to}",
+      "role": "Role: {role}",
+      "renamed": "Name: {from} → {to}",
+      "timezone": "Time zone: {from} → {to}",
+      "reason": "Reason: {reason}"
+    }
   },
   "onboarding": {
     "title": "What do you sell?",
@@ -2507,8 +2629,7 @@
       "label": "Industry: {name}",
       "match": "in the catalog",
       "proposal": "new industry",
-      "proposalHint": "A new industry works at once and is there for others in the same trade too.",
-      "definition": "How the AI recognizes a lead"
+      "proposalHint": "A new industry works at once and is there for others in the same trade too."
     },
     "keywords": {
       "title": "Keywords",
@@ -2532,7 +2653,7 @@
       "title": "Where the system looks",
       "count": "{count, plural, one {# source} other {# sources}}",
       "none": "No sources for this industry yet. You can add your own on the Sources screen.",
-      "group": "A private group needs an agent signed in to Facebook",
+      "group": "Private group: needs the Gomfeed app on a computer, signed in to Facebook",
       "more": "The system keeps looking for Facebook groups that fit your industry and adds the ones that qualify. The full list is on the Sources screen, where you turn each source on or off.",
       "catalog": "The system already reads these sources for your industry, and new posts come to the Overview by themselves. You can still add sources of your own on the Sources screen."
     },
@@ -2574,10 +2695,11 @@
       "unknownAuthor": "Poster",
       "nothing": {
         "title": "Ways to search wider",
-        "description": "{read, plural, =0 {This read brought no new posts.} one {Read # new post, but none matches yet.} other {Read # new posts, but none matches yet.}} Classification goes on; matches will show on the Overview.",
-        "agent": "Closed Facebook groups need an agent signed in to read them.",
+        "description": "{read, plural, =0 {This read brought no new posts.} one {Read # new post, but none matches yet.} other {Read # new posts, but none matches yet.}} Gomfeed keeps filtering; matches will show on the Overview.",
+        "agent": "To read private Facebook groups, install the Gomfeed app on a computer and sign in to Facebook.",
         "keywords": "Add keywords",
-        "sources": "Open sources"
+        "sources": "Open sources",
+        "install": "Install the Gomfeed app"
       },
       "allFailed": "No source could be read yet",
       "allFailedLead": "Main reason: {reason}",

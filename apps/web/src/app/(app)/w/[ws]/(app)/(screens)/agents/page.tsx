@@ -34,12 +34,19 @@ export default async function AgentsPage({ params, searchParams }: PageProps<'/w
     client.prefetchQuery(agentsQuery(serverFetcher, ws)),
     client.prefetchQuery(agentJobsQuery(serverFetcher, ws, jobs)),
   ]);
-  const action = workspace.permissions.includes('agent:manage') ? (
-    <LinkButton href={`/w/${ws}/agents/enroll`}>
-      <PlusIcon data-icon="inline-start" aria-hidden />
-      {t('enroll.action')}
-    </LinkButton>
-  ) : null;
+  const action = (
+    <div className="flex flex-wrap gap-2">
+      <LinkButton href="/docs/computer-agent" target="_blank" rel="noopener" variant="outline">
+        {t('guide')}
+      </LinkButton>
+      {workspace.permissions.includes('agent:manage') ? (
+        <LinkButton href={`/w/${ws}/agents/enroll`}>
+          <PlusIcon data-icon="inline-start" aria-hidden />
+          {t('enroll.action')}
+        </LinkButton>
+      ) : null}
+    </div>
+  );
   return (
     <>
       <PageHeader title={t('title')} description={t('description')} action={action} />

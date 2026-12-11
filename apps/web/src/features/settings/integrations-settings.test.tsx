@@ -45,7 +45,7 @@ describe('IntegrationsSettings', () => {
     const fetcher = recording('empty');
     const { queryClient } = renderWithApp(<IntegrationsSettings ws={WS} />, { fetcher });
     const telegram = await region('Bot Telegram');
-    const input = telegram.getByLabelText('Token bot');
+    const input = telegram.getByLabelText('Mã bot (token)');
     await user.type(input, `  ${TELEGRAM_TOKEN} `);
     await user.click(telegram.getByRole('button', { name: 'Lưu' }));
 
@@ -62,9 +62,9 @@ describe('IntegrationsSettings', () => {
     const fetcher = recording('empty');
     renderWithApp(<IntegrationsSettings ws={WS} />, { fetcher });
     const telegram = await region('Bot Telegram');
-    await user.type(telegram.getByLabelText('Token bot'), 'not-a-token');
+    await user.type(telegram.getByLabelText('Mã bot (token)'), 'not-a-token');
     await user.click(telegram.getByRole('button', { name: 'Lưu' }));
-    expect(await telegram.findByText('Đây không phải token bot hợp lệ')).toBeTruthy();
+    expect(await telegram.findByText('Mã bot chưa đúng. Chép lại toàn bộ mã từ BotFather hoặc Discord.')).toBeTruthy();
     expect(callsTo(fetcher, '/integrations/telegram', 'PUT')).toEqual([]);
   });
 
@@ -78,7 +78,7 @@ describe('IntegrationsSettings', () => {
     );
     renderWithApp(<IntegrationsSettings ws={WS} />, { fetcher });
     const telegram = await region('Bot Telegram');
-    const input = telegram.getByLabelText('Token bot');
+    const input = telegram.getByLabelText('Mã bot (token)');
     await user.type(input, TELEGRAM_TOKEN);
     await user.click(telegram.getByRole('button', { name: 'Lưu' }));
     expect(await telegram.findByText(/Có thông tin chưa hợp lệ/)).toBeTruthy();
@@ -91,13 +91,13 @@ describe('IntegrationsSettings', () => {
     const fetcher = recording('empty');
     renderWithApp(<IntegrationsSettings ws={WS} />, { fetcher });
     const discord = await region('Bot Discord');
-    await user.type(discord.getByLabelText('Token bot'), DISCORD_TOKEN);
+    await user.type(discord.getByLabelText('Mã bot (token)'), DISCORD_TOKEN);
     await user.click(discord.getByRole('button', { name: 'Lưu' }));
     expect(await discord.findByText(/Nhập ID server/)).toBeTruthy();
     expect(callsTo(fetcher, '/integrations/discord', 'PUT')).toEqual([]);
 
     await user.type(discord.getByRole('textbox', { name: 'ID server' }), GUILD);
-    await user.type(discord.getByLabelText('Token bot'), DISCORD_TOKEN);
+    await user.type(discord.getByLabelText('Mã bot (token)'), DISCORD_TOKEN);
     await user.click(discord.getByRole('button', { name: 'Lưu' }));
     await waitFor(() => expect(toast).toHaveBeenCalledWith('Đã lưu bot Discord'));
     expect(callsTo(fetcher, '/integrations/discord', 'PUT').map(([, init]) => JSON.parse(String(init?.body)))).toEqual([{ token: DISCORD_TOKEN, guildId: GUILD }]);
@@ -130,12 +130,12 @@ describe('IntegrationsSettings', () => {
     expect(zalo.getByText(/50 người dùng và 3.000 tin mỗi tháng/)).toBeTruthy();
     expect(zalo.getByText(/duyệt trên web|làm trên web/)).toBeTruthy();
 
-    await user.type(zalo.getByLabelText('Token bot'), 'not-a-token');
+    await user.type(zalo.getByLabelText('Mã bot (token)'), 'not-a-token');
     await user.click(zalo.getByRole('button', { name: 'Thay' }));
-    expect(await zalo.findByText('Đây không phải token bot hợp lệ')).toBeTruthy();
+    expect(await zalo.findByText('Mã bot chưa đúng. Chép lại toàn bộ mã từ BotFather hoặc Discord.')).toBeTruthy();
     expect(callsTo(fetcher, '/integrations/zalo', 'PUT')).toEqual([]);
 
-    await user.type(zalo.getByLabelText('Token bot'), ZALO_TOKEN);
+    await user.type(zalo.getByLabelText('Mã bot (token)'), ZALO_TOKEN);
     await user.click(zalo.getByRole('button', { name: 'Thay' }));
     await waitFor(() => expect(toast).toHaveBeenCalledWith('Đã lưu bot Zalo'));
     expect(callsTo(fetcher, '/integrations/zalo', 'PUT').map(([, init]) => JSON.parse(String(init?.body)))).toEqual([{ token: ZALO_TOKEN }]);

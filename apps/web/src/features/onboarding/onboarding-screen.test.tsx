@@ -40,7 +40,7 @@ const sentBody = (fetcher: ReturnType<typeof hub>, route: string) => {
   return JSON.parse(String(call?.[1]?.body)) as Record<string, unknown>;
 };
 
-const CONFIRM = 'Hệ thống hiểu như vầy, đúng chưa?';
+const CONFIRM = 'Gomfeed hiểu như thế này, đúng không?';
 const KEYWORDS = 'Khách của bạn hay viết gì?';
 const DRAFT = 'Hồ sơ đang hình thành';
 
@@ -219,7 +219,7 @@ describe('OnboardingScreen', () => {
   it.each([
     ['URL_BLOCKED', 'tencongty.vn', /không phải trang web công khai/],
     ['UNREACHABLE', 'tencongty.vn', /Không mở được trang/],
-    ['NOT_HTML', 'tencongty.vn/menu.pdf', /trỏ tới một tệp/],
+    ['NOT_HTML', 'tencongty.vn/menu.pdf', /trỏ tới một file/],
     ['TOO_LITTLE_TEXT', 'tencongty.vn', /gần như không có chữ/],
     ['READER_UNAVAILABLE', 'facebook.com/tentrang', /Tạm thời không đọc được/],
     ['TOO_LITTLE_TEXT', 'facebook.com/tentrang', /Không đọc được fanpage này/],

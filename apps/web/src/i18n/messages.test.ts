@@ -2,6 +2,7 @@ import { BASE_ERROR_CODES } from 'better-auth';
 import { organization } from 'better-auth/plugins/organization';
 import { describe, expect, it } from 'vitest';
 
+import { KNOWN_AUDIT_ACTIONS } from '@/features/audit/audit-actions';
 import { JOB_KIND_KEYS } from '@/lib/agent-display';
 import { AUTH_ERROR_CODES } from '@/lib/auth-errors';
 
@@ -48,6 +49,10 @@ describe('error and label words', () => {
     expect(missing(Object.values(JOB_KIND_KEYS).map((key) => `agents.jobs.kinds.${key}`))).toEqual([]);
   });
 
+  it('say in words every action the activity log knows', () => {
+    expect(missing(KNOWN_AUDIT_ACTIONS.map((action) => `audit.actions.${action}`))).toEqual([]);
+  });
+
   it('never put a code in the sentence; it goes under Details', () => {
     const coded = [vi, en].flatMap((catalog) => sellerStrings(catalog).filter(([, text]) => /\((Mã|Code):/.test(text)).map(([path]) => path));
     expect(coded).toEqual([]);
@@ -73,6 +78,28 @@ const OPERATOR_NAMESPACES = new Set(['admin', 'signals', 'kit']);
 /** The text a reader sees: ICU argument names such as `{job}` or `{count, plural, ...}` are code. */
 const visibleText = (message: string) => message.replace(/\{\s*\w+/g, '{');
 
+/**
+ * Words a seller does not use. A Vietnamese sentence says "không gian làm việc", "mã", "điểm tối
+ * thiểu", "AI" and so on instead; a code or command is shown under Details or in an advanced fold.
+ */
+const TECHNICAL_WORD = /(?<![\p{L}\p{N}_])(workspace|token|slug|IANA|LLM|prompt|ngưỡng|UUID|JSON|API|webhook|cron|backend|proxy|cookie)s?(?![\p{L}\p{N}_])/iu;
+
+/**
+ * The only seller strings that may keep a technical word, each because the seller meets the same
+ * word outside Gomfeed and has to match it.
+ */
+const TECHNICAL_WORD_ALLOWED: ReadonlySet<string> = new Set([
+  // BotFather and Discord call the value to paste a "token": the label names it in brackets.
+  'settings.integrations.tokenLabel',
+  // The AI provider page is only for whoever runs their own Gomfeed; each provider's console calls it an "API key".
+  'settings.llm.editDescription',
+  'settings.llm.form.apiKey',
+  'settings.llm.form.apiKeyOptional',
+  'settings.llm.form.anthropicKey',
+  'settings.llm.table.anthropicApi',
+  'settings.llm.key.title',
+]);
+
 describe('Vietnamese wording for sellers', () => {
   const strings = sellerStrings(vi).map(([path, message]) => [path, visibleText(message)] as const);
 
@@ -82,6 +109,17 @@ describe('Vietnamese wording for sellers', () => {
 
   it('never names the hub', () => {
     expect(strings.filter(([, text]) => /\bhub\b/i.test(text)).map(([path]) => path)).toEqual([]);
+  });
+
+  it('keeps technical words out of the sentences, outside the allowed labels', () => {
+    const technical = strings.filter(([path, text]) => !TECHNICAL_WORD_ALLOWED.has(path) && TECHNICAL_WORD.test(text)).map(([path]) => path);
+    expect(technical).toEqual([]);
+  });
+
+  it('allows a technical word only where a seller still finds it', () => {
+    const allowed = strings.filter(([path]) => TECHNICAL_WORD_ALLOWED.has(path));
+    expect(allowed.map(([path]) => path).sort()).toEqual([...TECHNICAL_WORD_ALLOWED].sort());
+    expect(allowed.every(([, text]) => TECHNICAL_WORD.test(text))).toBe(true);
   });
 
   it('skips only the operator namespaces', () => {
@@ -97,6 +135,23 @@ describe('English wording for sellers', () => {
     expect(strings.filter(([, text]) => /\bhub\b/i.test(text)).map(([path]) => path)).toEqual([]);
   });
 });
+
+describe('spelling', () => {
+  it('writes the brand as Gomfeed, in one word', () => {
+    expect([vi, en].flatMap((catalog) => allStrings(catalog).filter(([, text]) => /Gom\s+Feed/i.test(text)).map(([path]) => path))).toEqual([]);
+  });
+
+  it('puts the Vietnamese tone mark on the main vowel: hủy, xóa, khóa, hóa, tùy', () => {
+    expect(allStrings(vi).filter(([, text]) => /(huỷ|xoá|khoá|hoá|tuỳ)/iu.test(text)).map(([path]) => path)).toEqual([]);
+  });
+});
+
+/** Every string of a catalog with its key path, operator namespaces included. */
+function allStrings(node: unknown, prefix = ''): [string, string][] {
+  if (typeof node === 'string') return [[prefix, node]];
+  if (typeof node !== 'object' || node === null) return [];
+  return Object.entries(node).flatMap(([key, value]) => allStrings(value, prefix ? `${prefix}.${key}` : key));
+}
 
 describe('resolveLocale', () => {
   it('keeps a supported locale and falls back to Vietnamese otherwise', () => {

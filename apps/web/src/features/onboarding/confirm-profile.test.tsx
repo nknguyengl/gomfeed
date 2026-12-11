@@ -30,15 +30,14 @@ function renderProfile(suggestion: IndustrySuggestion, company: CompanyCard = CO
 }
 
 describe('ConfirmProfile', () => {
-  it('tells who the customers are in Vietnamese, the English definition folded away', () => {
+  it('tells who the customers are in Vietnamese, with no English definition on the page', () => {
     renderProfile(suggestionWith({ leadSummaryVi: SUMMARY_VI }));
     const customers = screen.getByRole('region', { name: 'Khách bạn cần tìm' });
     expect(within(customers).getByText(SUMMARY_VI)).toBeTruthy();
     const chips = within(customers).getByRole('list', { name: 'Khách bạn cần tìm' });
     expect(within(chips).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Chủ cửa hàng', 'Startup']);
-    const definition = within(customers).getByText(INDUSTRY.leadDefinition);
-    expect(definition.closest('details')).not.toBeNull();
-    expect(within(customers).getByText('Cách AI nhận ra khách (tiếng Anh)').tagName).toBe('SUMMARY');
+    expect(screen.queryByText(INDUSTRY.leadDefinition)).toBeNull();
+    expect(document.querySelector('details')).toBeNull();
   });
 
   it('falls back to the customer list when the research gave no Vietnamese sentence', () => {
@@ -46,7 +45,7 @@ describe('ConfirmProfile', () => {
     const customers = screen.getByRole('region', { name: 'Khách bạn cần tìm' });
     expect(within(customers).getByText('Chủ cửa hàng · Startup')).toBeTruthy();
     expect(within(customers).queryByRole('list')).toBeNull();
-    expect(within(customers).getByText(INDUSTRY.leadDefinition).closest('details')).not.toBeNull();
+    expect(screen.queryByText(INDUSTRY.leadDefinition)).toBeNull();
   });
 
   it('keeps the English definition as the main text in English', () => {

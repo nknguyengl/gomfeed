@@ -65,6 +65,8 @@ export function IndustryPicker({ ws, current, canEdit, initialDescription, onPic
 
   const failure = suggest.error ?? create.error;
   const shown = suggestion?.match ?? suggestion?.proposal ?? null;
+  // The lead definition is written in English for scoring: a Vietnamese seller reads the Vietnamese summary, or nothing.
+  const leadText = locale === 'vi' ? suggestion?.leadSummaryVi : shown?.leadDefinition;
 
   return (
     <section className="flex flex-col gap-3" aria-labelledby={titleId}>
@@ -96,9 +98,11 @@ export function IndustryPicker({ ws, current, canEdit, initialDescription, onPic
               <span className="text-muted-foreground text-xs">{suggestion.match ? t('matchTitle') : t('proposalTitle')}</span>
               <span className="text-sm font-medium">{industryName(shown, locale)}</span>
               {suggestion.reason ? <p className="text-sm">{suggestion.reason}</p> : null}
-              <p className="text-muted-foreground text-xs">
-                {t('leadDefinition')}: {shown.leadDefinition}
-              </p>
+              {leadText ? (
+                <p className="text-muted-foreground text-xs">
+                  {t('leadDefinition')}: {leadText}
+                </p>
+              ) : null}
               <div>
                 {suggestion.match ? (
                   <Button

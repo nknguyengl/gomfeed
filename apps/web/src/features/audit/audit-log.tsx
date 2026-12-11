@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { ScrollTextIcon } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 
 import { AppDataTable } from '@/components/app/data-table/app-data-table';
 import { TableToolbar } from '@/components/app/data-table/table-toolbar';
@@ -22,19 +22,7 @@ import { formatDateTime } from '@/lib/format';
 import { AUDIT_TABLE } from '@/lib/search-params';
 import { useHubTableQuery } from '@/lib/use-table-extra-filters';
 
-/** Audit verbs the hub writes today: the choices of the action filter. */
-export const KNOWN_AUDIT_ACTIONS = [
-  'workspace.created',
-  'workspace.settings_updated',
-  'workspace.deleted',
-  'workspace.delete_denied',
-  'workspace.restored',
-  'secret.key_created',
-  'member.invited',
-  'invitation.accepted',
-  'member.role_changed',
-  'member.removed',
-] as const;
+import { auditDetails, auditTarget, isKnownAuditAction, KNOWN_AUDIT_ACTIONS, type AuditDetail } from './audit-actions';
 
 const NO_ENTRIES: AuditEntry[] = [];
 
@@ -43,6 +31,7 @@ export function AuditLog({ ws }: { ws: string }) {
   const t = useTranslations('audit');
   const format = useFormatter();
   const describe = useDescribeError();
+  const describeDetail = useDescribeDetail();
   const { query: hubQuery } = useHubTableQuery(AUDIT_TABLE);
   const query = useQuery(auditQuery(useHubFetcher(), ws, hubQuery));
   const page = query.data;
@@ -71,32 +60,37 @@ export function AuditLog({ ws }: { ws: string }) {
         id: 'action',
         accessorKey: 'action',
         header: ({ column }) => <DataTableColumnHeader column={column} />,
-        meta: { label: t('columns.action'), options: KNOWN_AUDIT_ACTIONS.map((value) => ({ value, label: value })) },
-        size: 200,
-        cell: ({ row: { original: e } }) => <code className="font-mono text-xs">{e.action}</code>,
+        meta: { label: t('columns.action'), options: KNOWN_AUDIT_ACTIONS.map((value) => ({ value, label: t(`actions.${value}`) })) },
+        size: 240,
+        cell: ({ row: { original: e } }) => <span className="block whitespace-normal">{isKnownAuditAction(e.action) ? t(`actions.${e.action}`) : t('actions.other')}</span>,
       },
       {
         id: 'target',
         accessorKey: 'target',
         header: ({ column }) => <DataTableColumnHeader column={column} />,
         meta: { label: t('columns.target') },
-        size: 160,
-        cell: ({ row: { original: e } }) => <span className="text-muted-foreground block truncate text-xs">{e.target ?? '—'}</span>,
+        size: 180,
+        cell: ({ row: { original: e } }) => {
+          const target = auditTarget(e);
+          return <span className="block truncate">{target === null ? '—' : 'name' in target ? target.name : t(`targets.${target.kind}`)}</span>;
+        },
       },
       {
         id: 'details',
         header: ({ column }) => <DataTableColumnHeader column={column} />,
         meta: { label: t('columns.details') },
-        size: 360,
-        cell: ({ row: { original: e } }) =>
-          Object.keys(e.metadata).length === 0 ? (
+        size: 320,
+        cell: ({ row: { original: e } }) => {
+          const details = auditDetails(e);
+          return details.length === 0 ? (
             <span className="text-muted-foreground">—</span>
           ) : (
-            <code className="font-mono text-xs break-all whitespace-normal">{JSON.stringify(e.metadata)}</code>
-          ),
+            <span className="block whitespace-normal">{details.map((detail) => describeDetail(detail)).join(' · ')}</span>
+          );
+        },
       },
     ],
-    [t, format],
+    [t, format, describeDetail],
   );
 
   const pageCount = page ? Math.ceil(page.total / page.perPage) : -1;
@@ -133,5 +127,27 @@ export function AuditLog({ ws }: { ws: string }) {
         />
       )}
     </Panel>
+  );
+}
+
+function useDescribeDetail(): (detail: AuditDetail) => string {
+  const t = useTranslations('audit.details');
+  const role = useTranslations('shell.role');
+  return useCallback(
+    (detail: AuditDetail) => {
+      switch (detail.kind) {
+        case 'roleChange':
+          return t('roleChange', { from: role(detail.from), to: role(detail.to) });
+        case 'role':
+          return t('role', { role: role(detail.role) });
+        case 'renamed':
+          return t('renamed', { from: detail.from, to: detail.to });
+        case 'timezone':
+          return t('timezone', { from: detail.from, to: detail.to });
+        case 'reason':
+          return t('reason', { reason: detail.reason });
+      }
+    },
+    [t, role],
   );
 }

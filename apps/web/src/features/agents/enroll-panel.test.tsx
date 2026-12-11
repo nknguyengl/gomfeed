@@ -25,7 +25,7 @@ describe('EnrollPanel', () => {
     const fetcher = spied();
     const view = renderWithApp(<EnrollPanel ws={WS} />, { fetcher });
 
-    await user.click(await screen.findByRole('button', { name: 'Tạo token' }));
+    await user.click(await screen.findByRole('button', { name: 'Tạo mã' }));
     expect((await screen.findByTestId('enrollment-command')).textContent).toBe(ENROLLMENT.command);
     expect(screen.getByTestId('enrollment-token').textContent).toBe(ENROLLMENT.token);
     expect(enrollBody(fetcher)).toEqual({});
@@ -36,7 +36,7 @@ describe('EnrollPanel', () => {
 
     view.unmount();
     renderWithApp(<EnrollPanel ws={WS} />);
-    expect(await screen.findByRole('button', { name: 'Tạo token' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Tạo mã' })).toBeTruthy();
     expect(screen.queryByTestId('enrollment')).toBeNull();
     expect(document.body.textContent).not.toContain(ENROLLMENT.token);
   });
@@ -45,7 +45,7 @@ describe('EnrollPanel', () => {
     const user = userEvent.setup();
     renderWithApp(<EnrollPanel ws={WS} />);
 
-    await user.click(await screen.findByRole('button', { name: 'Tạo token' }));
+    await user.click(await screen.findByRole('button', { name: 'Tạo mã' }));
     await screen.findByTestId('enrollment');
     await user.keyboard('{Escape}');
     expect(screen.getByTestId('enrollment')).toBeTruthy();
@@ -60,7 +60,7 @@ describe('EnrollPanel', () => {
     renderWithApp(<EnrollPanel ws={WS} />, { fetcher });
 
     await chooseOption(user, await screen.findByRole('combobox', { name: 'Chủ' }), /Lê Quốc Huy/);
-    await user.click(screen.getByRole('button', { name: 'Tạo token' }));
+    await user.click(screen.getByRole('button', { name: 'Tạo mã' }));
     await screen.findByTestId('enrollment');
     expect(enrollBody(fetcher)).toEqual({ ownerUserId: TEAMMATE_USER });
   });

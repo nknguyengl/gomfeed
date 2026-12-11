@@ -1,6 +1,8 @@
 import { isWritePlatform, type OutreachSettings, OutreachSettingsInput, type SocialAccount, WRITE_PLATFORMS, type WritePlatform } from '@gomfeed/contracts';
 import type { z } from 'zod';
 
+import { percentText, scoreOfPercent } from '@/lib/percent';
+
 /** The outreach settings as edited: the threshold is text until checked, accounts are picked per platform. */
 export interface OutreachSettingsDraft {
   start: number;
@@ -28,7 +30,7 @@ export function outreachSettingsDraftOf(settings: OutreachSettings, accounts: re
     start: settings.activeHours[0],
     end: settings.activeHours[1],
     autoPost: settings.autoPost.enabled,
-    threshold: String(settings.autoPost.threshold),
+    threshold: percentText(settings.autoPost.threshold),
     accounts: picked,
     acceptTos: false,
   };
@@ -45,11 +47,10 @@ export function sameOutreachSettingsDraft(a: OutreachSettingsDraft, b: OutreachS
 export function parseOutreachSettings(draft: OutreachSettingsDraft, tosAccepted: boolean, errorMap?: z.core.$ZodErrorMap): OutreachSettingsResult {
   const errors: OutreachSettingsErrors = {};
   if (draft.start === draft.end) errors.activeHours = { code: 'sameHours' };
-  const text = draft.threshold.trim();
-  const threshold = Number(text);
-  if (text === '' || !Number.isFinite(threshold) || threshold < 0 || threshold > 1) errors.threshold = { code: 'thresholdRange' };
+  const threshold = scoreOfPercent(draft.threshold);
+  if (threshold === null) errors.threshold = { code: 'thresholdRange' };
   if (draft.autoPost && !tosAccepted && !draft.acceptTos) errors.autoPost = { code: 'tosRequired' };
-  if (Object.keys(errors).length > 0) return { ok: false, errors };
+  if (Object.keys(errors).length > 0 || threshold === null) return { ok: false, errors };
 
   const accounts = WRITE_PLATFORMS.map((p) => draft.accounts[p]).filter((id): id is string => !!id);
   const parsed = OutreachSettingsInput.safeParse(

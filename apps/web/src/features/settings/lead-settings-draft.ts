@@ -1,6 +1,8 @@
 import { type LeadLanguage, type LeadSettings, LeadSettingsInput } from '@gomfeed/contracts';
 import type { z } from 'zod';
 
+import { percentText, scoreOfPercent } from '@/lib/percent';
+
 /** The lead settings as typed: lists are tags, numbers are text until checked. */
 export interface LeadSettingsDraft {
   /** The confirmed industry; null until the workspace confirms one. */
@@ -37,7 +39,7 @@ export function leadSettingsDraftOf(settings: LeadSettings): LeadSettingsDraft {
     industryId: settings.industryId,
     keywords: [...settings.keywords],
     excludeKeywords: [...settings.excludeKeywords],
-    minScore: String(settings.minScore),
+    minScore: percentText(settings.minScore),
     staleAfterHours: String(settings.staleAfterHours),
     language: settings.language,
     services: [...settings.serviceProfile.services],
@@ -84,12 +86,11 @@ const ENTRY_OF_FIELD: Partial<Record<LeadSettingsField, 'keyword' | 'service'>> 
  */
 export function parseLeadSettings(draft: LeadSettingsDraft, sourceIds: ReadonlySet<string>, errorMap?: z.core.$ZodErrorMap): LeadSettingsResult {
   const errors: LeadSettingsErrors = {};
-  const score = draft.minScore.trim();
-  const minScore = Number(score);
-  if (score === '' || !Number.isFinite(minScore) || minScore < 0 || minScore > 1) errors.minScore = { code: 'scoreRange' };
+  const minScore = scoreOfPercent(draft.minScore);
+  if (minScore === null) errors.minScore = { code: 'scoreRange' };
   const hours = draft.staleAfterHours.trim();
   if (!/^\d+$/.test(hours) || Number(hours) < 1 || Number(hours) > 720) errors.staleAfterHours = { code: 'hoursRange' };
-  if (Object.keys(errors).length > 0) return { ok: false, errors };
+  if (Object.keys(errors).length > 0 || minScore === null) return { ok: false, errors };
 
   const parsed = LeadSettingsInput.safeParse(
     {

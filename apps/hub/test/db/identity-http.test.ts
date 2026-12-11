@@ -234,6 +234,48 @@ describe('audit', () => {
     });
   });
 
+  it('names each target for people, from today’s rows or the name it was written with', async () => {
+    const owner = await signUp(hub, 'audit-names');
+    const workspaceId = await createWorkspace(owner.browser, 'Named targets');
+    const mate = await addMember(owner.browser, workspaceId, 'audit-mate', 'member');
+    const gone = await signUp(hub, 'audit-gone');
+    const { rows: agentRows } = await systemPool.query<{ id: string }>(
+      `insert into agents (workspace_id, owner_user_id, hostname, os, version, secret_hash, writes) values ($1, $2, 'office-mac', 'darwin', '1.0.0', 'x', true) returning id`,
+      [workspaceId, owner.userId],
+    );
+    const { rows: sourceRows } = await systemPool.query<{ id: string }>(
+      `insert into sources (workspace_id, channel, action, params, backend, every_minutes, label)
+       values ($1, 'facebook', 'group', '{"group":"named"}', 'public', 60, 'Hội mua nhà') returning id`,
+      [workspaceId],
+    );
+    const unknownId = randomUUID();
+    await systemPool.query(
+      `insert into audit_log (workspace_id, actor_type, actor_id, action, target, metadata)
+       values ($1, 'system', null, 'agent.revoked', $2, '{}'),
+              ($1, 'system', null, 'source.updated', $3, '{}'),
+              ($1, 'system', null, 'social_account.deleted', $4, '{"platform":"facebook","handle":"shop.page"}'),
+              ($1, 'system', null, 'member.removed', $4, $5),
+              ($1, 'system', null, 'llm.provider_deleted', $4, '{"kind":"openai","name":"My AI"}'),
+              ($1, 'system', null, 'lead.approved', $4, '{}'),
+              ($1, 'system', null, 'agent.deleted', 'not-a-uuid', '{}')`,
+      [workspaceId, agentRows[0]!.id, sourceRows[0]!.id, unknownId, { userId: gone.userId, role: 'member' }],
+    );
+
+    type Page = { items: { action: string; target: string | null; targetName: string | null }[] };
+    const page = await owner.browser.getJson<Page>(`/api/w/${workspaceId}/audit?perPage=100`);
+    const nameOf = (action: string) => page.items.find((i) => i.action === action)?.targetName;
+    expect(nameOf('member.invited')).toBe(mate.email);
+    expect(nameOf('invitation.accepted')).toBe('audit-mate');
+    expect(nameOf('agent.revoked')).toBe('office-mac');
+    expect(nameOf('source.updated')).toBe('Hội mua nhà');
+    expect(nameOf('social_account.deleted')).toBe('shop.page');
+    expect(nameOf('member.removed')).toBe('audit-gone');
+    expect(nameOf('llm.provider_deleted')).toBe('My AI');
+    expect(nameOf('lead.approved')).toBeNull();
+    expect(nameOf('agent.deleted')).toBeNull();
+    expect(nameOf('workspace.created')).toBeNull();
+  });
+
   it('refuses operators', async () => {
     const owner = await signUp(hub, 'audit-owner');
     const workspaceId = await createWorkspace(owner.browser, 'Closed');

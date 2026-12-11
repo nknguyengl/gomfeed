@@ -43,7 +43,7 @@ describe('MemberLinks', () => {
     const telegram = await region('Telegram');
     expect(telegram.getByRole('status').textContent).toBe('Nhờ quản trị viên kết nối Telegram.');
     expect(telegram.queryByRole('button', { name: 'Lấy mã liên kết Telegram' })).toBeNull();
-    expect(screen.getByText('Chưa có chat nào liên kết với tư cách thành viên của bạn.')).toBeTruthy();
+    expect(screen.getByText('Bạn chưa liên kết chat nào.')).toBeTruthy();
     expect(screen.queryByRole('region', { name: 'Discord' })).toBeNull();
     expect(screen.queryByRole('region', { name: 'Zalo' })).toBeNull();
   });
@@ -66,7 +66,7 @@ describe('MemberLinks', () => {
     expect(callsTo(fetcher, '/me/links/codes', 'POST').map(([, init]) => JSON.parse(String(init?.body)))).toEqual([{ channel: 'telegram' }]);
     expect(box.getByTestId('link-code-value').textContent).toBe(LINK_CODE);
     expect(box.getByRole('link', { name: 'Mở trong Telegram' }).getAttribute('href')).toBe(`https://t.me/gomfeed_studio_bot?start=${LINK_CODE}`);
-    expect(box.getByText(/tới @gomfeed_studio_bot/).textContent).toBe(`hoặc gửi /link ${LINK_CODE} tới @gomfeed_studio_bot`);
+    expect(box.getByText(/cho @gomfeed_studio_bot/).textContent).toBe(`hoặc gõ đúng dòng /link ${LINK_CODE} rồi gửi cho @gomfeed_studio_bot`);
     expect(box.getByTestId('link-code-left').textContent).toMatch(/^hết hạn sau (10:00|9:5\d)$/);
     expect(telegram.getByRole('button', { name: 'Lấy mã mới' })).toBeTruthy();
     // The Discord section keeps its own state.
@@ -80,7 +80,7 @@ describe('MemberLinks', () => {
     await user.click(discord.getByRole('button', { name: 'Lấy mã liên kết Discord' }));
     const box = within(await discord.findByTestId('link-code'));
     expect(box.queryByRole('link')).toBeNull();
-    expect(box.getByText(/trong Gomfeed Studio/).textContent).toBe(`chạy /link code:${LINK_CODE} trong Gomfeed Studio`);
+    expect(box.getByText(/trong Gomfeed Studio/).textContent).toBe(`trong Gomfeed Studio, gõ đúng dòng /link code:${LINK_CODE} vào ô chat rồi gửi`);
   });
 
   it(
@@ -147,7 +147,7 @@ describe('MemberLinks', () => {
     renderWithApp(<MemberLinks ws={WS} />, { fetcher: hub(() => ({ ...discordLinked, items: discordLinked.items.map((link) => ({ ...link, blocked: true })) })) });
     const row = within(await screen.findByTestId('link-discord'));
     expect(row.getByText('Đóng tin nhắn riêng')).toBeTruthy();
-    expect(screen.getByText(/Bot không gửi được tin nhắn riêng cho bạn/)).toBeTruthy();
+    expect(screen.getByText(/Bot không nhắn riêng cho bạn được/)).toBeTruthy();
     expect(screen.queryByText(/Bạn đã chặn bot/)).toBeNull();
   });
 
@@ -159,7 +159,7 @@ describe('MemberLinks', () => {
     await user.click(zalo.getByRole('button', { name: 'Lấy mã liên kết Zalo' }));
     const box = within(await zalo.findByTestId('link-code'));
     expect(box.queryByRole('link')).toBeNull();
-    expect(box.getByText(/Gomfeed Studio/).textContent).toBe(`Trong Zalo, mở chat riêng với bot Gomfeed Studio rồi gửi /link ${LINK_CODE}`);
+    expect(box.getByText(/Gomfeed Studio/).textContent).toBe(`Trong Zalo, mở chat riêng với bot Gomfeed Studio, chép nguyên dòng /link ${LINK_CODE} rồi gửi cho bot`);
   });
 
   it('shows a Zalo link that Zalo refuses messages to, with the fix', async () => {

@@ -22,7 +22,6 @@ export function AgentWritesBadge({ writes, hostname }: { writes: boolean; hostna
           {t.rich('howTo', {
             hostname,
             b: (chunks) => <span className="text-foreground font-medium">{chunks}</span>,
-            code: (chunks) => <code className="font-mono">{chunks}</code>,
           })}
         </span>
       )}

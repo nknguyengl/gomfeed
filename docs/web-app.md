@@ -141,8 +141,18 @@ The same list on `/kit` names every edit to CLI-generated files: the DS sizes, f
 - Write Vietnamese in the product voice: short, verb first, not translated word for word from the English prototype.
 - The user guides in `content/docs/` are written in the same voice, use the exact UI labels from `messages/` in bold, and are kept in both languages.
 - Never name the software that reads a source, in copy or in code. Say how it is read: `sources.reads.public` ("Nguồn công khai") or `sources.reads.account` ("Đọc bằng tài khoản của bạn"). `src/test/conventions.test.ts` fails on the names.
+- Never show a raw error. Say what happened and what to do in the sentence; an error code, a job id or the hub's own message goes only behind **Chi tiết** / **Details** (`FormAlert` and the `details` of `describe-error`). No code, id or command sits in a sentence a seller reads.
+- Write the brand as "Gomfeed" (lowercase `gomfeed` only inside a command). Vietnamese puts the tone mark on the main vowel: hủy, xóa, khóa, hóa, tùy.
+- Scores are 0–1 in the API and the database, and shown and typed as a percent (`src/lib/percent.ts`).
 
-Glossary (a seller never reads "lead" or "hub" in Vietnamese; `messages.test.ts` enforces it outside the operators' `admin` and `signals` namespaces, which keep the technical terms):
+`src/i18n/messages.test.ts` enforces the wording outside the operators' `admin`, `signals` and `kit` namespaces, which keep the technical terms:
+
+- a seller never reads "lead" or "hub" in Vietnamese, nor "hub" in English;
+- Vietnamese seller strings carry none of workspace, token, slug, IANA, LLM, prompt, ngưỡng, UUID, JSON, API, webhook, cron, backend, proxy, cookie, except the keys listed, each with its reason, in `TECHNICAL_WORD_ALLOWED`;
+- no "(Mã: …)" / "(Code: …)" in a sentence, the brand is never "Gom Feed", and Vietnamese never spells huỷ, xoá, khoá, hoá, tuỳ;
+- every audit action in `features/audit/audit-actions.ts` and every job kind has its sentence in both languages.
+
+Glossary:
 
 | English | Tiếng Việt |
 |---|---|
@@ -151,13 +161,23 @@ Glossary (a seller never reads "lead" or "hub" in Vietnamese; `messages.test.ts`
 | Leads | Khách tiềm năng |
 | Outreach | Tiếp cận |
 | Replies | Phản hồi |
-| Agents | Agent |
+| Agents (the screen) | Agent: only the screen's name; a sentence says "máy" or "máy chạy Gomfeed" |
+| Agent, computer (in a sentence) | Máy; the desktop app is "ứng dụng Gomfeed trên máy tính" |
+| Enrollment / connection code | Mã đăng ký (new computer), mã kết nối ("Cấp lại mã kết nối") |
 | Accounts | Tài khoản |
+| Ramp-up (a new account posts at half its limits) | Tài khoản mới: "đăng một nửa hạn mức" |
+| Posting limits, budget | Hạn mức (đăng) |
+| Comment (what Gomfeed posts) | Bình luận |
+| Reply (what the customer answers) | Phản hồi; "trả lời" only in "soạn trả lời", "bản nháp trả lời" |
 | Members | Thành viên |
-| Workspace | Không gian làm việc |
-| Run | Lượt chạy |
+| Member role | Nhân viên |
+| Workspace | Không gian làm việc (never "workspace" in Vietnamese) |
+| Integrations (the bots page) | Thông báo qua chat |
+| Run | Lượt chạy (a read of a source; a computer's job is "việc") |
 | Draft | Bản nháp |
-| Claim | Nhận xử lý |
+| Claim / handler | Nhận xử lý / Người xử lý |
+| File | File (not "tệp") |
+| Brand | Gomfeed |
 
 Lead statuses are translated under `states.leadStatus`, one entry per value of `LEAD_STATUSES` in `@gomfeed/contracts`.
 
@@ -171,7 +191,7 @@ Filters and the open row live in the URL, so a link or a reload shows the same s
 - `since` keeps a preset (`24h`, `7d`, `30d`, `all`). The cut-off is computed when the list is read.
 - The open row (`item`, `lead`) and the add-source sheet (`new`) push a history entry, so Back closes them. The open row accepts only a uuid, lowercased; anything else reads as no selection.
 - Leads filter by stage (`all`, `review`, `pending`, `posted`, `closed`). `src/lib/lead-stage.ts` maps each stage to contract statuses; a test checks that each status sits in exactly one stage.
-- The audit log filters by one `action`, a dotted verb; anything else reads as no filter.
+- The audit log filters by one `action`, a dotted verb; anything else reads as no filter. The filter and the rows show each action as a sentence (`audit.actions.*`), the target by the name the hub returns (`targetName`) and the metadata as plain details (`features/audit/audit-actions.ts`).
 
 ## Data layer
 

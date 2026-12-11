@@ -17,6 +17,7 @@ import {
 } from '@gomfeed/contracts';
 
 import { isHubError } from '@/data/hub/errors';
+import { facebookGroupOf } from '@/lib/facebook-group';
 
 export const EVERY_MIN = 5;
 export const EVERY_MAX = 7 * 24 * 60;
@@ -109,7 +110,9 @@ export function validateDraft(draft: SourceDraft, accounts: readonly SocialAccou
 
   const params: Record<string, string> = {};
   for (const p of spec.params) {
-    const value = (draft.params[p.name] ?? '').trim();
+    const raw = draft.params[p.name] ?? '';
+    // A Facebook group may be pasted as its whole link; the source keeps only the group part.
+    const value = draft.channel === 'facebook' && p.name === 'group' ? facebookGroupOf(raw) : raw.trim();
     if (value === '') {
       if (p.required) errors[`param.${p.name}`] = { key: 'required' };
       continue;

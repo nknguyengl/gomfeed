@@ -203,7 +203,7 @@ function LeadSettingsFields({ ws, settings, sources }: { ws: string; settings: L
             <div className="grid gap-4 sm:grid-cols-2">
               <FormField label={t('minScore')} error={issueText(errors.minScore)} description={t('minScoreHint')}>
                 {(control) => (
-                  <Input {...control} type="number" inputMode="decimal" min={0} max={1} step={0.05} value={draft.minScore} onChange={(e) => edit({ minScore: e.target.value })} />
+                  <Input {...control} type="number" inputMode="decimal" min={0} max={100} step={1} value={draft.minScore} onChange={(e) => edit({ minScore: e.target.value })} />
                 )}
               </FormField>
               <FormField label={t('staleAfterHours')} error={issueText(errors.staleAfterHours)} description={t('staleAfterHoursHint')}>

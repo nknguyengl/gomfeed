@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { HubFetcher } from '@/data/hub/fetcher';
 import { createFakeFetcher } from '@/test/fake-fetcher';
 import { AGENT_JOBS } from '@/test/fixtures/agent-jobs';
+import { fixtureId, ID_PREFIX } from '@/test/fixtures/workspace';
 import { renderWithApp } from '@/test/render';
 import { TEST_WORKSPACE_ID } from '@/test/workspace';
 
@@ -35,6 +36,22 @@ describe('AgentJobsTable', () => {
     await waitFor(() => expect(rows().find((row) => row.textContent?.includes('Thất bại'))?.textContent).toContain('mac-mini-02'));
   });
 
+  it('names a removed computer and Chrome\'s first profile in words, and shows no job id', async () => {
+    const base = createFakeFetcher();
+    const job = { ...AGENT_JOBS.items[0]!, agentId: fixtureId(ID_PREFIX.agent, 0xffe), profile: 'Default' };
+    const fetcher: HubFetcher = (path, init) =>
+      path.includes('/agent-jobs?')
+        ? Promise.resolve(new Response(JSON.stringify({ items: [job], total: 1, page: 1, perPage: 20 }), { status: 200, headers: { 'content-type': 'application/json' } }))
+        : base(path, init);
+    renderWithApp(<AgentJobsTable ws={WS} />, { fetcher });
+    await loaded();
+    const [row] = rows();
+    expect(row?.textContent).toContain('Máy đã gỡ');
+    expect(row?.textContent).toContain('Mặc định');
+    expect(row?.textContent).not.toContain(job.id.slice(0, 8));
+    expect(row?.textContent).not.toContain(job.agentId.slice(0, 8));
+  });
+
   it('reads its filters under the jobs prefix and leaves the plain keys to the agents table', async () => {
     const fetcher = vi.fn<HubFetcher>(createFakeFetcher());
     renderWithApp(<AgentJobsTable ws={WS} />, { fetcher, searchParams: '?state=queued&jobs.state=failed' });
@@ -50,7 +67,7 @@ describe('AgentJobsTable', () => {
     const kind = AGENT_JOBS.items[0]!.kind;
     renderWithApp(<AgentJobsTable ws={WS} />, { fetcher, onUrlUpdate, searchParams: '?page=4&jobs.page=2&jobs.perPage=10' });
     await loaded();
-    await user.click(columnFilter('Loại'));
+    await user.click(columnFilter('Việc'));
     expect(kind).toBe('read.feed');
     // The seller picks the kind by its name, and the URL and the hub keep the wire value.
     await user.click(await screen.findByRole('option', { name: 'Đọc bảng tin' }));
@@ -67,7 +84,7 @@ describe('AgentJobsTable', () => {
     const fetcher = vi.fn<HubFetcher>(createFakeFetcher());
     renderWithApp(<AgentJobsTable ws={WS} />, { fetcher, onUrlUpdate });
     await loaded();
-    await user.click(within(table()).getByRole('button', { name: 'Xong' }));
+    await user.click(within(table()).getByRole('button', { name: 'Xong lúc' }));
     await user.click(await screen.findByRole('menuitemcheckbox', { name: 'Giảm dần' }));
     await waitFor(() => expect(lastJobCall(fetcher).get('sort')).toBe('finishedAt.desc'));
     expect(lastUrl(onUrlUpdate).get('jobs.sort')).toBe('finishedAt.desc');

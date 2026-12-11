@@ -43,7 +43,7 @@ describe('OutreachBudgets', () => {
     expect(within(table).getAllByRole('row').slice(1)).toHaveLength(OUTREACH_BUDGETS.items.length);
 
     const sales = rowOf('sales-01');
-    expect(sales.getByText('2/giờ · 8/ngày · cách 15 phút ±10')).toBeTruthy();
+    expect(sales.getByText('2/giờ · 8/ngày · cách nhau khoảng 15 phút')).toBeTruthy();
     expect(sales.getByText('mặc định')).toBeTruthy();
     expect(sales.getByTestId('budget-used').textContent).toBe('1/2 giờ qua4/8 hôm nay');
     expect(sales.getByText('Sẵn sàng')).toBeTruthy();
@@ -56,17 +56,17 @@ describe('OutreachBudgets', () => {
     // During the ramp-up the account posts at half its limits.
     const threads = rowOf('studio.demo');
     expect(threads.getByTestId('budget-used').textContent).toBe('1/1 giờ qua3/6 hôm nay');
-    expect(threads.getByText('Hết lượt trong 24 giờ')).toBeTruthy();
+    expect(threads.getByText('Hết lượt đăng trong 24 giờ')).toBeTruthy();
     expect(threads.getByText(/^Nửa hạn mức đến/)).toBeTruthy();
 
-    expect(rowOf('gomfeed_scout').getByText('Đã tắt chạy đà')).toBeTruthy();
+    expect(rowOf('gomfeed_scout').getByText('Đã tắt nửa hạn mức cho tài khoản mới')).toBeTruthy();
   });
 
   it('turns the ramp-up off keeping the default limits', async () => {
     const user = userEvent.setup();
     const fetcher = recording();
     renderWithApp(<OutreachBudgets ws={WS} />, { fetcher });
-    await user.click(await screen.findByRole('checkbox', { name: 'Chạy đà cho sales-01' }));
+    await user.click(await screen.findByRole('checkbox', { name: 'Tài khoản mới: nửa hạn mức cho sales-01' }));
     await waitFor(() => expect(bodyOf(fetcher, `/outreach/budgets/${ACCOUNT_ID.facebookSales}`)).toEqual({ limits: null, rampUp: false }));
   });
 
@@ -74,14 +74,14 @@ describe('OutreachBudgets', () => {
     const user = userEvent.setup();
     const fetcher = recording();
     renderWithApp(<OutreachBudgets ws={WS} />, { fetcher });
-    await user.click(await screen.findByRole('checkbox', { name: 'Chạy đà cho northside_ops' }));
+    await user.click(await screen.findByRole('checkbox', { name: 'Tài khoản mới: nửa hạn mức cho northside_ops' }));
     await waitFor(() => expect(bodyOf(fetcher, `/outreach/budgets/${ACCOUNT_ID.xOps}`)).toEqual({ limits: CUSTOM_LIMITS, rampUp: false }));
   });
 
   it('says why the hub refused the change', async () => {
     const user = userEvent.setup();
     renderWithApp(<OutreachBudgets ws={WS} />, { fetcher: refuse });
-    await user.click(await screen.findByRole('checkbox', { name: 'Chạy đà cho sales-01' }));
+    await user.click(await screen.findByRole('checkbox', { name: 'Tài khoản mới: nửa hạn mức cho sales-01' }));
     expect(await screen.findByRole('alert')).toBeTruthy();
   });
 
@@ -91,7 +91,7 @@ describe('OutreachBudgets', () => {
     renderWithApp(<OutreachBudgets ws={WS} />, { fetcher });
     await user.click(await screen.findByRole('button', { name: 'Sửa hạn mức của sales-01' }));
     const dialog = within(await screen.findByRole('alertdialog', { name: 'Hạn mức đăng của sales-01' }));
-    expect(dialog.getByText('Mặc định của Facebook: 2/giờ · 8/ngày · cách 15 phút ±10.')).toBeTruthy();
+    expect(dialog.getByText('Mặc định của Facebook: 2/giờ · 8/ngày · cách nhau khoảng 15 phút.')).toBeTruthy();
     expect(dialog.queryByRole('button', { name: 'Khôi phục mặc định' })).toBeNull();
 
     const perHour = dialog.getByRole('textbox', { name: 'Mỗi giờ' });

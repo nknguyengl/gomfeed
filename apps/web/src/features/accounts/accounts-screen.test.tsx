@@ -64,7 +64,7 @@ describe('AccountsScreen', () => {
 
     const x = rowOf('northside_ops');
     expect(x.getByText(/^Khóa tới/)).toBeTruthy();
-    expect(x.getByText('1 lần checkpoint')).toBeTruthy();
+    expect(x.getByText('1 lần bị yêu cầu xác minh')).toBeTruthy();
     expect(x.getByText('48 lượt/ngày, mọi giờ')).toBeTruthy();
     expect(rowOf('gomfeed_scout').getByText('Chưa ai')).toBeTruthy();
   });
@@ -183,18 +183,21 @@ describe('AccountsScreen', () => {
     expect(fetcher.mock.calls.some(([path, init]) => path.endsWith(`/accounts/${ACCOUNT_ID.redditMain}`) && init?.method === 'DELETE')).toBe(true);
   });
 
-  it('queues a test read of the chosen feed and points at the job', async () => {
+  it('queues a test read of the chosen feed and points at the Agents page', async () => {
     const user = userEvent.setup();
     const fetcher = recording();
     renderWithApp(<Screen />, { fetcher });
     await user.click(await screen.findByRole('button', { name: 'Thao tác khác với northside_ops' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Đọc thử bằng northside_ops' }));
     const dialog = within(await screen.findByRole('dialog'));
-    await chooseOption(user, 'Dòng thời gian', 'Đang theo dõi');
-    await user.click(dialog.getByRole('button', { name: 'Xếp lượt đọc' }));
+    await chooseOption(user, 'Bảng tin nào', 'Đang theo dõi');
+    await user.click(dialog.getByRole('button', { name: 'Đọc thử' }));
 
-    expect((await dialog.findByRole('status')).textContent).toContain(TEST_READ_JOB_ID.slice(0, 8));
-    expect(dialog.getByRole('link', { name: 'Theo dõi ở Việc gần đây' }).getAttribute('href')).toBe(`/w/${WS}/agents`);
+    const status = await dialog.findByRole('status');
+    expect(status.textContent).toContain('Đã gửi lệnh đọc thử.');
+    // The job id means nothing to a seller.
+    expect(status.textContent).not.toContain(TEST_READ_JOB_ID.slice(0, 8));
+    expect(dialog.getByRole('link', { name: 'Xem ở trang Agent' }).getAttribute('href')).toBe(`/w/${WS}/agents`);
     expect(bodyOf(fetcher, 'POST', `/accounts/${ACCOUNT_ID.xOps}/test-read`)).toEqual({ feed: { source: 'x.feed', type: 'following' }, limit: 20 });
   });
 
@@ -204,10 +207,26 @@ describe('AccountsScreen', () => {
     await user.click(await screen.findByRole('button', { name: 'Thao tác khác với sales-01' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Đọc thử bằng sales-01' }));
     const dialog = within(await screen.findByRole('dialog'));
-    const submit = dialog.getByRole('button', { name: 'Xếp lượt đọc' }) as HTMLButtonElement;
+    const submit = dialog.getByRole('button', { name: 'Đọc thử' }) as HTMLButtonElement;
     expect(submit.disabled).toBe(true);
-    await user.type(dialog.getByRole('textbox', { name: 'ID hoặc slug của nhóm' }), 'saigonsellers');
+    await user.type(dialog.getByRole('textbox', { name: 'Link hoặc tên nhóm' }), 'saigonsellers');
     expect(submit.disabled).toBe(false);
+  });
+
+  it('reads the group from a pasted group link', async () => {
+    const user = userEvent.setup();
+    const fetcher = recording();
+    renderWithApp(<Screen />, { fetcher });
+    await user.click(await screen.findByRole('button', { name: 'Thao tác khác với sales-01' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Đọc thử bằng sales-01' }));
+    const dialog = within(await screen.findByRole('dialog'));
+    await user.type(dialog.getByRole('textbox', { name: 'Link hoặc tên nhóm' }), 'https://m.facebook.com/groups/saigonsellers/?ref=share');
+    await user.click(dialog.getByRole('button', { name: 'Đọc thử' }));
+    await dialog.findByRole('status');
+    expect(bodyOf(fetcher, 'POST', `/accounts/${ACCOUNT_ID.facebookSales}/test-read`)).toEqual({
+      feed: { source: 'facebook.group', group: 'saigonsellers' },
+      limit: 20,
+    });
   });
 
   it('offers no checkboxes to a member who cannot manage accounts', async () => {
@@ -224,10 +243,10 @@ describe('AccountsScreen', () => {
     await user.click(screen.getByRole('checkbox', { name: 'Chọn sales-01' }));
     await user.click(screen.getByRole('checkbox', { name: 'Chọn tuyen-dung-td' }));
     const bar = screen.getByRole('region', { name: 'Đã chọn 2 trên trang này' });
-    await user.click(within(bar).getByRole('button', { name: 'Gán agent' }));
+    await user.click(within(bar).getByRole('button', { name: 'Gán máy' }));
 
-    const dialog = await screen.findByRole('dialog', { name: 'Gán 2 tài khoản cho agent' });
-    expect(dialog.textContent).toContain('Gomfeed tự chọn hồ sơ còn trống');
+    const dialog = await screen.findByRole('dialog', { name: 'Gán 2 tài khoản cho máy' });
+    expect(dialog.textContent).toContain('Gomfeed tự chọn hồ sơ trình duyệt còn trống');
     const confirm = within(dialog).getByRole('button', { name: 'Gán' });
     await waitFor(() => expect(confirm.hasAttribute('disabled')).toBe(false));
     await user.click(confirm);
@@ -239,7 +258,7 @@ describe('AccountsScreen', () => {
     });
     const skipped = await screen.findByRole('list', { name: '1 tài khoản chưa được gán' });
     expect(skipped.textContent).toContain('sales-01');
-    expect(skipped.textContent).toContain('đã ở agent này');
+    expect(skipped.textContent).toContain('đã ở máy này');
     // The selection did its job.
     expect(screen.queryByRole('region', { name: /^Đã chọn/ })).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Đóng' }));

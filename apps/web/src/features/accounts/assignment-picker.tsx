@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 
 import { FormField } from '@/components/app/form-field';
 import { OptionSelect, type SelectOption } from '@/components/app/option-select';
+import { useProfileName } from '@/lib/agent-display';
 
 const UNASSIGNED = '';
 
@@ -36,6 +37,7 @@ export interface AssignmentPickerProps {
  */
 export function AssignmentPicker({ agents, value, onChange }: AssignmentPickerProps) {
   const t = useTranslations();
+  const profileName = useProfileName();
   const active = agents.filter((agent) => agent.status !== 'revoked');
   const agentOptions = useAgentOptions(agents);
   const chosen = value ? active.find((agent) => agent.id === value.agentId) : undefined;
@@ -64,7 +66,7 @@ export function AssignmentPicker({ agents, value, onChange }: AssignmentPickerPr
               className="w-full"
               value={value.profile}
               onValueChange={(profile) => onChange({ agentId: chosen.id, profile })}
-              options={chosen.profiles.map((profile) => ({ value: profile, label: profile }))}
+              options={chosen.profiles.map((profile) => ({ value: profile, label: profileName(profile) }))}
             />
           )}
         </FormField>

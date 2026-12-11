@@ -54,7 +54,7 @@ describe('WorkspaceSettingsForm', () => {
     await user.type(zone, 'Mars/Olympus');
     await user.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));
     expect(await screen.findByText('Bắt buộc')).toBeTruthy();
-    expect(screen.getByText('Chọn một múi giờ IANA có thật, ví dụ Asia/Ho_Chi_Minh')).toBeTruthy();
+    expect(screen.getByText('Chọn múi giờ trong danh sách, ví dụ Asia/Ho_Chi_Minh (giờ Việt Nam)')).toBeTruthy();
     expect(patches(fetcher)).toEqual([]);
   });
 
@@ -77,7 +77,9 @@ describe('WorkspaceSettingsForm', () => {
     expect(await screen.findByRole('textbox', { name: 'Tên' })).toHaveProperty('readOnly', true);
     expect(screen.queryByRole('button', { name: 'Lưu thay đổi' })).toBeNull();
     expect(screen.getByText('Chỉ chủ sở hữu và quản trị viên được đổi các cài đặt này.')).toBeTruthy();
-    expect(screen.getByText(WORKSPACE_SETTINGS.slug)).toBeTruthy();
+    // The last update is shown in words; the internal slug is not a seller's concern.
+    expect(screen.getByText(/^Cập nhật lần cuối /)).toBeTruthy();
+    expect(screen.queryByText(WORKSPACE_SETTINGS.slug, { exact: false })).toBeNull();
   });
 
   it('offers a retry when the settings cannot be read', async () => {

@@ -52,7 +52,7 @@ const isFuture = (at: string | null, now: number) => at !== null && Date.parse(a
 
 function useLimitsSummary() {
   const t = useTranslations('outreach.budgets');
-  return (limits: WriteLimits) => t('summary', { perHour: limits.perHour, perDay: limits.perDay, gap: limits.minGapMinutes, jitter: limits.jitterMinutes });
+  return (limits: WriteLimits) => t('summary', { perHour: limits.perHour, perDay: limits.perDay, gap: limits.minGapMinutes });
 }
 
 function BudgetState({ budget, now }: { budget: OutreachBudget; now: number }) {

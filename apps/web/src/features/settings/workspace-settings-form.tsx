@@ -92,11 +92,7 @@ function SettingsFields({ ws, settings }: { ws: string; settings: WorkspaceSetti
             </FormField>
             <TimeZoneOptions />
             <p className="text-muted-foreground text-xs">
-              {t.rich('meta', {
-                slug: settings.slug,
-                at: formatDateTime(format, settings.updatedAt),
-                code: (chunks) => <code className="font-mono">{chunks}</code>,
-              })}
+              {t('meta', { at: formatDateTime(format, settings.updatedAt) })}
             </p>
             {canEdit ? (
               <div>

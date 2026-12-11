@@ -4,6 +4,7 @@ import { auditLog } from '../../../platform/db/platform-schema.ts';
 import type { Tx } from '../../../platform/db/with-tenant.ts';
 import { readPage, totalOver } from '../../../platform/paging.ts';
 import { user } from '../schema.ts';
+import { auditTargetNames } from './audit-target-names.ts';
 
 /** Rows written before sources stopped naming their reader carry its name; members get today's value. */
 const LEGACY_BACKENDS: Record<string, string> = { rsshub: 'public', opencli: 'account' };
@@ -48,8 +49,15 @@ export async function readAuditPage(tx: Tx, workspaceId: string, query: AuditQue
       return row?.n ?? 0;
     },
   });
+  const targetNames = await auditTargetNames(tx, workspaceId, rows);
   return AuditPage.parse({
-    items: rows.map(({ total: _total, at, actorName, ...row }) => ({ ...row, metadata: memberMetadata(row.metadata), at: at.toISOString(), actorName: actorName ?? null })),
+    items: rows.map(({ total: _total, at, actorName, ...row }, i) => ({
+      ...row,
+      metadata: memberMetadata(row.metadata),
+      at: at.toISOString(),
+      actorName: actorName ?? null,
+      targetName: targetNames[i] ?? null,
+    })),
     total,
     page: query.page,
     perPage: query.perPage,

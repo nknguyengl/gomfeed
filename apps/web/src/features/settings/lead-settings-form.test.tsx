@@ -29,7 +29,7 @@ describe('LeadSettingsForm', () => {
     renderWithApp(<LeadSettingsForm ws={WS} />);
     const keywords = await screen.findByRole('list', { name: 'Từ khóa' });
     expect(within(keywords).getAllByRole('listitem').map((item) => item.textContent)).toEqual(LEAD_SETTINGS.keywords);
-    expect(screen.getByRole('spinbutton', { name: 'Điểm tối thiểu (0–1)' })).toHaveProperty('value', '0.6');
+    expect(screen.getByRole('spinbutton', { name: 'Điểm tối thiểu để soạn trả lời (%)' })).toHaveProperty('value', '60');
     await waitFor(() => expect(screen.getByRole('combobox', { name: 'Người nhận khách từ Nhóm tuyển dụng chính' }).textContent).toContain('Lê Quốc Huy'));
     expect(screen.getByRole('combobox', { name: 'Người nhận khách từ Reddit · bảng tin' }).textContent).toContain('Kho chung');
   });
@@ -38,10 +38,10 @@ describe('LeadSettingsForm', () => {
     const user = userEvent.setup();
     const fetcher = recording();
     renderWithApp(<LeadSettingsForm ws={WS} />, { fetcher });
-    const score = await screen.findByRole('spinbutton', { name: 'Điểm tối thiểu (0–1)' });
+    const score = await screen.findByRole('spinbutton', { name: 'Điểm tối thiểu để soạn trả lời (%)' });
     expect(screen.getByRole('button', { name: 'Lưu cài đặt' }).matches(':disabled')).toBe(true);
     await user.clear(score);
-    await user.type(score, '0.8');
+    await user.type(score, '80');
     await chooseOption(user, screen.getByRole('combobox', { name: 'Người nhận khách từ Reddit · bảng tin' }), TEST_ME.user.name);
     await user.click(screen.getByRole('button', { name: 'Lưu cài đặt' }));
     await waitFor(() => expect(toast).toHaveBeenCalledWith('Đã lưu cài đặt khách tiềm năng'));
@@ -71,11 +71,11 @@ describe('LeadSettingsForm', () => {
     const user = userEvent.setup();
     const fetcher = recording();
     renderWithApp(<LeadSettingsForm ws={WS} />, { fetcher });
-    const score = await screen.findByRole('spinbutton', { name: 'Điểm tối thiểu (0–1)' });
+    const score = await screen.findByRole('spinbutton', { name: 'Điểm tối thiểu để soạn trả lời (%)' });
     await user.clear(score);
-    await user.type(score, '2');
+    await user.type(score, '200');
     await user.click(screen.getByRole('button', { name: 'Lưu cài đặt' }));
-    expect(await screen.findByText('Nhập một số từ 0 đến 1')).toBeTruthy();
+    expect(await screen.findByText('Nhập một số từ 0 đến 100')).toBeTruthy();
     expect(puts(fetcher)).toEqual([]);
   });
 

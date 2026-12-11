@@ -3,6 +3,7 @@
 import type { Channel, Source, SourceRun, SystemSourceSummary } from '@gomfeed/contracts';
 import { type QueryClient, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowRightIcon } from 'lucide-react';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 
@@ -457,7 +458,12 @@ function NothingFound({ ws, read }: { ws: string; read: number }) {
           {t('sources')}
         </LinkButton>
       </div>
-      <p className="text-muted-foreground text-sm">{t('agent')}</p>
+      <p className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-sm">
+        <span>{t('agent')}</span>
+        <Link href={`/w/${ws}/agents/enroll`} className="text-link font-medium underline-offset-4 hover:underline">
+          {t('install')}
+        </Link>
+      </p>
     </Card>
   );
 }

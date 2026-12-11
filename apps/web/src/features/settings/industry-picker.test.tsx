@@ -44,6 +44,8 @@ describe('IndustryPicker', () => {
     await user.click(screen.getByRole('button', { name: 'Gợi ý ngành' }));
     const card = await screen.findByRole('region', { name: 'Ngành có sẵn phù hợp' });
     expect(within(card).getByText(INDUSTRY.nameVi)).toBeTruthy();
+    // The definition is English, written for scoring: a Vietnamese seller does not see it.
+    expect(within(card).queryByText(INDUSTRY.leadDefinition, { exact: false })).toBeNull();
     await user.click(within(card).getByRole('button', { name: 'Dùng ngành này' }));
     expect(toast).toHaveBeenCalledWith('Đã chọn ngành, lưu cài đặt để áp dụng');
     expect(tagsOf('Từ khóa')).toEqual(INDUSTRY.defaultKeywords);
@@ -53,6 +55,15 @@ describe('IndustryPicker', () => {
     expect(put).toMatchObject({ industryId: INDUSTRY.id, keywords: INDUSTRY.defaultKeywords });
     expect(put.serviceProfile.services).toEqual(INDUSTRY.defaultServiceProfile.services);
     expect(bodiesOf(fetcher, 'POST', '/industries/suggest/stream')).toEqual([{ description: 'Nhận làm app và website theo yêu cầu' }]);
+  });
+
+  it('shows who is a lead in English to an English reader', async () => {
+    const user = userEvent.setup();
+    renderWithApp(<LeadSettingsForm ws={WS} />, { fetcher: hub({ 'GET /topics': () => Response.json(NO_INDUSTRY) }), locale: 'en' });
+    await user.type(await screen.findByRole('textbox', { name: 'What do you sell, which customers do you look for?' }), 'We build apps and websites to order');
+    await user.click(screen.getByRole('button', { name: 'Suggest an industry' }));
+    const card = await screen.findByRole('region', { name: 'A matching industry' });
+    expect(within(card).getByText(`Who is a lead: ${INDUSTRY.leadDefinition}`)).toBeTruthy();
   });
 
   it('fills empty exclude keywords from the industry, and keeps the ones the draft has', async () => {

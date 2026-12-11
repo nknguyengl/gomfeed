@@ -53,9 +53,9 @@ describe('OutreachSettingsForm', () => {
     await user.click(tos);
     expect(isDisabled(autoPostBox())).toBe(false);
     await user.click(autoPostBox());
-    const threshold = screen.getByRole('spinbutton', { name: 'Ngưỡng tự đăng (0–1)' });
+    const threshold = screen.getByRole('spinbutton', { name: 'Điểm tối thiểu để tự đăng (%)' });
     await user.clear(threshold);
-    await user.type(threshold, '0.9');
+    await user.type(threshold, '90');
     await chooseOption(user, screen.getByRole('combobox', { name: 'Tài khoản tự đăng cho facebook' }), 'sales-01 — Facebook bán hàng');
     await user.click(screen.getByRole('button', { name: 'Lưu cài đặt' }));
 

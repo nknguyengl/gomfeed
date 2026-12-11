@@ -102,6 +102,14 @@ describe('validateDraft', () => {
     expect(errorsOf('x'.repeat(100))['param.q']).toBeUndefined();
   });
 
+  it('keeps only the group part of a pasted Facebook group link', () => {
+    const group = draftFor('facebook', 'group');
+    const result = validateDraft({ ...group, params: { group: 'https://www.facebook.com/groups/hoichushop/?ref=share' } }, ACCOUNTS);
+    expect(result.ok && result.input.params).toEqual({ group: 'hoichushop' });
+    const plain = validateDraft({ ...group, params: { group: ' hoichushop ' } }, ACCOUNTS);
+    expect(plain.ok && plain.input.params).toEqual({ group: 'hoichushop' });
+  });
+
   it('refuses a backend the action does not offer', () => {
     const result = validateDraft({ ...draftFor('x', 'feed'), backend: 'public' }, ACCOUNTS);
     expect(result.ok === false && result.errors.backend).toEqual({ key: 'invalid' });

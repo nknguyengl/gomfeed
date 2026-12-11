@@ -24,6 +24,12 @@ export const AuditEntry = z.strictObject({
   actorName: z.string().nullable(),
   action: z.string(),
   target: z.string().nullable(),
+  /**
+   * Display name of the target for people (a member's name, an invitation's email, an agent's hostname,
+   * an account's handle, a source's label, a model provider's name), or the name it was written with when
+   * the target is gone; `null` when the target has no name.
+   */
+  targetName: z.string().nullable(),
   metadata: z.record(z.string(), z.unknown()),
 });
 export type AuditEntry = z.infer<typeof AuditEntry>;

@@ -127,14 +127,6 @@ export function ConfirmProfile({ suggestion, company, onChange, readProblem, onE
               </div>
               {suggestion.reason ? <p className="text-muted-foreground text-sm">{suggestion.reason}</p> : null}
               {kind === 'proposal' ? <p className="text-muted-foreground text-xs">{ti('proposalHint')}</p> : null}
-              {vietnamese ? (
-                <details className="text-sm">
-                  <summary className="text-muted-foreground cursor-pointer">{ti('definition')}</summary>
-                  <p className="text-muted-foreground mt-1.5" lang="en">
-                    {industry.leadDefinition}
-                  </p>
-                </details>
-              ) : null}
             </Card>
           </div>
           <p className="text-body flex flex-wrap items-center gap-1.5">
