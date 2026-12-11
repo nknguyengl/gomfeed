@@ -2,11 +2,11 @@
 
 Agents update themselves from a fixed release URL that is baked into every release build: the `AGENT_RELEASE_BASE_URL` variable of the release workflow, or `--release-url` of `build-release-local.sh` ([docs/agent-release-signing.md](../../docs/agent-release-signing.md#release-url)). A build without one never updates itself; its agents upgrade only by installing again.
 
-The release URL must be a plain https static host. GitHub Releases cannot serve it: the agent refuses redirects, which GitHub's download links always answer with, and the index names archives under a `<version>/` folder. The GitHub Release still carries the same files, so the release URL is filled from it.
+The release URL must be a plain https static host. GitHub Releases cannot serve it: the agent refuses redirects, which GitHub's download links always answer with, and the index names archives under a `<version>/` folder. The GitHub Release still carries the same files, so the release URL is filled from it. The project's own release URL is `https://releases.gomfeed.com/`, filled automatically whenever a GitHub Release is published ([below](#the-projects-release-host)).
 
 The host only serves files. It does not need to be trusted: an agent installs a version only when `index.json.sig` verifies against the key pinned in its build and the archive matches the hash in the signed index. Whoever controls the host can withhold or roll back an update, but cannot make an agent run anything that was not signed.
 
-The host holds only the self-update files. The install archives `gomfeed-<version>-<platform>.tar.gz` and `.zip` that `install.sh` and `install.ps1` download stay on the GitHub Release ([docs/agent-install.md](../../docs/agent-install.md#install-from-the-command-line)).
+A host of your own needs only the self-update files. The project's release host also mirrors each whole GitHub Release, the install archives that `install.sh` and `install.ps1` download, the desktop app and the server payload included ([docs/agent-install.md](../../docs/agent-install.md#install-from-the-command-line)).
 
 ## Layout
 
@@ -19,6 +19,25 @@ index.json.sig                                its ed25519 signature, cached 60 s
 Nothing is ever deleted, so an agent that skipped some versions still finds the one the index names. The host should not list its contents: the root and any missing file answer 404.
 
 The URL is permanent once a build carries it: a member's agent keeps asking that exact address until it updates to a build with another one. Use a name you control for as long as agents run, never a temporary address such as a tunnel or a rate-limited preview domain.
+
+## The project's release host
+
+`https://releases.gomfeed.com/` is a Cloudflare R2 bucket. [`.github/workflows/publish-r2.yml`](../../.github/workflows/publish-r2.yml) fills it each time a person publishes a GitHub Release. It checks every asset against the release's `SHA256SUMS.txt` and the index against `index.json.sig` before it uploads anything, and it never deletes.
+
+| Path | What | Cache |
+|---|---|---|
+| `download/<tag>/<file>` | every asset of the release `<tag>` (`v<version>` or `server-v<version>`) | a year, never replaced |
+| `latest/download/<file>` | the newest stable `v*` release's assets; `SHA256SUMS.txt` is uploaded last | 60 s |
+| `index.json`, `index.json.sig`, `<version>/` | the agent's self-update files, uploaded by `publish-release.sh` ([layout](#layout)) | as above |
+| `server-releases.json` | the published `server-v*` releases (`tag_name`, `draft`, `prerelease`, `body`, `published_at`), shaped as GitHub's release list; the desktop app's update check reads it | 60 s |
+
+The install scripts, the web app's `/download/*` links and the desktop app read `download/` and `latest/download/` the way they read GitHub Releases; only the base URL differs. `GOMFEED_DOWNLOAD_URL` replaces the host, and `GOMFEED_RELEASES_API` replaces the address of the app's release list.
+
+The workflow runs in the `release` environment, which holds the bucket's key: the secrets `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_ENDPOINT` (`https://<account id>.r2.cloudflarestorage.com`), and the variable `RELEASE_DEST` (`r2:<bucket>`). Give that key object read and write on this bucket only. Only the upload steps see it.
+
+Run it by hand with a tag (**Actions → publish-r2 → Run workflow**) to copy a release again after a failed run, or to copy one whose publishing started no run: a release published by a workflow's own token starts none, and the `release` event reads the workflow file from the tagged commit, so a tag made before `publish-r2.yml` existed starts none either. Running it again is safe: files already there with the same content are skipped, and a different file under a published name is refused.
+
+The sections below are for a host of your own, or for repairing the bucket from a machine when Actions cannot run.
 
 ## Get the release source
 
