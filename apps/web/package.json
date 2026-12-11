@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "license": "Apache-2.0",
-  "description": "Hub web app on Next.js (App Router), styled with the Gom Feed design system on ReUI; reads the hub through /api",
+  "description": "Hub web app on Next.js (App Router), styled with the Gomfeed design system on ReUI; reads the hub through /api",
   "type": "module",
   "engines": {
     "node": "^26.13.0"

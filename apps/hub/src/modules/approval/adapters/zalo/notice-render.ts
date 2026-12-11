@@ -57,13 +57,13 @@ export function noticeText(notice: Exclude<ZaloNotice, { kind: 'none' }>, langua
     const score = scoreOf(notice.score);
     text =
       language === 'vi'
-        ? `Gom Feed: có khách tiềm năng mới trên ${platform}${score ? ` (điểm ${score})` : ''}.\nXem và duyệt trên web: ${notice.webUrl}`
-        : `Gom Feed: new lead on ${platform}${score ? ` (score ${score})` : ''}.\nReview it on the web: ${notice.webUrl}`;
+        ? `Gomfeed: có khách tiềm năng mới trên ${platform}${score ? ` (điểm ${score})` : ''}.\nXem và duyệt trên web: ${notice.webUrl}`
+        : `Gomfeed: new lead on ${platform}${score ? ` (score ${score})` : ''}.\nReview it on the web: ${notice.webUrl}`;
   } else {
     text =
       language === 'vi'
-        ? `Gom Feed: có phản hồi mới trên ${platform} dưới bình luận của bạn.\nXem trên web: ${notice.webUrl}`
-        : `Gom Feed: new reply on ${platform} under your comment.\nSee it on the web: ${notice.webUrl}`;
+        ? `Gomfeed: có phản hồi mới trên ${platform} dưới bình luận của bạn.\nXem trên web: ${notice.webUrl}`
+        : `Gomfeed: new reply on ${platform} under your comment.\nSee it on the web: ${notice.webUrl}`;
   }
   return text.slice(0, ZALO_TEXT_MAX);
 }
@@ -71,10 +71,10 @@ export function noticeText(notice: Exclude<ZaloNotice, { kind: 'none' }>, langua
 /** What the bot answers in a chat, in the workspace's language. */
 export const ZALO_REPLIES = {
   vi: {
-    help: 'Đây là bot tự động của Gom Feed. Lấy mã liên kết trên web (Hồ sơ, mục Zalo) rồi gửi /link <mã> vào đây. Gửi /unlink để dừng nhận thông báo.',
+    help: 'Đây là bot tự động của Gomfeed. Lấy mã liên kết trên web (Hồ sơ, mục Zalo) rồi gửi /link <mã> vào đây. Gửi /unlink để dừng nhận thông báo.',
     privateOnly: 'Hãy dùng bot này trong chat riêng.',
     linked: (workspace: string, member: string) =>
-      `Đã liên kết với ${workspace} dưới tên ${member}.\nĐây là bot tự động của Gom Feed: bot chỉ báo khi có khách tiềm năng hoặc phản hồi mới, kèm link để xem và duyệt trên web. Bot không gửi nội dung bài viết, tên người đăng hay bản nháp. Gửi /unlink để dừng.`,
+      `Đã liên kết với ${workspace} dưới tên ${member}.\nĐây là bot tự động của Gomfeed: bot chỉ báo khi có khách tiềm năng hoặc phản hồi mới, kèm link để xem và duyệt trên web. Bot không gửi nội dung bài viết, tên người đăng hay bản nháp. Gửi /unlink để dừng.`,
     invalidCode: 'Mã không đúng hoặc đã hết hạn. Lấy mã mới trên web (Hồ sơ, mục Zalo).',
     tooManyAttempts: 'Thử quá nhiều lần, hãy thử lại sau.',
     unlinked: 'Đã huỷ liên kết. Bạn sẽ không nhận thông báo từ bot này nữa.',
@@ -82,10 +82,10 @@ export const ZALO_REPLIES = {
     failed: 'Có lỗi xảy ra, hãy thử lại sau.',
   },
   en: {
-    help: 'This is the automated Gom Feed bot. Get a link code in the web app (Profile, Zalo), then send /link <code> here. Send /unlink to stop the notifications.',
+    help: 'This is the automated Gomfeed bot. Get a link code in the web app (Profile, Zalo), then send /link <code> here. Send /unlink to stop the notifications.',
     privateOnly: 'Use this bot in a private chat.',
     linked: (workspace: string, member: string) =>
-      `Linked to ${workspace} as ${member}.\nThis is the automated Gom Feed bot: it only tells you about new leads and replies, with a link to review them on the web. It never sends post text, author names or drafts. Send /unlink to stop.`,
+      `Linked to ${workspace} as ${member}.\nThis is the automated Gomfeed bot: it only tells you about new leads and replies, with a link to review them on the web. It never sends post text, author names or drafts. Send /unlink to stop.`,
     invalidCode: 'This code is invalid or has expired. Get a new one in the web app (Profile, Zalo).',
     tooManyAttempts: 'Too many attempts, try later.',
     unlinked: 'Unlinked. This bot will not notify you any more.',

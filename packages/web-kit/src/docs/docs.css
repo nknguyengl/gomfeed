@@ -7,7 +7,7 @@
 
 /*
  * The guides' styles, loaded only by the (docs) root layout so the app keeps its own. Fumadocs'
- * color variables take the Gom Feed tokens, which tokens.css switches under .dark.
+ * color variables take the Gomfeed tokens, which tokens.css switches under .dark.
  */
 @theme inline {
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;

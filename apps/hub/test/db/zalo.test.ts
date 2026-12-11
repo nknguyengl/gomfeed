@@ -102,7 +102,7 @@ async function afterSyncs(ws: Workspace): Promise<void> {
 /** A bot known to the fake; its token has the shape Zalo Bot Creator gives. */
 function newBot(): Bot {
   const id = `7${String(randomInt(1e9)).padStart(9, '0')}${String(randomInt(1e9)).padStart(9, '0')}`;
-  const bot = { token: `${id}:${randomBytes(48).toString('base64url').replace(/[-_]/g, 'x').slice(0, 64)}`, id, name: `Gom Feed ${id.slice(-4)}` };
+  const bot = { token: `${id}:${randomBytes(48).toString('base64url').replace(/[-_]/g, 'x').slice(0, 64)}`, id, name: `Gomfeed ${id.slice(-4)}` };
   fake.registerBot(bot.token, { id, accountName: `bot.${id.slice(-6)}`, displayName: bot.name });
   tokens.push(bot.token);
   return bot;
@@ -145,7 +145,7 @@ async function linkCode(ws: Workspace, member: Member): Promise<LinkCode> {
 async function link(ws: Workspace, bot: Bot, member: Member, chat = newChat()): Promise<string> {
   const code = await linkCode(ws, member);
   expect(code.deepLink).toBeNull();
-  expect(await ask(bot, chat, `/link ${code.code}`)).toMatch(/^Đã liên kết với .+ dưới tên .+\.\nĐây là bot tự động của Gom Feed/);
+  expect(await ask(bot, chat, `/link ${code.code}`)).toMatch(/^Đã liên kết với .+ dưới tên .+\.\nĐây là bot tự động của Gomfeed/);
   return chat;
 }
 
@@ -255,7 +255,7 @@ describe('zalo notices', () => {
       return sent.length > 0 ? sent : undefined;
     });
     const text = String(notice!.body.text);
-    expect(text).toBe(`Gom Feed: có khách tiềm năng mới trên Facebook (điểm 80/100).\nXem và duyệt trên web: ${webUrlOf(ws, lead.id)}`);
+    expect(text).toBe(`Gomfeed: có khách tiềm năng mới trên Facebook (điểm 80/100).\nXem và duyệt trên web: ${webUrlOf(ws, lead.id)}`);
     for (const content of [lead.draft, lead.author, lead.post]) expect(text).not.toContain(content);
 
     expect((await call(ws.owner, ws, 'POST', `/leads/${lead.id}/decide`, { action: 'skip', version: lead.version })).status).toBe(200);

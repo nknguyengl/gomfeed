@@ -98,7 +98,7 @@ describe('hub with mail', () => {
     const user = await signUp(mailHub, 'english');
     const res = await new Browser(mailHub).post('/api/auth/request-password-reset', { email: user.email, redirectTo: '/reset-password' }, { cookie: 'gf_locale=en' });
     expect(res.status).toBe(200);
-    expect((await mailer.waitFor(user.email, RESET_SUBJECT)).subject).toBe('Reset your Gom Feed password');
+    expect((await mailer.waitFor(user.email, RESET_SUBJECT)).subject).toBe('Reset your Gomfeed password');
   });
 
   it('lets an invitee sign up and accept its invitation at once', async () => {

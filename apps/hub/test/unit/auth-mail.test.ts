@@ -58,8 +58,8 @@ describe('auth mail', () => {
     mail.passwordReset(USER, 't', request({ cookie: 'gf_locale=en' }));
     mail.passwordReset({ ...USER, email: 'other@example.com' }, 't', request({}));
     await settle();
-    expect(sent[0]!.subject).toBe('Reset your Gom Feed password');
-    expect(sent[1]!.subject).toBe('Đặt lại mật khẩu Gom Feed');
+    expect(sent[0]!.subject).toBe('Reset your Gomfeed password');
+    expect(sent[1]!.subject).toBe('Đặt lại mật khẩu Gomfeed');
   });
 
   it('sends one mail of a kind per address per cooldown window, whatever the case of the address', async () => {

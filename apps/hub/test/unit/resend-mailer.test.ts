@@ -9,7 +9,7 @@ const MESSAGE = { to: 'ana@example.com', subject: 'Hello', html: '<p>secret body
 describe('Resend mailer', () => {
   it('posts the mail to Resend with the key as bearer and the configured sender', async () => {
     const fetchFake = vi.fn<typeof fetch>(async () => new Response(JSON.stringify({ id: 'm1' }), { status: 200 }));
-    await createResendMailer({ apiKey: KEY, from: 'Gom Feed <no-reply@mail.example.com>', fetch: fetchFake }).send(MESSAGE);
+    await createResendMailer({ apiKey: KEY, from: 'Gomfeed <no-reply@mail.example.com>', fetch: fetchFake }).send(MESSAGE);
     expect(fetchFake).toHaveBeenCalledOnce();
     const [url, init] = fetchFake.mock.calls[0]!;
     expect(url).toBe(RESEND_API_URL);
@@ -17,7 +17,7 @@ describe('Resend mailer', () => {
     expect(init?.headers).toMatchObject({ authorization: `Bearer ${KEY}`, 'content-type': 'application/json' });
     expect(init?.signal).toBeInstanceOf(AbortSignal);
     expect(JSON.parse(init?.body as string)).toEqual({
-      from: 'Gom Feed <no-reply@mail.example.com>',
+      from: 'Gomfeed <no-reply@mail.example.com>',
       to: ['ana@example.com'],
       subject: 'Hello',
       html: '<p>secret body</p>',

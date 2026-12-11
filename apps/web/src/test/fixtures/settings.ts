@@ -197,7 +197,7 @@ export const DISCORD_NONE: DiscordIntegration = DiscordIntegration.parse({
 export const ZALO_INTEGRATION: ZaloIntegration = ZaloIntegration.parse({
   configured: true,
   botId: '1234567890123456789',
-  botName: 'Gom Feed Studio',
+  botName: 'Gomfeed Studio',
   tokenLast4: 'Zq8k',
   status: 'quota',
   lastError: 'Zalo 429: Too many requests',
@@ -221,7 +221,7 @@ export const MEMBER_LINKS: MemberLinkList = MemberLinkList.parse({
   items: [{ channel: 'telegram', display: '@an_demo', linkedAt: ago(60 * 24 * 2), blocked: false }],
   telegram: { available: true, botUsername: 'gomfeed_studio_bot' },
   discord: { available: true, botUsername: 'Gomfeed', guildName: 'Gomfeed Studio' },
-  zalo: { available: true, botName: 'Gom Feed Studio' },
+  zalo: { available: true, botName: 'Gomfeed Studio' },
 });
 
 /** One pending invitation, as better-auth lists it. */

@@ -159,7 +159,7 @@ describe('MemberLinks', () => {
     await user.click(zalo.getByRole('button', { name: 'Lấy mã liên kết Zalo' }));
     const box = within(await zalo.findByTestId('link-code'));
     expect(box.queryByRole('link')).toBeNull();
-    expect(box.getByText(/Gom Feed Studio/).textContent).toBe(`Trong Zalo, mở chat riêng với bot Gom Feed Studio rồi gửi /link ${LINK_CODE}`);
+    expect(box.getByText(/Gomfeed Studio/).textContent).toBe(`Trong Zalo, mở chat riêng với bot Gomfeed Studio rồi gửi /link ${LINK_CODE}`);
   });
 
   it('shows a Zalo link that Zalo refuses messages to, with the fix', async () => {

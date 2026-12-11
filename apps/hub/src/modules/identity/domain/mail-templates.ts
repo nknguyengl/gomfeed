@@ -58,8 +58,8 @@ interface Layout {
 }
 
 const FOOTER: Record<MailLocale, string> = {
-  vi: 'Gom Feed. Thư này được gửi tự động, vui lòng không trả lời.',
-  en: 'Gom Feed. This message was sent automatically; please do not reply.',
+  vi: 'Gomfeed. Thư này được gửi tự động, vui lòng không trả lời.',
+  en: 'Gomfeed. This message was sent automatically; please do not reply.',
 };
 
 const LINK_FALLBACK: Record<MailLocale, string> = {
@@ -111,9 +111,9 @@ export function passwordResetMail(input: AccountMailInput): RenderedMail {
   if (locale === 'en') {
     return render({
       locale,
-      subject: 'Reset your Gom Feed password',
+      subject: 'Reset your Gomfeed password',
       greeting: greeting(locale, input.name),
-      lead: [plain('Someone asked to reset the password of your Gom Feed account. Choose a new password with the button below.')],
+      lead: [plain('Someone asked to reset the password of your Gomfeed account. Choose a new password with the button below.')],
       action: 'Choose a new password',
       url,
       after: [
@@ -124,9 +124,9 @@ export function passwordResetMail(input: AccountMailInput): RenderedMail {
   }
   return render({
     locale,
-    subject: 'Đặt lại mật khẩu Gom Feed',
+    subject: 'Đặt lại mật khẩu Gomfeed',
     greeting: greeting(locale, input.name),
-    lead: [plain('Có người vừa yêu cầu đặt lại mật khẩu tài khoản Gom Feed của bạn. Chọn mật khẩu mới bằng nút bên dưới.')],
+    lead: [plain('Có người vừa yêu cầu đặt lại mật khẩu tài khoản Gomfeed của bạn. Chọn mật khẩu mới bằng nút bên dưới.')],
     action: 'Chọn mật khẩu mới',
     url,
     after: [
@@ -155,9 +155,9 @@ export function invitationMail(input: InvitationMailInput): RenderedMail {
   if (locale === 'en') {
     return render({
       locale,
-      subject: 'You are invited to a workspace on Gom Feed',
+      subject: 'You are invited to a workspace on Gomfeed',
       greeting: 'Hi,',
-      lead: [{ html: `${who.html} invites you to the workspace ${workspace.html} on Gom Feed.`, text: `${who.text} invites you to the workspace ${workspace.text} on Gom Feed.` }],
+      lead: [{ html: `${who.html} invites you to the workspace ${workspace.html} on Gomfeed.`, text: `${who.text} invites you to the workspace ${workspace.text} on Gomfeed.` }],
       action: 'Open the invitation',
       url,
       after: [
@@ -168,9 +168,9 @@ export function invitationMail(input: InvitationMailInput): RenderedMail {
   }
   return render({
     locale,
-    subject: 'Bạn được mời vào một không gian làm việc trên Gom Feed',
+    subject: 'Bạn được mời vào một không gian làm việc trên Gomfeed',
     greeting: 'Chào bạn,',
-    lead: [{ html: `${who.html} mời bạn vào không gian làm việc ${workspace.html} trên Gom Feed.`, text: `${who.text} mời bạn vào không gian làm việc ${workspace.text} trên Gom Feed.` }],
+    lead: [{ html: `${who.html} mời bạn vào không gian làm việc ${workspace.html} trên Gomfeed.`, text: `${who.text} mời bạn vào không gian làm việc ${workspace.text} trên Gomfeed.` }],
     action: 'Mở lời mời',
     url,
     after: [

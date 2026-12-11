@@ -40,9 +40,9 @@ describe('zalo notice text', () => {
       expect(text).not.toMatch(/[*_<>`[\]]/);
     }
     expect(noticeText({ kind: 'lead', platform: 'reddit', score: 0.5, webUrl: WEB }, 'vi')).toBe(
-      `Gom Feed: có khách tiềm năng mới trên Reddit (điểm 50/100).\nXem và duyệt trên web: ${WEB}`,
+      `Gomfeed: có khách tiềm năng mới trên Reddit (điểm 50/100).\nXem và duyệt trên web: ${WEB}`,
     );
-    expect(noticeText({ kind: 'lead', platform: 'reddit', score: null, webUrl: WEB }, 'en')).toBe(`Gom Feed: new lead on Reddit.\nReview it on the web: ${WEB}`);
+    expect(noticeText({ kind: 'lead', platform: 'reddit', score: null, webUrl: WEB }, 'en')).toBe(`Gomfeed: new lead on Reddit.\nReview it on the web: ${WEB}`);
   });
 
   it('sends nothing for a revoked card', () => {

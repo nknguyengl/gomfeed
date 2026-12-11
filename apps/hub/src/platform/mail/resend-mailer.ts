@@ -8,7 +8,7 @@ export const RESEND_TIMEOUT_MS = 10_000;
 export interface ResendMailerOptions {
   /** `HUB_RESEND_API_KEY` (secret: sent only in the Authorization header, never logged). */
   apiKey: string;
-  /** `HUB_MAIL_FROM`, e.g. `Gom Feed <no-reply@mail.example.com>`, on a domain verified in Resend. */
+  /** `HUB_MAIL_FROM`, e.g. `Gomfeed <no-reply@mail.example.com>`, on a domain verified in Resend. */
   from: string;
   /** Tests pass a fake. */
   fetch?: typeof fetch;

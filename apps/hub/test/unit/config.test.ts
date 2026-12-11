@@ -129,8 +129,8 @@ describe('mail settings', () => {
   });
 
   it('keeps the key and the sender, and strips the raw variables', () => {
-    const config = loadRuntimeConfig(runtimeEnv({ HUB_RESEND_API_KEY: key, HUB_MAIL_FROM: 'Gom Feed <no-reply@mail.example.com>' }));
-    expect(config.MAIL).toEqual({ apiKey: key, from: 'Gom Feed <no-reply@mail.example.com>' });
+    const config = loadRuntimeConfig(runtimeEnv({ HUB_RESEND_API_KEY: key, HUB_MAIL_FROM: 'Gomfeed <no-reply@mail.example.com>' }));
+    expect(config.MAIL).toEqual({ apiKey: key, from: 'Gomfeed <no-reply@mail.example.com>' });
     expect(config).not.toHaveProperty('HUB_RESEND_API_KEY');
     expect(loadRuntimeConfig(runtimeEnv({ HUB_RESEND_API_KEY: key, HUB_MAIL_FROM: 'no-reply@mail.example.com' })).MAIL?.from).toBe('no-reply@mail.example.com');
   });

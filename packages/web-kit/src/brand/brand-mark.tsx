@@ -1,7 +1,7 @@
 import { cn } from '../cn.ts';
 
 /**
- * The Gom Feed mark, drawn inline so it takes the theme: an ink tile with a paper mark in light,
+ * The Gomfeed mark, drawn inline so it takes the theme: an ink tile with a paper mark in light,
  * a paper tile with an ink mark in dark. Same geometry as apps/web/public/brand/logo-mark-small.svg.
  * The span carries the size, and the svg fills it with `!` because containers such as
  * SidebarMenuButton shrink every svg inside them to size-4.

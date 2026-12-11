@@ -20,7 +20,7 @@ describe('zalo contracts', () => {
   it('describes an integration without a token', () => {
     const empty = { configured: false, botId: null, botName: null, tokenLast4: null, status: null, lastError: null, lastErrorCode: null, updatedAt: null };
     expect(ZaloIntegration.parse(empty)).toEqual(empty);
-    const set = { ...empty, configured: true, botId: '1234567890123456789', botName: 'Gom Feed', tokenLast4: 'aBaB', status: 'quota', updatedAt: '2026-12-08T00:00:00.000Z' };
+    const set = { ...empty, configured: true, botId: '1234567890123456789', botName: 'Gomfeed', tokenLast4: 'aBaB', status: 'quota', updatedAt: '2026-12-08T00:00:00.000Z' };
     expect(ZaloIntegration.parse(set).status).toBe('quota');
     expect(ZaloIntegration.safeParse({ ...set, token }).success).toBe(false);
     expect(ZaloIntegration.safeParse({ ...set, status: 'conflict' }).success).toBe(false);
@@ -39,7 +39,7 @@ describe('zalo contracts', () => {
       telegram: { available: false, botUsername: null },
       discord: { available: false, botUsername: null, guildName: null },
     };
-    expect(MemberLinkList.parse({ ...base, zalo: { available: true, botName: 'Gom Feed' } }).zalo.botName).toBe('Gom Feed');
+    expect(MemberLinkList.parse({ ...base, zalo: { available: true, botName: 'Gomfeed' } }).zalo.botName).toBe('Gomfeed');
     expect(MemberLinkList.parse(base).zalo).toEqual({ available: false, botName: null });
   });
 });

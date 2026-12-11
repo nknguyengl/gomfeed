@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "generatedAt": "2026-12-01T02:15:21.357195+00:00",
-  "title": "Design System: Gom Feed",
+  "title": "Design System: Gomfeed",
   "extensions": {
     "colorMeta": {
       "facebook-blue": {
@@ -506,7 +506,7 @@
   ],
   "narrative": {
     "northStar": "The Seller's Desk",
-    "overview": "**Creative North Star: \"The Seller's Desk\"**\n\nGom Feed is the desk a seller works at: light, tidy, and everything within reach. Posts, leads and drafts arrive from many sources at once, so the surface stays calm. It uses near-white paper, white sheets edged with hairlines, and one blue that only ever points at what to do next. The blue is Facebook's own, because that is where these sellers already live; here it means \"act\", never \"decorate\".\n\nThe desk is dense on purpose. Controls are 36px on desktop and their text is 14px like the body, and a list and its detail sit side by side from 1440px. On a phone the same desk opens up, with 40px controls and 16px input text, so iOS never zooms. Light and dark themes share every rule; only the values change.\n\nControls are compact and sure-handed: small, firm, and they answer the press with a slight scale. State is always a word on a tinted pill, never a color alone. Gom Feed must never look like a flashy MMO or spam tool, with loud gradients, blinking red badges or a \"scraper\" feel. The user's account is at stake, and the interface should look as careful as the product is.",
+    "overview": "**Creative North Star: \"The Seller's Desk\"**\n\nGomfeed is the desk a seller works at: light, tidy, and everything within reach. Posts, leads and drafts arrive from many sources at once, so the surface stays calm. It uses near-white paper, white sheets edged with hairlines, and one blue that only ever points at what to do next. The blue is Facebook's own, because that is where these sellers already live; here it means \"act\", never \"decorate\".\n\nThe desk is dense on purpose. Controls are 36px on desktop and their text is 14px like the body, and a list and its detail sit side by side from 1440px. On a phone the same desk opens up, with 40px controls and 16px input text, so iOS never zooms. Light and dark themes share every rule; only the values change.\n\nControls are compact and sure-handed: small, firm, and they answer the press with a slight scale. State is always a word on a tinted pill, never a color alone. Gomfeed must never look like a flashy MMO or spam tool, with loud gradients, blinking red badges or a \"scraper\" feel. The user's account is at stake, and the interface should look as careful as the product is.",
     "keyCharacteristics": [
       "A faintly blue-tinted ground (`paper-grey`) with white sheets and hairline edges; resting surfaces cast no shadow.",
       "One accent, Facebook blue, used for the primary action, focus, the selected mark and links.",

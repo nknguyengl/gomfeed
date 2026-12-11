@@ -8,17 +8,17 @@ web
 
 Desktop web app first (layouts start around 1440px wide and use the width: rails, two-column panels). Phone browsers are a responsive fallback, and they are a real case: members check leads on iPhone Chrome.
 
-Self-hosted, open-source software: the web serves the app (`/` opens `/app`) and the user guides (`/docs`), with no front page, blog, pricing or legal pages. What Gom Feed does and where to download it are on gomfeed.com (`apps/site`, [docs/site.md](../../docs/site.md)); anyone may create an account on a server.
+Self-hosted, open-source software: the web serves the app (`/` opens `/app`) and the user guides (`/docs`), with no front page, blog, pricing or legal pages. What Gomfeed does and where to download it are on gomfeed.com (`apps/site`, [docs/site.md](../../docs/site.md)); anyone may create an account on a server.
 
 ## Users
 
 The primary users are individuals and small household businesses in Vietnam who sell through Facebook, usually on a Windows laptop. Their job is to find people who are asking to buy, or asking for a service, in Facebook groups and feeds (also Threads, X, Reddit, Instagram, Bluesky), and to answer them from their own account before a competitor does.
 
-Teams and enterprises come later. They may then want several members with roles and approval by more than one person. Whoever installs Gom Feed operates the hub as its system admin.
+Teams and enterprises come later. They may then want several members with roles and approval by more than one person. Whoever installs Gomfeed operates the hub as its system admin.
 
 ## Product Purpose
 
-Gom Feed collects posts on a schedule from the social sources a workspace follows, labels each post with an LLM, and turns the posts that look like customers of the workspace's industry into leads. The LLM drafts a reply; a member edits and approves it; the reply is posted exactly once from that member's own account, inside a posting budget, and the replies it receives are tracked.
+Gomfeed collects posts on a schedule from the social sources a workspace follows, labels each post with an LLM, and turns the posts that look like customers of the workspace's industry into leads. The LLM drafts a reply; a member edits and approves it; the reply is posted exactly once from that member's own account, inside a posting budget, and the replies it receives are tracked.
 
 Success means a seller sees real potential customers from their own market quickly, and turns them into conversations without risking their account.
 
@@ -48,7 +48,7 @@ Two claims, in this order:
 
 ## Brand Commitments
 
-- Name: Gom Feed. Logo files: `public/brand/` (mark, small mark, lockup, dark lockup).
+- Name: Gomfeed. Logo files: `public/brand/` (mark, small mark, lockup, dark lockup).
 - Voice: short and verb first. Vietnamese is the source text, written in the product voice, never translated word for word from English.
 
 ## Evidence on Hand

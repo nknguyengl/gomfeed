@@ -108,7 +108,7 @@ export interface TestHubOptions {
 
 /** A real hub on an ephemeral port: same middleware chain, guards and lifecycle as production. */
 export async function startTestHub(options: TestHubOptions = {}): Promise<TestHub> {
-  const mailEnv: Env = options.mailer ? { HUB_RESEND_API_KEY: TEST_RESEND_KEY, HUB_MAIL_FROM: 'Gom Feed <no-reply@mail.example.test>' } : {};
+  const mailEnv: Env = options.mailer ? { HUB_RESEND_API_KEY: TEST_RESEND_KEY, HUB_MAIL_FROM: 'Gomfeed <no-reply@mail.example.test>' } : {};
   const config = loadRuntimeConfig(await testEnv({ ...mailEnv, ...options.env }));
   const logger = options.logger ?? createLogger({ name: 'hub-test', level: 'fatal' });
   const app = await createHubApp({

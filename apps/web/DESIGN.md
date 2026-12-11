@@ -1,5 +1,5 @@
 ---
-name: Gom Feed
+name: Gomfeed
 description: A compact, light working surface where Vietnamese sellers find and answer possible customers.
 colors:
   ink-black: "#1c1a17"
@@ -123,17 +123,17 @@ components:
     padding: "8px"
 ---
 
-# Design System: Gom Feed
+# Design System: Gomfeed
 
 ## Overview
 
 **Creative North Star: "The Seller's Desk"**
 
-Gom Feed is the desk a seller works at: light, tidy, and everything within reach. Posts, leads and drafts arrive from many sources at once, so the surface stays calm. It uses warm white paper, white sheets edged with hairlines, and one warm ink black that only ever points at what to do next. The ink is the same family as the text, so the page reads as quiet and premium rather than as a copy of Facebook; it means "act", never "decorate".
+Gomfeed is the desk a seller works at: light, tidy, and everything within reach. Posts, leads and drafts arrive from many sources at once, so the surface stays calm. It uses warm white paper, white sheets edged with hairlines, and one warm ink black that only ever points at what to do next. The ink is the same family as the text, so the page reads as quiet and premium rather than as a copy of Facebook; it means "act", never "decorate".
 
 The desk is dense on purpose. Controls are 36px on desktop and their text is 14px like the body, and a list and its detail sit side by side from 1440px. On a phone the same desk opens up, with 40px controls and 16px input text, so iOS never zooms. Light and dark themes share every rule; only the values change.
 
-Controls are compact and sure-handed: small, firm, and they answer the press with a slight scale. State is always a word on a tinted pill, never a color alone. Gom Feed must never look like a flashy MMO or spam tool, with loud gradients, blinking red badges or a "scraper" feel. The user's account is at stake, and the interface should look as careful as the product is.
+Controls are compact and sure-handed: small, firm, and they answer the press with a slight scale. State is always a word on a tinted pill, never a color alone. Gomfeed must never look like a flashy MMO or spam tool, with loud gradients, blinking red badges or a "scraper" feel. The user's account is at stake, and the interface should look as careful as the product is.
 
 **Key Characteristics:**
 - A warm white ground (`warm-paper`) with white sheets and hairline edges; resting surfaces cast no shadow.
@@ -261,7 +261,7 @@ Onboarding follows the same rule: its pages arrive with their data, its spinners
 
 ### Lead radar (Tổng quan)
 The workspace's Tổng quan opens on a radar of the last 24 hours of leads (`features/dashboard/radar/`, styled by `radar.css`). Unlike the Signal Room it stays on the desk's palette: warm paper, ink sweep, and orange only for hot leads.
-- **Face.** One sector per channel, clockwise from the top; the radius is the lead's age by `detectedAt`, from the center (just now) to the rim (24 hours). The Gom Feed mark sits in the center. The sweep turns once every 4.2s and leaves an afterglow on the blips it passes; it stops while the workspace does not listen (the face fades and says why), while the tab is hidden, and under reduced motion.
+- **Face.** One sector per channel, clockwise from the top; the radius is the lead's age by `detectedAt`, from the center (just now) to the rim (24 hours). The Gomfeed mark sits in the center. The sweep turns once every 4.2s and leaves an afterglow on the blips it passes; it stops while the workspace does not listen (the face fades and says why), while the tab is hidden, and under reduced motion.
 - **Layout.** Three columns on a wide page (the scene is a container, `@6xl`): the dock of lead cards, the radar with the day's activity strip under it, and a rail (feed, "Nguồn đang nghe"). How to read the radar is an info icon in the top right corner of the radar's column; it opens on hover and on a press. Narrower, the radar and rail share a row and the dock takes the row under them; on a phone everything stacks.
 - **Quiet channels.** A channel with sources but none switched on keeps a narrow grey slice (18°) at the end of the circle, with no name on the face; one label beside them reads "N kênh chưa bật" and, for a member who may manage sources, links to the sources that are off. Slices are weighted by the sources that are on plus the leads each channel caught in the day, so the channel with the leads has the room to show them. When nothing listens, every channel keeps an equal named slice.
 - **Dust.** Posts the radar read in the day are faint specks (at most 140, thinned in proportion) in their channel's slice at their hour's radius. They are decoration: no focus, no name, and they never stand for a lead.
