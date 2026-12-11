@@ -895,9 +895,9 @@ pub async fn import_docker(handle: AppHandle, state: AppState<'_>) -> Result<Res
             let dump = files
                 .dump
                 .clone()
-                .ok_or_else(|| ServerError::new("NO_BACKUP", "no dump was chosen"))?;
+                .ok_or_else(|| ServerError::new("DOCKER_PICK", "no dump was chosen"))?;
             let env = docker_env(&files)
-                .ok_or_else(|| ServerError::new("DOCKER_KEYS", "no .env was chosen"))??;
+                .ok_or_else(|| ServerError::new("DOCKER_PICK", "no .env was chosen"))??;
             (dump, env)
         };
         let restored = exclusive(&handle, &app, |sup, progress| {
@@ -1459,7 +1459,7 @@ pub async fn save_server_prefs(
             .map_err(|e| ServerError::io("save the choices", e))?;
         if prefs.open_at_login != before.open_at_login {
             apply_open_at_login(&handle, prefs.open_at_login)
-                .map_err(|e| ServerError::new("INTERNAL", &format!("set start at login: {e}")))?;
+                .map_err(|e| ServerError::new("AUTOSTART", &format!("set start at login: {e}")))?;
         }
         if let Some(sup) = &app.server
             && sup.set_lan_access(prefs.lan_access)

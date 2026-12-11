@@ -11,7 +11,7 @@ export type Lang = 'vi' | 'en';
 export type LangPref = 'system' | 'vi' | 'en';
 export type Step = 'moveToApplications' | 'chrome' | 'install' | 'login' | 'networks' | 'finish' | 'done';
 export type Verdict = 'missing' | 'tooOld' | 'older' | 'current';
-export type Action = 'retry' | 'loginAgain' | 'installChrome' | 'reinstall' | 'openLogs';
+export type Action = 'retry' | 'loginAgain' | 'installChrome' | 'reinstall' | 'copyDetails';
 /** A part of the documentation on the server's connected services and accounts. */
 export type Guide = 'youtube' | 'mail' | 'llm' | 'firecrawl' | 'serper' | 'accounts';
 export type LinkKind =
@@ -419,7 +419,7 @@ export interface EnvImport {
 /** A rejected command always carries a UiError; anything else becomes the generic one. */
 export function asUiError(err: unknown): UiError {
   if (err && typeof err === 'object' && 'key' in err && 'action' in err) return err as UiError;
-  return { code: 'INTERNAL', key: 'internal', action: 'openLogs', detail: String(err) };
+  return { code: 'INTERNAL', key: 'internal', action: 'copyDetails', detail: String(err) };
 }
 
 export const bridge = {

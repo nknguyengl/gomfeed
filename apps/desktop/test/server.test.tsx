@@ -206,8 +206,26 @@ async function pickLanguage(nav: HTMLElement, name: string) {
   fireEvent.click(option);
 }
 
+/**
+ * Clicks the error's copy button within `scope` and checks what went to the clipboard: the code and the
+ * raw detail that the message itself never shows.
+ */
+async function copiesDetails(scope: Pick<typeof screen, 'getByRole'>, code: string | null, detail: string, label = en.actions.copyDetails) {
+  const writeText = vi.fn(async (_text: string) => {});
+  Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+  fireEvent.click(scope.getByRole('button', { name: label }));
+  await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+  const copied = String(writeText.mock.calls[0]![0]);
+  if (code) expect(copied).toContain(code);
+  expect(copied).toContain(detail);
+}
+
 /** Opens one of the server window's tabs from the sidebar; its mark may follow the name. */
 async function openTab(tab: keyof typeof en.control.nav) {
+  // The service keys sit in the folded advanced group.
+  if (tab === 'env' && !screen.queryByRole('button', { name: new RegExp(`^${en.control.nav.env}`) })) {
+    fireEvent.click(await screen.findByRole('button', { name: en.control.navGroups.advanced }));
+  }
   fireEvent.click(await screen.findByRole('button', { name: new RegExp(`^${en.control.nav[tab]}`) }));
 }
 
@@ -233,14 +251,23 @@ describe('choosing what this computer is for', () => {
   });
 
   it('stays on the question with one message when the server cannot run here', async () => {
-    const refused: UiError = { code: 'NO_PAYLOAD', key: 'serverNoPayload', action: 'openLogs', detail: 'no server for this computer' };
+    const refused: UiError = { code: 'NO_PAYLOAD', key: 'serverNoPayload', action: 'copyDetails', detail: 'no server for this computer' };
+    const writeText = vi.fn(async (_text: string) => {});
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
     const { bridge } = fakeBridge({}, [RUNNING], { chooseRole: vi.fn(async () => Promise.reject(refused)) });
     render(<Root bridge={bridge} />);
     fireEvent.click(await screen.findByRole('button', { name: en.role.serverButton }));
     expect(await screen.findByText(en.errors.serverNoPayload)).toBeTruthy();
     expect(screen.getByRole('button', { name: en.role.serverButton }).hasAttribute('disabled')).toBe(false);
-    fireEvent.click(screen.getByRole('button', { name: en.actions.openLogs }));
-    expect(bridge.openLink).toHaveBeenCalledWith('logs');
+    // What went wrong goes to whoever helps, with the app's version; the raw words stay folded.
+    expect(screen.queryByText(/no server for this computer/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: en.actions.copyDetails }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+    const copied = String(writeText.mock.calls[0]![0]);
+    expect(copied).toContain('NO_PAYLOAD');
+    expect(copied).toContain('no server for this computer');
+    expect(copied).toContain('Gomfeed 0.2.0');
+    expect(bridge.openLink).not.toHaveBeenCalled();
   });
 
   it('goes straight to the screen of a role chosen before', async () => {
@@ -266,14 +293,17 @@ describe('the server on this computer', () => {
     const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING]);
     render(<Root bridge={bridge} />);
     await screen.findByText(en.server.runningTitle);
+    // The parts are a technical view: folded until asked for.
+    expect(screen.queryByRole('table')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: en.server.status.partsShow }));
     const parts = within(screen.getByRole('table'));
     for (const name of Object.values(en.server.services)) expect(parts.getByText(name)).toBeTruthy();
     expect(within(screen.getByRole('main')).getAllByText(en.server.health.up)).toHaveLength(3);
-    // Each part's port and memory as the app measured them; the agent has neither while it is not running.
+    // Each part's memory as the app measured it, and no port; the agent has none while it is not running.
     const web = within(parts.getByText(en.server.services.web).closest('tr')!);
-    expect(web.getByText('51234')).toBeTruthy();
+    expect(web.queryByText('51234')).toBeNull();
     expect(web.getByText('212 MB')).toBeTruthy();
-    expect(within(parts.getByText(en.server.services.agent).closest('tr')!).getAllByText('—')).toHaveLength(2);
+    expect(within(parts.getByText(en.server.services.agent).closest('tr')!).getAllByText('—')).toHaveLength(1);
     expect(screen.getByText('http://127.0.0.1:51234')).toBeTruthy();
     expect(screen.getByText(fill(en.server.status.uptime, { time: '3 h 12 min' }))).toBeTruthy();
     expect(screen.getByText('1.2 GB')).toBeTruthy();
@@ -298,6 +328,9 @@ describe('the server on this computer', () => {
     const { bridge } = fakeBridge({ screen: 'server' }, [failed, RUNNING]);
     render(<Root bridge={bridge} />);
     expect(await screen.findByText(en.errors.serverDatabase)).toBeTruthy();
+    // The raw words stay folded; the part that is down shows in the parts.
+    expect(screen.queryByText(/pg_ctl/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: en.server.status.partsShow }));
     expect(screen.getByText(en.server.health.down)).toBeTruthy();
     expect(screen.queryByRole('button', { name: en.server.open })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: en.actions.retry }));
@@ -316,7 +349,7 @@ describe('the server on this computer', () => {
   });
 
   it('drops a failed read once the next one answers', async () => {
-    const lost: UiError = { code: 'INTERNAL', key: 'spawnFailed', action: 'openLogs', detail: 'the app did not answer' };
+    const lost: UiError = { code: 'INTERNAL', key: 'spawnFailed', action: 'copyDetails', detail: 'the app did not answer' };
     let calls = 0;
     const { bridge, fire } = fakeBridge({ screen: 'server' }, [RUNNING], {
       serverState: vi.fn(async () => (++calls === 1 ? Promise.reject(lost) : RUNNING)),
@@ -360,8 +393,15 @@ describe('the server on this computer', () => {
     expect(screen.getByRole('heading', { level: 1, name: en.control.head.status.title })).toBeTruthy();
     status.focus();
     fireEvent.keyDown(status, { key: 'ArrowDown' });
+    const accounts = within(nav).getByRole('button', { name: en.control.nav.accounts });
+    expect(document.activeElement).toBe(accounts);
+    // The service keys are folded away under Advanced until asked for.
+    expect(within(nav).queryByRole('button', { name: en.control.nav.env })).toBeNull();
+    const advanced = within(nav).getByRole('button', { name: en.control.navGroups.advanced });
+    expect(advanced.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(advanced);
+    expect(advanced.getAttribute('aria-expanded')).toBe('true');
     const env = within(nav).getByRole('button', { name: en.control.nav.env });
-    expect(document.activeElement).toBe(env);
     fireEvent.click(env);
     expect(env.getAttribute('aria-current')).toBe('page');
     expect(status.getAttribute('aria-current')).toBeNull();
@@ -376,8 +416,8 @@ describe('the server on this computer', () => {
     const nav = await screen.findByRole('navigation', { name: en.control.navLabel });
     const g = en.control.navGroups;
     const n = en.control.nav;
-    const order = [g.server, n.status, n.env, n.accounts, g.maintenance, n.update, n.backup, g.remote, n.share].map(
-      (name) => within(nav).getByText(name, { selector: 'p, span' }),
+    const order = [g.server, n.status, n.accounts, g.maintenance, n.update, n.backup, g.remote, n.share, g.advanced].map(
+      (name) => within(nav).getByText(name, { selector: 'p, span, button' }),
     );
     for (let i = 1; i < order.length; i++) {
       expect(order[i - 1]!.compareDocumentPosition(order[i]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -405,7 +445,7 @@ describe('the server on this computer', () => {
   });
 
   it('keeps the words as they were when the language could not be saved', async () => {
-    const failure: UiError = { code: 'INTERNAL', key: 'internal', action: 'openLogs', detail: 'disk full' };
+    const failure: UiError = { code: 'INTERNAL', key: 'internal', action: 'copyDetails', detail: 'disk full' };
     const { bridge } = fakeBridge({ screen: 'server' }, [server({})], {
       setLanguage: vi.fn(async () => {
         throw failure;
@@ -466,13 +506,13 @@ describe('the server on this computer', () => {
 
 describe("the server's data", () => {
   it('shows the last failed update until it is dealt with', async () => {
-    const failure: UiError = { code: 'UPDATE_FAILED', key: 'serverUpdateFailed', action: 'openLogs', detail: 'migrate: exit 1' };
+    const failure: UiError = { code: 'UPDATE_FAILED', key: 'serverUpdateFailed', action: 'copyDetails', detail: 'migrate: exit 1' };
     const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING], { updateState: vi.fn(async () => ({ ...UPDATE, failure })) });
     render(<Root bridge={bridge} />);
     await openTab('update');
     expect(await screen.findByText(en.errors.serverUpdateFailed)).toBeTruthy();
-    fireEvent.click(within(screen.getByRole('alert')).getByRole('button', { name: en.actions.openLogs }));
-    expect(bridge.openLink).toHaveBeenCalledWith('logs');
+    await copiesDetails(within(screen.getByRole('alert')), 'UPDATE_FAILED', 'migrate: exit 1');
+    expect(bridge.openLink).not.toHaveBeenCalled();
   });
 
   it('shows the update in progress instead of the data', async () => {
@@ -551,8 +591,9 @@ describe('the services Gomfeed is connected to', () => {
     expect(within(service(I.youtube.title)).queryByRole('button', { name: /copy/i })).toBeNull();
     expect((within(service(I.mail.title)).getByLabelText(I.mail.from) as HTMLInputElement).value).toBe('Gomfeed <no-reply@example.com>');
     expect((within(service(I.mail.title)).getByLabelText(I.key) as HTMLInputElement).type).toBe('password');
-    // Each setting names the hub's variable it is.
-    expect(within(service(I.youtube.title)).getByText('HUB_YOUTUBE_API_KEY')).toBeTruthy();
+    // The setting's variable name is kept out of the words, only as a hint on its label.
+    expect(within(service(I.youtube.title)).queryByText('HUB_YOUTUBE_API_KEY')).toBeNull();
+    expect(within(service(I.youtube.title)).getByTitle('HUB_YOUTUBE_API_KEY')).toBeTruthy();
     fireEvent.click(within(service(I.youtube.title)).getByRole('button', { name: I.guide }));
     expect(bridge.openLink).toHaveBeenCalledWith({ guide: 'youtube' });
     // Nothing changed, nothing to save.
@@ -679,7 +720,7 @@ describe('the services Gomfeed is connected to', () => {
   });
 
   it('keeps the settings typed when Gomfeed came back with the old ones, not the key', async () => {
-    const undone: UiError = { code: 'INTEGRATIONS_UNDONE', key: 'serverIntegrationsUndone', action: 'openLogs', detail: '' };
+    const undone: UiError = { code: 'INTEGRATIONS_UNDONE', key: 'serverIntegrationsUndone', action: 'copyDetails', detail: '' };
     const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING], {
       saveIntegrations: vi.fn(async () => {
         throw undone;
@@ -781,7 +822,7 @@ describe('importing a .env file', () => {
     await openTab('env');
     await screen.findByText(I.llm.title);
     fireEvent.click(screen.getByRole('button', { name: I.import.button }));
-    expect(await screen.findByText(`${fill(I.import.got, { count: 4 })} ${fill(I.import.skipped, { names: 'DATABASE_URL, HUB_SYSTEM_ADMINS' })}`)).toBeTruthy();
+    expect(await screen.findByText(`${fill(I.import.got, { count: 4 })} ${fill(I.import.skipped, { count: 2 })}`)).toBeTruthy();
     expect((within(service(I.mail.title)).getByLabelText(I.mail.from) as HTMLInputElement).value).toBe('Gomfeed <a@example.com>');
     expect((within(service(I.youtube.title)).getByLabelText(I.key) as HTMLInputElement).value).toBe('AIzaFromFile');
     expect((within(service(I.llm.title)).getByLabelText(I.llm.modelClassify) as HTMLInputElement).value).toBe('claude');
@@ -824,8 +865,8 @@ describe('importing a .env file', () => {
 });
 
 describe('integrations that cannot be read', () => {
-  it('says so where the settings would be, with the logs to look at', async () => {
-    const unreadable: UiError = { code: 'INTEGRATIONS', key: 'serverIntegrationsFile', action: 'openLogs', detail: 'line 3, column 5' };
+  it('says so where the settings would be, with what went wrong to copy', async () => {
+    const unreadable: UiError = { code: 'INTEGRATIONS', key: 'serverIntegrationsFile', action: 'copyDetails', detail: 'line 3, column 5' };
     const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING], {
       integrationsState: vi.fn(async () => Promise.reject(unreadable)),
     });
@@ -833,8 +874,7 @@ describe('integrations that cannot be read', () => {
     await openTab('env');
     expect(await screen.findByText(en.errors.serverIntegrationsFile)).toBeTruthy();
     expect(screen.queryByRole('group', { name: new RegExp(`^${I.llm.title}`) })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: en.actions.openLogs }));
-    expect(bridge.openLink).toHaveBeenCalledWith('logs');
+    await copiesDetails(screen, 'INTEGRATIONS', 'line 3, column 5');
   });
 });
 
@@ -944,6 +984,8 @@ describe('the status tab', () => {
   const serverLogs = vi.fn(async (source: LogSource | null, level: LogLevel) =>
     LINES.filter((l) => (source === null || l.source === source) && ORDER.indexOf(l.level) >= ORDER.indexOf(level)),
   );
+  /** Unfolds the table of the server's parts, which starts folded. */
+  const openParts = async () => fireEvent.click(await screen.findByRole('button', { name: ST.partsShow }));
 
   it('stops the server only once asked again, then offers Start', async () => {
     const { bridge, fire } = fakeBridge({ screen: 'server' }, [RUNNING]);
@@ -963,8 +1005,9 @@ describe('the status tab', () => {
     expect(await screen.findByText(en.server.stoppedTitle)).toBeTruthy();
     expect(screen.queryByRole('button', { name: ST.stop })).toBeNull();
     // Nothing of a stopped part can be restarted; its logs still can be read.
+    await openParts();
     const parts = within(screen.getByRole('table'));
-    expect((parts.getByRole('button', { name: fill(ST.restartPart, { name: 'web server' }) }) as HTMLButtonElement).disabled).toBe(true);
+    expect((parts.getByRole('button', { name: fill(ST.restartPart, { name: 'Gomfeed website' }) }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: en.server.start }));
     expect(bridge.startServerAgain).toHaveBeenCalled();
   });
@@ -979,18 +1022,19 @@ describe('the status tab', () => {
     expect(await screen.findByText(ST.restarted)).toBeTruthy();
   });
 
-  it('says the hub and the web app restart with the database, and restarts one part', async () => {
+  it('says the other parts restart with the data, and restarts one part', async () => {
     const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING]);
     render(<Root bridge={bridge} />);
-    fireEvent.click(await screen.findByRole('button', { name: fill(ST.restartPart, { name: 'database' }) }));
-    const ask = await screen.findByRole('alertdialog', { name: fill(ST.restartPartTitle, { name: 'database' }) });
+    await openParts();
+    fireEvent.click(await screen.findByRole('button', { name: fill(ST.restartPart, { name: 'data' }) }));
+    const ask = await screen.findByRole('alertdialog', { name: fill(ST.restartPartTitle, { name: 'data' }) });
     expect(within(ask).getByText(ST.restartPostgresBody)).toBeTruthy();
     fireEvent.click(within(ask).getByRole('button', { name: en.server.cancel }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     expect(bridge.restartService).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole('button', { name: fill(ST.restartPart, { name: 'web server' }) }));
-    const web = await screen.findByRole('alertdialog', { name: fill(ST.restartPartTitle, { name: 'web server' }) });
+    fireEvent.click(screen.getByRole('button', { name: fill(ST.restartPart, { name: 'Gomfeed website' }) }));
+    const web = await screen.findByRole('alertdialog', { name: fill(ST.restartPartTitle, { name: 'Gomfeed website' }) });
     expect(within(web).queryByText(ST.restartPostgresBody)).toBeNull();
     fireEvent.click(within(web).getByRole('button', { name: ST.restart }));
     await waitFor(() => expect(bridge.restartService).toHaveBeenCalledWith('web'));
@@ -1001,10 +1045,30 @@ describe('the status tab', () => {
     const busy: UiError = { code: 'BUSY', key: 'busy', action: 'retry', detail: 'a backup runs' };
     const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING], { restartService: vi.fn(async () => Promise.reject(busy)) });
     render(<Root bridge={bridge} />);
+    await openParts();
     fireEvent.click(await screen.findByRole('button', { name: fill(ST.restartPart, { name: 'collector and AI' }) }));
     fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: ST.restart }));
     expect(await screen.findByText(en.errors.busy)).toBeTruthy();
     expect(bridge.restartService).toHaveBeenCalledWith('hub');
+  });
+
+  it('keeps the logs folded and unread until asked for, naming each part in plain words', async () => {
+    const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING], { serverLogs: vi.fn(serverLogs) });
+    render(<Root bridge={bridge} />);
+    const card = await screen.findByRole('region', { name: ST.logsTitle });
+    expect(within(card).queryByRole('log')).toBeNull();
+    // A few polls go by and still nothing is read.
+    await act(async () => new Promise((r) => setTimeout(r, 50)));
+    expect(bridge.serverLogs).not.toHaveBeenCalled();
+    fireEvent.click(within(card).getByRole('button', { name: en.app.showLog }));
+    const log = await within(card).findByRole('log', { name: ST.logsLabel });
+    const slow = await within(log).findByText(/answered slowly/);
+    expect(slow.textContent).toContain(`[${ST.sources.hub}]`);
+    expect(log.textContent).not.toMatch(/\[(hub|postgres|web)\]/);
+    // What is shown can be copied for whoever helps.
+    await copiesDetails(within(card), null, 'password authentication failed', ST.logsCopy);
+    fireEvent.click(within(card).getByRole('button', { name: en.app.hideLog }));
+    await waitFor(() => expect(within(card).queryByRole('log')).toBeNull());
   });
 
   it('filters the logs by level and by part, and reads them again while the tab is open', async () => {
@@ -1012,6 +1076,7 @@ describe('the status tab', () => {
     try {
       const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING], { serverLogs });
       render(<Root bridge={bridge} />);
+      fireEvent.click(within(await screen.findByRole('region', { name: ST.logsTitle })).getByRole('button', { name: en.app.showLog }));
       const log = await screen.findByRole('log', { name: ST.logsLabel });
       await within(log).findByText(/Ready on/);
       expect(within(log).getByText(/password authentication failed/)).toBeTruthy();
@@ -1025,10 +1090,11 @@ describe('the status tab', () => {
       expect(within(filters).getByRole('button', { name: ST.filters.error }).getAttribute('aria-pressed')).toBe('true');
 
       // One part's logs, from its row; then every part again.
-      fireEvent.click(within(screen.getByRole('table')).getByRole('button', { name: fill(ST.viewLogs, { name: 'web server' }) }));
+      await openParts();
+      fireEvent.click(within(screen.getByRole('table')).getByRole('button', { name: fill(ST.viewLogs, { name: 'Gomfeed website' }) }));
       await waitFor(() => expect(bridge.serverLogs).toHaveBeenLastCalledWith('web', 'error', expect.any(Number)));
       expect(await within(log).findByText(ST.empty.error)).toBeTruthy();
-      expect(screen.getByText(fill(ST.logsOnly, { name: 'web server' }))).toBeTruthy();
+      expect(screen.getByText(fill(ST.logsOnly, { name: 'Gomfeed website' }))).toBeTruthy();
       fireEvent.click(screen.getByRole('button', { name: ST.logsAllParts }));
       await waitFor(() => expect(bridge.serverLogs).toHaveBeenLastCalledWith(null, 'error', expect.any(Number)));
 
@@ -1049,6 +1115,7 @@ describe('the status tab', () => {
     const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING]);
     render(<Root bridge={bridge} />);
     expect(await screen.findByText(ST.agentNotice)).toBeTruthy();
+    await openParts();
     const agent = within(within(screen.getByRole('table')).getByText(en.server.services.agent).closest('tr')!);
     expect(agent.getByText(ST.agentWaiting)).toBeTruthy();
     fireEvent.click(agent.getByRole('button', { name: ST.openAgent }));
@@ -1064,6 +1131,7 @@ describe('the status tab', () => {
       wizardState: vi.fn(async () => ({ ...WIZARD, step: 'done' as const, profile: 'Default', running: true })),
     });
     render(<Root bridge={bridge} />);
+    await openParts();
     const agent = within((await screen.findByText(en.server.services.agent)).closest('tr')!);
     expect(await agent.findByText(en.server.health.up)).toBeTruthy();
     expect(agent.getByText('38 MB')).toBeTruthy();
@@ -1089,7 +1157,7 @@ describe('the status tab', () => {
   });
 
   it('puts a switch back and says why when the choice cannot be saved', async () => {
-    const refused: UiError = { code: 'INTERNAL', key: 'internal', action: 'openLogs', detail: 'set start at login: denied' };
+    const refused: UiError = { code: 'INTERNAL', key: 'internal', action: 'copyDetails', detail: 'set start at login: denied' };
     const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING], { saveServerPrefs: vi.fn(async () => Promise.reject(refused)) });
     render(<Root bridge={bridge} />);
     const login = await screen.findByRole('switch', { name: ST.openAtLogin });
@@ -1114,7 +1182,7 @@ describe('the status tab', () => {
   });
 
   it('shows the public address while shared, and copies the local one', async () => {
-    const writeText = vi.fn(async () => {});
+    const writeText = vi.fn(async (_text: string) => {});
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
     const { bridge } = fakeBridge({ screen: 'server' }, [server({ sharing: true, publicUrl: PUBLIC })]);
     render(<Root bridge={bridge} />);

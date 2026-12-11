@@ -40,6 +40,16 @@ fn server_state_key(phase: Phase) -> &'static str {
     }
 }
 
+/// A Chrome window's name in the menu: the agent's first window is called "Default", which reads as
+/// jargon, so it gets the member's own word for it.
+fn profile_label(name: &str, t: &impl Fn(&str) -> String) -> String {
+    if name == "Default" {
+        t("tray.defaultProfile")
+    } else {
+        name.to_string()
+    }
+}
+
 /// Whether the wizard should open by itself at start-up for this state.
 pub fn wants_wizard(state: TrayState) -> bool {
     matches!(
@@ -64,18 +74,29 @@ fn build_menu(handle: &AppHandle, app: &App, snap: Option<&Snapshot>) -> tauri::
     )?)?;
     menu.append(&PredefinedMenuItem::separator(handle)?)?;
 
+    // One Chrome window is the usual case: a plain item opens it. Several get a submenu of their names.
     let profiles = status.map(|s| s.profiles.as_slice()).unwrap_or_default();
-    let open_profile = Submenu::new(handle, t("tray.openProfile"), !profiles.is_empty())?;
-    for (i, p) in profiles.iter().enumerate() {
-        open_profile.append(&MenuItem::with_id(
+    if let [_] = profiles {
+        menu.append(&MenuItem::with_id(
             handle,
-            format!("profile:{i}"),
-            &p.name,
+            "profile:0",
+            t("tray.openProfile"),
             true,
             None::<&str>,
         )?)?;
+    } else {
+        let open_profile = Submenu::new(handle, t("tray.openProfile"), !profiles.is_empty())?;
+        for (i, p) in profiles.iter().enumerate() {
+            open_profile.append(&MenuItem::with_id(
+                handle,
+                format!("profile:{i}"),
+                profile_label(&p.name, &t),
+                true,
+                None::<&str>,
+            )?)?;
+        }
+        menu.append(&open_profile)?;
     }
-    menu.append(&open_profile)?;
     let logged_in = status.is_some_and(|s| s.logged_in);
     match tray_state {
         TrayState::Paused => menu.append(&MenuItem::with_id(
@@ -358,6 +379,14 @@ fn run_off_main(app: Arc<App>, work: impl FnOnce(&App) + Send + 'static) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_first_chrome_window_gets_a_plain_name() {
+        use crate::i18n::{Lang, Strings};
+        let t = |k: &str| Strings::of(Lang::Vi).get(k);
+        assert_eq!(profile_label("Default", &t), "Chrome chính");
+        assert_eq!(profile_label("Bán hàng", &t), "Bán hàng");
+    }
 
     #[test]
     fn the_wizard_opens_by_itself_only_when_the_member_must_act() {

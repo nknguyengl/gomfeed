@@ -1,4 +1,4 @@
-import { CheckIcon, ChevronDownIcon, CircleAlertIcon, FolderIcon, MoveRightIcon, TriangleAlertIcon } from 'lucide-react';
+import { CheckIcon, ChevronDownIcon, CircleAlertIcon, CopyIcon, FolderIcon, MoveRightIcon, TriangleAlertIcon } from 'lucide-react';
 import { type ReactNode, useEffect, useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -6,6 +6,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
 import { type Action, asUiError, type Bridge, type FinishResult, type ProfileLogin, type UiError, type Verdict } from './lib/bridge';
+import { copyReport, useAppVersion } from './lib/error-report';
 import { errorText, useStrings } from './lib/i18n';
 
 /** What runs now; the buttons that would start something else are off meanwhile. */
@@ -173,21 +174,15 @@ export function InstallStep(props: {
 
 function LogLines({ lines }: { lines: string[] }) {
   const s = useStrings();
-  const [open, setOpen] = useState(false);
+  const text = lines.join('\n');
   return (
-    <Collapsible open={open} onOpenChange={setOpen}>
-      <CollapsibleTrigger render={<Button variant="ghost" size="sm" />}>
-        <ChevronDownIcon className={cn('transition-transform duration-200 ease-(--ease)', open && 'rotate-180')} aria-hidden />
-        {open ? s.app.hideLog : s.app.showLog}
-      </CollapsibleTrigger>
-      <CollapsibleContent>
-        {/* Three whole lines: the top and bottom space is a transparent border, so scrolling never
-            shows half a line at an edge. */}
-        <pre className="selectable mt-2 max-h-[calc(1rem+4.8em)] overflow-auto rounded-lg border-y-8 border-transparent bg-card px-3 font-mono text-xs leading-[1.6] tracking-normal whitespace-pre-wrap ring-1 ring-border ring-inset [overflow-wrap:anywhere]">
-          {lines.join('\n')}
-        </pre>
-      </CollapsibleContent>
-    </Collapsible>
+    <DetailsDisclosure detail={text} copyLabel={s.app.copy}>
+      {/* Three whole lines: the top and bottom space is a transparent border, so scrolling never
+          shows half a line at an edge. */}
+      <pre className="selectable max-h-[calc(1rem+4.8em)] overflow-auto rounded-lg border-y-8 border-transparent bg-card px-3 font-mono text-xs leading-[1.6] tracking-normal whitespace-pre-wrap ring-1 ring-border ring-inset [overflow-wrap:anywhere]">
+        {text}
+      </pre>
+    </DetailsDisclosure>
   );
 }
 
@@ -360,6 +355,7 @@ export function FinishStep(props: {
   result: FinishResult | null;
   blocked: boolean;
   onRetry: () => void;
+  onFix: (fix: CheckFix) => void;
   onOpenHub: () => void;
   onClose: () => void;
 }) {
@@ -375,13 +371,13 @@ export function FinishStep(props: {
       ) : (
         <>
           <p>{s.finish.failed}</p>
-          <CheckList checks={failed} />
+          <CheckList checks={failed} disabled={props.busy !== null} onFix={props.onFix} />
         </>
       )}
       {warned.length > 0 && (
         <>
           <p className="text-sm text-muted-foreground">{s.finish.warn}</p>
-          <CheckList checks={warned} />
+          <CheckList checks={warned} disabled={props.busy !== null} onFix={props.onFix} />
         </>
       )}
       {result.started ? (
@@ -421,21 +417,63 @@ function DoneButtons({ onOpenHub, onClose }: { onOpenHub: () => void; onClose: (
   );
 }
 
-function CheckList({ checks }: { checks: FinishResult['checks'] }) {
+/** The doctor's check names (apps/agent doctor.ts), in the words the window uses for them. */
+export type CheckKey = 'install' | 'selfUpdate' | 'config' | 'writes' | 'credentials' | 'hub' | 'chrome' | 'profile' | 'profileLogin' | 'other';
+/** What fixes a check: one of the error actions, or opening the Chrome window to sign in there. */
+export type CheckFix = Action | 'openProfile';
+
+const CHECK_FIX: Record<CheckKey, CheckFix | null> = {
+  install: 'reinstall',
+  selfUpdate: 'reinstall',
+  config: 'loginAgain',
+  writes: null,
+  credentials: 'loginAgain',
+  // The step's own "Try again" button covers these.
+  hub: null,
+  other: null,
+  chrome: 'installChrome',
+  profile: 'openProfile',
+  profileLogin: 'openProfile',
+};
+
+/** A check's name without the profile's own name in it: `profile Work login` is `profileLogin`. */
+export function checkKey(name: string): CheckKey {
+  if (/^profile .+ login$/.test(name)) return 'profileLogin';
+  if (name.startsWith('profile ')) return 'profile';
+  if (name === 'self-update') return 'selfUpdate';
+  const known: readonly string[] = ['install', 'config', 'writes', 'credentials', 'hub', 'chrome'];
+  return known.includes(name) ? (name as CheckKey) : 'other';
+}
+
+function CheckList({ checks, disabled, onFix }: { checks: FinishResult['checks']; disabled: boolean; onFix: (fix: CheckFix) => void }) {
+  const s = useStrings();
   return (
-    <ul className="flex flex-col gap-1.5">
-      {checks.map((c) => (
-        <li key={c.name} className="flex items-start gap-2">
-          {c.status === 'fail' ? (
-            <CircleAlertIcon className="mt-0.5 size-4 shrink-0 text-err" aria-hidden />
-          ) : (
-            <TriangleAlertIcon className="mt-0.5 size-4 shrink-0 text-warn" aria-hidden />
-          )}
-          <span className="selectable">
-            <span className="font-medium">{c.name}</span>: {c.detail}
-          </span>
-        </li>
-      ))}
+    <ul className="flex flex-col gap-3">
+      {checks.map((c) => {
+        const key = checkKey(c.name);
+        const fix = CHECK_FIX[key];
+        const words = s.finish.checks[key];
+        return (
+          <li key={c.name} className="flex items-start gap-2">
+            {c.status === 'fail' ? (
+              <CircleAlertIcon className="mt-0.5 size-4 shrink-0 text-err" aria-hidden />
+            ) : (
+              <TriangleAlertIcon className="mt-0.5 size-4 shrink-0 text-warn" aria-hidden />
+            )}
+            <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+              <span>{c.status === 'fail' ? words.fail : words.warn}</span>
+              {fix && (
+                <Buttons>
+                  <Button variant="outline" size="sm" disabled={disabled} onClick={() => onFix(fix)}>
+                    {fix === 'openProfile' ? s.finish.openChrome : s.actions[fix]}
+                  </Button>
+                </Buttons>
+              )}
+              {c.detail && <DetailsDisclosure code={c.name} detail={c.detail} />}
+            </div>
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -468,30 +506,94 @@ export function WritesConfirm({ busy, blocked, onAnswer }: { busy: Busy; blocked
   );
 }
 
-/** One message, its recovery as the one primary button, and the agent's own words folded under "details". */
+/**
+ * Technical words folded away: a toggle, then what went wrong in small type and a button that copies
+ * it with the app's version, the computer and the time, for whoever helps the member. Nothing of it is
+ * on the page until it is opened. `children` replaces the plain block, for a richer view of the same text.
+ */
+export function DetailsDisclosure(props: {
+  code?: string;
+  detail: string;
+  /** Without it, the copy button is left out (the panel above already offers it). */
+  copyLabel?: string | null;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  children?: ReactNode;
+  className?: string;
+}) {
+  const s = useStrings();
+  const [ownOpen, setOwnOpen] = useState(false);
+  const open = props.open ?? ownOpen;
+  const setOpen = props.onOpenChange ?? setOwnOpen;
+  const copyLabel = props.copyLabel === undefined ? s.actions.copyDetails : props.copyLabel;
+  return (
+    <Collapsible open={open} onOpenChange={setOpen} className={cn('flex flex-col gap-2', props.className)}>
+      <Buttons>
+        <CollapsibleTrigger render={<Button variant="ghost" size="sm" />}>
+          <ChevronDownIcon className={cn('transition-transform duration-200 ease-(--ease)', open && 'rotate-180')} aria-hidden />
+          {open ? s.app.hideLog : s.app.showLog}
+        </CollapsibleTrigger>
+        {open && copyLabel && <CopyDetailsButton code={props.code} detail={props.detail} label={copyLabel} variant="ghost" />}
+      </Buttons>
+      <CollapsibleContent>
+        {props.children ?? (
+          <pre className="selectable max-h-48 overflow-auto rounded-lg bg-card px-3 py-2 font-mono text-xs leading-[1.6] tracking-normal whitespace-pre-wrap text-muted-foreground ring-1 ring-border ring-inset [overflow-wrap:anywhere]">
+            {props.code ? `${props.code}\n${props.detail}` : props.detail}
+          </pre>
+        )}
+      </CollapsibleContent>
+    </Collapsible>
+  );
+}
+
+/** Copies the error report; its label says when it worked or that the computer refused. */
+export function CopyDetailsButton(props: {
+  code?: string;
+  detail: string;
+  label: string;
+  variant?: 'default' | 'ghost' | 'outline';
+  disabled?: boolean;
+}) {
+  const s = useStrings();
+  const version = useAppVersion();
+  const [done, setDone] = useState<null | 'copied' | 'failed'>(null);
+  useEffect(() => {
+    if (!done) return;
+    const t = setTimeout(() => setDone(null), 2600);
+    return () => clearTimeout(t);
+  }, [done]);
+  const copy = async () => setDone((await copyReport({ code: props.code, detail: props.detail }, version)) ? 'copied' : 'failed');
+  return (
+    <Button variant={props.variant ?? 'default'} size={props.variant === 'ghost' ? 'sm' : 'default'} disabled={props.disabled} onClick={() => void copy()}>
+      {done === 'copied' ? <CheckIcon aria-hidden /> : <CopyIcon aria-hidden />}
+      {done === 'copied' ? s.app.copied : done === 'failed' ? s.app.copyFailed : props.label}
+    </Button>
+  );
+}
+
+/**
+ * One message and its recovery as the one primary button. An error the member cannot fix offers to copy
+ * its details instead; the code and the agent's own words stay folded under "details".
+ */
 export function ErrorPanel({ error, disabled, onAction }: { error: UiError; disabled: boolean; onAction: (a: Action) => void }) {
   const s = useStrings();
-  const [open, setOpen] = useState(false);
+  const copies = error.action === 'copyDetails';
   return (
-    <Collapsible open={open} onOpenChange={setOpen} render={<div role="alert" />} className="flex flex-col gap-2.5 rounded-lg bg-err-bg p-3">
+    <div role="alert" className="flex flex-col gap-2.5 rounded-lg bg-err-bg p-3">
       <p className="flex items-start gap-2 text-err">
         <CircleAlertIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
         {errorText(s, error.key)}
       </p>
       <Buttons>
-        <Button disabled={disabled} onClick={() => onAction(error.action)}>
-          {s.actions[error.action]}
-        </Button>
-        {error.detail && (
-          <CollapsibleTrigger render={<Button variant="ghost" />}>
-            <ChevronDownIcon className={cn('transition-transform duration-200 ease-(--ease)', open && 'rotate-180')} aria-hidden />
-            {open ? s.app.hideLog : s.app.showLog}
-          </CollapsibleTrigger>
+        {copies ? (
+          <CopyDetailsButton code={error.code} detail={error.detail} label={s.actions.copyDetails} disabled={disabled} />
+        ) : (
+          <Button disabled={disabled} onClick={() => onAction(error.action)}>
+            {s.actions[error.action]}
+          </Button>
         )}
       </Buttons>
-      <CollapsibleContent>
-        <pre className="selectable font-mono text-xs leading-[1.6] tracking-normal whitespace-pre-wrap text-muted-foreground [overflow-wrap:anywhere]">{error.detail}</pre>
-      </CollapsibleContent>
-    </Collapsible>
+      {error.detail && <DetailsDisclosure code={error.code} detail={error.detail} copyLabel={copies ? null : undefined} />}
+    </div>
   );
 }

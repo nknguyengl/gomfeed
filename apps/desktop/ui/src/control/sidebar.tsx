@@ -1,4 +1,4 @@
-import { ActivityIcon, ArchiveIcon, GlobeIcon, KeyRoundIcon, type LucideIcon, RefreshCwIcon, UsersIcon } from 'lucide-react';
+import { ActivityIcon, ArchiveIcon, ChevronDownIcon, GlobeIcon, KeyRoundIcon, type LucideIcon, RefreshCwIcon, UsersIcon } from 'lucide-react';
 import { Fragment, type KeyboardEvent, type ReactNode, useId, useRef, useState } from 'react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
@@ -7,7 +7,7 @@ import { useStrings } from '../lib/i18n';
 import { isMac } from '../lib/platform';
 import { Pill, type Tone } from '../steps';
 
-export const TABS = ['status', 'env', 'accounts', 'update', 'backup', 'share'] as const;
+export const TABS = ['status', 'accounts', 'update', 'backup', 'share', 'env'] as const;
 export type Tab = (typeof TABS)[number];
 
 const ICONS: Record<Tab, LucideIcon> = {
@@ -35,11 +35,15 @@ export function Logo({ className = 'size-[26px]' }: { className?: string }) {
 
 const LANGUAGES: LangPref[] = ['system', 'vi', 'en'];
 
-/** The tabs in the sidebar's groups, in the order of `TABS`, so the arrows walk them as shown. */
-const NAV_GROUPS: { label: 'server' | 'maintenance' | 'remote'; tabs: Tab[] }[] = [
-  { label: 'server', tabs: ['status', 'env', 'accounts'] },
+/**
+ * The tabs in the sidebar's groups, in the order of `TABS`, so the arrows walk them as shown. The
+ * advanced group starts folded: its tabs show once it is opened, or while one of them is the page.
+ */
+const NAV_GROUPS: { label: 'server' | 'maintenance' | 'remote' | 'advanced'; tabs: Tab[]; folds?: true }[] = [
+  { label: 'server', tabs: ['status', 'accounts'] },
   { label: 'maintenance', tabs: ['update', 'backup'] },
   { label: 'remote', tabs: ['share'] },
+  { label: 'advanced', tabs: ['env'], folds: true },
 ];
 
 /**
@@ -63,6 +67,10 @@ export function Sidebar(props: {
   const mac = isMac();
   const languageId = useId();
   const [changing, setChanging] = useState(false);
+  const [unfolded, setUnfolded] = useState(false);
+  const groupId = useId();
+  const shows = (group: (typeof NAV_GROUPS)[number]) => !group.folds || unfolded || group.tabs.includes(props.tab);
+  const shown = NAV_GROUPS.filter(shows).flatMap((g) => g.tabs);
 
   const chooseLanguage = async (language: LangPref) => {
     if (language === props.language) return;
@@ -78,7 +86,7 @@ export function Sidebar(props: {
     const step = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
     if (!step) return;
     e.preventDefault();
-    const next = TABS[(TABS.indexOf(at) + step + TABS.length) % TABS.length]!;
+    const next = shown[(shown.indexOf(at) + step + shown.length) % shown.length]!;
     props.onTab(next);
     items.current[next]?.focus();
   };
@@ -133,10 +141,25 @@ export function Sidebar(props: {
         </div>
         {NAV_GROUPS.map((group) => (
           <Fragment key={group.label}>
-            <p role="presentation" className="px-2.5 pt-3.5 pb-1.5 text-xs text-subtle">
-              {s.navGroups[group.label]}
-            </p>
-            {group.tabs.map(item)}
+            {group.folds ? (
+              <button
+                type="button"
+                aria-expanded={shows(group)}
+                aria-controls={`${groupId}-${group.label}`}
+                onClick={() => setUnfolded((open) => !open)}
+                className="flex items-center gap-1 rounded-md px-2.5 pt-3.5 pb-1.5 text-left text-xs text-subtle outline-none hover:text-foreground focus-visible:focus-mark-inset"
+              >
+                {s.navGroups[group.label]}
+                <ChevronDownIcon className={cn('size-3 transition-transform duration-200 ease-(--ease)', shows(group) && 'rotate-180')} aria-hidden />
+              </button>
+            ) : (
+              <p role="presentation" className="px-2.5 pt-3.5 pb-1.5 text-xs text-subtle">
+                {s.navGroups[group.label]}
+              </p>
+            )}
+            <div id={`${groupId}-${group.label}`} className="contents">
+              {shows(group) && group.tabs.map(item)}
+            </div>
           </Fragment>
         ))}
         <dl className="mt-auto flex flex-col gap-2 border-t border-subtle px-2 pt-3 pb-1 text-xs text-muted-foreground">

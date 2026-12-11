@@ -111,7 +111,7 @@ export function AccountsTab(props: { bridge: Bridge; reload: string; onSaved: ()
         <ErrorPanel
           error={error}
           disabled={busy !== null}
-          onAction={(a) => (a === 'openLogs' ? void bridge.openLink('logs') : void load().then(() => setError(null)))}
+          onAction={() => void load().then(() => setError(null))}
         />
       )}
       <div aria-live="polite" className="flex flex-col gap-1 text-sm empty:hidden">

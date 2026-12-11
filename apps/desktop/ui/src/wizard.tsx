@@ -3,10 +3,12 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { type Action, asUiError, type Bridge, type FinishResult, type Step, type UiError, type WizardState } from './lib/bridge';
+import { AppVersionContext } from './lib/error-report';
 import { fill, guessLang, STRINGS, StringsContext, type Strings } from './lib/i18n';
 import { isMac } from './lib/platform';
 import {
   type Busy,
+  type CheckFix,
   ChromeStep,
   DoneStep,
   ErrorPanel,
@@ -146,8 +148,9 @@ export function Wizard({ bridge, onBack }: { bridge: Bridge; onBack?: () => void
         return void bridge.openLink('chromeDownload');
       case 'reinstall':
         return install();
-      case 'openLogs':
-        return void bridge.openLink('logs');
+      case 'copyDetails':
+        // The error panel copies the details itself.
+        return;
       case 'retry':
         setError(null);
         if (state?.confirmWrites) return answerWrites(true);
@@ -238,10 +241,10 @@ export function Wizard({ bridge, onBack }: { bridge: Bridge; onBack?: () => void
           />
         );
       case 'finish':
-        return <FinishStep busy={busy} result={finished} blocked={blocked} onRetry={finish} onOpenHub={openHub} onClose={close} />;
+        return <FinishStep busy={busy} result={finished} blocked={blocked} onRetry={finish} onFix={fix} onOpenHub={openHub} onClose={close} />;
       case 'done':
         return finished ? (
-          <FinishStep busy={busy} result={finished} blocked={blocked} onRetry={finish} onOpenHub={openHub} onClose={close} />
+          <FinishStep busy={busy} result={finished} blocked={blocked} onRetry={finish} onFix={fix} onOpenHub={openHub} onClose={close} />
         ) : (
           <DoneStep onOpenHub={openHub} onClose={close} />
         );
@@ -249,6 +252,8 @@ export function Wizard({ bridge, onBack }: { bridge: Bridge; onBack?: () => void
         return null;
     }
   };
+
+  const fix = (what: CheckFix) => (what === 'openProfile' ? void bridge.openProfile().catch((err: unknown) => setError(asUiError(err))) : act(what));
 
   const errorPanel = panelError && <ErrorPanel error={panelError} disabled={busy !== null && busy !== 'checking'} onAction={act} />;
   const confirmWrites = !!state?.confirmWrites;
@@ -283,6 +288,7 @@ export function Wizard({ bridge, onBack }: { bridge: Bridge; onBack?: () => void
 
   return (
     <StringsContext.Provider value={s}>
+      <AppVersionContext.Provider value={state?.appVersion ?? ''}>
       <Frame
         headline={headline}
         subline={subline}
@@ -338,6 +344,7 @@ export function Wizard({ bridge, onBack }: { bridge: Bridge; onBack?: () => void
             </div>
           )}
       </Frame>
+      </AppVersionContext.Provider>
     </StringsContext.Provider>
   );
 }

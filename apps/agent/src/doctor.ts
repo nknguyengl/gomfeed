@@ -14,6 +14,14 @@ import { readLauncherState, unackedRollback } from './self-update.ts';
 import { isBelow } from './version.ts';
 
 export type CheckStatus = 'ok' | 'warn' | 'fail';
+
+/**
+ * Every check name the doctor reports. The two profile checks carry the profile's name in the middle
+ * (`profile <name>`, `profile <name> login`); they are listed here without it. The desktop app keeps
+ * its own words for each one and tests against this list.
+ */
+export const DOCTOR_CHECKS = ['install', 'self-update', 'config', 'writes', 'credentials', 'hub', 'chrome', 'profile', 'profile login'] as const;
+
 export interface Check {
   name: string;
   status: CheckStatus;

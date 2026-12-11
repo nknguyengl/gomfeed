@@ -285,6 +285,19 @@ describe('the backup tab', () => {
     expect(await screen.findByText(B.exported)).toBeTruthy();
   });
 
+  it('keeps the Docker move folded until asked for, since few installs need it', async () => {
+    const bridge = fakeBridge({});
+    renderTab(bridge);
+    const card = await screen.findByRole('region', { name: B.dockerTitle });
+    await waitFor(() => expect(bridge.dockerChoice).toHaveBeenCalled());
+    expect(within(card).queryByRole('button', { name: B.dockerStart })).toBeNull();
+    const show = within(card).getByRole('button', { name: B.dockerShow });
+    expect(show.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(show);
+    expect(await within(card).findByRole('button', { name: B.dockerStart })).toBeTruthy();
+    expect(within(card).getByRole('button', { name: B.dockerHide }).getAttribute('aria-expanded')).toBe('true');
+  });
+
   it('asks for the key file a Docker install names before moving its data', async () => {
     const named: DockerChoice = {
       dump: 'gomfeed.dump',
@@ -323,11 +336,15 @@ describe('the backup tab', () => {
   });
 
   it('shows the last failed automatic backup', async () => {
-    const failed: UiError = { code: 'BACKUP_FAILED', key: 'serverBackupFailed', action: 'openLogs', detail: '' };
+    const failed: UiError = { code: 'BACKUP_FAILED', key: 'serverBackupFailed', action: 'copyDetails', detail: '' };
     const bridge = fakeBridge({ serverData: vi.fn(async () => ({ ...DATA, backupError: failed })) });
     renderTab(bridge);
     expect(await screen.findByText(B.failed)).toBeTruthy();
-    fireEvent.click(within(screen.getByRole('alert')).getByRole('button', { name: en.actions.openLogs }));
-    expect(bridge.openLink).toHaveBeenCalledWith('logs');
+    const writeText = vi.fn(async (_text: string) => {});
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    fireEvent.click(within(screen.getByRole('alert')).getByRole('button', { name: en.actions.copyDetails }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+    expect(String(writeText.mock.calls[0]![0])).toContain('BACKUP_FAILED');
+    expect(bridge.openLink).not.toHaveBeenCalled();
   });
 });

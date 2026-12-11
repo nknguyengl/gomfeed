@@ -18,7 +18,8 @@ import {
   SECRET_FIELDS,
   type UiError,
 } from '../lib/bridge';
-import { errorText, fill, type Strings, useStrings } from '../lib/i18n';
+import { toastError, useAppVersion } from '../lib/error-report';
+import { fill, type Strings, useStrings } from '../lib/i18n';
 import { ErrorPanel, Pill } from '../steps';
 import { Savebar } from './savebar';
 import { helpId, SettingRow } from './setting-row';
@@ -117,6 +118,7 @@ function llmPart(c: IntegrationsChange): IntegrationsChange {
 export function EnvTab(props: { bridge: Bridge; reload: string; running: boolean; onSaved: () => void }) {
   const { bridge } = props;
   const strings = useStrings();
+  const version = useAppVersion();
   const s = strings.server.integrations;
   const [saved, setSaved] = useState<Integrations | null>(null);
   const [draft, setDraft] = useState<Values>({});
@@ -147,9 +149,7 @@ export function EnvTab(props: { bridge: Bridge; reload: string; running: boolean
     void load();
   }, [load, props.reload]);
 
-  const openLogs = () => void bridge.openLink('logs');
-
-  // The settings could not be read (the file is not the app's): said here, with the logs to look at.
+  // The settings could not be read (the file is not the app's): said here, with its details to copy.
   if (!saved) {
     if (!error) return null;
     return (
@@ -157,10 +157,9 @@ export function EnvTab(props: { bridge: Bridge; reload: string; running: boolean
         <ErrorPanel
           error={error}
           disabled={false}
-          onAction={(a) => {
+          onAction={() => {
             setError(null);
-            if (a === 'openLogs') openLogs();
-            else void load();
+            void load();
           }}
         />
       </div>
@@ -230,7 +229,7 @@ export function EnvTab(props: { bridge: Bridge; reload: string; running: boolean
       setCheck(await bridge.checkLlmKey(llmPart(change)));
     } catch (err) {
       setCheck(null);
-      toast.error(errorText(strings, asUiError(err).key));
+      toastError(strings, err, version);
     }
   };
 
@@ -247,7 +246,7 @@ export function EnvTab(props: { bridge: Bridge; reload: string; running: boolean
       setCheck(null);
       setImported({ count: entries.length, skipped: got.skipped });
     } catch (err) {
-      toast.error(errorText(strings, asUiError(err).key));
+      toastError(strings, err, version);
     }
   };
 
@@ -297,11 +296,11 @@ export function EnvTab(props: { bridge: Bridge; reload: string; running: boolean
         {imported && (
           <p>
             {imported.count > 0 ? fill(s.import.got, { count: imported.count }) : s.import.none}
-            {imported.skipped.length > 0 && ` ${fill(s.import.skipped, { names: imported.skipped.join(', ') })}`}
+            {imported.skipped.length > 0 && ` ${fill(s.import.skipped, { count: imported.skipped.length })}`}
           </p>
         )}
       </div>
-      {error && <ErrorPanel error={error} disabled={busy} onAction={(a) => (a === 'openLogs' ? openLogs() : setError(null))} />}
+      {error && <ErrorPanel error={error} disabled={busy} onAction={() => setError(null)} />}
       {card(
         s.llm.title,
         s.llm.body,

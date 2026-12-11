@@ -1,4 +1,4 @@
-import { CopyIcon, ExternalLinkIcon, FileTextIcon, RotateCwIcon, Settings2Icon, SquareIcon, TriangleAlertIcon } from 'lucide-react';
+import { ChevronDownIcon, CopyIcon, ExternalLinkIcon, FileTextIcon, RotateCwIcon, Settings2Icon, SquareIcon, TriangleAlertIcon } from 'lucide-react';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import {
@@ -12,6 +12,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -31,23 +32,26 @@ import {
   type UiError,
   type WizardState,
 } from '../lib/bridge';
+import { toastError, useAppVersion } from '../lib/error-report';
 import { errorText, fill, type Strings, useStrings } from '../lib/i18n';
-import { Pill, type Tone } from '../steps';
+import { DetailsDisclosure, Pill, type Tone } from '../steps';
 
 const CARD = 'rounded-xl bg-card ring-1 ring-border ring-inset';
 const HEALTH_TONES: Record<Health, Tone> = { up: 'ok', starting: 'info', down: 'err', stopped: 'off' };
 /** The parts in the order the design lists them: what people open first, the store last. */
 const PARTS: readonly ServerPart[] = ['web', 'hub', 'postgres'];
 const LEVELS: readonly LogLevel[] = ['info', 'warn', 'error'];
-/** Short marks for each log's source, as in a terminal; not words to translate. */
-const TAGS: Record<LogSource, string> = { postgres: 'db', hub: 'hub', web: 'web', supervisor: 'app' };
 /** As many lines as the panel shows usefully; the logs folder holds the rest. */
 const LOG_LIMIT = 300;
 /** How close to the bottom the logs must be read to follow new lines. */
 const STICK_PX = 24;
 
-/** A part's name inside a sentence: lower-case first letter, so "Restart the web server". */
+/**
+ * A part's name inside a sentence: lower-case first letter, so "Restart the data", but a name that
+ * starts with the app's own name keeps it as written.
+ */
 function inSentence(name: string): string {
+  if (name.startsWith('Gomfeed')) return name;
   return name.charAt(0).toLocaleLowerCase() + name.slice(1);
 }
 
@@ -62,15 +66,11 @@ export function formatUptime(secs: number, st: Strings['server']['status']): str
   return st.underMinute;
 }
 
-function failed(s: Strings, err: unknown) {
-  toast.error(errorText(s, asUiError(err).key));
-}
-
 /**
  * The app's own choices for the server role, read once and saved as each changes. A save that fails
  * puts the switch back and says why.
  */
-export function useServerPrefs(bridge: Bridge, s: Strings, onSaved: () => void) {
+export function useServerPrefs(bridge: Bridge, s: Strings, version: string, onSaved: () => void) {
   const [prefs, setPrefs] = useState<ServerPrefs | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -78,12 +78,12 @@ export function useServerPrefs(bridge: Bridge, s: Strings, onSaved: () => void) 
     let live = true;
     bridge.serverPrefs().then(
       (read) => live && setPrefs(read),
-      (err: unknown) => live && failed(s, err),
+      (err: unknown) => live && toastError(s, err, version),
     );
     return () => {
       live = false;
     };
-  }, [bridge, s]);
+  }, [bridge, s, version]);
 
   const change = useCallback(
     async (patch: Partial<ServerPrefs>) => {
@@ -95,13 +95,13 @@ export function useServerPrefs(bridge: Bridge, s: Strings, onSaved: () => void) 
         setPrefs(await bridge.saveServerPrefs(next));
       } catch (err) {
         setPrefs(prefs);
-        failed(s, err);
+        toastError(s, err, version);
       } finally {
         setSaving(false);
         onSaved();
       }
     },
-    [bridge, prefs, s, onSaved],
+    [bridge, prefs, s, version, onSaved],
   );
 
   return { prefs, saving, change };
@@ -154,6 +154,7 @@ export function HeroAddresses(props: {
 }) {
   const { state, prefs } = props;
   const s = useStrings();
+  const version = useAppVersion();
   const st = s.server.status;
   const lanId = useId();
   const url = state.status.url;
@@ -164,7 +165,7 @@ export function HeroAddresses(props: {
       await navigator.clipboard.writeText(url);
       toast.success(st.copied);
     } catch (err) {
-      failed(s, err);
+      toastError(s, err, version);
     }
   };
 
@@ -221,6 +222,7 @@ export function HeroAddresses(props: {
 export function HeroActions(props: { bridge: Bridge; running: boolean; onStart: () => void; onChanged: () => void }) {
   const { bridge } = props;
   const s = useStrings();
+  const version = useAppVersion();
   const st = s.server.status;
   const [asking, setAsking] = useState<'stop' | 'restart' | null>(null);
   const [busy, setBusy] = useState<'stop' | 'restart' | null>(null);
@@ -234,7 +236,7 @@ export function HeroActions(props: { bridge: Bridge; running: boolean; onStart: 
         toast.success(st.restarted);
       }
     } catch (err) {
-      failed(s, err);
+      toastError(s, err, version);
     } finally {
       setBusy(null);
       props.onChanged();
@@ -311,6 +313,7 @@ export function StatusTab(props: {
   const { bridge, state, prefs } = props;
   const s = useStrings();
   const st = s.server.status;
+  const version = useAppVersion();
   const id = useId();
   const [agent, setAgent] = useState<WizardState | null>(null);
   const [level, setLevel] = useState<LogLevel>('info');
@@ -319,11 +322,15 @@ export function StatusTab(props: {
   const [logError, setLogError] = useState<UiError | null>(null);
   const [asking, setAsking] = useState<ServerPart | null>(null);
   const [restarting, setRestarting] = useState<ServerPart | null>(null);
+  // Both technical cards start folded; the logs are read only while theirs is open.
+  const [partsOpen, setPartsOpen] = useState(false);
+  const [logsOpen, setLogsOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   // New lines keep the view at the bottom only while it was there: reading back is never interrupted.
   const stick = useRef(true);
 
   useEffect(() => {
+    if (!logsOpen) return;
     let live = true;
     const read = async () => {
       try {
@@ -344,7 +351,7 @@ export function StatusTab(props: {
       live = false;
       window.clearInterval(timer);
     };
-  }, [bridge, source, level, props.pollMs]);
+  }, [bridge, source, level, props.pollMs, logsOpen]);
 
   useEffect(() => {
     let live = true;
@@ -369,7 +376,7 @@ export function StatusTab(props: {
   useLayoutEffect(() => {
     const el = box.current;
     if (el && stick.current) el.scrollTop = el.scrollHeight;
-  }, [lines]);
+  }, [lines, logsOpen]);
 
   const restart = async (part: ServerPart) => {
     setRestarting(part);
@@ -377,7 +384,7 @@ export function StatusTab(props: {
       await bridge.restartService(part);
       toast.success(fill(st.restartedPart, { name: s.server.services[part] }));
     } catch (err) {
-      failed(s, err);
+      toastError(s, err, version);
     } finally {
       setRestarting(null);
       props.onChanged();
@@ -386,8 +393,10 @@ export function StatusTab(props: {
 
   const showLogs = (part: LogSource) => {
     setSource(part);
+    setLogsOpen(true);
     stick.current = true;
-    box.current?.focus();
+    // The box exists once the card has opened.
+    requestAnimationFrame(() => box.current?.focus());
   };
 
   const use = (name: ServerPart | 'agent') => state.services.find((x) => x.name === name);
@@ -400,6 +409,8 @@ export function StatusTab(props: {
   });
   const stamp = new Intl.DateTimeFormat(props.lang === 'vi' ? 'vi-VN' : 'en-GB', { dateStyle: 'medium', timeStyle: 'medium' });
   const pill = agent && agentPill(agent, s);
+  // What the copy button gives whoever helps: every line shown, with its full time and its part.
+  const logText = (lines ?? []).map((l) => `${new Date(l.at).toISOString()} [${l.source}] ${l.level} ${l.text}`).join('\n');
 
   // The database is what the data folder holds besides the backups kept in it.
   const backups = state.backupBytes ?? 0;
@@ -421,18 +432,29 @@ export function StatusTab(props: {
         </div>
       )}
 
-      <section aria-labelledby={`${id}-parts`} className={cn(CARD, 'overflow-hidden')}>
-        <div className="px-4 pt-3.5 pb-3">
-          <h2 id={`${id}-parts`} className="text-h2 font-semibold tracking-tight">
-            {st.partsTitle}
-          </h2>
-          <p className="mt-0.5 text-sm text-muted-foreground">{st.partsBody}</p>
+      <Collapsible
+        open={partsOpen}
+        onOpenChange={setPartsOpen}
+        render={<section aria-labelledby={`${id}-parts`} />}
+        className={cn(CARD, 'overflow-hidden')}
+      >
+        <div className="flex items-start gap-3 px-4 pt-3.5 pb-3">
+          <div className="min-w-0 flex-1">
+            <h2 id={`${id}-parts`} className="text-h2 font-semibold tracking-tight">
+              {st.partsTitle}
+            </h2>
+            <p className="mt-0.5 text-sm text-muted-foreground">{st.partsBody}</p>
+          </div>
+          <CollapsibleTrigger render={<Button variant="ghost" size="sm" />}>
+            <ChevronDownIcon className={cn('transition-transform duration-200 ease-(--ease)', partsOpen && 'rotate-180')} aria-hidden />
+            {partsOpen ? st.partsHide : st.partsShow}
+          </CollapsibleTrigger>
         </div>
+        <CollapsibleContent>
         <Table className="table-fixed">
           <colgroup>
             <col />
             <col className="w-36" />
-            <col className="w-24" />
             <col className="w-24" />
             <col className="w-24" />
           </colgroup>
@@ -440,7 +462,6 @@ export function StatusTab(props: {
             <TableRow className="border-subtle hover:bg-transparent">
               <TableHead className="pl-4 text-muted-foreground">{st.columns.part}</TableHead>
               <TableHead className="text-muted-foreground">{st.columns.state}</TableHead>
-              <TableHead className="text-right text-muted-foreground">{st.columns.port}</TableHead>
               <TableHead className="text-right text-muted-foreground">{st.columns.memory}</TableHead>
               <TableHead className="pr-4">
                 <span className="sr-only">{st.columns.actions}</span>
@@ -461,7 +482,6 @@ export function StatusTab(props: {
                   <TableCell>
                     <Pill tone={HEALTH_TONES[health]}>{s.server.health[health]}</Pill>
                   </TableCell>
-                  <TableCell className="text-right font-mono text-muted-foreground tabular-nums">{usage?.port ?? '—'}</TableCell>
                   <TableCell className="text-right text-muted-foreground tabular-nums">{bytes(usage?.memBytes)}</TableCell>
                   <TableCell className="pr-4">
                     <div className="flex justify-end gap-1">
@@ -494,7 +514,6 @@ export function StatusTab(props: {
                 <p className="truncate text-sm text-muted-foreground">{st.subs.agent}</p>
               </TableCell>
               <TableCell>{pill && <Pill tone={pill[0]}>{pill[1]}</Pill>}</TableCell>
-              <TableCell className="text-right font-mono text-muted-foreground">—</TableCell>
               <TableCell className="text-right text-muted-foreground tabular-nums">{bytes(use('agent')?.memBytes)}</TableCell>
               <TableCell className="pr-4">
                 <div className="flex justify-end">
@@ -506,70 +525,81 @@ export function StatusTab(props: {
             </TableRow>
           </TableBody>
         </Table>
-      </section>
+        </CollapsibleContent>
+      </Collapsible>
 
       <div className="grid items-start gap-4 min-[1081px]:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <section aria-labelledby={`${id}-logs`} className={cn(CARD, 'overflow-hidden')}>
-          <div className="flex flex-wrap items-start gap-3 px-4 pt-3.5 pb-3">
-            <div className="min-w-0 flex-1">
-              <h2 id={`${id}-logs`} className="text-h2 font-semibold tracking-tight">
-                {st.logsTitle}
-              </h2>
-              <p className="mt-0.5 text-sm text-muted-foreground">
-                {source && source !== 'supervisor'
-                  ? fill(st.logsOnly, { name: inSentence(s.server.services[source]) })
-                  : st.logsBody}
-              </p>
-            </div>
-            {source && (
-              <Button variant="ghost" size="sm" onClick={() => setSource(null)}>
-                {st.logsAllParts}
-              </Button>
-            )}
-            <ToggleGroup
-              aria-label={st.filterLabel}
-              size="sm"
-              variant="outline"
-              spacing={0}
-              value={[level]}
-              onValueChange={(value: unknown[]) => {
-                const next = value[0];
-                if (typeof next === 'string' && (LEVELS as readonly string[]).includes(next)) setLevel(next as LogLevel);
-              }}
-            >
-              {LEVELS.map((l) => (
-                <ToggleGroupItem key={l} value={l}>
-                  {st.filters[l]}
-                </ToggleGroupItem>
-              ))}
-            </ToggleGroup>
+          <div className="px-4 pt-3.5 pb-3">
+            <h2 id={`${id}-logs`} className="text-h2 font-semibold tracking-tight">
+              {st.logsTitle}
+            </h2>
+            <p className="mt-0.5 text-sm text-muted-foreground">
+              {source && source !== 'supervisor'
+                ? fill(st.logsOnly, { name: inSentence(s.server.services[source]) })
+                : st.logsBody}
+            </p>
           </div>
-          <div
-            ref={box}
-            role="log"
-            aria-label={st.logsLabel}
-            tabIndex={0}
-            onScroll={(e) => {
-              const el = e.currentTarget;
-              stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < STICK_PX;
-            }}
-            className="selectable h-[232px] overflow-auto border-t border-subtle bg-muted/40 px-4 py-3 font-mono text-xs leading-[1.75] whitespace-pre-wrap text-muted-foreground outline-none [overflow-wrap:anywhere] focus-visible:focus-mark"
+          <DetailsDisclosure
+            detail={logText}
+            copyLabel={st.logsCopy}
+            open={logsOpen}
+            onOpenChange={setLogsOpen}
+            className="px-4 pb-3"
           >
-            {logError && <p className="text-err">{errorText(s, logError.key)}</p>}
-            {!logError && lines?.length === 0 && <p>{st.empty[level]}</p>}
-            {lines?.map((line, i) => (
-              <div
-                key={`${line.at}-${i}`}
-                data-level={line.level}
-                className={cn(line.level === 'warn' && 'text-warn', line.level === 'error' && 'text-err')}
-              >
-                <span className="text-subtle" title={stamp.format(line.at)}>
-                  {time.format(line.at)}
-                </span>{' '}
-                {TAGS[line.source].padEnd(4)} {line.text}
+            <div className="flex flex-col gap-2">
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                {source && (
+                  <Button variant="ghost" size="sm" onClick={() => setSource(null)}>
+                    {st.logsAllParts}
+                  </Button>
+                )}
+                <ToggleGroup
+                  aria-label={st.filterLabel}
+                  size="sm"
+                  variant="outline"
+                  spacing={0}
+                  value={[level]}
+                  onValueChange={(value: unknown[]) => {
+                    const next = value[0];
+                    if (typeof next === 'string' && (LEVELS as readonly string[]).includes(next)) setLevel(next as LogLevel);
+                  }}
+                >
+                  {LEVELS.map((l) => (
+                    <ToggleGroupItem key={l} value={l}>
+                      {st.filters[l]}
+                    </ToggleGroupItem>
+                  ))}
+                </ToggleGroup>
               </div>
-            ))}
-          </div>
+              <div
+                ref={box}
+                role="log"
+                aria-label={st.logsLabel}
+                tabIndex={0}
+                onScroll={(e) => {
+                  const el = e.currentTarget;
+                  stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < STICK_PX;
+                }}
+                className="selectable h-[232px] overflow-auto rounded-lg bg-muted/40 px-3 py-2 font-mono text-xs leading-[1.75] whitespace-pre-wrap text-muted-foreground outline-none [overflow-wrap:anywhere] focus-visible:focus-mark"
+              >
+                {logError && <p className="text-err">{errorText(s, logError.key)}</p>}
+                {!logError && lines?.length === 0 && <p>{st.empty[level]}</p>}
+                {lines?.map((line, i) => (
+                  <div
+                    key={`${line.at}-${i}`}
+                    data-level={line.level}
+                    className={cn(line.level === 'warn' && 'text-warn', line.level === 'error' && 'text-err')}
+                  >
+                    <span className="text-subtle" title={stamp.format(line.at)}>
+                      {time.format(line.at)}
+                    </span>{' '}
+                    [{st.sources[line.source]}] {line.text}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </DetailsDisclosure>
         </section>
 
         <section aria-labelledby={`${id}-storage`} className={CARD}>

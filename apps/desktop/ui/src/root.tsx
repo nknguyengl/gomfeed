@@ -1,10 +1,10 @@
 import { LaptopIcon, ServerIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { asUiError, type Bridge, type LangPref, type Role, type UiError, type WindowState } from './lib/bridge';
-import { errorText, guessLang, STRINGS, StringsContext } from './lib/i18n';
+import { AppVersionContext, toastError } from './lib/error-report';
+import { guessLang, STRINGS, StringsContext } from './lib/i18n';
 import { ServerView } from './server';
 import { ErrorPanel, Frame } from './steps';
 import { Wizard } from './wizard';
@@ -35,7 +35,7 @@ export function Root({ bridge }: { bridge: Bridge }) {
     try {
       setState(await bridge.setLanguage(language));
     } catch (err) {
-      if (state) toast.error(errorText(STRINGS[state.lang], asUiError(err).key));
+      if (state) toastError(STRINGS[state.lang], err, state.appVersion);
     }
   };
 
@@ -87,6 +87,7 @@ function RoleChoice({ bridge, state, onChosen }: { bridge: Bridge; state: Window
 
   return (
     <StringsContext.Provider value={s}>
+      <AppVersionContext.Provider value={state.appVersion}>
       <Frame headline={s.role.title} subline={s.role.body} loading={false} version={state.appVersion}>
         <div className="mt-4 flex flex-col gap-4">
           <ul aria-label={s.role.title} className="overflow-hidden rounded-xl bg-card ring-1 ring-border ring-inset [&>li+li]:border-t [&>li+li]:border-subtle">
@@ -108,11 +109,12 @@ function RoleChoice({ bridge, state, onChosen }: { bridge: Bridge; state: Window
             <ErrorPanel
               error={error}
               disabled={busy !== null}
-              onAction={(action) => (action === 'retry' ? void choose('server') : void bridge.openLink('logs'))}
+              onAction={(action) => action === 'retry' && void choose('server')}
             />
           )}
         </div>
       </Frame>
+      </AppVersionContext.Provider>
     </StringsContext.Provider>
   );
 }

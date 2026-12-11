@@ -7,14 +7,15 @@
     "running": "Đang chạy",
     "paused": "Đã tạm dừng",
     "unknown": "Không đọc được trạng thái",
-    "openProfile": "Mở Chrome của profile",
+    "openProfile": "Mở Chrome để đăng nhập mạng xã hội",
+    "defaultProfile": "Chrome chính",
     "pause": "Tạm dừng",
     "resume": "Tiếp tục",
     "writesOn": "Bật đăng bình luận",
     "writesOff": "Tắt đăng bình luận",
     "openHub": "Mở Gomfeed",
-    "openWizard": "Mở trình hướng dẫn",
-    "openLogs": "Xem nhật ký",
+    "openWizard": "Mở các bước cài đặt",
+    "openLogs": "Mở thư mục nhật ký lỗi (cho người hỗ trợ)",
     "quit": "Thoát (Gomfeed vẫn chạy nền)",
     "serverStarting": "Đang khởi động",
     "serverRunning": "Đang chạy",
@@ -36,9 +37,11 @@
     "continue": "Tiếp tục",
     "close": "Đóng cửa sổ",
     "back": "Quay lại",
-    "openLogs": "Xem nhật ký",
-    "showLog": "Xem chi tiết",
-    "hideLog": "Ẩn chi tiết"
+    "showLog": "Chi tiết",
+    "hideLog": "Ẩn chi tiết",
+    "copy": "Sao chép",
+    "copied": "Đã chép",
+    "copyFailed": "Chưa chép được"
   },
   "sheet": {
     "rows": [
@@ -50,7 +53,7 @@
     ],
     "hints": [
       "Gomfeed làm việc trong Chrome",
-      "Tải phần chạy nền, khoảng 60 MB",
+      "Tải agent Gomfeed, khoảng 60 MB",
       "Nối máy tính này với tài khoản của bạn",
       "Đăng nhập trong một cửa sổ Chrome riêng",
       "Kiểm tra lần cuối rồi chạy nền"
@@ -69,7 +72,7 @@
     "runningTitle": "Gomfeed đang chạy",
     "runningBody": "Gomfeed chạy nền và nằm trên thanh menu, kể cả khi bạn đóng cửa sổ này.",
     "skippedTitle": "Gomfeed đã cài xong",
-    "skippedBody": "Còn thiếu đăng nhập mạng xã hội. Mở menu Gomfeed trên thanh menu rồi chọn Mở Chrome của profile."
+    "skippedBody": "Bạn chưa đăng nhập mạng xã hội. Bấm biểu tượng Gomfeed trên thanh menu (khay hệ thống trên Windows), chọn Mở Chrome để đăng nhập mạng xã hội."
   },
   "move": {
     "title": "Kéo Gomfeed vào thư mục Applications",
@@ -82,10 +85,10 @@
   },
   "install": {
     "updateTitle": "Cập nhật Gomfeed",
-    "body": "Gomfeed tải phần chạy nền về máy tính này (khoảng 60 MB). Không cần quyền quản trị.",
+    "body": "Gomfeed tải agent về máy này (khoảng 60 MB). Agent tự đọc bài trên mạng xã hội cho bạn. Không cần mật khẩu máy tính.",
     "start": "Cài đặt",
     "update": "Cập nhật",
-    "updateBody": "Phần chạy nền của Gomfeed trên máy này đã cũ. Bấm Cập nhật để dùng bản mới.",
+    "updateBody": "Agent Gomfeed trên máy này có bản mới. Bấm Cập nhật.",
     "running": "Đang cài đặt… Đừng tắt máy tính.",
     "done": "Đã cài đặt xong."
   },
@@ -105,7 +108,7 @@
     "notSeen": "Chưa thấy",
     "unknown": "Không rõ",
     "skip": "Bỏ qua, làm sau",
-    "skipWarning": "Gomfeed chưa làm được việc nào cho đến khi có ít nhất một tài khoản đăng nhập. Bạn có thể đăng nhập sau từ menu Gomfeed > Mở Chrome của profile.",
+    "skipWarning": "Gomfeed chưa làm được gì khi chưa có tài khoản mạng xã hội nào đăng nhập. Bạn có thể đăng nhập sau: bấm biểu tượng Gomfeed, chọn Mở Chrome để đăng nhập mạng xã hội.",
     "waiting": "Đang chờ bạn đăng nhập trong cửa sổ Chrome…",
     "closed": "Cửa sổ Chrome đang đóng nên Gomfeed chưa đọc được tài khoản nào.",
     "confirmSkip": "Vẫn bỏ qua",
@@ -114,86 +117,131 @@
   "finish": {
     "checking": "Đang kiểm tra lần cuối…",
     "ok": "Gomfeed đang chạy nền. Bạn có thể đóng cửa sổ này.",
-    "failed": "Một bước kiểm tra chưa đạt, nên Gomfeed chưa chạy:",
-    "warn": "Lưu ý:"
+    "failed": "Gomfeed chưa chạy được vì:",
+    "warn": "Lưu ý:",
+    "openChrome": "Mở Chrome để đăng nhập",
+    "checks": {
+      "install": {
+        "fail": "Agent Gomfeed trên máy này chưa cài đúng. Bấm Cài đặt lại.",
+        "warn": "Agent Gomfeed trên máy này có thể chưa cài đúng. Nếu Gomfeed không chạy, bấm Cài đặt lại."
+      },
+      "selfUpdate": {
+        "fail": "Agent Gomfeed chưa tự cập nhật được. Bấm Cài đặt lại để lấy bản mới.",
+        "warn": "Agent Gomfeed có thể chưa tự cập nhật được. Gomfeed vẫn chạy; khi cần, bấm Cài đặt lại để lấy bản mới."
+      },
+      "config": {
+        "fail": "Máy này chưa kết nối xong với Gomfeed. Bấm Đăng nhập lại.",
+        "warn": "Kết nối của máy này với Gomfeed có thể chưa đúng. Nếu Gomfeed không chạy, bấm Đăng nhập lại."
+      },
+      "writes": {
+        "fail": "Chưa đọc được cài đặt đăng bình luận của máy này. Bạn đặt lại được trong menu Gomfeed.",
+        "warn": "Cài đặt đăng bình luận của máy này có thể chưa đúng. Bạn đổi được trong menu Gomfeed."
+      },
+      "credentials": {
+        "fail": "Gomfeed chưa nhận ra máy này. Bấm Đăng nhập lại.",
+        "warn": "Agent Gomfeed trên máy này cũ hơn bản Gomfeed cần, nên chưa nhận việc. Cập nhật agent rồi thử lại."
+      },
+      "hub": {
+        "fail": "Không kết nối được tới Gomfeed. Kiểm tra mạng rồi bấm Thử lại.",
+        "warn": "Kết nối tới Gomfeed chập chờn. Kiểm tra mạng rồi bấm Thử lại."
+      },
+      "chrome": {
+        "fail": "Máy này chưa có Google Chrome. Tải Google Chrome rồi bấm Thử lại.",
+        "warn": "Gomfeed chưa mở được Google Chrome. Tải lại Google Chrome rồi bấm Thử lại."
+      },
+      "profile": {
+        "fail": "Chrome của Gomfeed chưa sẵn sàng. Bấm Mở Chrome để đăng nhập, rồi đăng nhập mạng xã hội.",
+        "warn": "Chrome của Gomfeed chưa có tài khoản mạng xã hội nào. Bấm Mở Chrome để đăng nhập."
+      },
+      "profileLogin": {
+        "fail": "Gomfeed chưa xem được bạn đã đăng nhập mạng xã hội chưa. Bấm Mở Chrome để đăng nhập.",
+        "warn": "Chưa đăng nhập mạng xã hội nào trong Chrome của Gomfeed. Bấm Mở Chrome để đăng nhập."
+      },
+      "other": {
+        "fail": "Một bước kiểm tra chưa đạt. Bấm Thử lại; nếu vẫn vậy, mở Chi tiết, sao chép rồi gửi cho người cài Gomfeed cho bạn.",
+        "warn": "Có một điểm cần lưu ý. Mở Chi tiết để xem."
+      }
+    }
   },
   "writes": {
     "title": "Bật đăng bình luận từ máy này?",
-    "body": "Khi bật, máy này sẽ đăng những bình luận đã được duyệt trên Gomfeed, bằng các tài khoản đang đăng nhập trong Chrome của profile. Bạn có thể tắt bất cứ lúc nào trong menu Gomfeed trên thanh menu.",
+    "body": "Khi bật, máy này đăng những bình luận bạn đã duyệt trên Gomfeed, bằng các tài khoản mạng xã hội đang đăng nhập trong Chrome của Gomfeed. Bạn tắt lúc nào cũng được trong menu Gomfeed.",
     "accept": "Bật đăng bình luận"
   },
   "errors": {
     "needLogin": "Chưa đăng nhập xong, hoặc đã hết thời gian chờ. Hãy đăng nhập lại.",
-    "needSetup": "Phần chạy nền của Gomfeed chưa được thiết lập đầy đủ. Hãy cài đặt lại.",
+    "needSetup": "Agent Gomfeed trên máy này chưa cài xong. Bấm Cài đặt lại.",
     "needChrome": "Không tìm thấy hoặc không mở được Google Chrome. Hãy cài Google Chrome.",
-    "upstreamBroken": "Máy chủ Gomfeed chưa trả lời được. Hãy thử lại sau ít phút.",
+    "upstreamBroken": "Gomfeed chưa trả lời. Kiểm tra mạng internet rồi thử lại sau ít phút.",
     "timeout": "Hết thời gian chờ. Hãy thử lại.",
     "cancelled": "Đã huỷ.",
     "spawnFailed": "Không chạy được Gomfeed trên máy này. Hãy cài đặt lại.",
-    "engineMismatch": "Phần chạy nền của Gomfeed không khớp với ứng dụng. Hãy cài đặt lại.",
+    "engineMismatch": "Agent Gomfeed trên máy này khác phiên bản với ứng dụng. Bấm Cài đặt lại.",
     "notFound": "Không tìm thấy thứ Gomfeed cần. Hãy thử lại.",
     "browserOffline": "Cửa sổ Chrome của Gomfeed chưa mở. Hãy thử lại.",
     "versionTooOld": "Phiên bản Gomfeed này đã quá cũ để nhận việc. Hãy cập nhật.",
-    "internal": "Đã có lỗi không mong muốn. Xem nhật ký để biết chi tiết.",
-    "linkConflict": "Trên máy đã có một lệnh gomfeed khác không do Gomfeed cài. Hãy xoá nó (đường dẫn trong chi tiết bên dưới) rồi thử lại.",
+    "internal": "Có lỗi chưa rõ nguyên nhân. Thử lại một lần nữa; nếu vẫn lỗi, bấm Sao chép thông tin lỗi rồi gửi cho người cài Gomfeed cho bạn, hoặc báo trên GitHub Issues của Gomfeed.",
+    "linkConflict": "Máy này đã có một bản Gomfeed khác, cài theo cách khác. Gỡ bản đó rồi bấm Thử lại. Chưa biết cách gỡ thì bấm Sao chép thông tin lỗi rồi gửi cho người cài Gomfeed cho bạn.",
     "inUse": "Một cửa sổ khác của Gomfeed đang mở. Hãy đóng nó rồi thử lại.",
     "download": "Không tải được Gomfeed. Kiểm tra kết nối mạng rồi thử lại.",
     "installFailed": "Cài đặt chưa thành công. Xem chi tiết bên dưới.",
     "busy": "Gomfeed vẫn đang làm nốt bước trước. Hãy đợi bước đó xong rồi thử lại.",
     "serverDownload": "Không tải được Gomfeed. Kiểm tra kết nối mạng rồi thử lại; phần đã tải sẽ được giữ.",
-    "serverBadPayload": "Bản Gomfeed vừa tải bị hỏng hoặc không đúng chữ ký. Hãy thử tải lại.",
-    "serverNoPayload": "Không có bản Gomfeed cho máy tính này. Xem nhật ký để biết chi tiết.",
-    "serverPortInUse": "Một chương trình khác đang dùng cổng mà Gomfeed cần. Hãy tắt chương trình đó rồi thử lại.",
-    "serverDatabase": "Cơ sở dữ liệu chưa khởi động được. Hãy thử lại.",
-    "serverPrepare": "Chưa chuẩn bị xong cơ sở dữ liệu. Hãy thử lại.",
-    "serverStart": "Máy chủ hoặc trang web của Gomfeed chưa khởi động được. Hãy thử lại.",
-    "serverPath": "Thư mục dữ liệu của Gomfeed có ký tự Gomfeed không dùng được. Xem nhật ký để biết chi tiết.",
+    "serverBadPayload": "Bản Gomfeed vừa tải bị lỗi. Bấm Thử lại để tải lại.",
+    "serverNoPayload": "Gomfeed chưa chạy được trên loại máy tính này. Bấm Sao chép thông tin lỗi rồi báo trên GitHub Issues của Gomfeed.",
+    "serverPortInUse": "Một chương trình khác trên máy đang chiếm chỗ Gomfeed cần. Khởi động lại máy tính rồi mở lại Gomfeed.",
+    "serverDatabase": "Gomfeed chưa mở được dữ liệu. Bấm Thử lại; nếu vẫn lỗi, khởi động lại máy tính.",
+    "serverPrepare": "Gomfeed chưa chuẩn bị xong dữ liệu. Bấm Thử lại.",
+    "serverStart": "Gomfeed chưa khởi động được. Bấm Thử lại.",
+    "serverPath": "Nơi Gomfeed lưu dữ liệu có ký tự lạ nên Gomfeed chưa dùng được. Bấm Sao chép thông tin lỗi rồi báo trên GitHub Issues của Gomfeed.",
     "serverTranslocated": "Hãy kéo Gomfeed vào thư mục Applications rồi mở lại.",
-    "serverFiles": "Gomfeed không ghi được vào thư mục dữ liệu của mình. Xem nhật ký để biết chi tiết.",
+    "serverFiles": "Gomfeed không lưu được dữ liệu vào máy. Kiểm tra máy còn chỗ trống rồi thử lại; nếu vẫn lỗi, bấm Sao chép thông tin lỗi rồi báo trên GitHub Issues của Gomfeed.",
     "badAddress": "Đây không phải địa chỉ Gomfeed. Hãy chép nguyên địa chỉ người quản trị gửi, bắt đầu bằng https://.",
     "serverUnreachable": "Không có Gomfeed nào trả lời ở địa chỉ này. Hãy kiểm tra lại địa chỉ, và máy đang chạy Gomfeed có bật không.",
     "needAddress": "Hãy nhập địa chỉ Gomfeed người quản trị gửi cho bạn, rồi đăng nhập lại.",
-    "serverAppTooOld": "Bản máy chủ Gomfeed mới cần ứng dụng mới hơn. Hãy cập nhật ứng dụng Gomfeed trước.",
-    "serverUpdateFailed": "Bản cập nhật chưa chạy được, nên Gomfeed đã quay về bản trước cùng dữ liệu cũ. Xem nhật ký để biết chi tiết.",
-    "serverRollbackFailed": "Có lỗi, và Gomfeed chưa đưa được dữ liệu cũ về. Đừng xoá thư mục dữ liệu: bản sao lưu vừa tạo vẫn nằm trong đó. Xem nhật ký để biết chi tiết.",
-    "serverRestoreFailed": "Chưa khôi phục được bản sao lưu này, nên dữ liệu đã được đưa về như trước. Xem nhật ký để biết chi tiết.",
-    "serverPgMajor": "Bản máy chủ mới dùng một phiên bản cơ sở dữ liệu mà Gomfeed chưa nâng cấp tự động được. Gomfeed vẫn chạy bản hiện tại.",
-    "serverMaintenancePending": "Một lần cập nhật hoặc khôi phục trước chưa xong hẳn. Hãy thoát Gomfeed rồi mở lại; nếu vẫn thấy thông báo này, xem nhật ký.",
+    "serverAppTooOld": "Bản cập nhật này cần ứng dụng Gomfeed mới hơn. Cập nhật ứng dụng trước.",
+    "serverUpdateFailed": "Chưa cập nhật được. Gomfeed đã quay về bản trước, dữ liệu vẫn nguyên. Bạn có thể thử lại sau.",
+    "serverRollbackFailed": "Có lỗi, và Gomfeed chưa đưa được dữ liệu cũ về. Đừng xoá thư mục dữ liệu: bản sao lưu vừa tạo vẫn ở đó. Bấm Sao chép thông tin lỗi rồi báo ngay trên GitHub Issues của Gomfeed.",
+    "serverRestoreFailed": "Chưa khôi phục được bản sao lưu này. Dữ liệu vẫn như trước khi khôi phục.",
+    "serverPgMajor": "Bản cập nhật này chưa tự cài được trên máy bạn. Gomfeed vẫn chạy bình thường với bản hiện tại.",
+    "serverMaintenancePending": "Một lần cập nhật hoặc khôi phục trước chưa xong. Thoát Gomfeed rồi mở lại; vẫn thấy thông báo này thì bấm Sao chép thông tin lỗi rồi báo trên GitHub Issues của Gomfeed.",
     "serverLowDisk": "Ổ đĩa sắp đầy. Gomfeed tạm dừng sao lưu và cập nhật cho tới khi có thêm chỗ trống.",
     "serverNoBackup": "Không tìm thấy bản sao lưu này nữa. Có thể nó đã bị xoá, hoặc ổ ngoài chưa được cắm.",
-    "serverBackupFailed": "Chưa sao lưu được. Xem nhật ký để biết chi tiết.",
+    "serverBackupFailed": "Chưa sao lưu được. Kiểm tra máy còn chỗ trống rồi thử lại.",
     "serverBackupFolder": "Không dùng được thư mục này. Hãy chọn một thư mục bạn có quyền ghi, nằm ngoài dữ liệu của Gomfeed.",
     "serverNotRunning": "Gomfeed cần đang chạy để làm việc này. Hãy khởi động rồi thử lại.",
     "serverConfirm": "Từ xác nhận chưa đúng.",
-    "serverTailscale": "Tailscale báo lỗi. Xem nhật ký để biết chi tiết.",
-    "serverShareTimeout": "Bước trong trang Tailscale chưa xong. Làm xong rồi thử lại.",
-    "serverShareLost": "Địa chỉ công khai không còn hoạt động: Tailscale đã ngắt hoặc máy này đã đổi mạng. Bấm Thử lại để bật lại.",
-    "serverShareBroken": "Công cụ chia sẻ của Gomfeed bị thiếu hoặc không chạy được. Hãy cài lại Gomfeed; xem nhật ký để biết chi tiết.",
-    "serverShareNotAllowed": "Tailnet của bạn chưa cho Gomfeed dùng Funnel. Chủ sở hữu (Owner) hoặc quản trị viên (Admin) của tailnet cho phép trong phần quyền truy cập của Tailscale, rồi thử lại.",
-    "serverIntegrationsFile": "Gomfeed không đọc được tệp tích hợp (integrations.json) trong thư mục dữ liệu. Xem nhật ký để biết chi tiết.",
-    "serverConfigCheck": "Gomfeed không kiểm được cấu hình mới nên chưa lưu gì. Xem nhật ký để biết chi tiết.",
-    "serverIntegrationsUndone": "Máy chủ không khởi động được với cấu hình mới, nên đã quay về cấu hình cũ. Xem nhật ký để biết lý do.",
-    "serverIntegrationsUndoFailed": "Máy chủ không khởi động được với cấu hình mới, và việc quay về cấu hình cũ cũng chưa trọn. Xem nhật ký để biết tệp nào cần xem.",
+    "serverTailscale": "Chưa bật được chia sẻ qua internet. Thử lại; nếu vẫn lỗi, bấm Sao chép thông tin lỗi rồi báo trên GitHub Issues của Gomfeed.",
+    "serverShareTimeout": "Bạn chưa làm xong bước trong trang web vừa mở. Làm xong rồi bấm Thử lại.",
+    "serverShareLost": "Địa chỉ dùng từ xa đang mất kết nối, có thể do máy này vừa đổi mạng. Bấm Thử lại.",
+    "serverShareBroken": "Thiếu một phần của Gomfeed dùng để chia sẻ qua internet. Tải và cài lại Gomfeed.",
+    "serverShareNotAllowed": "Tài khoản Tailscale của bạn chưa cho phép chia sẻ ra internet. Người tạo tài khoản Tailscale bật quyền này, rồi bấm Thử lại.",
+    "serverIntegrationsFile": "Gomfeed không đọc được các khoá dịch vụ đã lưu. Bấm Sao chép thông tin lỗi rồi báo trên GitHub Issues của Gomfeed.",
+    "serverConfigCheck": "Gomfeed chưa kiểm tra được cài đặt mới nên chưa lưu gì. Bấm Lưu để thử lại.",
+    "serverIntegrationsUndone": "Gomfeed không chạy được với cài đặt mới nên đã quay về cài đặt cũ. Xem lại các ô vừa sửa rồi lưu lại.",
+    "serverIntegrationsUndoFailed": "Gomfeed không chạy được với cài đặt mới và chưa quay về được cài đặt cũ. Bấm Sao chép thông tin lỗi rồi báo trên GitHub Issues của Gomfeed.",
     "serverAccountNotFound": "Không tìm thấy tài khoản này. Hãy tải lại danh sách rồi thử lại.",
-    "serverHubCommand": "Máy chủ không làm được việc này. Xem nhật ký để biết chi tiết.",
-    "serverEnvFile": "Không đọc được tệp này. Hãy chọn một tệp .env dạng văn bản.",
+    "serverHubCommand": "Gomfeed chưa làm được việc này. Thử lại; nếu vẫn lỗi, bấm Sao chép thông tin lỗi rồi báo trên GitHub Issues của Gomfeed.",
+    "serverEnvFile": "Không đọc được file này. Hãy chọn file cài đặt .env của bản Gomfeed cũ.",
     "serverNoUpdate": "Không có bản mới nào để tải hay cài. Hãy kiểm tra cập nhật lại.",
     "serverBackupPassword": "Mật khẩu chưa đúng. Hãy nhập lại mật khẩu đã đặt khi sao lưu.",
     "serverBackupPasswordNeeded": "Bản sao lưu này có mật khẩu. Hãy nhập mật khẩu để khôi phục.",
-    "serverBackupCorrupt": "Tệp này không phải bản sao lưu Gomfeed đọc được. Không có dữ liệu nào bị thay.",
-    "serverBackupNewer": "Bản sao lưu này đến từ máy chủ Gomfeed mới hơn. Hãy cập nhật máy chủ trước rồi khôi phục.",
+    "serverBackupCorrupt": "File này không phải bản sao lưu Gomfeed đọc được. Không có dữ liệu nào bị thay.",
+    "serverBackupNewer": "Bản sao lưu này tạo từ Gomfeed bản mới hơn. Cập nhật Gomfeed trước rồi khôi phục.",
     "serverBackupInUse": "Bản sao lưu này đang giữ dữ liệu cho một lần cập nhật hoặc khôi phục chưa xong, nên chưa xoá được.",
     "serverBackupSettings": "Giờ sao lưu hoặc số bản giữ lại chưa hợp lệ.",
     "serverNoBackupFolder": "Hãy chọn thư mục để chép bản sao lưu trước.",
-    "serverDockerKeys": "Tệp .env thiếu khoá mã hoá (HUB_KEK) hoặc khoá đăng nhập (BETTER_AUTH_SECRET), hoặc khoá không hợp lệ. Thiếu khoá thì dữ liệu chuyển sang sẽ không đọc được, nên chưa có gì bị thay.",
-    "serverDockerKeyFile": "Tệp .env lấy khoá mã hoá từ một tệp riêng. Hãy chọn thêm tệp khoá đó."
+    "serverDockerKeys": "File .env của bản cũ thiếu khoá để đọc dữ liệu, hoặc khoá bị sai. Chưa có dữ liệu nào bị thay. Chọn đúng file .env của máy cũ rồi thử lại.",
+    "serverDockerPick": "Chọn file trước: cần cả file dữ liệu và file .env của bản cũ.",
+    "serverDockerKeyFile": "File .env lấy khoá mã hoá từ một file riêng. Hãy chọn thêm file khoá đó.",
+    "serverAutostart": "Chưa bật được tự chạy khi mở máy. Bấm Thử lại."
   },
   "actions": {
     "retry": "Thử lại",
     "loginAgain": "Đăng nhập lại",
     "installChrome": "Tải Google Chrome",
     "reinstall": "Cài đặt lại",
-    "openLogs": "Xem nhật ký"
+    "copyDetails": "Sao chép thông tin lỗi"
   },
   "role": {
     "title": "Bạn dùng máy tính này thế nào?",
@@ -217,17 +265,17 @@
     "steps": {
       "download": "Đang tải Gomfeed… {got} / {total} MB",
       "unpack": "Đang giải nén…",
-      "database": "Đang chuẩn bị cơ sở dữ liệu…",
-      "migrate": "Đang cập nhật cơ sở dữ liệu…",
-      "hub": "Đang khởi động máy chủ…",
+      "database": "Đang chuẩn bị dữ liệu…",
+      "migrate": "Đang chuyển dữ liệu sang bản mới…",
+      "hub": "Đang khởi động phần gom bài…",
       "web": "Đang khởi động trang web…",
       "backup": "Đang sao lưu dữ liệu hiện tại…",
       "restore": "Đang khôi phục dữ liệu…"
     },
     "services": {
-      "postgres": "Cơ sở dữ liệu",
+      "postgres": "Kho dữ liệu",
       "hub": "Bộ gom bài và AI",
-      "web": "Máy chủ web",
+      "web": "Trang web Gomfeed",
       "agent": "Agent trên máy này"
     },
     "health": {
@@ -239,31 +287,31 @@
     "address": "Địa chỉ",
     "data": "Dữ liệu trên máy",
     "open": "Mở Gomfeed",
-    "logs": "Xem nhật ký",
+    "logs": "Mở thư mục nhật ký lỗi",
     "start": "Khởi động",
     "tasks": {
       "check": "Đang kiểm tra bản mới…",
       "download": "Đang tải phiên bản mới…",
       "update": "Đang cập nhật Gomfeed lên {version}…",
       "restore": "Đang khôi phục dữ liệu…",
-      "import": "Đang chuyển dữ liệu từ bản Docker…",
+      "import": "Đang chuyển dữ liệu từ bản cài cũ…",
       "backup": "Đang sao lưu…",
       "delete": "Đang xoá dữ liệu…"
     },
     "taskBody": "Gomfeed tạm dừng trong lúc này. Đừng thoát ứng dụng.",
-    "appTooOld": "Có bản máy chủ {version}, nhưng cần cập nhật ứng dụng Gomfeed trước.",
+    "appTooOld": "Có Gomfeed {version}, nhưng cần cập nhật ứng dụng trước.",
     "lowDisk": "Ổ đĩa sắp đầy: sao lưu và cập nhật đang tạm dừng.",
     "cancel": "Huỷ",
     "share": {
-      "public": "Địa chỉ này công khai trên internet. Ai có địa chỉ đều mở được trang đăng nhập và tự tạo được tài khoản, workspace riêng.",
+      "public": "Địa chỉ này công khai trên internet. Ai có địa chỉ đều mở được trang đăng nhập và tự tạo tài khoản và không gian làm việc riêng.",
       "turnOn": "Bật chia sẻ",
       "turnOff": "Tắt chia sẻ",
       "retry": "Thử lại",
       "cancel": "Huỷ",
-      "login": "Đăng nhập Tailscale trong trang vừa mở trên trình duyệt. Gomfeed vào tailnet của bạn như một máy riêng, tên là gomfeed.",
-      "connect": "Tailnet của bạn cần quản trị viên duyệt máy mới. Hãy duyệt máy tên gomfeed trong trang máy của Tailscale; sau đó chia sẻ tự bật.",
+      "login": "Đăng nhập Tailscale trong trang vừa mở. Tailscale là dịch vụ miễn phí giúp Gomfeed có địa chỉ cho thành viên ở xa.",
+      "connect": "Tài khoản Tailscale của bạn yêu cầu duyệt máy mới. Mở trang Tailscale, duyệt máy tên gomfeed; chia sẻ sẽ tự bật.",
       "openMachines": "Mở trang máy",
-      "approve": "Người quản trị tailnet cần đồng ý bật HTTPS và Funnel trong trang vừa mở. Gomfeed chờ tối đa 15 phút.",
+      "approve": "Trong trang vừa mở, bấm đồng ý cho Gomfeed chia sẻ ra internet. Gomfeed chờ tối đa 15 phút.",
       "openPage": "Mở lại trang",
       "working": "Đang bật chia sẻ…",
       "address": "Địa chỉ công khai",
@@ -271,9 +319,9 @@
       "copied": "Đã chép",
       "qr": "Mã QR của địa chỉ công khai",
       "signInAgain": "Mỗi lần bật hoặc tắt chia sẻ, mọi người cần đăng nhập lại.",
-      "keyDays": "Khoá Tailscale của Gomfeed hết hạn sau {days} ngày, khi đó chia sẻ sẽ ngừng. Trong trang máy của Tailscale, tắt hạn khoá (Disable key expiry) cho máy của Gomfeed.",
+      "keyDays": "Sau {days} ngày Tailscale sẽ ngắt chia sẻ. Để không bị ngắt: mở trang máy của Tailscale, chọn máy gomfeed, bấm \"Disable key expiry\".",
       "signOut": "Đăng xuất Tailscale",
-      "signOutBody": "Đăng xuất sẽ tắt chia sẻ và xoá phần đăng nhập Tailscale của Gomfeed. Lần sau bạn đăng nhập lại, và nếu máy cũ còn trong tailnet thì địa chỉ thành gomfeed-1. Xoá máy cũ trong trang máy của Tailscale để giữ tên gomfeed.",
+      "signOutBody": "Đăng xuất sẽ tắt chia sẻ. Khi đăng nhập lại, địa chỉ có thể đổi; muốn giữ địa chỉ cũ, xoá máy gomfeed cũ trong trang Tailscale trước. Nếu địa chỉ đổi, gửi địa chỉ mới cho cả nhóm.",
       "signOutConfirm": "Đăng xuất",
       "cardTitle": "Chia sẻ qua internet",
       "cardBody": "Máy này phải bật thì thành viên ở xa mới mở được Gomfeed.",
@@ -288,19 +336,19 @@
       },
       "howTo": {
         "login": "Đăng nhập Tailscale trong trình duyệt. Chưa có tài khoản thì tạo miễn phí.",
-        "connect": "Nếu tailnet yêu cầu, quản trị viên duyệt máy này.",
-        "approve": "Cho phép HTTPS và Funnel để có địa chỉ công khai."
+        "connect": "Nếu Tailscale hỏi, duyệt máy này.",
+        "approve": "Đồng ý cho Gomfeed chia sẻ ra internet."
       },
       "stepsLabel": "Các bước bật chia sẻ",
       "steps": {
         "login": "Đăng nhập Tailscale",
         "connect": "Duyệt máy",
-        "approve": "Cho phép HTTPS"
+        "approve": "Cho phép chia sẻ"
       },
       "stepTitles": {
         "login": "Đăng nhập Tailscale trong trình duyệt",
-        "connect": "Quản trị viên tailnet cần duyệt máy",
-        "approve": "Cho phép HTTPS và Funnel"
+        "connect": "Cần duyệt máy trong Tailscale",
+        "approve": "Cho phép chia sẻ ra internet"
       },
       "waiting": {
         "login": "Đang chờ bạn đăng nhập…",
@@ -317,7 +365,7 @@
         "signedOut": "Chưa đăng nhập. Gomfeed hỏi đăng nhập khi bạn bật chia sẻ lần đầu.",
         "account": "Tài khoản",
         "machine": "Tên máy",
-        "keyExpiry": "Khoá máy hết hạn",
+        "keyExpiry": "Chia sẻ tự ngắt vào",
         "never": "Không hết hạn",
         "unknown": "—",
         "machines": "Trang máy",
@@ -326,16 +374,16 @@
       },
       "facts": {
         "title": "Cần biết trước khi chia sẻ",
-        "works": "Máy này vẫn là máy chủ.",
-        "worksBody": "Tailscale Funnel chuyển truy cập từ internet tới máy này qua kết nối mã hoá. Dữ liệu Gomfeed không lưu ở Tailscale.",
+        "works": "Gomfeed vẫn chạy trên máy này.",
+        "worksBody": "Tailscale chuyển lượt truy cập từ internet tới máy này qua kết nối được mã hoá. Tailscale không giữ dữ liệu Gomfeed.",
         "public": "Địa chỉ là công khai.",
-        "publicBody": "Ai có địa chỉ đều mở được trang đăng nhập. Tên *.ts.net có trong nhật ký chứng chỉ công khai, nên đừng đặt tên máy chứa thông tin riêng.",
+        "publicBody": "Ai có địa chỉ đều mở được trang đăng nhập. Tên máy nằm trong địa chỉ và ai cũng tra được, nên đừng đặt tên máy có tên người hay số điện thoại.",
         "signIn": "Lớp bảo vệ là đăng nhập Gomfeed.",
-        "signInBody": "Mỗi thành viên chỉ thấy dữ liệu trong workspace của mình. Mỗi lần bật hoặc tắt chia sẻ, mọi người phải đăng nhập lại.",
-        "links": "Chỉ mở link của login.tailscale.com.",
+        "signInBody": "Mỗi thành viên chỉ thấy dữ liệu trong không gian làm việc của mình. Mỗi lần bật hoặc tắt chia sẻ, mọi người phải đăng nhập lại.",
+        "links": "Gomfeed chỉ mở trang đăng nhập chính thức của Tailscale.",
         "linksBody": "Gomfeed không bao giờ mở link đăng nhập từ nguồn khác.",
-        "logs": "Nhật ký ở lại máy này.",
-        "logsBody": "Gomfeed không gửi nhật ký cho Tailscale."
+        "logs": "Mọi ghi chép hoạt động ở lại máy này.",
+        "logsBody": "Gomfeed không gửi chúng cho Tailscale."
       }
     },
     "integrations": {
@@ -353,13 +401,13 @@
       },
       "mail": {
         "title": "Thư",
-        "body": "Gửi thư đặt lại mật khẩu và thư mời vào workspace, qua Resend. Địa chỉ gửi phải thuộc tên miền đã xác minh trong Resend.",
+        "body": "Gửi thư đặt lại mật khẩu và thư mời vào không gian làm việc, qua Resend. Địa chỉ gửi phải thuộc tên miền đã xác minh trong Resend.",
         "from": "Địa chỉ gửi",
         "fromHint": "Ví dụ: Gomfeed <no-reply@congty.vn>"
       },
       "llm": {
         "title": "AI của hệ thống",
-        "body": "Phân loại bài, tìm và chấm điểm Khách tiềm năng, viết bình luận nháp cho mọi workspace chưa có AI riêng.",
+        "body": "Phân loại bài, tìm và chấm điểm Khách tiềm năng, viết bình luận nháp cho mọi không gian làm việc chưa có AI riêng.",
         "kind": "Nhà cung cấp",
         "kinds": {
           "none": "Không dùng",
@@ -367,7 +415,7 @@
           "anthropic": "Anthropic",
           "openai_compatible": "Tương thích OpenAI"
         },
-        "baseUrl": "Địa chỉ máy chủ AI",
+        "baseUrl": "Địa chỉ dịch vụ AI",
         "baseUrlHint": "Ví dụ: http://127.0.0.1:11434 cho Ollama trên máy này.",
         "modelClassify": "Model phân loại bài",
         "moreModelsHint": "Bỏ trống thì dùng model phân loại.",
@@ -378,7 +426,7 @@
       },
       "firecrawl": {
         "title": "Đọc website (Firecrawl)",
-        "body": "Đọc website của doanh nghiệp để gợi ý ngành khi tạo workspace."
+        "body": "Đọc website của doanh nghiệp để gợi ý ngành khi tạo không gian làm việc."
       },
       "serper": {
         "title": "Tìm nhóm qua Google (Serper)",
@@ -408,7 +456,7 @@
         "ok": "Khoá dùng được: AI đã trả lời.",
         "codes": {
           "AUTH": "Sai khoá: nhà cung cấp không nhận khoá này.",
-          "UNREACHABLE": "Không kết nối được tới máy chủ AI. Xem lại địa chỉ.",
+          "UNREACHABLE": "Không kết nối được tới AI. Xem lại địa chỉ.",
           "BLOCKED": "Gomfeed không được phép gọi địa chỉ này.",
           "TIMEOUT": "AI không trả lời kịp. Hãy thử lại sau.",
           "CONFIG": "Cấu hình AI chưa đủ hoặc chưa đúng: xem lại nhà cung cấp, địa chỉ và model.",
@@ -416,15 +464,15 @@
         }
       },
       "import": {
-        "button": "Nhập từ file .env",
-        "got": "Đã nhận {count} biến từ tệp. Xem lại rồi bấm Lưu; chưa có gì được lưu.",
-        "none": "Tệp không có biến nào Gomfeed dùng ở đây.",
-        "skipped": "Bỏ qua: {names}."
+        "button": "Điền từ file cài đặt cũ (.env)",
+        "got": "Đã điền {count} mục từ file. Xem lại rồi bấm Lưu; chưa có gì được lưu.",
+        "none": "File không có mục nào Gomfeed dùng ở đây.",
+        "skipped": "Bỏ qua {count} mục Gomfeed không dùng ở đây."
       }
     },
     "accounts": {
-      "none": "Chưa có tài khoản nào. Mở Gomfeed và đăng ký; tài khoản đầu tiên làm chủ workspace của mình.",
-      "workspaces": "{count} workspace",
+      "none": "Chưa có tài khoản nào. Mở Gomfeed và đăng ký; tài khoản đầu tiên làm chủ không gian làm việc của mình.",
+      "workspaces": "{count} không gian làm việc",
       "admin": "Quản trị viên",
       "adminsMax": "Tối đa {max} quản trị viên.",
       "adminsRefused": "Gomfeed không nhận danh sách quản trị viên này; chưa lưu gì.",
@@ -437,7 +485,7 @@
       "cancel": "Huỷ",
       "columns": {
         "account": "Tài khoản",
-        "workspaces": "Workspace",
+        "workspaces": "Không gian làm việc",
         "admin": "Quản trị viên",
         "actions": "Thao tác"
       }
@@ -454,70 +502,78 @@
       "lanOff": "Đang tắt",
       "lanNoNetwork": "Máy này chưa vào mạng nào",
       "lanSwitch": "Cho máy khác trong mạng truy cập",
-      "lanNote": "Máy khác cùng mạng Wi-Fi hoặc mạng dây mở được Gomfeed bằng địa chỉ này, vẫn phải đăng nhập như thường. Máy chủ web khởi động lại để áp dụng.",
+      "lanNote": "Máy khác cùng mạng Wi-Fi hoặc mạng dây mở được Gomfeed bằng địa chỉ này, vẫn phải đăng nhập như thường. Gomfeed tạm dừng vài giây để áp dụng.",
       "public": "Qua Internet",
       "stop": "Dừng",
       "restart": "Khởi động lại",
-      "stopTitle": "Dừng máy chủ?",
+      "stopTitle": "Dừng Gomfeed trên máy này?",
       "stopBody": "Mọi người sẽ không mở được Gomfeed cho đến khi bạn khởi động lại.",
-      "restartTitle": "Khởi động lại máy chủ?",
+      "restartTitle": "Khởi động lại Gomfeed?",
       "restartBody": "Gomfeed tạm ngừng trong lúc khởi động lại, thường dưới một phút. Người đang mở Gomfeed có thể phải tải lại trang.",
       "restartPartTitle": "Khởi động lại {name}?",
       "restartPartBody": "{name} tạm ngừng vài giây. Người đang mở Gomfeed có thể phải tải lại trang.",
-      "restartPostgresBody": "Máy chủ web và Bộ gom bài và AI cũng khởi động lại theo, nên Gomfeed tạm ngừng trong lúc này.",
+      "restartPostgresBody": "Trang web và phần gom bài cũng khởi động lại theo, nên Gomfeed tạm ngừng một lúc.",
       "restarted": "Gomfeed đã chạy lại.",
       "restartedPart": "{name} đã chạy lại.",
-      "partsTitle": "Thành phần",
-      "partsBody": "Mỗi thành phần chạy như một tiến trình riêng trên máy này.",
+      "partsTitle": "Các phần của Gomfeed (nâng cao)",
+      "partsBody": "Gomfeed gồm các phần dưới đây, đều chạy trên máy này.",
+      "partsShow": "Xem các phần",
+      "partsHide": "Ẩn các phần",
       "columns": {
         "part": "Thành phần",
         "state": "Trạng thái",
-        "port": "Cổng",
-        "memory": "Bộ nhớ",
+        "memory": "RAM đang dùng",
         "actions": "Thao tác"
       },
       "subs": {
         "web": "Giao diện cho cả nhóm",
         "hub": "Gom bài theo lịch, gắn chủ đề và chấm điểm",
-        "postgres": "PostgreSQL tích hợp, dữ liệu trong thư mục ứng dụng",
-        "agent": "Đọc nhóm và trang bằng hồ sơ Chrome của bạn"
+        "postgres": "Lưu bài, khách tiềm năng và tài khoản trên máy này",
+        "agent": "Đọc nhóm và trang bằng Chrome của Gomfeed"
       },
       "restartPart": "Khởi động lại {name}",
-      "viewLogs": "Xem nhật ký {name}",
+      "viewLogs": "Xem chi tiết kỹ thuật của {name}",
       "openAgent": "Mở cài đặt agent",
       "agentWaiting": "Chờ kết nối",
-      "agentNotice": "Agent trên máy này chưa kết nối hồ sơ Chrome.",
+      "agentNotice": "Agent trên máy này chưa có tài khoản mạng xã hội để đọc nhóm.",
       "agentNoticeBody": "Gom bài và chấm điểm vẫn chạy, nhưng chưa đọc được nhóm và trang bằng tài khoản của bạn.",
-      "agentConnect": "Kết nối hồ sơ Chrome",
-      "logsTitle": "Nhật ký gần đây",
+      "agentConnect": "Đăng nhập mạng xã hội",
+      "logsTitle": "Chi tiết kỹ thuật (cho người hỗ trợ)",
       "logsBody": "Tất cả thành phần, mới nhất ở dưới",
       "logsOnly": "Chỉ {name}, mới nhất ở dưới",
       "logsAllParts": "Xem mọi thành phần",
-      "logsLabel": "Nhật ký máy chủ",
-      "filterLabel": "Lọc nhật ký",
+      "logsLabel": "Nhật ký Gomfeed",
+      "logsCopy": "Sao chép các dòng này",
+      "sources": {
+        "postgres": "Kho dữ liệu",
+        "hub": "Gom bài",
+        "web": "Trang web",
+        "supervisor": "Ứng dụng"
+      },
+      "filterLabel": "Lọc theo mức",
       "filters": {
         "info": "Tất cả",
         "warn": "Cảnh báo",
         "error": "Lỗi"
       },
       "empty": {
-        "info": "Chưa có dòng nhật ký nào.",
+        "info": "Chưa có dòng nào.",
         "warn": "Không có cảnh báo hay lỗi nào.",
         "error": "Không có lỗi nào."
       },
       "storageTitle": "Dung lượng và khởi động",
-      "legendData": "Cơ sở dữ liệu",
+      "legendData": "Dữ liệu",
       "legendBackups": "Bản sao lưu ({count} bản)",
       "legendFree": "Ổ đĩa còn trống",
       "meterLabel": "Dữ liệu {data}, sao lưu {backups}, ổ đĩa còn trống {free}",
       "openAtLogin": "Mở cùng máy tính",
-      "openAtLoginBody": "Máy chủ sẵn sàng khi bạn đăng nhập.",
+      "openAtLoginBody": "Gomfeed tự chạy khi bạn mở máy tính.",
       "keepRunning": "Chạy nền khi đóng cửa sổ",
-      "keepRunningBody": "Biểu tượng ở thanh menu (khay hệ thống trên Windows) giữ máy chủ chạy tiếp."
+      "keepRunningBody": "Gomfeed vẫn chạy khi đóng cửa sổ (biểu tượng nằm ở thanh menu, hoặc khay hệ thống trên Windows), để cả nhóm vẫn mở được."
     },
     "quitOnClose": {
       "title": "Thoát Gomfeed?",
-      "body": "Chạy nền khi đóng cửa sổ đang tắt, nên đóng cửa sổ sẽ dừng máy chủ. Mọi người sẽ không mở được Gomfeed cho đến khi bạn mở lại ứng dụng.",
+      "body": "Bạn đã tắt \"chạy tiếp khi đóng cửa sổ\", nên đóng cửa sổ sẽ dừng Gomfeed. Cả nhóm không mở được Gomfeed cho đến khi bạn mở lại ứng dụng.",
       "quit": "Thoát",
       "cancel": "Huỷ"
     },
@@ -546,7 +602,7 @@
       "downloadLabel": "Tiến độ tải",
       "downloadBytes": "{got} / {total}",
       "ready": "Đã tải xong",
-      "readyBody": "Gomfeed sao lưu dữ liệu, rồi khởi động lại máy chủ với phiên bản {version}. Máy chủ dừng khoảng 1 phút.",
+      "readyBody": "Gomfeed sao lưu dữ liệu rồi cài bản {version}. Gomfeed tạm dừng khoảng 1 phút.",
       "onQuit": "Khi tôi thoát ứng dụng",
       "onQuitSet": "Sẽ cài phiên bản {version} ở lần mở ứng dụng tới, sau khi bạn thoát.",
       "onQuitCancel": "Không cài khi thoát",
@@ -560,7 +616,7 @@
       "autoDownloadBody": "Chỉ tải về, cài khi bạn đồng ý.",
       "autoInstall": "Tự cài lúc rảnh",
       "autoInstallBody": "Cài bản đã tải khi không ai dùng Gomfeed. Luôn sao lưu trước khi cài.",
-      "channel": "Kênh phát hành",
+      "channel": "Loại bản cập nhật",
       "channelBody": "Bản thử nghiệm có tính năng sớm hơn và có thể có lỗi.",
       "channels": {
         "stable": "Ổn định",
@@ -573,7 +629,7 @@
         "firstInstall": "Cài lần đầu",
         "update": "Cập nhật từ {from}",
         "rollback": "Quay lại từ {from}",
-        "dockerImport": "Chuyển từ Docker",
+        "dockerImport": "Chuyển từ bản cài cũ",
         "restore": "Khôi phục bản sao lưu"
       }
     },
@@ -638,22 +694,22 @@
       "change": "Đổi…",
       "clearFolder": "Bỏ chọn",
       "contents": "Nội dung bản chép",
-      "database": "Cơ sở dữ liệu",
-      "databaseNote": "Bài đã gom, khách tiềm năng, bản nháp, nhật ký thao tác",
-      "withConfig": "Cấu hình và khoá mã hoá",
-      "withConfigNote": "Cần để đọc các khoá API sau khi khôi phục trên máy khác.",
+      "database": "Kho dữ liệu",
+      "databaseNote": "Bài đã gom, khách tiềm năng, bản nháp, lịch sử thao tác",
+      "withConfig": "Cài đặt và khoá bảo mật",
+      "withConfigNote": "Cần khi khôi phục sang máy khác, để các khoá dịch vụ đã lưu vẫn dùng được.",
       "withConfigWarn": "Bản chép tự động không có mật khẩu: ai mở được thư mục này cũng đọc được khoá.",
       "needsFolder": "Chọn thư mục chép thêm trước.",
-      "nowBody": "Gomfeed sao lưu cơ sở dữ liệu vào thư mục dữ liệu.",
+      "nowBody": "Gomfeed sao lưu dữ liệu vào thư mục của mình trên máy này.",
       "copyNote": "Cấu hình và mật khẩu chỉ áp dụng cho bản chép vào {folder}.",
       "noFolderNote": "Muốn kèm cấu hình hoặc đặt mật khẩu, hãy chọn thư mục chép thêm ở Sao lưu tự động, hoặc dùng Xuất… ở một bản.",
       "exportTitle": "Xuất bản sao lưu lúc {at}",
-      "exportBody": "Gomfeed ghi bản này thành một file .gfbackup vào thư mục bạn chọn.",
+      "exportBody": "Gomfeed lưu bản này thành một file sao lưu trong thư mục bạn chọn.",
       "password": "Mật khẩu (không bắt buộc)",
       "passwordAgain": "Nhập lại mật khẩu",
       "passwordMismatch": "Hai mật khẩu chưa khớp.",
       "passwordNote": "Gomfeed không lưu mật khẩu này. Quên mật khẩu thì không mở được file.",
-      "configNoPassword": "File sẽ chứa khoá mã hoá mà không có mật khẩu.",
+      "configNoPassword": "File sẽ chứa khoá bảo mật mà không có mật khẩu.",
       "start": "Sao lưu",
       "exportStart": "Chọn thư mục và xuất",
       "done": "Đã sao lưu.",
@@ -662,13 +718,15 @@
       "restoreWhat": "bản sao lưu lúc {at}",
       "restoreBody": "Dữ liệu hiện tại sẽ được sao lưu rồi thay thế. Gomfeed tạm dừng trong lúc khôi phục.",
       "restorePassword": "Mật khẩu của file",
-      "fileMade": "Tạo lúc {at} bởi máy chủ {version}.",
-      "fileConfig": "Có kèm cấu hình và khoá mã hoá.",
-      "fileDump": "Đây là một file dump: khoá mã hoá của máy này được giữ.",
+      "fileMade": "Tạo lúc {at} bởi Gomfeed {version}.",
+      "fileConfig": "Có kèm cài đặt và khoá bảo mật.",
+      "fileDump": "File này chỉ có dữ liệu, không kèm khoá. Gomfeed giữ khoá của máy này.",
       "restored": "Đã khôi phục dữ liệu.",
-      "keysUnreadable": "Đã khôi phục, nhưng khoá mã hoá của máy này không đọc được các khoá bí mật trong dữ liệu (khoá API, token bot). Hãy nhập lại chúng, hoặc khôi phục bản {before} để quay về như trước.",
-      "dockerTitle": "Chuyển dữ liệu từ bản Docker",
+      "keysUnreadable": "Đã khôi phục, nhưng khoá bảo mật của máy này không đọc được các khoá đã lưu trong dữ liệu (khoá dịch vụ, mã của bot Zalo/Discord). Hãy nhập lại chúng, hoặc khôi phục bản {before} để quay về như trước.",
+      "dockerTitle": "Chuyển dữ liệu từ bản cài bằng Docker (nâng cao)",
       "dockerBody": "Dành cho nhóm đã chạy Gomfeed bằng docker compose.",
+      "dockerShow": "Xem cách làm",
+      "dockerHide": "Thu gọn",
       "dockerStep1": "Trên máy cũ, trong thư mục có compose.yaml, chạy lệnh xuất dữ liệu:",
       "dockerStep2": "Chọn file dump và file .env của bản cũ.",
       "dockerStep3": "Gomfeed sao lưu dữ liệu hiện tại, nhập dữ liệu cũ và dùng lại khoá mã hoá cũ.",
@@ -685,22 +743,23 @@
       "notChosen": "Chưa chọn",
       "danger": "Vùng nguy hiểm",
       "deleteTitle": "Xoá dữ liệu Gomfeed",
-      "deleteBody": "Xoá cơ sở dữ liệu, các bản sao lưu trong thư mục dữ liệu và khoá của máy chủ trên máy này. Các bản đã chép vào thư mục bạn chọn vẫn được giữ, nhưng chúng không chứa khoá: khôi phục sau khi xoá sẽ mất các khoá bí mật đã lưu (token bot, khoá API), bạn cần nhập lại.",
+      "deleteBody": "Xoá dữ liệu Gomfeed, các bản sao lưu trong thư mục dữ liệu và khoá bảo mật trên máy này. Các bản đã chép vào thư mục bạn chọn vẫn được giữ, nhưng chúng không chứa khoá: khôi phục sau khi xoá sẽ mất các khoá đã lưu (khoá dịch vụ, mã của bot Zalo/Discord), bạn cần nhập lại.",
       "deleteButton": "Xoá dữ liệu…",
       "deleteConfirm": "Gõ {word} để xác nhận",
       "deleteForever": "Xoá vĩnh viễn"
     }
   },
   "control": {
-    "navLabel": "Trung tâm điều khiển máy chủ",
+    "navLabel": "Bảng điều khiển Gomfeed",
     "navGroups": {
-      "server": "Máy chủ",
+      "server": "Gomfeed trên máy này",
       "maintenance": "Bảo trì",
-      "remote": "Truy cập từ xa"
+      "remote": "Truy cập từ xa",
+      "advanced": "Nâng cao"
     },
     "nav": {
-      "status": "Trạng thái máy chủ",
-      "env": "Biến môi trường",
+      "status": "Trạng thái",
+      "env": "Khoá dịch vụ",
       "accounts": "Tài khoản",
       "update": "Cập nhật",
       "backup": "Sao lưu",
@@ -730,34 +789,34 @@
     },
     "head": {
       "status": {
-        "title": "Trạng thái máy chủ",
-        "body": "Máy chủ Gomfeed chạy ngay trên máy này. Cả nhóm mở Gomfeed qua địa chỉ bên dưới khi máy đang bật."
+        "title": "Trạng thái",
+        "body": "Gomfeed đang chạy ngay trên máy này. Cả nhóm mở Gomfeed bằng địa chỉ bên dưới, miễn là máy này đang bật."
       },
       "env": {
-        "title": "Biến môi trường",
-        "body": "Khoá và cấu hình của các dịch vụ Gomfeed dùng. Khoá chỉ lưu trên máy này; máy chủ khởi động lại để áp dụng."
+        "title": "Khoá dịch vụ",
+        "body": "Khoá của các dịch vụ Gomfeed dùng (AI, YouTube, gửi thư). Khoá chỉ lưu trên máy này; Gomfeed tạm dừng vài giây để áp dụng."
       },
       "accounts": {
         "title": "Tài khoản",
-        "body": "Các tài khoản đã đăng ký trên máy chủ này: ai là quản trị viên, và đặt lại mật khẩu khi có người quên."
+        "body": "Các tài khoản đã đăng ký trên Gomfeed này: ai là quản trị viên, và đặt lại mật khẩu khi có người quên."
       },
       "update": {
         "title": "Cập nhật",
-        "body": "Bản cập nhật gồm cả máy chủ và cơ sở dữ liệu. Dữ liệu được sao lưu trước khi cài."
+        "body": "Cập nhật Gomfeed trên máy này. Gomfeed sao lưu dữ liệu trước khi cài."
       },
       "backup": {
         "title": "Sao lưu",
-        "body": "Sao lưu cơ sở dữ liệu ra file, và khôi phục khi cần."
+        "body": "Sao lưu dữ liệu Gomfeed ra file, và khôi phục khi cần."
       },
       "share": {
         "title": "Chia sẻ",
-        "body": "Cho thành viên ở xa mở Gomfeed bằng một địa chỉ https, không cần mở cổng router. Dùng Tailscale tích hợp sẵn trong ứng dụng."
+        "body": "Cho thành viên ở xa mở Gomfeed qua internet, không cần chỉnh modem. Gomfeed dùng dịch vụ Tailscale để làm việc này."
       }
     },
     "savebar": {
       "label": "Thay đổi chưa lưu",
       "count": "{count} thay đổi chưa lưu.",
-      "restarts": "Máy chủ sẽ khởi động lại, mất khoảng 10 giây.",
+      "restarts": "Gomfeed sẽ khởi động lại, mất khoảng 10 giây.",
       "discard": "Huỷ thay đổi",
       "save": "Lưu",
       "saveRestart": "Lưu và khởi động lại"

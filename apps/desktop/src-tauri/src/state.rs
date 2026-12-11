@@ -148,7 +148,8 @@ pub enum Action {
     LoginAgain,
     InstallChrome,
     Reinstall,
-    OpenLogs,
+    /// Nothing the member can do: the panel copies what went wrong, for whoever helps them.
+    CopyDetails,
 }
 
 /// The message key (in `ui/i18n/*.json` under `errors.`) and the one action for an error.
@@ -172,7 +173,7 @@ pub fn explain(code: &str, message: &str) -> (&'static str, Action) {
         // The address the member typed, checked by the app before the login.
         "BAD_ADDRESS" => ("badAddress", Action::Retry),
         "UNREACHABLE" => ("serverUnreachable", Action::Retry),
-        _ => ("internal", Action::OpenLogs),
+        _ => ("internal", Action::CopyDetails),
     }
 }
 
@@ -212,51 +213,53 @@ pub fn explain_server(code: &str) -> (&'static str, Action) {
     match code {
         "DOWNLOAD" => ("serverDownload", Action::Retry),
         "BAD_ARCHIVE" | "BAD_INDEX" | "BAD_SIGNATURE" => ("serverBadPayload", Action::Retry),
-        "NO_PAYLOAD" => ("serverNoPayload", Action::OpenLogs),
+        "NO_PAYLOAD" => ("serverNoPayload", Action::CopyDetails),
         "PORT_IN_USE" => ("serverPortInUse", Action::Retry),
         "POSTGRES_INIT" | "POSTGRES_START" => ("serverDatabase", Action::Retry),
         "PRESTART" => ("serverPrepare", Action::Retry),
         "HUB_START" | "WEB_START" => ("serverStart", Action::Retry),
-        "PATH_NOT_ASCII" => ("serverPath", Action::OpenLogs),
-        "TRANSLOCATED" => ("serverTranslocated", Action::OpenLogs),
-        "DATA_DIR" | "SECRETS" | "IO" => ("serverFiles", Action::OpenLogs),
+        "PATH_NOT_ASCII" => ("serverPath", Action::CopyDetails),
+        "TRANSLOCATED" => ("serverTranslocated", Action::CopyDetails),
+        "DATA_DIR" | "SECRETS" | "IO" => ("serverFiles", Action::CopyDetails),
         "BUSY" => ("busy", Action::Retry),
-        "APP_TOO_OLD" => ("serverAppTooOld", Action::OpenLogs),
+        "APP_TOO_OLD" => ("serverAppTooOld", Action::CopyDetails),
         "NO_UPDATE" => ("serverNoUpdate", Action::Retry),
-        "UPDATE_FAILED" => ("serverUpdateFailed", Action::OpenLogs),
-        "ROLLBACK_FAILED" => ("serverRollbackFailed", Action::OpenLogs),
-        "RESTORE_FAILED" => ("serverRestoreFailed", Action::OpenLogs),
-        "PG_MAJOR" => ("serverPgMajor", Action::OpenLogs),
-        "LOW_DISK" => ("serverLowDisk", Action::OpenLogs),
-        "MAINTENANCE_PENDING" => ("serverMaintenancePending", Action::OpenLogs),
-        "NO_BACKUP" => ("serverNoBackup", Action::OpenLogs),
-        "BACKUP_FAILED" => ("serverBackupFailed", Action::OpenLogs),
-        "BACKUP_FOLDER" => ("serverBackupFolder", Action::OpenLogs),
+        "UPDATE_FAILED" => ("serverUpdateFailed", Action::CopyDetails),
+        "ROLLBACK_FAILED" => ("serverRollbackFailed", Action::CopyDetails),
+        "RESTORE_FAILED" => ("serverRestoreFailed", Action::CopyDetails),
+        "PG_MAJOR" => ("serverPgMajor", Action::CopyDetails),
+        "LOW_DISK" => ("serverLowDisk", Action::CopyDetails),
+        "MAINTENANCE_PENDING" => ("serverMaintenancePending", Action::CopyDetails),
+        "NO_BACKUP" => ("serverNoBackup", Action::CopyDetails),
+        "BACKUP_FAILED" => ("serverBackupFailed", Action::CopyDetails),
+        "BACKUP_FOLDER" => ("serverBackupFolder", Action::CopyDetails),
         "BACKUP_PASSWORD" => ("serverBackupPassword", Action::Retry),
         "BACKUP_PASSWORD_NEEDED" => ("serverBackupPasswordNeeded", Action::Retry),
-        "BACKUP_CORRUPT" => ("serverBackupCorrupt", Action::OpenLogs),
-        "BACKUP_FORMAT" => ("serverBackupCorrupt", Action::OpenLogs),
-        "BACKUP_NEWER" => ("serverBackupNewer", Action::OpenLogs),
-        "BACKUP_IN_USE" => ("serverBackupInUse", Action::OpenLogs),
+        "BACKUP_CORRUPT" => ("serverBackupCorrupt", Action::CopyDetails),
+        "BACKUP_FORMAT" => ("serverBackupCorrupt", Action::CopyDetails),
+        "BACKUP_NEWER" => ("serverBackupNewer", Action::CopyDetails),
+        "BACKUP_IN_USE" => ("serverBackupInUse", Action::CopyDetails),
         "BACKUP_SETTINGS" => ("serverBackupSettings", Action::Retry),
         "NO_BACKUP_FOLDER" => ("serverNoBackupFolder", Action::Retry),
         "DOCKER_KEYS" => ("serverDockerKeys", Action::Retry),
+        "DOCKER_PICK" => ("serverDockerPick", Action::Retry),
+        "AUTOSTART" => ("serverAutostart", Action::Retry),
         "DOCKER_KEK_FILE" => ("serverDockerKeyFile", Action::Retry),
         "NOT_RUNNING" => ("serverNotRunning", Action::Retry),
         "CONFIRM" => ("serverConfirm", Action::Retry),
-        "TAILSCALE" => ("serverTailscale", Action::OpenLogs),
+        "TAILSCALE" => ("serverTailscale", Action::CopyDetails),
         "SHARE_TIMEOUT" => ("serverShareTimeout", Action::Retry),
         "SHARE_LOST" => ("serverShareLost", Action::Retry),
-        "SHARE_BROKEN" => ("serverShareBroken", Action::OpenLogs),
+        "SHARE_BROKEN" => ("serverShareBroken", Action::CopyDetails),
         "SHARE_NOT_ALLOWED" => ("serverShareNotAllowed", Action::Retry),
-        "INTEGRATIONS" => ("serverIntegrationsFile", Action::OpenLogs),
-        "CONFIG_CHECK" => ("serverConfigCheck", Action::OpenLogs),
-        "INTEGRATIONS_UNDONE" => ("serverIntegrationsUndone", Action::OpenLogs),
-        "INTEGRATIONS_UNDO_FAILED" => ("serverIntegrationsUndoFailed", Action::OpenLogs),
+        "INTEGRATIONS" => ("serverIntegrationsFile", Action::CopyDetails),
+        "CONFIG_CHECK" => ("serverConfigCheck", Action::CopyDetails),
+        "INTEGRATIONS_UNDONE" => ("serverIntegrationsUndone", Action::CopyDetails),
+        "INTEGRATIONS_UNDO_FAILED" => ("serverIntegrationsUndoFailed", Action::CopyDetails),
         "ACCOUNT_NOT_FOUND" => ("serverAccountNotFound", Action::Retry),
-        "HUB_COMMAND" => ("serverHubCommand", Action::OpenLogs),
+        "HUB_COMMAND" => ("serverHubCommand", Action::CopyDetails),
         "ENV_FILE" => ("serverEnvFile", Action::Retry),
-        _ => ("internal", Action::OpenLogs),
+        _ => ("internal", Action::CopyDetails),
     }
 }
 
@@ -299,6 +302,8 @@ pub const SERVER_CODES: &[&str] = &[
     "BACKUP_SETTINGS",
     "NO_BACKUP_FOLDER",
     "DOCKER_KEYS",
+    "DOCKER_PICK",
+    "AUTOSTART",
     "DOCKER_KEK_FILE",
     "NOT_RUNNING",
     "CONFIRM",
@@ -583,7 +588,7 @@ mod tests {
             explain("BAD_INPUT", "unknown option '--json'").0,
             "engineMismatch"
         );
-        assert_eq!(explain("WHATEVER", ""), ("internal", Action::OpenLogs));
+        assert_eq!(explain("WHATEVER", ""), ("internal", Action::CopyDetails));
     }
 
     /// The UI looks each key up in both language files.
@@ -600,22 +605,28 @@ mod tests {
             "NOT_FOUND",
             "BROWSER_OFFLINE",
             "VERSION_TOO_OLD",
-            "X",
+            "BAD_OUTPUT",
+            "BAD_ADDRESS",
+            "UNREACHABLE",
         ];
+        let cases = codes.iter().map(|c| (*c, "")).chain([
+            ("NEED_SETUP", "Chrome"),
+            ("BAD_INPUT", "no Gomfeed address"),
+        ]);
         for lang in [
             include_str!("../../ui/i18n/vi.json"),
             include_str!("../../ui/i18n/en.json"),
         ] {
             let v: serde_json::Value = serde_json::from_str(lang).unwrap();
-            for (code, message) in codes
-                .iter()
-                .map(|c| (*c, ""))
-                .chain([("NEED_SETUP", "Chrome")])
-            {
+            for (code, message) in cases.clone() {
                 let key = explain(code, message).0;
+                // Only a code the app does not know yet falls back to the general words.
+                assert_ne!(key, "internal", "{code}");
                 assert!(v["errors"][key].is_string(), "errors.{key} missing");
             }
+            assert!(v["errors"]["internal"].is_string());
         }
+        assert_eq!(explain("X", ""), ("internal", Action::CopyDetails));
     }
 
     #[test]
@@ -642,7 +653,7 @@ mod tests {
         }
         assert_eq!(
             explain_server("SOMETHING_NEW"),
-            ("internal", Action::OpenLogs)
+            ("internal", Action::CopyDetails)
         );
     }
 }

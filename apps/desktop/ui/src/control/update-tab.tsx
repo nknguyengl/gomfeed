@@ -146,7 +146,7 @@ export function UpdateTab(props: {
         <ErrorPanel
           error={failure}
           disabled={working}
-          onAction={(action) => (action === 'openLogs' ? void bridge.openLink('logs') : void check())}
+          onAction={() => void check()}
         />
       )}
 

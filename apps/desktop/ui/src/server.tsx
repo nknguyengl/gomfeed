@@ -1,6 +1,5 @@
 import { FolderOpenIcon } from 'lucide-react';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
-import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { AccountsTab } from './control/accounts-tab';
@@ -22,7 +21,8 @@ import {
   type ServerStep,
   type UiError,
 } from './lib/bridge';
-import { errorText, fill, STRINGS, StringsContext, type Strings } from './lib/i18n';
+import { AppVersionContext, toastError } from './lib/error-report';
+import { fill, STRINGS, StringsContext, type Strings } from './lib/i18n';
 import { ErrorPanel, Pill, type Tone, Working } from './steps';
 import { Wizard } from './wizard';
 
@@ -126,7 +126,7 @@ export function ServerView(props: {
   }, [bridge, load]);
 
   // The switches of the status and share tabs and the hero's local network access share one saved copy.
-  const prefs = useServerPrefs(bridge, s, () => void load());
+  const prefs = useServerPrefs(bridge, s, version, () => void load());
 
   const startAgain = async () => {
     setError(null);
@@ -138,7 +138,7 @@ export function ServerView(props: {
     await load();
   };
 
-  const act = (action: Action) => (action === 'retry' ? void startAgain() : void bridge.openLink('logs'));
+  const act = (action: Action) => action === 'retry' && void startAgain();
 
   const at = view(state);
   const shownError = error ?? (at === 'failed' ? state?.error : null) ?? null;
@@ -252,7 +252,7 @@ export function ServerView(props: {
     tab === 'status' ? (
       <Button
         variant="outline"
-        onClick={() => void bridge.openLogsFolder().catch((err: unknown) => toast.error(errorText(s, asUiError(err).key)))}
+        onClick={() => void bridge.openLogsFolder().catch((err: unknown) => toastError(s, err, version))}
       >
         <FolderOpenIcon data-icon="inline-start" aria-hidden />
         {s.server.logs}
@@ -264,6 +264,7 @@ export function ServerView(props: {
 
   return (
     <StringsContext.Provider value={s}>
+      <AppVersionContext.Provider value={version}>
       <ControlShell
         tab={tab}
         onTab={setTab}
@@ -280,6 +281,7 @@ export function ServerView(props: {
         {state && (tab === 'status' || !ready[tab]) && hero}
         {state && ready[tab] && bodies[tab]()}
       </ControlShell>
+      </AppVersionContext.Provider>
     </StringsContext.Provider>
   );
 }

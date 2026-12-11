@@ -286,7 +286,7 @@ export function ShareTab(props: {
             <ErrorPanel
               error={failure}
               disabled={inFlight}
-              onAction={(action) => (action === 'openLogs' ? void bridge.openLink('logs') : retryFailed())}
+              onAction={() => retryFailed()}
             />
           )}
 

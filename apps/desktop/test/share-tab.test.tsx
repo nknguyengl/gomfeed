@@ -60,7 +60,7 @@ function accountValue(label: string): string {
 
 describe('sharing the server on the internet', () => {
   it('warns that the address is public, turns sharing on, then shows the address, its QR code and copies it', async () => {
-    const writeText = vi.fn(async () => {});
+    const writeText = vi.fn(async (_text: string) => {});
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
     const shares = [SHARE_OFF, SHARE_ON];
     const bridge = fakeBridge({
@@ -104,15 +104,21 @@ describe('sharing the server on the internet', () => {
     await waitFor(() => expect(bridge.shareOff).toHaveBeenCalledTimes(1));
   });
 
-  it('says the sharing tool is broken, with the logs one click away', async () => {
-    const broken: UiError = { code: 'SHARE_BROKEN', key: 'serverShareBroken', action: 'openLogs', detail: 'gomfeed-tunnel: not found' };
+  it('says the sharing tool is broken, with what went wrong one click from the clipboard', async () => {
+    const broken: UiError = { code: 'SHARE_BROKEN', key: 'serverShareBroken', action: 'copyDetails', detail: 'gomfeed-tunnel: not found' };
     const bridge = fakeBridge({
       shareState: vi.fn(async (): Promise<ShareState> => ({ ...SHARE_OFF, error: broken })),
     });
     renderTab(bridge);
     const alert = (await screen.findByText(en.errors.serverShareBroken)).closest('[role="alert"]') as HTMLElement;
-    fireEvent.click(within(alert).getByRole('button', { name: en.actions.openLogs }));
-    expect(bridge.openLink).toHaveBeenCalledWith('logs');
+    const writeText = vi.fn(async (_text: string) => {});
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    // The raw words stay out of the message; the copy carries them.
+    expect(within(alert).queryByText(/gomfeed-tunnel/)).toBeNull();
+    fireEvent.click(within(alert).getByRole('button', { name: en.actions.copyDetails }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+    expect(String(writeText.mock.calls[0]![0])).toMatch(/SHARE_BROKEN[\s\S]*gomfeed-tunnel: not found/);
+    expect(bridge.openLink).not.toHaveBeenCalled();
   });
 
   it('signs out of Tailscale after saying what it changes, and offers it no more', async () => {
@@ -222,7 +228,7 @@ describe('sharing the server on the internet', () => {
   });
 
   it('offers a retry when the reason sharing stopped is only in the logs', async () => {
-    const down: UiError = { code: 'TAILSCALE', key: 'serverTailscale', action: 'openLogs', detail: 'tailscale status failed' };
+    const down: UiError = { code: 'TAILSCALE', key: 'serverTailscale', action: 'copyDetails', detail: 'tailscale status failed' };
     const bridge = fakeBridge({
       shareState: vi.fn(async (): Promise<ShareState> => ({ ...SHARE_ON, step: 'lost', error: down })),
     });

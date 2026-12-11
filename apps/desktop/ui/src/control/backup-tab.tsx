@@ -205,7 +205,7 @@ export function BackupTab(props: {
         <ErrorPanel
           error={failure}
           disabled={working}
-          onAction={(action) => (action === 'openLogs' ? void bridge.openLink('logs') : setError(null))}
+          onAction={() => setError(null)}
         />
       )}
 

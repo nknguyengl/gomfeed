@@ -7,14 +7,15 @@
     "running": "Running",
     "paused": "Paused",
     "unknown": "Status unavailable",
-    "openProfile": "Open the profile's Chrome",
+    "openProfile": "Open Chrome to sign in to social networks",
+    "defaultProfile": "Main Chrome",
     "pause": "Pause",
     "resume": "Resume",
     "writesOn": "Turn on posting comments",
     "writesOff": "Turn off posting comments",
     "openHub": "Open Gomfeed",
     "openWizard": "Open setup",
-    "openLogs": "View logs",
+    "openLogs": "Open the error logs (for support)",
     "quit": "Quit (Gomfeed keeps running in the background)",
     "serverStarting": "Starting",
     "serverRunning": "Running",
@@ -36,9 +37,11 @@
     "continue": "Continue",
     "close": "Close this window",
     "back": "Back",
-    "openLogs": "View logs",
-    "showLog": "Show details",
-    "hideLog": "Hide details"
+    "showLog": "Details",
+    "hideLog": "Hide details",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyFailed": "Could not copy"
   },
   "sheet": {
     "rows": [
@@ -50,7 +53,7 @@
     ],
     "hints": [
       "Gomfeed works in Chrome",
-      "Downloads about 60 MB",
+      "Downloads the Gomfeed agent, about 60 MB",
       "Links this computer to your account",
       "In a separate Chrome window",
       "Last checks, then it runs"
@@ -69,7 +72,7 @@
     "runningTitle": "Gomfeed is running",
     "runningBody": "Gomfeed runs in the background and stays in the menu bar, even when you close this window.",
     "skippedTitle": "Gomfeed is installed",
-    "skippedBody": "Social network sign-in is still missing. Open the Gomfeed menu in the menu bar, then choose Open the profile's Chrome."
+    "skippedBody": "Social network sign-in is still missing. Click the Gomfeed icon in the menu bar (the system tray on Windows), then choose Open Chrome to sign in to social networks."
   },
   "move": {
     "title": "Drag Gomfeed into Applications",
@@ -82,10 +85,10 @@
   },
   "install": {
     "updateTitle": "Update Gomfeed",
-    "body": "Gomfeed downloads its background part to this computer (about 60 MB). No administrator rights needed.",
+    "body": "Gomfeed downloads its agent to this computer (about 60 MB). The agent reads social networks for you. No computer password needed.",
     "start": "Install",
     "update": "Update",
-    "updateBody": "Gomfeed's background part on this computer is out of date. Click Update to use the new version.",
+    "updateBody": "The Gomfeed agent on this computer has a new version. Click Update.",
     "running": "Installing… Keep the computer on.",
     "done": "Installed."
   },
@@ -105,7 +108,7 @@
     "notSeen": "Not yet",
     "unknown": "Unknown",
     "skip": "Skip, do it later",
-    "skipWarning": "Gomfeed cannot do any work until at least one account is signed in. You can sign in later from the Gomfeed menu > Open the profile's Chrome.",
+    "skipWarning": "Gomfeed cannot do anything until a social network account is signed in. You can sign in later: click the Gomfeed icon, then choose Open Chrome to sign in to social networks.",
     "waiting": "Waiting for you to sign in in the Chrome window…",
     "closed": "The Chrome window is closed, so Gomfeed cannot read any account yet.",
     "confirmSkip": "Skip anyway",
@@ -114,86 +117,131 @@
   "finish": {
     "checking": "Running the last checks…",
     "ok": "Gomfeed is running in the background. You can close this window.",
-    "failed": "A check did not pass, so Gomfeed is not running yet:",
-    "warn": "Note:"
+    "failed": "Gomfeed is not running yet because:",
+    "warn": "Note:",
+    "openChrome": "Open Chrome to sign in",
+    "checks": {
+      "install": {
+        "fail": "The Gomfeed agent on this computer is not installed correctly. Click Reinstall.",
+        "warn": "The Gomfeed agent on this computer may not be installed correctly. If Gomfeed does not run, click Reinstall."
+      },
+      "selfUpdate": {
+        "fail": "The Gomfeed agent cannot update itself. Click Reinstall to get the new version.",
+        "warn": "The Gomfeed agent may not update itself. Gomfeed still runs; when needed, click Reinstall to get the new version."
+      },
+      "config": {
+        "fail": "This computer is not fully connected to Gomfeed. Click Sign in again.",
+        "warn": "This computer's link to Gomfeed may be wrong. If Gomfeed does not run, click Sign in again."
+      },
+      "writes": {
+        "fail": "Could not read this computer's comment posting setting. You can set it again in the Gomfeed menu.",
+        "warn": "This computer's comment posting setting may be wrong. You can change it in the Gomfeed menu."
+      },
+      "credentials": {
+        "fail": "Gomfeed does not recognise this computer. Click Sign in again.",
+        "warn": "The Gomfeed agent on this computer is older than Gomfeed needs, so it gets no work yet. Update the agent, then try again."
+      },
+      "hub": {
+        "fail": "Could not reach Gomfeed. Check the internet connection, then click Try again.",
+        "warn": "The connection to Gomfeed is unsteady. Check the internet connection, then click Try again."
+      },
+      "chrome": {
+        "fail": "This computer has no Google Chrome. Download Google Chrome, then click Try again.",
+        "warn": "Gomfeed could not open Google Chrome. Download Google Chrome again, then click Try again."
+      },
+      "profile": {
+        "fail": "Gomfeed's Chrome is not ready yet. Click Open Chrome to sign in, then sign in to your social networks.",
+        "warn": "Gomfeed's Chrome has no social network account yet. Click Open Chrome to sign in."
+      },
+      "profileLogin": {
+        "fail": "Gomfeed could not tell whether you are signed in to social networks. Click Open Chrome to sign in.",
+        "warn": "No social network is signed in to Gomfeed's Chrome yet. Click Open Chrome to sign in."
+      },
+      "other": {
+        "fail": "A check did not pass. Click Try again; if it stays, open Details, copy them and send them to whoever set up Gomfeed for you.",
+        "warn": "Something needs a look. Open Details to see it."
+      }
+    }
   },
   "writes": {
     "title": "Post comments from this computer?",
-    "body": "Once on, this computer posts the comments approved in Gomfeed, as the accounts signed in to the profile’s Chrome. You can turn it off any time from the Gomfeed menu in the menu bar.",
+    "body": "Once on, this computer posts the comments you approved in Gomfeed, as the social network accounts signed in to Gomfeed's Chrome. Turn it off any time from the Gomfeed menu.",
     "accept": "Turn on posting comments"
   },
   "errors": {
     "needLogin": "Sign-in did not finish, or the wait ran out. Sign in again.",
-    "needSetup": "Gomfeed's background part is not fully set up. Reinstall it.",
+    "needSetup": "The Gomfeed agent on this computer is not fully installed. Click Reinstall.",
     "needChrome": "Google Chrome could not be found or opened. Install Google Chrome.",
-    "upstreamBroken": "The Gomfeed server did not answer. Try again in a few minutes.",
+    "upstreamBroken": "Gomfeed did not answer. Check the internet connection, then try again in a few minutes.",
     "timeout": "The wait ran out. Try again.",
     "cancelled": "Cancelled.",
     "spawnFailed": "Gomfeed could not run on this computer. Reinstall it.",
-    "engineMismatch": "Gomfeed's background part does not match the app. Reinstall it.",
+    "engineMismatch": "The Gomfeed agent does not match this app's version. Click Reinstall.",
     "notFound": "Something Gomfeed needs was not found. Try again.",
     "browserOffline": "Gomfeed's Chrome window is not open. Try again.",
     "versionTooOld": "This Gomfeed version is too old to get work. Update it.",
-    "internal": "Something unexpected went wrong. The logs have the details.",
-    "linkConflict": "This computer already has another gomfeed command that Gomfeed did not install. Remove it (its path is in the details below), then try again.",
+    "internal": "Something went wrong. Try once more; if it keeps failing, click Copy error details and send them to whoever set up Gomfeed for you, or report it on Gomfeed's GitHub Issues.",
+    "linkConflict": "This computer already has another copy of Gomfeed, installed another way. Remove it, then try again. Not sure how? Copy the error details and send them to whoever set up Gomfeed for you.",
     "inUse": "Another Gomfeed window is open. Close it, then try again.",
     "download": "Gomfeed could not be downloaded. Check the internet connection, then try again.",
     "installFailed": "The install did not finish. See the details below.",
     "busy": "Gomfeed is still finishing the previous step. Wait for it, then try again.",
     "serverDownload": "Gomfeed could not be downloaded. Check the internet connection, then try again; what was downloaded is kept.",
-    "serverBadPayload": "The Gomfeed download is damaged or not signed correctly. Download it again.",
-    "serverNoPayload": "There is no Gomfeed for this computer. The logs have the details.",
-    "serverPortInUse": "Another program uses a port Gomfeed needs. Close that program, then try again.",
-    "serverDatabase": "The database did not start. Try again.",
-    "serverPrepare": "The database was not set up. Try again.",
-    "serverStart": "Gomfeed's server or website did not start. Try again.",
-    "serverPath": "Gomfeed's data folder has characters Gomfeed cannot use. The logs have the details.",
+    "serverBadPayload": "The Gomfeed download is damaged. Try again to download it again.",
+    "serverNoPayload": "Gomfeed cannot run on this kind of computer yet. Click Copy error details, then report it on Gomfeed's GitHub Issues.",
+    "serverPortInUse": "Another program on this computer is in Gomfeed's way. Restart the computer, then open Gomfeed again.",
+    "serverDatabase": "Gomfeed could not open its data. Try again; if it keeps failing, restart the computer.",
+    "serverPrepare": "Gomfeed could not get its data ready. Try again.",
+    "serverStart": "Gomfeed did not start. Try again.",
+    "serverPath": "The place Gomfeed keeps its data has characters Gomfeed cannot use. Click Copy error details, then report it on Gomfeed's GitHub Issues.",
     "serverTranslocated": "Drag Gomfeed into the Applications folder, then open it again.",
-    "serverFiles": "Gomfeed cannot write to its data folder. The logs have the details.",
+    "serverFiles": "Gomfeed cannot save its data on this computer. Check there is free space, then try again; if it keeps failing, click Copy error details and report it on Gomfeed's GitHub Issues.",
     "badAddress": "This is not a Gomfeed address. Copy the whole address your admin gave you, starting with https://.",
     "serverUnreachable": "No Gomfeed answered at this address. Check the address, and that the computer running Gomfeed is on.",
     "needAddress": "Enter the Gomfeed address your admin gave you, then sign in again.",
-    "serverAppTooOld": "The new Gomfeed server needs a newer app. Update the Gomfeed app first.",
-    "serverUpdateFailed": "The update did not run, so Gomfeed went back to the version before, with its data. The logs have the details.",
-    "serverRollbackFailed": "Something failed, and Gomfeed could not put the earlier data back. Do not delete the data folder: the backup just taken is in it. The logs have the details.",
-    "serverRestoreFailed": "This backup could not be restored, so the data was put back as it was. The logs have the details.",
-    "serverPgMajor": "The new server uses a database version Gomfeed cannot upgrade to on its own yet. Gomfeed keeps running the current version.",
-    "serverMaintenancePending": "An earlier update or restore did not quite finish. Quit Gomfeed and open it again; if this message stays, check the logs.",
+    "serverAppTooOld": "This update needs a newer Gomfeed app. Update the app first.",
+    "serverUpdateFailed": "The update did not work. Gomfeed went back to the version before, and your data is intact. You can try again later.",
+    "serverRollbackFailed": "Something failed, and Gomfeed could not put the earlier data back. Do not delete the data folder: the backup just taken is in it. Click Copy error details and report it on Gomfeed's GitHub Issues now.",
+    "serverRestoreFailed": "This backup could not be restored. Your data is as it was before.",
+    "serverPgMajor": "This update cannot install on its own on this computer yet. Gomfeed keeps running the current version.",
+    "serverMaintenancePending": "An earlier update or restore did not finish. Quit Gomfeed and open it again; if this message stays, click Copy error details and report it on Gomfeed's GitHub Issues.",
     "serverLowDisk": "The disk is almost full. Gomfeed holds backups and updates until there is more free space.",
     "serverNoBackup": "This backup is no longer there. It may have been deleted, or the external drive is not plugged in.",
-    "serverBackupFailed": "The backup failed. The logs have the details.",
+    "serverBackupFailed": "The backup failed. Check there is free space, then try again.",
     "serverBackupFolder": "This folder cannot be used. Choose a folder you can write to, outside Gomfeed’s own data.",
     "serverNotRunning": "Gomfeed needs to be running for this. Start it, then try again.",
     "serverConfirm": "The confirmation word does not match.",
-    "serverTailscale": "Tailscale reported an error. The logs say more.",
-    "serverShareTimeout": "The step in Tailscale's page was not finished. Finish it, then try again.",
-    "serverShareLost": "The public address stopped working: Tailscale disconnected or this computer changed networks. Try again to turn it back on.",
-    "serverShareBroken": "Gomfeed's sharing tool is missing or does not start. Install Gomfeed again; the logs say more.",
-    "serverShareNotAllowed": "Your tailnet does not let Gomfeed use Funnel. A tailnet Owner or Admin allows it in Tailscale's access controls, then try again.",
-    "serverIntegrationsFile": "Gomfeed cannot read its integrations file (integrations.json) in the data folder. The logs have the details.",
-    "serverConfigCheck": "Gomfeed could not check the new settings, so nothing was saved. The logs have the details.",
-    "serverIntegrationsUndone": "The server did not start with the new settings, so it went back to the old ones. The logs say why.",
-    "serverIntegrationsUndoFailed": "The server did not start with the new settings, and going back to the old ones did not fully work. The logs say which file to look at.",
+    "serverTailscale": "Sharing on the internet could not start. Try again; if it keeps failing, click Copy error details and report it on Gomfeed's GitHub Issues.",
+    "serverShareTimeout": "The step in the page that opened is not finished. Finish it, then try again.",
+    "serverShareLost": "The address for remote members stopped working, maybe because this computer changed networks. Try again.",
+    "serverShareBroken": "Part of Gomfeed used for sharing is missing. Download and install Gomfeed again.",
+    "serverShareNotAllowed": "Your Tailscale account does not allow sharing on the internet yet. The account's creator turns it on, then try again.",
+    "serverIntegrationsFile": "Gomfeed cannot read the service keys it saved. Click Copy error details, then report it on Gomfeed's GitHub Issues.",
+    "serverConfigCheck": "Gomfeed could not check the new settings, so nothing was saved. Click Save to try again.",
+    "serverIntegrationsUndone": "Gomfeed did not start with the new settings, so it went back to the old ones. Check what you changed, then save again.",
+    "serverIntegrationsUndoFailed": "Gomfeed did not start with the new settings and could not fully go back to the old ones. Click Copy error details, then report it on Gomfeed's GitHub Issues.",
     "serverAccountNotFound": "This account was not found. Reload the list, then try again.",
-    "serverHubCommand": "The server could not do this. The logs have the details.",
-    "serverEnvFile": "This file cannot be read. Choose a .env text file.",
+    "serverHubCommand": "Gomfeed could not do this. Try again; if it keeps failing, click Copy error details and report it on Gomfeed's GitHub Issues.",
+    "serverEnvFile": "This file cannot be read. Choose the .env settings file of your old Gomfeed.",
     "serverNoUpdate": "There is no newer version to download or install. Check for updates again.",
     "serverBackupPassword": "The password is not right. Enter the one set when the backup was made.",
     "serverBackupPasswordNeeded": "This backup has a password. Enter it to restore.",
     "serverBackupCorrupt": "This file is not a readable Gomfeed backup. No data was replaced.",
-    "serverBackupNewer": "This backup comes from a newer Gomfeed server. Update the server first, then restore.",
+    "serverBackupNewer": "This backup comes from a newer Gomfeed. Update Gomfeed first, then restore.",
     "serverBackupInUse": "This backup holds the data of an update or restore that has not finished, so it cannot be deleted yet.",
     "serverBackupSettings": "The backup time or the number of backups kept is not valid.",
     "serverNoBackupFolder": "Choose a folder for the backup's copy first.",
-    "serverDockerKeys": "The .env lacks the encryption key (HUB_KEK) or the sign-in secret (BETTER_AUTH_SECRET), or a key is not valid. Without the keys the moved data could not be read, so nothing was replaced.",
-    "serverDockerKeyFile": "The .env takes its encryption key from a separate file. Choose that key file too."
+    "serverDockerKeys": "The old .env file lacks the keys needed to read the data, or a key is wrong. Nothing was replaced. Choose the right .env from the old computer, then try again.",
+    "serverDockerPick": "Choose the files first: both the data file and the old .env file.",
+    "serverDockerKeyFile": "The .env takes its encryption key from a separate file. Choose that key file too.",
+    "serverAutostart": "Could not turn on starting with the computer. Try again."
   },
   "actions": {
     "retry": "Try again",
     "loginAgain": "Sign in again",
     "installChrome": "Download Google Chrome",
     "reinstall": "Reinstall",
-    "openLogs": "View logs"
+    "copyDetails": "Copy error details"
   },
   "role": {
     "title": "How do you use this computer?",
@@ -217,17 +265,17 @@
     "steps": {
       "download": "Downloading Gomfeed… {got} / {total} MB",
       "unpack": "Unpacking…",
-      "database": "Preparing the database…",
-      "migrate": "Updating the database…",
-      "hub": "Starting the server…",
+      "database": "Preparing the data…",
+      "migrate": "Moving the data to the new version…",
+      "hub": "Starting the collector…",
       "web": "Starting the website…",
       "backup": "Backing up the current data…",
       "restore": "Restoring the data…"
     },
     "services": {
-      "postgres": "Database",
+      "postgres": "Data",
       "hub": "Collector and AI",
-      "web": "Web server",
+      "web": "Gomfeed website",
       "agent": "Agent on this computer"
     },
     "health": {
@@ -239,19 +287,19 @@
     "address": "Address",
     "data": "Data on this computer",
     "open": "Open Gomfeed",
-    "logs": "View logs",
+    "logs": "Open the error logs",
     "start": "Start",
     "tasks": {
       "check": "Looking for a newer version…",
       "download": "Downloading a newer version…",
       "update": "Updating Gomfeed to {version}…",
       "restore": "Restoring the data…",
-      "import": "Moving the Docker install’s data in…",
+      "import": "Moving the data from the old install…",
       "backup": "Backing up…",
       "delete": "Deleting the data…"
     },
     "taskBody": "Gomfeed is paused meanwhile. Do not quit the app.",
-    "appTooOld": "Server {version} is out, but the Gomfeed app needs an update first.",
+    "appTooOld": "Gomfeed {version} is out, but the app needs an update first.",
     "lowDisk": "The disk is almost full: backups and updates are on hold.",
     "cancel": "Cancel",
     "share": {
@@ -260,10 +308,10 @@
       "turnOff": "Turn sharing off",
       "retry": "Try again",
       "cancel": "Cancel",
-      "login": "Sign in to Tailscale in the page that just opened in your browser. Gomfeed joins your tailnet as its own computer, named gomfeed.",
-      "connect": "Your tailnet's admin approves new computers. Approve the computer named gomfeed on Tailscale's machines page; sharing then goes on by itself.",
+      "login": "Sign in to Tailscale in the page that just opened. Tailscale is a free service that gives Gomfeed an address for members elsewhere.",
+      "connect": "Your Tailscale account asks to approve new computers. Open Tailscale's page and approve the computer named gomfeed; sharing then turns on by itself.",
       "openMachines": "Open the machines page",
-      "approve": "A tailnet admin needs to turn on HTTPS and Funnel in the page that just opened. Gomfeed waits up to 15 minutes.",
+      "approve": "In the page that just opened, agree to let Gomfeed share on the internet. Gomfeed waits up to 15 minutes.",
       "openPage": "Open the page again",
       "working": "Turning sharing on…",
       "address": "Public address",
@@ -271,9 +319,9 @@
       "copied": "Copied",
       "qr": "QR code of the public address",
       "signInAgain": "Each time sharing is turned on or off, everyone signs in again.",
-      "keyDays": "Gomfeed's Tailscale key expires in {days} days, and sharing stops then. On Tailscale's machines page, turn off key expiry for Gomfeed's computer.",
+      "keyDays": "In {days} days Tailscale stops the sharing. To keep it on: open Tailscale's machines page, pick the gomfeed computer, click \"Disable key expiry\".",
       "signOut": "Sign out of Tailscale",
-      "signOutBody": "Signing out turns sharing off and forgets Gomfeed's Tailscale sign-in. Next time you sign in again, and while the old computer is still in your tailnet the address becomes gomfeed-1. Remove the old computer on Tailscale's machines page to keep the name gomfeed.",
+      "signOutBody": "Signing out turns sharing off. When you sign in again the address may change; to keep it, remove the old gomfeed computer on Tailscale's page first. If it changes, send the new address to the team.",
       "signOutConfirm": "Sign out",
       "cardTitle": "Share on the internet",
       "cardBody": "Members elsewhere can open Gomfeed only while this computer is on.",
@@ -288,19 +336,19 @@
       },
       "howTo": {
         "login": "Sign in to Tailscale in your browser. No account yet? Create one for free.",
-        "connect": "If your tailnet asks for it, an admin approves this computer.",
-        "approve": "Allow HTTPS and Funnel to get a public address."
+        "connect": "If Tailscale asks, approve this computer.",
+        "approve": "Agree to let Gomfeed share on the internet."
       },
       "stepsLabel": "Steps to turn sharing on",
       "steps": {
         "login": "Sign in to Tailscale",
         "connect": "Approve the computer",
-        "approve": "Allow HTTPS"
+        "approve": "Allow sharing"
       },
       "stepTitles": {
         "login": "Sign in to Tailscale in your browser",
-        "connect": "A tailnet admin needs to approve the computer",
-        "approve": "Allow HTTPS and Funnel"
+        "connect": "Approve the computer in Tailscale",
+        "approve": "Allow sharing on the internet"
       },
       "waiting": {
         "login": "Waiting for your sign-in…",
@@ -317,7 +365,7 @@
         "signedOut": "Not signed in. Gomfeed asks you to sign in the first time you turn sharing on.",
         "account": "Account",
         "machine": "Computer name",
-        "keyExpiry": "Key expires",
+        "keyExpiry": "Sharing stops on",
         "never": "Never",
         "unknown": "—",
         "machines": "Machines page",
@@ -326,16 +374,16 @@
       },
       "facts": {
         "title": "Good to know before sharing",
-        "works": "This computer stays the server.",
-        "worksBody": "Tailscale Funnel carries visits from the internet to this computer over an encrypted connection. Tailscale keeps none of Gomfeed's data.",
+        "works": "Gomfeed still runs on this computer.",
+        "worksBody": "Tailscale carries visits from the internet to this computer over an encrypted connection. Tailscale keeps none of Gomfeed's data.",
         "public": "The address is public.",
-        "publicBody": "Anyone who has it can open the sign-in page. Names under *.ts.net appear in public certificate logs, so keep private details out of the computer's name.",
+        "publicBody": "Anyone who has it can open the sign-in page. The computer's name is part of the address and can be looked up, so keep names and phone numbers out of it.",
         "signIn": "Signing in to Gomfeed is the protection.",
         "signInBody": "Each member sees only the data of their own workspaces. Each time sharing is turned on or off, everyone signs in again.",
-        "links": "Only login.tailscale.com links open.",
+        "links": "Gomfeed only opens Tailscale's official sign-in page.",
         "linksBody": "Gomfeed never opens a sign-in link from anywhere else.",
-        "logs": "Logs stay on this computer.",
-        "logsBody": "Gomfeed sends no logs to Tailscale."
+        "logs": "Activity records stay on this computer.",
+        "logsBody": "Gomfeed sends none of them to Tailscale."
       }
     },
     "integrations": {
@@ -358,7 +406,7 @@
         "fromHint": "For example: Gomfeed <no-reply@example.com>"
       },
       "llm": {
-        "title": "AI for the whole server",
+        "title": "AI for the whole Gomfeed",
         "body": "Sorts posts, finds and scores leads and drafts comments for every workspace without its own AI.",
         "kind": "Provider",
         "kinds": {
@@ -367,7 +415,7 @@
           "anthropic": "Anthropic",
           "openai_compatible": "OpenAI-compatible"
         },
-        "baseUrl": "AI server address",
+        "baseUrl": "AI service address",
         "baseUrlHint": "For example: http://127.0.0.1:11434 for Ollama on this computer.",
         "modelClassify": "Model that sorts posts",
         "moreModelsHint": "Left empty, a task uses the sorting model.",
@@ -396,7 +444,7 @@
       "help": {
         "youtubeKey": "A YouTube Data API v3 key from Google Cloud.",
         "resendKey": "A Resend API key; it starts with re_.",
-        "llmKind": "Where the AI model runs. None turns the server’s AI off.",
+        "llmKind": "Where the AI model runs. None turns Gomfeed's own AI off.",
         "llmKey": "The provider’s API key. Ollama on this computer needs none.",
         "llmModelClassify": "Used for every task whose own model is left empty.",
         "firecrawlKey": "A Firecrawl API key; it starts with fc-.",
@@ -408,7 +456,7 @@
         "ok": "The key works: the AI answered.",
         "codes": {
           "AUTH": "Wrong key: the provider refused it.",
-          "UNREACHABLE": "Could not reach the AI server. Check the address.",
+          "UNREACHABLE": "Could not reach the AI. Check the address.",
           "BLOCKED": "Gomfeed is not allowed to call this address.",
           "TIMEOUT": "The AI did not answer in time. Try again later.",
           "CONFIG": "The AI settings are incomplete or wrong: check the provider, address and model.",
@@ -416,10 +464,10 @@
         }
       },
       "import": {
-        "button": "Import from .env file",
-        "got": "Took {count} variables from the file. Review them, then save; nothing is saved yet.",
-        "none": "The file has no variable Gomfeed uses here.",
-        "skipped": "Skipped: {names}."
+        "button": "Fill in from an old settings file (.env)",
+        "got": "Filled in {count} settings from the file. Review them, then save; nothing is saved yet.",
+        "none": "The file has no setting Gomfeed uses here.",
+        "skipped": "Skipped {count} settings Gomfeed does not use here."
       }
     },
     "accounts": {
@@ -454,70 +502,78 @@
       "lanOff": "Off",
       "lanNoNetwork": "This computer is on no network",
       "lanSwitch": "Let other computers on the network in",
-      "lanNote": "Other computers on the same Wi-Fi or wired network open Gomfeed at this address and still sign in as usual. The web server restarts to apply it.",
+      "lanNote": "Other computers on the same Wi-Fi or wired network open Gomfeed at this address and still sign in as usual. Gomfeed pauses for a few seconds to apply it.",
       "public": "On the internet",
       "stop": "Stop",
       "restart": "Restart",
-      "stopTitle": "Stop the server?",
+      "stopTitle": "Stop Gomfeed on this computer?",
       "stopBody": "Nobody can open Gomfeed until you start it again.",
-      "restartTitle": "Restart the server?",
+      "restartTitle": "Restart Gomfeed?",
       "restartBody": "Gomfeed pauses while it restarts, usually for under a minute. Anyone with Gomfeed open may need to reload the page.",
       "restartPartTitle": "Restart the {name}?",
       "restartPartBody": "{name} pauses for a few seconds. Anyone with Gomfeed open may need to reload the page.",
-      "restartPostgresBody": "The web server and the collector restart with it, so Gomfeed pauses meanwhile.",
+      "restartPostgresBody": "The website and the collector restart with it, so Gomfeed pauses for a moment.",
       "restarted": "Gomfeed is running again.",
       "restartedPart": "{name} is running again.",
-      "partsTitle": "Parts",
-      "partsBody": "Each part runs as its own process on this computer.",
+      "partsTitle": "Gomfeed's parts (advanced)",
+      "partsBody": "Gomfeed is made of these parts, all running on this computer.",
+      "partsShow": "Show the parts",
+      "partsHide": "Hide the parts",
       "columns": {
         "part": "Part",
         "state": "State",
-        "port": "Port",
-        "memory": "Memory",
+        "memory": "RAM in use",
         "actions": "Actions"
       },
       "subs": {
         "web": "The pages the whole team opens",
         "hub": "Collects on schedule, tags topics and scores posts",
-        "postgres": "Built-in PostgreSQL, data in the app folder",
-        "agent": "Reads groups and pages with your Chrome profile"
+        "postgres": "Keeps posts, leads and accounts on this computer",
+        "agent": "Reads groups and pages in Gomfeed's Chrome"
       },
       "restartPart": "Restart the {name}",
-      "viewLogs": "Show the {name} logs",
+      "viewLogs": "Show the technical details of the {name}",
       "openAgent": "Open the agent setup",
       "agentWaiting": "Not connected",
-      "agentNotice": "The agent on this computer is not connected to a Chrome profile.",
+      "agentNotice": "The agent on this computer has no social network account to read groups with yet.",
       "agentNoticeBody": "Collecting and scoring still run, but groups and pages are not read with your account yet.",
-      "agentConnect": "Connect a Chrome profile",
-      "logsTitle": "Recent logs",
+      "agentConnect": "Sign in to social networks",
+      "logsTitle": "Technical details (for support)",
       "logsBody": "Every part, newest at the bottom",
       "logsOnly": "Only the {name}, newest at the bottom",
       "logsAllParts": "Show every part",
-      "logsLabel": "Server logs",
-      "filterLabel": "Filter the logs",
+      "logsLabel": "Gomfeed logs",
+      "logsCopy": "Copy these lines",
+      "sources": {
+        "postgres": "Data",
+        "hub": "Collector",
+        "web": "Website",
+        "supervisor": "App"
+      },
+      "filterLabel": "Filter by level",
       "filters": {
         "info": "All",
         "warn": "Warnings",
         "error": "Errors"
       },
       "empty": {
-        "info": "No log lines yet.",
+        "info": "No lines yet.",
         "warn": "No warnings or errors.",
         "error": "No errors."
       },
       "storageTitle": "Storage and startup",
-      "legendData": "Database",
+      "legendData": "Data",
       "legendBackups": "Backups ({count})",
       "legendFree": "Free disk space",
       "meterLabel": "Data {data}, backups {backups}, free disk space {free}",
       "openAtLogin": "Open at login",
-      "openAtLoginBody": "The server is ready once you log in.",
+      "openAtLoginBody": "Gomfeed starts when you turn the computer on.",
       "keepRunning": "Keep running when the window closes",
-      "keepRunningBody": "The icon in the menu bar (the system tray on Windows) keeps the server running."
+      "keepRunningBody": "Gomfeed keeps running when the window closes (its icon stays in the menu bar, or the system tray on Windows), so the team can still open it."
     },
     "quitOnClose": {
       "title": "Quit Gomfeed?",
-      "body": "Keep running when the window closes is off, so closing the window stops the server. Nobody can open Gomfeed until you open the app again.",
+      "body": "You turned off \"keep running when the window closes\", so closing the window stops Gomfeed. The team cannot open Gomfeed until you open the app again.",
       "quit": "Quit",
       "cancel": "Cancel"
     },
@@ -546,7 +602,7 @@
       "downloadLabel": "Download progress",
       "downloadBytes": "{got} / {total}",
       "ready": "Downloaded",
-      "readyBody": "Gomfeed backs up the data, then restarts the server on version {version}. The server stops for about a minute.",
+      "readyBody": "Gomfeed backs up the data, then installs {version}. Gomfeed pauses for about a minute.",
       "onQuit": "When I quit the app",
       "onQuitSet": "Version {version} installs the next time the app opens, after you quit.",
       "onQuitCancel": "Don’t install on quit",
@@ -560,7 +616,7 @@
       "autoDownloadBody": "Only downloads; installs when you agree.",
       "autoInstall": "Install when idle",
       "autoInstallBody": "Installs a downloaded version while nobody uses Gomfeed. Always backs up first.",
-      "channel": "Release channel",
+      "channel": "Update type",
       "channelBody": "Test releases get features sooner and may have bugs.",
       "channels": {
         "stable": "Stable",
@@ -573,7 +629,7 @@
         "firstInstall": "First install",
         "update": "Updated from {from}",
         "rollback": "Back from {from}",
-        "dockerImport": "Moved from Docker",
+        "dockerImport": "Moved from the old install",
         "restore": "Restored a backup"
       }
     },
@@ -638,22 +694,22 @@
       "change": "Change…",
       "clearFolder": "Stop copying",
       "contents": "What the copy holds",
-      "database": "Database",
-      "databaseNote": "Collected posts, leads, drafts, activity log",
-      "withConfig": "Settings and encryption keys",
-      "withConfigNote": "Needed to read the API keys after a restore on another computer.",
+      "database": "Data",
+      "databaseNote": "Collected posts, leads, drafts, activity history",
+      "withConfig": "Settings and security keys",
+      "withConfigNote": "Needed when restoring on another computer, so the saved service keys still work.",
       "withConfigWarn": "Automatic copies have no password: anyone who can open this folder can read the keys.",
       "needsFolder": "Choose a copy folder first.",
-      "nowBody": "Gomfeed backs the database up into its data folder.",
+      "nowBody": "Gomfeed backs up the data into its own folder on this computer.",
       "copyNote": "The settings and the password only apply to the copy in {folder}.",
       "noFolderNote": "To include the settings or set a password, choose a copy folder under Automatic backup, or use Export… on a backup.",
       "exportTitle": "Export the backup from {at}",
-      "exportBody": "Gomfeed writes it as a .gfbackup file into a folder you pick.",
+      "exportBody": "Gomfeed saves this backup as a file in the folder you choose.",
       "password": "Password (optional)",
       "passwordAgain": "Password again",
       "passwordMismatch": "The passwords do not match.",
       "passwordNote": "Gomfeed does not keep this password. Without it the file cannot be opened.",
-      "configNoPassword": "The file will hold the encryption keys without a password.",
+      "configNoPassword": "The file will hold the security keys without a password.",
       "start": "Back up",
       "exportStart": "Pick a folder and export",
       "done": "Backed up.",
@@ -662,13 +718,15 @@
       "restoreWhat": "the backup from {at}",
       "restoreBody": "The current data is backed up, then replaced. Gomfeed pauses while it restores.",
       "restorePassword": "The file’s password",
-      "fileMade": "Made {at} by server {version}.",
-      "fileConfig": "Includes the settings and encryption keys.",
-      "fileDump": "This is a dump file: this computer’s encryption key is kept.",
+      "fileMade": "Made at {at} by Gomfeed {version}.",
+      "fileConfig": "Includes the settings and security keys.",
+      "fileDump": "This file has only the data, no keys. Gomfeed keeps this computer's keys.",
       "restored": "The data is restored.",
-      "keysUnreadable": "Restored, but this computer’s encryption key cannot read the secrets in the data (API keys, bot tokens). Enter them again, or restore {before} to go back.",
-      "dockerTitle": "Move data from a Docker install",
+      "keysUnreadable": "Restored, but this computer's security key cannot read the saved keys in the data (service keys, Zalo/Discord bot codes). Enter them again, or restore {before} to go back.",
+      "dockerTitle": "Move data from a Docker install (advanced)",
       "dockerBody": "For teams that ran Gomfeed with docker compose.",
+      "dockerShow": "Show how",
+      "dockerHide": "Collapse",
       "dockerStep1": "On the old computer, in the folder with compose.yaml, export the data:",
       "dockerStep2": "Choose the dump file and the old .env file.",
       "dockerStep3": "Gomfeed backs up the current data, brings the old data in and keeps the old encryption key.",
@@ -685,22 +743,23 @@
       "notChosen": "Not chosen",
       "danger": "Danger zone",
       "deleteTitle": "Delete Gomfeed’s data",
-      "deleteBody": "Deletes the database, the backups in the data folder and the server’s keys on this computer. Copies in the folder you chose stay, but they hold no keys: restoring one after a delete loses the stored secrets (bot tokens, API keys), which you then enter again.",
+      "deleteBody": "Deletes Gomfeed's data, the backups in the data folder and the security keys on this computer. Copies in the folder you chose stay, but they hold no keys: restoring one after a delete loses the saved keys (service keys, Zalo/Discord bot codes), which you then enter again.",
       "deleteButton": "Delete data…",
       "deleteConfirm": "Type {word} to confirm",
       "deleteForever": "Delete forever"
     }
   },
   "control": {
-    "navLabel": "Server control center",
+    "navLabel": "Gomfeed control panel",
     "navGroups": {
-      "server": "Server",
+      "server": "Gomfeed on this computer",
       "maintenance": "Maintenance",
-      "remote": "Remote access"
+      "remote": "Remote access",
+      "advanced": "Advanced"
     },
     "nav": {
-      "status": "Server status",
-      "env": "Environment",
+      "status": "Status",
+      "env": "Service keys",
       "accounts": "Accounts",
       "update": "Updates",
       "backup": "Backups",
@@ -730,34 +789,34 @@
     },
     "head": {
       "status": {
-        "title": "Server status",
-        "body": "The Gomfeed server runs on this computer. Your team opens Gomfeed at the address below while it is on."
+        "title": "Status",
+        "body": "Gomfeed runs right on this computer. The team opens it at the address below while this computer is on."
       },
       "env": {
-        "title": "Environment",
-        "body": "Keys and settings of the services Gomfeed uses. Keys stay on this computer; the server restarts to use them."
+        "title": "Service keys",
+        "body": "Keys for the services Gomfeed uses (AI, YouTube, mail). They stay on this computer; Gomfeed pauses a few seconds to apply them."
       },
       "accounts": {
         "title": "Accounts",
-        "body": "The accounts signed up on this server: who administers it, and a new password for someone locked out."
+        "body": "The accounts signed up on this Gomfeed: who administers it, and a new password for someone locked out."
       },
       "update": {
         "title": "Updates",
-        "body": "An update covers the server and its database. The data is backed up before it installs."
+        "body": "Update Gomfeed on this computer. Gomfeed backs up the data before installing."
       },
       "backup": {
         "title": "Backups",
-        "body": "Back up the database to a file, and restore it when needed."
+        "body": "Back up Gomfeed's data to a file, and restore it when needed."
       },
       "share": {
         "title": "Sharing",
-        "body": "Let members elsewhere open Gomfeed at an https address, with no router port to open. Uses the Tailscale built into the app."
+        "body": "Let members elsewhere open Gomfeed over the internet, with no router changes. Gomfeed uses the Tailscale service for this."
       }
     },
     "savebar": {
       "label": "Unsaved changes",
       "count": "{count} unsaved changes.",
-      "restarts": "The server restarts, which takes about 10 seconds.",
+      "restarts": "Gomfeed will restart, in about 10 seconds.",
       "discard": "Discard changes",
       "save": "Save",
       "saveRestart": "Save and restart"

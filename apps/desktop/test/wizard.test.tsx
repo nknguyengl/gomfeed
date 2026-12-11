@@ -237,9 +237,67 @@ describe('wizard', () => {
     });
     render(<Wizard bridge={bridge} />);
     expect(await screen.findByText(en.finish.failed)).toBeTruthy();
-    expect(screen.getByText(/gomfeed.example.com did not answer/)).toBeTruthy();
-    expect(screen.getByText(/Chrome 120 is old/)).toBeTruthy();
+    // Each check in plain words, with its fix where the app has one; the raw words stay folded.
+    expect(screen.getByText(en.finish.checks.hub.fail)).toBeTruthy();
+    expect(screen.getByText(en.finish.checks.chrome.warn)).toBeTruthy();
+    expect(screen.queryByText(/gomfeed.example.com did not answer/)).toBeNull();
+    expect(screen.queryByText(/Chrome 120 is old/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: en.actions.installChrome }));
+    expect(bridge.openLink).toHaveBeenCalledWith('chromeDownload');
+    fireEvent.click(screen.getAllByRole('button', { name: en.app.showLog })[0]!);
+    expect(await screen.findByText(/gomfeed.example.com did not answer/)).toBeTruthy();
+    expect(screen.queryByText(/Chrome 120 is old/)).toBeNull();
     expect(bridge.finish).toHaveBeenCalledOnce();
+  });
+
+  it('a check the app does not know yet still reads as a sentence', async () => {
+    const { bridge } = fakeBridge([state({ step: 'finish', verdict: 'current' })], {
+      finish: vi.fn(async () => ({ checks: [{ name: 'disk', status: 'fail' as const, detail: 'ENOSPC' }], started: false })),
+    });
+    render(<Wizard bridge={bridge} />);
+    expect(await screen.findByText(en.finish.checks.other.fail)).toBeTruthy();
+    expect(screen.queryByText(/ENOSPC/)).toBeNull();
+  });
+
+  it('an error the member cannot fix shows one sentence and copies what went wrong for whoever helps', async () => {
+    const writeText = vi.fn(async (_text: string) => {});
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const { bridge } = fakeBridge([state({ step: 'install' })], {
+      installEngine: vi.fn(async () => {
+        throw { code: 'INTERNAL', key: 'internal', action: 'copyDetails', detail: 'thread main panicked at state.rs' };
+      }),
+    });
+    render(<Wizard bridge={bridge} />);
+    fireEvent.click(await screen.findByRole('button', { name: en.install.start }));
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain(en.errors.internal);
+    // The detail is not in the page until "Details" is opened.
+    expect(screen.queryByText(/panicked/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: en.actions.copyDetails }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+    const copied = writeText.mock.calls[0]![0];
+    expect(copied).toContain('INTERNAL');
+    expect(copied).toContain('thread main panicked at state.rs');
+    expect(copied).toContain('Gomfeed 0.2.0');
+    expect(await screen.findByRole('button', { name: en.app.copied })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: en.app.showLog }));
+    expect(await screen.findByText(/panicked/)).toBeTruthy();
+    // The copy button is not offered twice once the details are open.
+    expect(screen.getAllByRole('button', { name: new RegExp(`^(${en.actions.copyDetails}|${en.app.copied})$`) })).toHaveLength(1);
+  });
+
+  it('says so when the computer refuses the copy', async () => {
+    const writeText = vi.fn(async (_text: string) => Promise.reject(new Error('denied')));
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const { bridge } = fakeBridge([state({ step: 'install' })], {
+      installEngine: vi.fn(async () => {
+        throw { code: 'INTERNAL', key: 'internal', action: 'copyDetails', detail: 'x' };
+      }),
+    });
+    render(<Wizard bridge={bridge} />);
+    fireEvent.click(await screen.findByRole('button', { name: en.install.start }));
+    fireEvent.click(await screen.findByRole('button', { name: en.actions.copyDetails }));
+    expect(await screen.findByRole('button', { name: en.app.copyFailed })).toBeTruthy();
   });
 
   it('asks only to be moved to Applications when run from the disk image', async () => {
