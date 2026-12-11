@@ -9,7 +9,9 @@ import { UserFacingError } from './user-facing-error';
 
 /**
  * Text of an error a mutation or query threw, in plain words only: what happened and what to do.
- * A hub refusal is told by its code, a better-auth refusal the web knows by its own words, and an
+ * A hub refusal is told by its code, except NEED_LOGIN: a call the web makes is refused with it only when
+ * the web session has ended (a social network signing an account out reaches the web as a stored job
+ * code, told by `useErrorText`). A better-auth refusal the web knows by its own words, and an
  * error the web wrote for the reader (`UserFacingError`) by its message. Anything else (a browser's
  * "Failed to fetch", a zod dump, an internal `new Error`) gets the general sentence: its message is
  * not the reader's language. The code and the raw message go in `errorDetailsOf`, behind "Details".
@@ -21,7 +23,7 @@ export function useDescribeError(): (error: unknown) => string {
   return useCallback(
     (error: unknown) => {
       if (error instanceof AuthError && error.authCode) return tAuth(error.authCode);
-      if (error instanceof HubError) return errorText(error.code).text;
+      if (error instanceof HubError) return error.code === 'NEED_LOGIN' ? t('sessionEnded.text') : errorText(error.code).text;
       if (error instanceof UserFacingError) return error.message;
       return t('other.text');
     },

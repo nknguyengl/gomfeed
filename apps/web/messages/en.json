@@ -1224,6 +1224,9 @@
       "short": "Error",
       "text": "Something went wrong. Try again in a moment."
     },
+    "sessionEnded": {
+      "text": "Your session has ended. Sign in again to continue."
+    },
     "details": {
       "show": "Details",
       "code": "Error code: {code}",

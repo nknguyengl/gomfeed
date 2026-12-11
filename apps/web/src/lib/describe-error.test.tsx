@@ -31,6 +31,11 @@ describe('useDescribeError', () => {
     expect(said()).not.toMatch(/name is required|\(Code:|BAD_INPUT/);
   });
 
+  it('tells a refused call of the web as an ended session, not as a social network signing out', () => {
+    renderWithApp(<Describe error={new HubError(401, 'NEED_LOGIN', 'Sign in first')} />);
+    expect(said()).toBe('Phiên đăng nhập đã hết. Đăng nhập lại để tiếp tục.');
+  });
+
   it('keeps the message of an error the web wrote for the reader', () => {
     renderWithApp(<Describe error={new UserFacingError('Token không hợp lệ')} />);
     expect(said()).toBe('Token không hợp lệ');

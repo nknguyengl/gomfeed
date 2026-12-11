@@ -1224,6 +1224,9 @@
       "short": "Có lỗi",
       "text": "Có lỗi xảy ra. Thử lại sau giây lát."
     },
+    "sessionEnded": {
+      "text": "Phiên đăng nhập đã hết. Đăng nhập lại để tiếp tục."
+    },
     "details": {
       "show": "Chi tiết",
       "code": "Mã lỗi: {code}",
