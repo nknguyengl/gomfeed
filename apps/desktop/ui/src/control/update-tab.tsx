@@ -27,14 +27,16 @@ const CHANNELS: readonly Channel[] = ['stable', 'beta'];
 
 type Busy = null | 'check' | 'download' | 'install' | 'onQuit';
 /** What the update card shows. */
-type Mode = 'unchecked' | 'latest' | 'checking' | 'available' | 'later' | 'downloading' | 'ready';
+type Mode = 'unchecked' | 'latest' | 'failed' | 'checking' | 'available' | 'later' | 'downloading' | 'ready';
 
-function modeOf(data: UpdateState, busy: Busy, later: string | null): Mode {
+/** `failed`: the last attempt went wrong, so nothing says this version is the latest. */
+function modeOf(data: UpdateState, busy: Busy, later: string | null, failed: boolean): Mode {
   const task = data.task ?? busy;
   if (task === 'check') return 'checking';
   if (task === 'download') return 'downloading';
   if (data.downloaded) return 'ready';
   if (data.available) return data.available.version === later ? 'later' : 'available';
+  if (failed) return 'failed';
   return data.checkedAt ? 'latest' : 'unchecked';
 }
 
@@ -126,9 +128,9 @@ export function UpdateTab(props: {
 
   if (!data) return error ? <ErrorPanel error={error} disabled={false} onAction={() => void load()} /> : null;
 
-  const mode = modeOf(data, busy, later);
   const working = busy !== null || data.task !== null;
   const failure = error ?? data.failure;
+  const mode = modeOf(data, busy, later, failure !== null);
   const version = data.version ?? data.builtFor;
   const channelName = u.channels[prefs?.channel ?? 'stable'];
   const checkedLine = data.checkedAt
@@ -165,6 +167,7 @@ export function UpdateTab(props: {
 
         <div aria-live="polite" className="flex flex-col gap-3 border-t border-subtle px-4 py-3.5">
           {mode === 'unchecked' && <p className="text-sm text-muted-foreground">{u.uncheckedBody}</p>}
+          {mode === 'failed' && <p className="text-sm text-muted-foreground">{u.failedBody}</p>}
           {mode === 'latest' && (
             <p className="flex flex-wrap items-center gap-2 text-sm">
               <Pill tone="ok">{u.latest}</Pill>

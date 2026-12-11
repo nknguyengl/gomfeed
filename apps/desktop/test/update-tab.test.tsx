@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import en from '../ui/i18n/en.json';
-import type { Available, Bridge, ServerPrefs, ServerStep, UpdateState } from '../ui/src/lib/bridge';
+import type { Available, Bridge, ServerPrefs, ServerStep, UiError, UpdateState } from '../ui/src/lib/bridge';
 import { fill, StringsContext } from '../ui/src/lib/i18n';
 import { UpdateTab } from '../ui/src/control/update-tab';
 
@@ -82,6 +82,20 @@ describe('the update tab', () => {
     fireEvent.click(screen.getByRole('button', { name: U.check }));
     expect(await screen.findByText(U.latestBody)).toBeTruthy();
     expect(bridge.checkForUpdate).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not call this version the latest when the check failed', async () => {
+    const failure: UiError = {
+      code: 'DOWNLOAD',
+      key: 'DOWNLOAD',
+      action: 'retry',
+      detail: 'the release list at releases.gomfeed.com: status code 503',
+    };
+    const bridge = fakeBridge([{ ...STATE, checkedAt: '2026-12-10T09:12:00Z', failure }]);
+    renderTab(bridge);
+    expect(await screen.findByText(U.failedBody)).toBeTruthy();
+    expect(screen.queryByText(U.latestBody)).toBeNull();
+    expect(screen.queryByText(U.latest)).toBeNull();
   });
 
   it('shows a newer version with its notes as plain text, its size and date, and a backup that cannot be turned off', async () => {

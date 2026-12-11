@@ -17,10 +17,12 @@ pub const SERVER_VERSION: &str = env!("GOMFEED_SERVER_VERSION");
 pub const APP_VERSION: &str = env!("GOMFEED_APP_VERSION");
 /// Keys the release index may be signed with, the same file the agent pins.
 const PUBLIC_KEYS: &str = include_str!("../../../../agent/release/manifest-public-keys.txt");
-const DEFAULT_RELEASES: &str = "https://github.com/nknguyengl/gomfeed/releases";
-/// Lists the repository's releases; server releases are the ones tagged `server-v<version>`.
-const DEFAULT_RELEASES_API: &str =
-    "https://api.github.com/repos/nknguyengl/gomfeed/releases?per_page=100";
+/// The static release host. It mirrors each published GitHub Release under the same paths
+/// (`download/<tag>/<file>`), so nothing here depends on GitHub being reachable.
+const DEFAULT_RELEASES: &str = "https://releases.gomfeed.com";
+/// The published server releases, tagged `server-v<version>`, as a static file shaped like GitHub's
+/// release list.
+const DEFAULT_RELEASES_API: &str = "https://releases.gomfeed.com/server-releases.json";
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -243,7 +245,7 @@ pub struct Published {
 /// The longest release notes kept, in characters.
 const NOTES_MAX: usize = 20_000;
 
-/// One entry of the repository's release list.
+/// One entry of the release list.
 #[derive(Deserialize)]
 struct Release {
     tag_name: String,
@@ -257,26 +259,36 @@ struct Release {
     published_at: Option<String>,
 }
 
-/// The newest server release published on `channel`, from the repository's release list;
+/// The newest server release published on `channel`, from the release list;
 /// `GOMFEED_RELEASES_API` replaces the list's address.
 pub fn latest(channel: Channel) -> Result<Option<Published>, ServerError> {
     let url = std::env::var("GOMFEED_RELEASES_API")
         .ok()
         .filter(|v| !v.trim().is_empty())
         .unwrap_or_else(|| DEFAULT_RELEASES_API.to_string());
+    let failed = |e: &dyn std::fmt::Display| {
+        bad(
+            "DOWNLOAD",
+            &format!("the release list at {}: {e}", host_of(&url)),
+        )
+    };
     let mut bytes = Vec::new();
     agent()
         .get(&url)
-        .set("Accept", "application/vnd.github+json")
         .call()
-        .map_err(|e| bad("DOWNLOAD", &format!("the release list: {e}")))?
+        .map_err(|e| failed(&e))?
         .into_reader()
         .take(8 << 20)
         .read_to_end(&mut bytes)
-        .map_err(|e| bad("DOWNLOAD", &format!("the release list: {e}")))?;
-    let releases: Vec<Release> = serde_json::from_slice(&bytes)
-        .map_err(|e| bad("DOWNLOAD", &format!("the release list: {e}")))?;
+        .map_err(|e| failed(&e))?;
+    let releases: Vec<Release> = serde_json::from_slice(&bytes).map_err(|e| failed(&e))?;
     Ok(newest_release(&releases, channel))
+}
+
+/// The host part of `url`, to name where a download failed.
+fn host_of(url: &str) -> &str {
+    let rest = url.split_once("://").map_or(url, |(_, rest)| rest);
+    rest.split(['/', '?', '#']).next().unwrap_or(rest)
 }
 
 /// The newest server release of `releases` on `channel`: never a draft, a pre-release only on the
@@ -806,6 +818,27 @@ mod tests {
         let long = [release("server-v1.0.0", false, &"x".repeat(NOTES_MAX + 5))];
         let cut = newest_release(&long, Channel::Stable).unwrap();
         assert_eq!(cut.notes.chars().count(), NOTES_MAX);
+    }
+
+    #[test]
+    fn reads_the_static_release_list() {
+        let json = r#"[{"tag_name":"server-v0.2.0-beta.1","draft":false,"prerelease":true,"body":"try","published_at":"2026-12-12T08:00:00Z"},{"tag_name":"server-v0.1.0","draft":false,"prerelease":false,"body":"first","published_at":"2026-12-11T08:00:00Z"}]"#;
+        let releases: Vec<Release> = serde_json::from_str(json).unwrap();
+        assert_eq!(
+            newest_release(&releases, Channel::Stable).unwrap().version,
+            "0.1.0"
+        );
+        assert_eq!(
+            newest_release(&releases, Channel::Beta).unwrap().version,
+            "0.2.0-beta.1"
+        );
+    }
+
+    #[test]
+    fn names_the_host_a_download_failed_at() {
+        assert_eq!(host_of(DEFAULT_RELEASES_API), "releases.gomfeed.com");
+        assert_eq!(host_of("http://127.0.0.1:8080?x=1"), "127.0.0.1:8080");
+        assert_eq!(host_of("file.json"), "file.json");
     }
 
     #[test]

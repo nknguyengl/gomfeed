@@ -526,6 +526,7 @@
       "latest": "Mới nhất",
       "latestBody": "Bạn đang dùng phiên bản mới nhất.",
       "uncheckedBody": "Bấm Kiểm tra cập nhật để tìm bản mới.",
+      "failedBody": "Chưa biết có bản mới hay không. Hãy kiểm tra lại khi lỗi ở trên đã được xử lý.",
       "checking": "Đang kiểm tra bản mới…",
       "available": "Có bản mới",
       "versionLabel": "Phiên bản",

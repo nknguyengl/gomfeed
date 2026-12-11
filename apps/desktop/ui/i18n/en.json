@@ -526,6 +526,7 @@
       "latest": "Latest",
       "latestBody": "You are on the latest version.",
       "uncheckedBody": "Choose Check for updates to look for a newer version.",
+      "failedBody": "Could not find out whether a newer version exists. Check again when the error above is fixed.",
       "checking": "Looking for a newer version…",
       "available": "Update available",
       "versionLabel": "Version",
