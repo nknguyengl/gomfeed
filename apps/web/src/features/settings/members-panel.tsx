@@ -16,7 +16,7 @@ import { CopyButton } from '@/components/app/copy-button';
 import { AppDataTable } from '@/components/app/data-table/app-data-table';
 import { TableToolbar } from '@/components/app/data-table/table-toolbar';
 import { ErrorState } from '@/components/app/error-state';
-import { FormAlert } from '@/components/app/form-alert';
+import { ErrorAlert, FormAlert } from '@/components/app/form-alert';
 import { FormField } from '@/components/app/form-field';
 import { OptionSelect } from '@/components/app/option-select';
 import { Panel } from '@/components/app/panel';
@@ -28,13 +28,12 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { Input } from '@/components/ui/input';
 import { useHubFetcher } from '@/data/data-source-context';
-import { errorCodeOf } from '@/data/hub/errors';
 import { invitationsTableQuery, meQuery, membersTableQuery, wsKey } from '@/data/queries';
 import { useDataTable } from '@/hooks/use-data-table';
 import { invitationLink, orgApi } from '@/lib/auth-client';
 import type { DataTableFeatures } from '@/lib/data-table-features';
 import { hasHubFilters } from '@/lib/data-table-hub-query';
-import { useDescribeError } from '@/lib/describe-error';
+import { errorDetailsOf, useDescribeError } from '@/lib/describe-error';
 import { formatDateTime } from '@/lib/format';
 import { useFormErrorMap } from '@/lib/form-errors';
 import { useCan } from '@/lib/permissions';
@@ -113,7 +112,7 @@ function InviteForm({ ws }: { ws: string }) {
             {t('submit')}
           </Button>
         </form>
-        {invite.error ? <FormAlert>{describe(invite.error)}</FormAlert> : null}
+        {invite.error ? <ErrorAlert error={invite.error} /> : null}
         {link ? (
           <div className="bg-muted/40 flex flex-wrap items-center gap-2 rounded-lg border p-3" data-testid="invite-link">
             <span className="text-muted-foreground text-sm">{t('linkHint')}</span>
@@ -261,7 +260,7 @@ function MembersTable({ ws }: { ws: string }) {
     <>
       <Panel>
         {query.isError && !page ? (
-          <ErrorState message={t('loadFailed')} code={errorCodeOf(query.error)} onRetry={() => void query.refetch()} />
+          <ErrorState message={t('loadFailed')} details={errorDetailsOf(query.error)} onRetry={() => void query.refetch()} />
         ) : (
           <AppDataTable
             table={table}
@@ -298,7 +297,7 @@ function MembersTable({ ws }: { ws: string }) {
         confirmLabel={t('remove.action')}
         danger
         pending={remove.isPending}
-        error={remove.error ? describe(remove.error) : null}
+        error={remove.error ? describe(remove.error) : null} errorDetails={errorDetailsOf(remove.error)}
         onConfirm={() => {
           if (removing) remove.mutate({ ws, member: removing });
         }}
@@ -394,7 +393,7 @@ function InvitationsTable({ ws }: { ws: string }) {
   });
 
   let body;
-  if (query.isError && !page) body = <ErrorState message={t('invitations.loadFailed')} code={errorCodeOf(query.error)} onRetry={() => void query.refetch()} />;
+  if (query.isError && !page) body = <ErrorState message={t('invitations.loadFailed')} details={errorDetailsOf(query.error)} onRetry={() => void query.refetch()} />;
   else if (page && page.total === 0 && !hasHubFilters(hubQuery))
     body = (
       <Empty>
@@ -413,7 +412,7 @@ function InvitationsTable({ ws }: { ws: string }) {
 
   return (
     <>
-      {cancel.error ? <FormAlert>{describe(cancel.error)}</FormAlert> : null}
+      {cancel.error ? <ErrorAlert error={cancel.error} /> : null}
       <Panel>{body}</Panel>
     </>
   );

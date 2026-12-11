@@ -9,16 +9,16 @@ import { ErrorState } from '@/components/app/error-state';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useHubFetcher } from '@/data/data-source-context';
-import { errorCodeOf } from '@/data/hub/errors';
 import { itemVersionsQuery } from '@/data/queries';
 import { formatDateTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { errorDetailsOf } from '@/lib/describe-error';
 
 function VersionsList({ ws, itemId }: { ws: string; itemId: string }) {
   const t = useTranslations();
   const format = useFormatter();
   const query = useQuery(itemVersionsQuery(useHubFetcher(), ws, itemId));
-  if (query.isError) return <ErrorState message={t('errors.load')} code={errorCodeOf(query.error)} onRetry={() => void query.refetch()} />;
+  if (query.isError) return <ErrorState message={t('errors.load')} details={errorDetailsOf(query.error)} onRetry={() => void query.refetch()} />;
   if (!query.data) {
     return (
       <div className="flex flex-col gap-2" aria-busy="true">

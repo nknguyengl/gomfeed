@@ -6,31 +6,32 @@ import type { ReactNode } from 'react';
 
 import { Alert, AlertDescription, AlertTitle } from '@/components/reui/alert';
 import { Button } from '@/components/ui/button';
+import type { ErrorDetails } from '@/lib/describe-error';
+
+import { ErrorDetailsToggle } from './error-details';
 
 export interface ErrorStateProps {
   /** The heading; "could not load" by default. */
   title?: string;
-  /** What went wrong, in words the reader can act on. */
+  /** What went wrong, in words the reader can act on; never a code. */
   message: string;
-  /** The hub's error code, shown so a report can quote it. */
-  code?: string;
+  /** The code, status and raw message for a report (`errorDetailsOf`), folded under "Details". */
+  details?: ErrorDetails | undefined;
   onRetry?: () => void;
   /** Another way out, such as a link home. */
   children?: ReactNode;
 }
 
-/** A load that failed: what happened, the error code, and a way to try again. */
-export function ErrorState({ title, message, code, onRetry, children }: ErrorStateProps) {
+/** A load that failed: what happened, a way to try again, and the details for a report. */
+export function ErrorState({ title, message, details, onRetry, children }: ErrorStateProps) {
   const t = useTranslations();
   return (
     <Alert variant="destructive">
       <CircleAlertIcon aria-hidden />
       <AlertTitle>{title ?? t('errors.title')}</AlertTitle>
       <AlertDescription className="flex flex-col items-start gap-2">
-        <span>
-          {message}
-          {code ? <span className="font-mono text-xs"> {t('errors.code', { code })}</span> : null}
-        </span>
+        <span>{message}</span>
+        {details ? <ErrorDetailsToggle details={details} /> : null}
         {onRetry || children ? (
           <div className="flex flex-wrap items-center gap-2">
             {onRetry ? (

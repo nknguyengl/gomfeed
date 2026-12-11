@@ -10,7 +10,7 @@ import { Badge } from '@/components/reui/badge';
 import { type Attention, attentionItems } from '@/data/dashboard-view';
 import { useErrorText } from '@/lib/error-text';
 import { formatDateTime, formatRelative } from '@/lib/format';
-import { useSourceName } from '@/lib/source-display';
+import { useSourceName, platformName } from '@/lib/source-display';
 
 import { DashboardCard, DashboardEmpty, DashboardList } from './dashboard-card';
 
@@ -25,7 +25,7 @@ function useAttentionText(now: number) {
   return (item: Attention): { title: string; detail: string } => {
     switch (item.kind) {
       case 'account': {
-        const title = `${item.account.platform} · ${item.account.handle}`;
+        const title = `${platformName(item.account.platform)} · ${item.account.handle}`;
         return item.reason === 'error'
           ? { title, detail: t('accountError', { reason: errorText(item.code).text }) }
           : { title, detail: t('accountLocked', { time: formatDateTime(format, item.until) }) };

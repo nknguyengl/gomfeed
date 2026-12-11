@@ -1,4 +1,9 @@
+import { BASE_ERROR_CODES } from 'better-auth';
+import { organization } from 'better-auth/plugins/organization';
 import { describe, expect, it } from 'vitest';
+
+import { JOB_KIND_KEYS } from '@/lib/agent-display';
+import { AUTH_ERROR_CODES } from '@/lib/auth-errors';
 
 import en from '../../messages/en.json';
 import vi from '../../messages/vi.json';
@@ -22,6 +27,30 @@ describe('messages', () => {
       });
       expect(empty).toEqual([]);
     }
+  });
+});
+
+describe('error and label words', () => {
+  const keys = { vi: new Set(keyPaths(vi)), en: new Set(keyPaths(en)) };
+  const missing = (paths: readonly string[]) =>
+    Object.entries(keys).flatMap(([locale, set]) => paths.filter((path) => !set.has(path)).map((path) => `${locale}: ${path}`));
+
+  it('word every better-auth code the web tells in its own words', () => {
+    expect(missing(AUTH_ERROR_CODES.map((code) => `auth.errors.${code}`))).toEqual([]);
+  });
+
+  it('only name better-auth codes better-auth sends, TOO_MANY_REQUESTS being the web\'s name for its 429', () => {
+    const sent = new Set([...Object.keys(BASE_ERROR_CODES), ...Object.keys(organization().$ERROR_CODES), 'TOO_MANY_REQUESTS']);
+    expect(AUTH_ERROR_CODES.filter((code) => !sent.has(code))).toEqual([]);
+  });
+
+  it('name every job kind', () => {
+    expect(missing(Object.values(JOB_KIND_KEYS).map((key) => `agents.jobs.kinds.${key}`))).toEqual([]);
+  });
+
+  it('never put a code in the sentence; it goes under Details', () => {
+    const coded = [vi, en].flatMap((catalog) => sellerStrings(catalog).filter(([, text]) => /\((Mã|Code):/.test(text)).map(([path]) => path));
+    expect(coded).toEqual([]);
   });
 });
 

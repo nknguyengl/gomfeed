@@ -51,7 +51,9 @@ describe('AgentJobsTable', () => {
     renderWithApp(<AgentJobsTable ws={WS} />, { fetcher, onUrlUpdate, searchParams: '?page=4&jobs.page=2&jobs.perPage=10' });
     await loaded();
     await user.click(columnFilter('Loại'));
-    await user.click(await screen.findByRole('option', { name: kind }));
+    expect(kind).toBe('read.feed');
+    // The seller picks the kind by its name, and the URL and the hub keep the wire value.
+    await user.click(await screen.findByRole('option', { name: 'Đọc bảng tin' }));
     await waitFor(() => expect(lastUrl(onUrlUpdate).get('jobs.kind')).toBe(kind));
     expect(lastUrl(onUrlUpdate).has('jobs.page')).toBe(false);
     expect(lastUrl(onUrlUpdate).get('page')).toBe('4');

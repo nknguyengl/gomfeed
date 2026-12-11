@@ -8,7 +8,7 @@ import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { BrandLogo } from '@gomfeed/web-kit/brand-logo';
 
-import { FormAlert } from '@/components/app/form-alert';
+import { ErrorAlert, FormAlert } from '@/components/app/form-alert';
 import { QueryState } from '@/components/app/query-state';
 import { StatusBadge } from '@/components/app/status-badge';
 import { Alert, AlertDescription } from '@/components/reui/alert';
@@ -92,7 +92,7 @@ function LinkedChats({ ws, list }: { ws: string; list: MemberLinkList }) {
         </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
-        {unlink.error ? <FormAlert>{describe(unlink.error)}</FormAlert> : null}
+        {unlink.error ? <ErrorAlert error={unlink.error} /> : null}
         {list.items.length === 0 ? (
           <p className="text-muted-foreground text-sm">{t('none')}</p>
         ) : (
@@ -228,7 +228,7 @@ function ChannelSection({ ws, channel }: { ws: string; channel: MemberLinkChanne
                 <AlertDescription>{t(`${channel}.linked`)}</AlertDescription>
               </Alert>
             ) : null}
-            {createCode.error ? <FormAlert>{describe(createCode.error)}</FormAlert> : null}
+            {createCode.error ? <ErrorAlert error={createCode.error} /> : null}
             {showCode ? (
               <div className="bg-muted/40 flex flex-col gap-3 rounded-lg border p-3" data-testid="link-code">
                 <span className="text-sm">

@@ -14,7 +14,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem,
 import { useHubFetcher } from '@/data/data-source-context';
 import { deleteSource, runSource, updateSource } from '@/data/hub/sources';
 import { sourcesKey } from '@/data/queries';
-import { useDescribeError } from '@/lib/describe-error';
+import { type ErrorDetails, errorDetailsOf, useDescribeError } from '@/lib/describe-error';
 import { sourcesSearchParams } from '@/lib/search-params';
 import { useSourceName } from '@/lib/source-display';
 
@@ -24,6 +24,8 @@ import { runRefusal } from './source-form';
 export interface ActionError {
   sourceId: string;
   message: string;
+  /** The failure's code and raw message, folded under "Details". */
+  details?: ErrorDetails | undefined;
 }
 
 /**
@@ -43,7 +45,7 @@ export function useSourceMutations(ws: string) {
     mutationFn: ({ source, enabled }: { source: Source; enabled: boolean }) => updateSource(fetcher, ws, source.id, { enabled }),
     onMutate: () => setActionError(null),
     onSuccess: (_data, { source, enabled }) => toast(t(enabled ? 'toggledOn' : 'toggledOff', { name: sourceName(source) })),
-    onError: (error, { source }) => setActionError({ sourceId: source.id, message: describe(error) }),
+    onError: (error, { source }) => setActionError({ sourceId: source.id, message: describe(error), details: errorDetailsOf(error) }),
     onSettled: refresh,
   });
   const run = useMutation({
@@ -53,7 +55,7 @@ export function useSourceMutations(ws: string) {
     onError: (error, source) => {
       const refusal = runRefusal(error);
       const message = refusal ? t(`runRefused.${refusal}`) : describe(error);
-      setActionError({ sourceId: source.id, message });
+      setActionError({ sourceId: source.id, message, details: errorDetailsOf(error) });
     },
     onSettled: refresh,
   });
@@ -143,7 +145,7 @@ export function DeleteSourceDialog({ ws, source, onClose }: { ws: string; source
       confirmLabel={t('confirm')}
       danger
       pending={remove.isPending}
-      error={remove.error ? describe(remove.error) : null}
+      error={remove.error ? describe(remove.error) : null} errorDetails={errorDetailsOf(remove.error)}
       onConfirm={() => remove.mutate()}
     />
   );

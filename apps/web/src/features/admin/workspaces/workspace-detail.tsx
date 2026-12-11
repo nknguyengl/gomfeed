@@ -13,9 +13,10 @@ import { Panel } from '@/components/app/panel';
 import { TableSkeleton } from '@/components/app/table-skeleton';
 import { Badge } from '@/components/reui/badge';
 import { useHubFetcher } from '@/data/data-source-context';
-import { errorCodeOf, isHubError } from '@/data/hub/errors';
+import { isHubError } from '@/data/hub/errors';
 import { systemWorkspaceQuery } from '@/data/queries';
 import { formatCount, formatDate, formatDateTime } from '@/lib/format';
+import { errorDetailsOf } from '@/lib/describe-error';
 
 import { useAdminDescribeError } from '../admin-error';
 import { industryName } from '../industry-name';
@@ -38,7 +39,7 @@ export function WorkspaceDetail({ id }: { id: string }) {
   if (query.isError && !workspace) {
     return (
       <Panel>
-        <ErrorState title={t('loadFailed')} message={describe(query.error)} code={errorCodeOf(query.error)} onRetry={() => void query.refetch()} />
+        <ErrorState title={t('loadFailed')} message={describe(query.error)} details={errorDetailsOf(query.error)} onRetry={() => void query.refetch()} />
       </Panel>
     );
   }

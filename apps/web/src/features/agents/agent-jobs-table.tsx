@@ -1,6 +1,6 @@
 'use client';
 
-import { type AgentJobSummary, JOB_KINDS, JOB_STATES } from '@gomfeed/contracts';
+import { type AgentJobSummary, JOB_KINDS, JOB_STATES, type JobKind } from '@gomfeed/contracts';
 import { useQuery } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslations } from 'next-intl';
@@ -14,17 +14,17 @@ import { Panel } from '@/components/app/panel';
 import { RelativeTime } from '@/components/app/relative-time';
 import { DataTableColumnHeader } from '@/components/data-table/data-table-column-header';
 import { useHubFetcher, useNow } from '@/data/data-source-context';
-import { errorCodeOf } from '@/data/hub/errors';
 import { agentJobsQuery, agentsQuery } from '@/data/queries';
 import { useDataTable } from '@/hooks/use-data-table';
+import { JOB_KIND_KEYS } from '@/lib/agent-display';
 import type { DataTableFeatures } from '@/lib/data-table-features';
+import { errorDetailsOf } from '@/lib/describe-error';
 import { AGENT_JOBS_TABLE } from '@/lib/search-params';
 import { useHubTableQuery } from '@/lib/use-table-extra-filters';
 
 import { JobStateBadge } from './agent-badges';
 
 const NO_JOBS: AgentJobSummary[] = [];
-const KIND_OPTIONS = Object.keys(JOB_KINDS).map((value) => ({ value, label: value }));
 
 /**
  * The workspace's agent jobs, newest first, a page at a time. Its paging, sort and filters sit under
@@ -42,6 +42,7 @@ export function AgentJobsTable({ ws }: { ws: string }) {
   const columns = useMemo<ColumnDef<DataTableFeatures, AgentJobSummary>[]>(() => {
     const hostOf = new Map((agents?.items ?? []).map((agent) => [agent.id as string, agent.hostname]));
     const header: ColumnDef<DataTableFeatures, AgentJobSummary>['header'] = ({ column }) => <DataTableColumnHeader column={column} />;
+    const kindOptions = (Object.keys(JOB_KINDS) as JobKind[]).map((value) => ({ value, label: t(`agents.jobs.kinds.${JOB_KIND_KEYS[value]}`) }));
     return [
       {
         id: 'id',
@@ -59,9 +60,9 @@ export function AgentJobsTable({ ws }: { ws: string }) {
         id: 'kind',
         accessorKey: 'kind',
         header,
-        meta: { label: t('agents.jobs.kind'), options: KIND_OPTIONS },
+        meta: { label: t('agents.jobs.kind'), options: kindOptions },
         size: 140,
-        cell: ({ row }) => <code className="font-mono text-xs whitespace-nowrap">{row.original.kind}</code>,
+        cell: ({ row }) => <span className="whitespace-nowrap">{t(`agents.jobs.kinds.${JOB_KIND_KEYS[row.original.kind]}`)}</span>,
       },
       {
         id: 'state',
@@ -153,7 +154,7 @@ export function AgentJobsTable({ ws }: { ws: string }) {
   return (
     <Panel>
       {query.isError && !page ? (
-        <ErrorState message={t('errors.load')} code={errorCodeOf(query.error)} onRetry={() => void query.refetch()} />
+        <ErrorState message={t('errors.load')} details={errorDetailsOf(query.error)} onRetry={() => void query.refetch()} />
       ) : (
         <AppDataTable
           table={table}

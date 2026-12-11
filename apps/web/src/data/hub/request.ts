@@ -36,8 +36,11 @@ async function request<T extends z.ZodType>(
   }
   if (!res.ok) throw await errorOf(res);
   const json: unknown = res.status === 204 ? null : await res.json().catch(() => null);
-  // A mismatch is a contract bug between hub and web: fail loudly instead of rendering garbage.
-  return schema.parse(json);
+  // A mismatch is a contract bug between hub and web: fail loudly instead of rendering garbage, but
+  // as a HubError, so a screen tells it like any hub failure rather than showing zod's issue list.
+  const parsed = schema.safeParse(json);
+  if (!parsed.success) throw new HubError(res.status, 'INTERNAL', `The answer to ${method} ${path} does not match the contract`, false, { cause: parsed.error });
+  return parsed.data;
 }
 
 /** Calls of `fetcher`, paths relative to `/api`. */

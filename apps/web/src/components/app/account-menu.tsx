@@ -6,7 +6,6 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useTheme } from 'next-themes';
 import { useSyncExternalStore, useTransition } from 'react';
-import { toast } from 'sonner';
 
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import {
@@ -28,6 +27,7 @@ import { type AppLocale, LOCALES } from '@/i18n/config';
 import { useDescribeError } from '@/lib/describe-error';
 import { initials } from '@/lib/initials';
 import { supportLinkProps } from '@/lib/support-link';
+import { useErrorToast } from '@/lib/use-error-toast';
 import { useSignOut } from '@/lib/use-sign-out';
 import type { AccountProfile } from '@/lib/workspace-profile';
 
@@ -62,6 +62,7 @@ export function AccountMenu({
   const tAuth = useTranslations('auth');
   const tHelp = useTranslations('help');
   const describe = useDescribeError();
+  const errorToast = useErrorToast();
   const signOut = useSignOut();
   const { isMobile } = useSidebar();
   const { theme, setTheme } = useTheme();
@@ -174,7 +175,7 @@ export function AccountMenu({
                 disabled={signOut.isPending}
                 onClick={() =>
                   signOut.mutate(undefined, {
-                    onError: (error) => toast.error(tAuth('signOutFailed', { message: describe(error) })),
+                    onError: (error) => errorToast(error, tAuth('signOutFailed', { message: describe(error) })),
                   })
                 }
               >

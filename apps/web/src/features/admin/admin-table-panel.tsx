@@ -7,7 +7,7 @@ import type { ReactNode } from 'react';
 import { AppDataTable, type AppDataTableProps } from '@/components/app/data-table/app-data-table';
 import { ErrorState } from '@/components/app/error-state';
 import { Panel } from '@/components/app/panel';
-import { errorCodeOf } from '@/data/hub/errors';
+import { errorDetailsOf } from '@/lib/describe-error';
 
 import { useAdminDescribeError } from './admin-error';
 
@@ -42,7 +42,7 @@ export function AdminTablePanel<T extends RowData>({
   return (
     <Panel>
       {query.isError && !query.data ? (
-        <ErrorState title={errorTitle} message={describe(query.error)} code={errorCodeOf(query.error)} onRetry={() => void query.refetch()} />
+        <ErrorState title={errorTitle} message={describe(query.error)} details={errorDetailsOf(query.error)} onRetry={() => void query.refetch()} />
       ) : (
         <AppDataTable table={table} label={label} toolbar={toolbar} loading={loading} empty={empty} onRowClick={onRowClick} actionBar={actionBar} />
       )}

@@ -7,7 +7,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { CopyButton } from '@/components/app/copy-button';
-import { FormAlert } from '@/components/app/form-alert';
+import { ErrorAlert, FormAlert } from '@/components/app/form-alert';
 import { FormField } from '@/components/app/form-field';
 import { OptionSelect } from '@/components/app/option-select';
 import { Panel } from '@/components/app/panel';
@@ -78,7 +78,7 @@ export function EnrollPanel({ ws }: { ws: string }) {
         </form>
         {enroll.error ? (
           <div className="mt-3">
-            <FormAlert>{describe(enroll.error)}</FormAlert>
+            <ErrorAlert error={enroll.error} />
           </div>
         ) : null}
       </Panel>

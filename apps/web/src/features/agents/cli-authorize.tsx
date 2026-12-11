@@ -6,7 +6,8 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
-import { FormAlert } from '@/components/app/form-alert';
+import { OS_NAMES } from '@/lib/agent-display';
+import { ErrorAlert, FormAlert } from '@/components/app/form-alert';
 import { FormField } from '@/components/app/form-field';
 import { OptionSelect } from '@/components/app/option-select';
 import { Button } from '@/components/ui/button';
@@ -20,7 +21,6 @@ import { AuthCard } from '../identity/auth-card';
 import { type CliLoginRequest, cliCallbackUrl } from './cli-login-request';
 
 const LINK_CLASS = 'text-link text-sm font-medium underline-offset-4 hover:underline';
-const OS_NAMES = { darwin: 'macOS', win32: 'Windows' } as const;
 
 /**
  * The member lets `gomfeed login` on one machine enroll an agent they own, in a workspace where
@@ -96,7 +96,7 @@ export function CliAuthorize({
               />
             )}
           </FormField>
-          {approve.error ? <FormAlert>{describe(approve.error)}</FormAlert> : null}
+          {approve.error ? <ErrorAlert error={approve.error} /> : null}
           {leaving ? (
             <p role="status" className="text-muted-foreground text-sm">
               {t('returning')}

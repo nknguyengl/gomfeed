@@ -10,8 +10,8 @@ export class HubError extends Error {
    */
   readonly answered: boolean;
 
-  constructor(status: number, code: ErrorCode, message: string, answered = true) {
-    super(message);
+  constructor(status: number, code: ErrorCode, message: string, answered = true, options?: ErrorOptions) {
+    super(message, options);
     this.name = 'HubError';
     this.status = status;
     this.code = code;

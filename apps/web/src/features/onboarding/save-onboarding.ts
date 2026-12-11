@@ -128,7 +128,8 @@ export async function saveOnboarding(fetcher: HubFetcher, target: SaveTarget, dr
       throw new SaveOnboardingError('workspace', progress, error);
     }
   }
-  if (!ws) throw new SaveOnboardingError('workspace', progress, new Error('no workspace'));
+  // No cause to tell: the step's own sentence says what did not happen.
+  if (!ws) throw new SaveOnboardingError('workspace', progress, undefined);
   let industryId = draft.industry.kind === 'match' ? draft.industry.id : progress.industryId;
   if (!industryId && draft.industry.kind === 'proposal') {
     try {
@@ -140,7 +141,7 @@ export async function saveOnboarding(fetcher: HubFetcher, target: SaveTarget, dr
       throw new SaveOnboardingError('industry', progress, error);
     }
   }
-  if (!industryId) throw new SaveOnboardingError('industry', progress, new Error('no industry'));
+  if (!industryId) throw new SaveOnboardingError('industry', progress, undefined);
   // Saved on every try: the member may have changed the keywords or the card since the last one.
   try {
     progress.sourcesBefore ??= (await listSources(fetcher, ws)).items.map((source) => source.id);

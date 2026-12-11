@@ -14,12 +14,12 @@ import { Panel, PanelFoot, PanelToolbar } from '@/components/app/panel';
 import { Button } from '@/components/ui/button';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { Skeleton } from '@/components/ui/skeleton';
-import { errorCodeOf } from '@/data/hub/errors';
 import { useHubFetcher, useNow } from '@/data/data-source-context';
 import { leadsQuery } from '@/data/queries';
 import { leadsSearchParams } from '@/lib/search-params';
 import { useHydrated } from '@/lib/use-hydrated';
 import { useWorkspace } from '@/providers/workspace-provider';
+import { errorDetailsOf } from '@/lib/describe-error';
 
 import { LeadDetail } from './lead-detail';
 import { holderOf } from './lead-holder';
@@ -67,7 +67,7 @@ export function LeadsScreen({ ws }: { ws: string }) {
 
   let body;
   if (query.isError && !query.data) {
-    body = <ErrorState message={t('errors.load')} code={errorCodeOf(query.error)} onRetry={() => void query.refetch()} />;
+    body = <ErrorState message={t('errors.load')} details={errorDetailsOf(query.error)} onRetry={() => void query.refetch()} />;
   } else if (!query.data) {
     body = <LeadsSkeleton />;
   } else if (!leads.length && filtered) {

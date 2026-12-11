@@ -44,7 +44,8 @@ async function follow(res: Response, onStep: (step: SuggestStep) => void, signal
       { idleMs: STREAM_IDLE_MS, signal },
     );
   } catch (error) {
-    if (isZod(error)) throw error;
+    // A contract bug between hub and web, told like any hub failure rather than as zod's issue list.
+    if (isZod(error)) throw new HubError(res.status, 'INTERNAL', 'The suggestion stream does not match the contract', false, { cause: error });
     console.warn('The suggestion stream dropped', error);
   }
   return { end, events };
@@ -111,7 +112,7 @@ async function suggestOn(fetcher: HubFetcher, path: string, request: SuggestRequ
         if (refused.code !== 'RATE_LIMITED') throw refused;
       }
     } catch (error) {
-      if (error instanceof HubError || isZod(error)) throw error;
+      if (error instanceof HubError) throw error;
       // The request may have reached the hub before the network failed: look for its run below.
     }
     for (let reads = 0, failures = 0; !end && reads < MAX_READS && failures < RESUME_DELAYS_MS.length; reads += 1) {

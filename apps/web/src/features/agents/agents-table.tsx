@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl';
 import { useCallback, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
+import { OS_NAMES } from '@/lib/agent-display';
 import { ConfirmDialog } from '@/components/app/confirm-dialog';
 import { AppDataTable } from '@/components/app/data-table/app-data-table';
 import { TableToolbar } from '@/components/app/data-table/table-toolbar';
@@ -20,12 +21,12 @@ import { Button } from '@/components/ui/button';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { useHubFetcher, useNow } from '@/data/data-source-context';
 import { deleteAgent, revokeAgent, rotateAgent } from '@/data/hub/agents';
-import { errorCodeOf, isHubError } from '@/data/hub/errors';
+import { isHubError } from '@/data/hub/errors';
 import { agentsTableQuery, wsKey } from '@/data/queries';
 import { useDataTable } from '@/hooks/use-data-table';
 import type { DataTableFeatures } from '@/lib/data-table-features';
 import { hasHubFilters } from '@/lib/data-table-hub-query';
-import { useDescribeError } from '@/lib/describe-error';
+import { errorDetailsOf, useDescribeError } from '@/lib/describe-error';
 import { useCan } from '@/lib/permissions';
 import { AGENTS_TABLE } from '@/lib/search-params';
 import { useHubTableQuery } from '@/lib/use-table-extra-filters';
@@ -128,7 +129,7 @@ export function AgentsTable({ ws }: { ws: string }) {
         size: 200,
         cell: ({ row: { original: agent } }) => (
           <span className="block truncate">
-            <b className="font-semibold">{agent.hostname}</b> <span className="text-muted-foreground text-xs">{agent.os}</span>
+            <b className="font-semibold">{agent.hostname}</b> <span className="text-muted-foreground text-xs">{OS_NAMES[agent.os]}</span>
           </span>
         ),
       },
@@ -222,7 +223,7 @@ export function AgentsTable({ ws }: { ws: string }) {
   });
 
   let body;
-  if (query.isError && !page) body = <ErrorState message={t('errors.load')} code={errorCodeOf(query.error)} onRetry={() => void query.refetch()} />;
+  if (query.isError && !page) body = <ErrorState message={t('errors.load')} details={errorDetailsOf(query.error)} onRetry={() => void query.refetch()} />;
   else if (page && page.total === 0 && !hasHubFilters(hubQuery)) {
     body = (
       <Empty>
@@ -252,7 +253,7 @@ export function AgentsTable({ ws }: { ws: string }) {
     <>
       {rotate.error ? (
         <div className="mb-4">
-          <FormAlert>{t('agents.rotate.failed', { hostname: rotate.variables?.hostname ?? '', error: describe(rotate.error) })}</FormAlert>
+          <FormAlert details={errorDetailsOf(rotate.error)}>{t('agents.rotate.failed', { hostname: rotate.variables?.hostname ?? '', error: describe(rotate.error) })}</FormAlert>
         </div>
       ) : null}
       <Panel>
@@ -275,7 +276,7 @@ export function AgentsTable({ ws }: { ws: string }) {
         confirmLabel={t('agents.revoke.action')}
         danger
         pending={revoke.isPending}
-        error={revoke.error ? describe(revoke.error) : null}
+        error={revoke.error ? describe(revoke.error) : null} errorDetails={errorDetailsOf(revoke.error)}
         onConfirm={() => {
           if (revoking) revoke.mutate(revoking);
         }}
@@ -293,6 +294,7 @@ export function AgentsTable({ ws }: { ws: string }) {
         danger
         pending={remove.isPending}
         error={remove.error ? (isHubError(remove.error, 'CONFLICT') ? t('agents.delete.busy') : describe(remove.error)) : null}
+        errorDetails={errorDetailsOf(remove.error)}
         onConfirm={() => {
           if (deleting) remove.mutate(deleting);
         }}

@@ -12,3 +12,6 @@ export interface SupportLinkProps {
 export function supportLinkProps(url: string): SupportLinkProps {
   return url.startsWith('mailto:') ? { href: url } : { href: url, target: '_blank', rel: 'noopener noreferrer' };
 }
+
+/** Where a problem is reported when the hub sets no support link: the project's GitHub issues. */
+export const ISSUES_URL = 'https://github.com/nknguyengl/gomfeed/issues';

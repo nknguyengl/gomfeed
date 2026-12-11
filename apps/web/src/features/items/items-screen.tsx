@@ -14,12 +14,12 @@ import { Panel } from '@/components/app/panel';
 import { SearchInput } from '@/components/app/search-input';
 import { Button } from '@/components/ui/button';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
-import { errorCodeOf } from '@/data/hub/errors';
 import { useHubFetcher, useNow } from '@/data/data-source-context';
 import { itemsQuery } from '@/data/queries';
 import { ITEMS_TABLE, selectedParser } from '@/lib/search-params';
 import { useHydrated } from '@/lib/use-hydrated';
 import { useHubTableQuery } from '@/lib/use-table-extra-filters';
+import { errorDetailsOf } from '@/lib/describe-error';
 
 import { ItemDetail } from './item-detail';
 import { ItemsTable } from './items-table';
@@ -104,7 +104,7 @@ export function ItemsScreen({ ws }: { ws: string }) {
     <DetailSplit>
       <Panel>
         {query.isError && !page ? (
-          <ErrorState message={t('errors.load')} code={errorCodeOf(query.error)} onRetry={() => void query.refetch()} />
+          <ErrorState message={t('errors.load')} details={errorDetailsOf(query.error)} onRetry={() => void query.refetch()} />
         ) : (
           <div aria-busy={hydrated && query.isFetching ? true : undefined}>
             <ItemsTable

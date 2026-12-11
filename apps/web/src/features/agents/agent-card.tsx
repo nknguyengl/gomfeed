@@ -4,6 +4,7 @@ import type { AgentSummary } from '@gomfeed/contracts';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
+import { OS_NAMES } from '@/lib/agent-display';
 import { RelativeTime } from '@/components/app/relative-time';
 import { TONE_CLASS } from '@/components/app/status-badge';
 import { Badge } from '@/components/reui/badge';
@@ -40,7 +41,7 @@ export function AgentCard({ agent, now, minVersion, actions }: AgentCardProps) {
     <article aria-label={agent.hostname} className="flex flex-col gap-2.5">
       <span className="flex min-w-0 items-baseline gap-1.5">
         <b className="truncate text-sm font-semibold">{agent.hostname}</b>
-        <span className="text-muted-foreground text-xs">{agent.os}</span>
+        <span className="text-muted-foreground text-xs">{OS_NAMES[agent.os]}</span>
       </span>
       <div className="flex flex-wrap items-center gap-2">
         <AgentStatusBadge status={agent.status} />

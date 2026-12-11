@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
-import { FormAlert } from '@/components/app/form-alert';
+import { ErrorAlert, FormAlert } from '@/components/app/form-alert';
 import { FormField } from '@/components/app/form-field';
 import { OptionSelect } from '@/components/app/option-select';
 import { QueryState } from '@/components/app/query-state';
@@ -85,7 +85,7 @@ function RoutingForm({ ws, providers, routing }: { ws: string; providers: LlmPro
             save.mutate({ ws, input: { routes } });
           }}
         >
-          {save.error ? <FormAlert>{describe(save.error)}</FormAlert> : null}
+          {save.error ? <ErrorAlert error={save.error} /> : null}
           {LLM_TASKS.map((task) => {
             const value = routes[task];
             // A route may still name a deleted provider; it stays visible until changed.

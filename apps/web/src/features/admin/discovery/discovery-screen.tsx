@@ -15,7 +15,6 @@ import { DataTableColumnHeader } from '@/components/data-table/data-table-column
 import { Badge, type BadgeProps } from '@/components/reui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useHubFetcher, useNow } from '@/data/data-source-context';
-import { errorCodeOf } from '@/data/hub/errors';
 import { groupCandidatesQuery, groupSearchesQuery } from '@/data/queries';
 import { useDataTable } from '@/hooks/use-data-table';
 import { hasHubFilters } from '@/lib/data-table-hub-query';
@@ -23,6 +22,7 @@ import type { DataTableFeatures } from '@/lib/data-table-features';
 import { formatCount } from '@/lib/format';
 import { GROUP_CANDIDATES_TABLE } from '@/lib/search-params';
 import { useHubTableQuery } from '@/lib/use-table-extra-filters';
+import { errorDetailsOf } from '@/lib/describe-error';
 
 import { useAdminDescribeError } from '../admin-error';
 import { AdminTablePanel } from '../admin-table-panel';
@@ -197,7 +197,7 @@ function SearchesPanel({ industryId }: { industryId: string | undefined }) {
         <PanelTitle className="text-sm">{t('title', { days: list?.days ?? 7 })}</PanelTitle>
       </PanelHead>
       {query.isError && !list ? (
-        <ErrorState title={t('loadFailed')} message={describe(query.error)} code={errorCodeOf(query.error)} onRetry={() => void query.refetch()} />
+        <ErrorState title={t('loadFailed')} message={describe(query.error)} details={errorDetailsOf(query.error)} onRetry={() => void query.refetch()} />
       ) : !list ? (
         <TableSkeleton rows={3} />
       ) : list.items.length === 0 ? (

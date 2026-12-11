@@ -11,7 +11,6 @@ import { LinkButton } from '@/components/app/link-button';
 import { Card } from '@/components/ui/card';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { Skeleton } from '@/components/ui/skeleton';
-import { errorCodeOf } from '@/data/hub/errors';
 import { useHubFetcher, useNow } from '@/data/data-source-context';
 import { pendingLeads, sourceTotals } from '@/data/dashboard-view';
 import {
@@ -49,6 +48,7 @@ import { useCan } from '@/lib/permissions';
 import { useWorkspace } from '@/providers/workspace-provider';
 import { SourcesPreview } from '@/features/sources/sources-preview';
 import { SystemSummaryCard } from '@/features/sources/system-summary-card';
+import { errorDetailsOf } from '@/lib/describe-error';
 
 import { AttentionCard } from './attention-card';
 import { ChannelCard } from './channel-card';
@@ -161,7 +161,7 @@ export function DashboardScreen({ ws }: { ws: string }) {
     return (
       <ErrorState
         message={t('errors.load')}
-        code={errorCodeOf(failed[0]?.error)}
+        details={errorDetailsOf(failed[0]?.error)}
         onRetry={() => {
           for (const query of failed) void query.refetch();
         }}

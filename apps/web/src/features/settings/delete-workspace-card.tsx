@@ -17,7 +17,7 @@ import { useHubFetcher } from '@/data/data-source-context';
 import { deleteWorkspace } from '@/data/hub/settings';
 import { meQuery, settingsQuery } from '@/data/queries';
 import { markDeletingHere, unmarkDeletingHere } from '@/lib/deleted-here';
-import { useDescribeError } from '@/lib/describe-error';
+import { errorDetailsOf, useDescribeError } from '@/lib/describe-error';
 import { useCan } from '@/lib/permissions';
 import { APP_HOME } from '@/lib/safe-next';
 
@@ -81,7 +81,7 @@ function DeleteWorkspace({ ws, name }: { ws: string; name: string }) {
         danger
         pending={remove.isPending || remove.isSuccess}
         confirmDisabled={!nameMatches}
-        error={remove.error ? describe(remove.error) : null}
+        error={remove.error ? describe(remove.error) : null} errorDetails={errorDetailsOf(remove.error)}
         onConfirm={() => remove.mutate()}
       >
         <FieldGroup>

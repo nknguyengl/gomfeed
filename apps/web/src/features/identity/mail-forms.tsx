@@ -8,19 +8,20 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
-import { FormAlert } from '@/components/app/form-alert';
+import { ErrorAlert, FormAlert } from '@/components/app/form-alert';
 import { FormField } from '@/components/app/form-field';
 import { PasswordInput } from '@/components/app/password-input';
 import { Alert, AlertDescription } from '@/components/reui/alert';
 import { Button } from '@/components/ui/button';
 import { FieldGroup } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { authClient } from '@/lib/auth-client';
+import { attemptAuth, authClient } from '@/lib/auth-client';
+import { AuthError } from '@/lib/auth-errors';
 import { useFormErrorMap } from '@/lib/form-errors';
 import { APP_HOME } from '@/lib/safe-next';
 
 import { AuthCard } from './auth-card';
-import { authHref, Email, LINK_CLASS, Password, useAuthErrorText } from './auth-forms';
+import { authHref, Email, LINK_CLASS, Password } from './auth-forms';
 
 const EmailInput = z.object({ email: Email });
 type EmailInput = z.infer<typeof EmailInput>;
@@ -57,8 +58,7 @@ function BackToSignIn({ next = APP_HOME }: { next?: string }) {
 export function ForgotPasswordForm() {
   const t = useTranslations('auth');
   const errorMap = useFormErrorMap();
-  const errorText = useAuthErrorText();
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Error | null>(null);
   const [sent, setSent] = useState(false);
   const { register, handleSubmit, formState } = useForm<EmailInput>({ resolver: zodResolver(EmailInput, { error: errorMap }) });
   const { errors } = formState;
@@ -66,8 +66,8 @@ export function ForgotPasswordForm() {
   const onSubmit = handleSubmit(async ({ email }) => {
     setError(null);
     setSent(false);
-    const { error } = await authClient.requestPasswordReset({ email, redirectTo: RESET_PAGE });
-    if (error) return setError(errorText(error, t('forgotPassword.failed')));
+    const failure = await attemptAuth(() => authClient.requestPasswordReset({ email, redirectTo: RESET_PAGE }), t('forgotPassword.failed'));
+    if (failure) return setError(failure);
     setSent(true);
   });
 
@@ -75,7 +75,7 @@ export function ForgotPasswordForm() {
     <AuthCard title={t('forgotPassword.title')} description={t('forgotPassword.description')} footer={<BackToSignIn />}>
       <form onSubmit={(e) => void onSubmit(e)} noValidate>
         <FieldGroup>
-          {error ? <FormAlert>{error}</FormAlert> : null}
+          {error ? <ErrorAlert error={error} /> : null}
           {sent ? <SentNote>{t('forgotPassword.sent')}</SentNote> : null}
           <FormField label={t('fields.email')} error={errors.email?.message}>
             {(control) => <Input type="email" autoComplete="username" {...control} {...register('email')} />}
@@ -117,8 +117,7 @@ function ResetLinkInvalid({ mail }: { mail: boolean }) {
 export function ResetPasswordForm({ token, mail = true }: { token: string | null; mail?: boolean }) {
   const t = useTranslations('auth');
   const errorMap = useFormErrorMap();
-  const errorText = useAuthErrorText();
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Error | null>(null);
   const [state, setState] = useState<'form' | 'invalid' | 'done'>(token ? 'form' : 'invalid');
   const { register, handleSubmit, formState } = useForm<NewPasswordInput>({ resolver: zodResolver(NewPasswordInput, { error: errorMap }) });
   const { errors } = formState;
@@ -126,11 +125,9 @@ export function ResetPasswordForm({ token, mail = true }: { token: string | null
   const onSubmit = handleSubmit(async ({ password }) => {
     if (!token) return setState('invalid');
     setError(null);
-    const { error } = await authClient.resetPassword({ newPassword: password, token });
-    if (error) {
-      if (error.code === 'INVALID_TOKEN') return setState('invalid');
-      return setError(errorText(error, t('resetPassword.failed')));
-    }
+    const failure = await attemptAuth(() => authClient.resetPassword({ newPassword: password, token }), t('resetPassword.failed'));
+    if (failure instanceof AuthError && failure.authCode === 'INVALID_TOKEN') return setState('invalid');
+    if (failure) return setError(failure);
     setState('done');
   });
 
@@ -153,7 +150,7 @@ export function ResetPasswordForm({ token, mail = true }: { token: string | null
     <AuthCard title={t('resetPassword.title')} description={t('resetPassword.description')} footer={<BackToSignIn />}>
       <form onSubmit={(e) => void onSubmit(e)} noValidate>
         <FieldGroup>
-          {error ? <FormAlert>{error}</FormAlert> : null}
+          {error ? <ErrorAlert error={error} /> : null}
           <FormField label={t('resetPassword.newPassword')} error={errors.password?.message}>
             {(control) => <PasswordInput autoComplete="new-password" {...control} {...register('password')} />}
           </FormField>

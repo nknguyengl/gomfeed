@@ -12,6 +12,8 @@ import { FieldGroup } from '@/components/ui/field';
 import { Textarea } from '@/components/ui/textarea';
 import { HubError } from '@/data/hub/errors';
 import { systemKey } from '@/data/queries';
+import { errorDetailsOf } from '@/lib/describe-error';
+
 import { useAdminDescribeError } from '../admin-error';
 
 /** What every back-office write carries besides its own fields. */
@@ -110,6 +112,7 @@ export function ReasonDialog<T>({
       pending={write.isPending}
       confirmDisabled={confirmDisabled || !reasonOk || unknown}
       error={write.error && !unknown ? describe(write.error) : null}
+      errorDetails={errorDetailsOf(write.error)}
       onConfirm={() => write.mutate()}
     >
       <FieldGroup>
@@ -140,5 +143,7 @@ export function ReasonDialog<T>({
  */
 function unknownOutcome(error: unknown): boolean {
   if (!(error instanceof HubError)) return true;
-  return !error.answered && (error.status === 0 || error.status >= 500);
+  // A 2xx whose body breaks the contract reaches here as an unanswered INTERNAL with its status.
+  const succeeded = error.status >= 200 && error.status < 300;
+  return !error.answered && (error.status === 0 || error.status >= 500 || succeeded);
 }

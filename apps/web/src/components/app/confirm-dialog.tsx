@@ -14,6 +14,8 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 
+import type { ErrorDetails } from '@/lib/describe-error';
+
 import { FormAlert } from './form-alert';
 
 export interface ConfirmDialogProps {
@@ -33,6 +35,8 @@ export interface ConfirmDialogProps {
   confirmDisabled?: boolean;
   /** Why the action failed, shown above the buttons; the dialog stays open. */
   error?: string | null;
+  /** The failure's code and raw message (`errorDetailsOf`), folded under the error's "Details". */
+  errorDetails?: ErrorDetails | undefined;
   /** Fields of the action, such as a reason, between the description and the buttons. */
   children?: ReactNode;
 }
@@ -41,7 +45,7 @@ export interface ConfirmDialogProps {
  * Asks before an action that cannot be undone or that others will see. The caller closes it once
  * the action succeeds; a failure stays inside the dialog.
  */
-export function ConfirmDialog({ open, onOpenChange, title, description, confirmLabel, onConfirm, danger, pending, busy, confirmDisabled, error, children }: ConfirmDialogProps) {
+export function ConfirmDialog({ open, onOpenChange, title, description, confirmLabel, onConfirm, danger, pending, busy, confirmDisabled, error, errorDetails, children }: ConfirmDialogProps) {
   const t = useTranslations('common');
   const locked = pending || busy;
   return (
@@ -68,7 +72,7 @@ export function ConfirmDialog({ open, onOpenChange, title, description, confirmL
             <AlertDialogDescription>{description}</AlertDialogDescription>
           </AlertDialogHeader>
           {children}
-          {error ? <FormAlert>{error}</FormAlert> : null}
+          {error ? <FormAlert details={errorDetails}>{error}</FormAlert> : null}
           <AlertDialogFooter>
             <AlertDialogCancel type="button" disabled={locked}>
               {t('cancel')}

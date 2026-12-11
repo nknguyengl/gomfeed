@@ -18,6 +18,7 @@ import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 import { ConfirmDialog } from '@/components/app/confirm-dialog';
+import { ErrorDetailsToggle } from '@/components/app/error-details';
 import { FormAlert } from '@/components/app/form-alert';
 import { FormField } from '@/components/app/form-field';
 import { OptionSelect } from '@/components/app/option-select';
@@ -34,7 +35,8 @@ import { isHubError } from '@/data/hub/errors';
 import { decideLead, editDraft } from '@/data/hub/leads';
 import { addExcludeKeywords, EXCLUDE_KEYWORDS_MAX } from '@/data/hub/topics';
 import { leadExclusionsQuery, leadSettingsQuery, leadsKey, meQuery, postAccountsQuery } from '@/data/queries';
-import { useDescribeError } from '@/lib/describe-error';
+import { errorDetailsOf, useDescribeError } from '@/lib/describe-error';
+import { useChannelName } from '@/lib/source-display';
 import { useCan } from '@/lib/permissions';
 import { isWebUrl } from '@/lib/web-url';
 
@@ -114,7 +116,7 @@ export function LeadDecision({ ws, lead, me, members }: LeadDecisionProps) {
   const fetcher = useHubFetcher();
   const qc = useQueryClient();
   const describe = useDescribeError();
-  const tErrors = useTranslations('errors');
+  const channelName = useChannelName();
   const tForms = useTranslations('forms');
   const canEdit = useCan('draft:edit');
   const canApprove = useCan('draft:approve');
@@ -205,7 +207,7 @@ export function LeadDecision({ ws, lead, me, members }: LeadDecisionProps) {
   const errorText = (error: Error) => {
     const code = EXPLAINED.find((c) => isHubError(error, c));
     if (!code) return describe(error);
-    return tErrors('withCode', { text: t(`refusal.${code}`, { hours: BUDGET_HORIZON_HOURS, days: AUTHOR_COOLDOWN_DAYS }), code });
+    return t(`refusal.${code}`, { hours: BUDGET_HORIZON_HOURS, days: AUTHOR_COOLDOWN_DAYS });
   };
   const pending = save.isPending || decide.isPending;
   // A refused skip shows inside its dialog; a conflict gets its own notice.
@@ -329,15 +331,16 @@ export function LeadDecision({ ws, lead, me, members }: LeadDecisionProps) {
           {(control) =>
             handOnly ? (
               <span id={control.id} className="text-muted-foreground text-xs">
-                {t('handOnly', { channel: lead.item.channel })}
+                {t('handOnly', { channel: channelName(lead.item.channel) })}
               </span>
             ) : accounts.isError ? (
-              <span id={control.id} className="text-destructive text-xs" role="alert">
+              <span id={control.id} className="text-destructive flex flex-col items-start gap-1 text-xs" role="alert">
                 {t('accountsFailed', { error: describe(accounts.error) })}
+                <ErrorDetailsToggle details={errorDetailsOf(accounts.error) ?? {}} />
               </span>
             ) : usable.length === 0 ? (
               <span id={control.id} className="text-muted-foreground text-xs">
-                {accounts.isPending ? t('accountsLoading') : t(retry ? 'noAccount' : 'noAccountManual', { channel: lead.item.channel })}
+                {accounts.isPending ? t('accountsLoading') : t(retry ? 'noAccount' : 'noAccountManual', { channel: channelName(lead.item.channel) })}
               </span>
             ) : (
               <OptionSelect
@@ -360,7 +363,7 @@ export function LeadDecision({ ws, lead, me, members }: LeadDecisionProps) {
       ) : null}
       {failure ? (
         <div className="whitespace-pre-line">
-          <FormAlert>{errorText(failure)}</FormAlert>
+          <FormAlert details={errorDetailsOf(failure)}>{errorText(failure)}</FormAlert>
         </div>
       ) : null}
       <div className="flex flex-wrap items-center gap-2">
@@ -467,6 +470,7 @@ export function LeadDecision({ ws, lead, me, members }: LeadDecisionProps) {
         confirmLabel={t('skipDialog.confirm')}
         pending={decide.isPending}
         error={decide.error && !isHubError(decide.error, 'CONFLICT') ? errorText(decide.error) : null}
+        errorDetails={errorDetailsOf(decide.error)}
         onConfirm={confirmSkip}
       >
         <div className="flex flex-col gap-1.5">

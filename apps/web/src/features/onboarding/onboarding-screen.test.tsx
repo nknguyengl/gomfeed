@@ -393,7 +393,7 @@ describe('OnboardingScreen', () => {
     const user = userEvent.setup();
     renderWithApp(<OnboardingScreen ws={WS} />, { fetcher: hub({ 'POST /industries/suggest/stream': () => eventStream([{ type: 'thinking' }]) }) });
     await analyze(user, 'xuongapp.example.com');
-    expect((await screen.findByRole('alert')).textContent).toContain('Hệ thống đang bận');
+    expect((await screen.findByRole('alert')).textContent).toContain('Chưa kết nối được tới Gomfeed, hoặc hệ thống đang bận.');
     expect((screen.getByLabelText('Website, fanpage hoặc mô tả') as HTMLTextAreaElement).value).toBe('xuongapp.example.com');
   });
 

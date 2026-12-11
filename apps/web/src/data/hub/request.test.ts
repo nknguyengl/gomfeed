@@ -21,8 +21,13 @@ describe('hub request', () => {
     expect(fetcher).toHaveBeenCalledWith('/w/ws-1/sources', expect.objectContaining({ method: 'GET' }));
   });
 
-  it('fails a 2xx body that does not fit the schema', async () => {
-    await expect(hub(answering(json(200, { items: 'nope' }))).get('/x', SourceList)).rejects.toThrow();
+  it('fails a 2xx body that does not fit the schema as an INTERNAL HubError, not a ZodError', async () => {
+    const error = await hub(answering(json(200, { items: 'nope' })))
+      .get('/x', SourceList)
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(HubError);
+    expect(error).toMatchObject({ status: 200, code: 'INTERNAL', answered: false });
+    expect((error as HubError).cause).toMatchObject({ name: 'ZodError' });
   });
 
   it('turns an error body into a HubError with its code and message', async () => {

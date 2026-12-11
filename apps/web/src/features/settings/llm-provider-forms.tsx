@@ -8,7 +8,7 @@ import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 import { ConfirmDialog } from '@/components/app/confirm-dialog';
-import { FormAlert } from '@/components/app/form-alert';
+import { ErrorAlert, FormAlert } from '@/components/app/form-alert';
 import { FormField } from '@/components/app/form-field';
 import { OptionSelect } from '@/components/app/option-select';
 import { Button } from '@/components/ui/button';
@@ -17,7 +17,7 @@ import { Input } from '@/components/ui/input';
 import { useHubFetcher } from '@/data/data-source-context';
 import { createLlmProvider, updateLlmProvider } from '@/data/hub/llm';
 import { llmKey } from '@/data/queries';
-import { useDescribeError } from '@/lib/describe-error';
+import { errorDetailsOf, useDescribeError } from '@/lib/describe-error';
 import { useFormErrorMap } from '@/lib/form-errors';
 
 export const KIND_LABEL: Record<LlmProviderKind, string> = {
@@ -163,7 +163,7 @@ export function AddProviderForm({ ws }: { ws: string }) {
             {t('form.add')}
           </Button>
         </form>
-        {failure ? <FormAlert>{describe(failure)}</FormAlert> : null}
+        {failure ? <ErrorAlert error={failure} /> : null}
       </CardContent>
     </Card>
   );
@@ -204,7 +204,7 @@ export function EditProviderDialog({ ws, provider, onClose }: { ws: string; prov
       description={t('editDescription')}
       confirmLabel={t('save')}
       pending={update.isPending}
-      error={update.error ? describe(update.error) : null}
+      error={update.error ? describe(update.error) : null} errorDetails={errorDetailsOf(update.error)}
       onConfirm={() => {
         // Nothing changed closes the dialog; a refused field keeps it open with its message.
         if (!changed) onClose();

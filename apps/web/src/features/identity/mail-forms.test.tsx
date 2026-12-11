@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -46,7 +46,7 @@ describe('ForgotPasswordForm', () => {
     renderWithApp(<ForgotPasswordForm />, { locale: 'en' });
     await user.type(screen.getByLabelText('Email'), 'a@example.com');
     await user.click(screen.getByRole('button', { name: 'Send link' }));
-    expect((await screen.findByRole('alert')).textContent).toBe('Too many attempts. Wait a moment and try again.');
+    expect(within(await screen.findByRole('alert')).getByText('Too many attempts. Wait a moment and try again.')).toBeTruthy();
     expect(screen.queryByRole('status')).toBeNull();
   });
 });
@@ -102,7 +102,7 @@ describe('ResetPasswordForm', () => {
     renderWithApp(<ResetPasswordForm token="tok" />);
     await user.type(screen.getByLabelText('Mật khẩu mới'), 'new-password-1');
     await user.click(screen.getByRole('button', { name: 'Đặt mật khẩu' }));
-    expect((await screen.findByRole('alert')).textContent).toContain('(Mã: BAD_INPUT)');
+    expect(within(await screen.findByRole('alert')).getByText(/^Mật khẩu quá dài\./)).toBeTruthy();
     expect(screen.getByLabelText('Mật khẩu mới')).toBeTruthy();
   });
 });

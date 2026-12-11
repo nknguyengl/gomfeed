@@ -1,7 +1,6 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-
 
 import { renderWithApp } from '@/test/render';
 
@@ -36,6 +35,20 @@ describe('SignInForm', () => {
     await user.type(screen.getByLabelText('Mật khẩu'), 'wrong-password');
     await user.click(screen.getByRole('button', { name: 'Đăng nhập' }));
     expect((await screen.findByRole('alert')).textContent).toContain('Sai email hoặc mật khẩu');
+    expect(hardNavigate).not.toHaveBeenCalled();
+  });
+
+  it('says the hub could not be reached when the sign-in never got there, never the browser message', async () => {
+    auth.signIn.email.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    const user = userEvent.setup();
+    renderWithApp(<SignInForm next={NEXT} />);
+    await user.type(screen.getByLabelText('Email'), 'a@example.com');
+    await user.type(screen.getByLabelText('Mật khẩu'), 'password123');
+    await user.click(screen.getByRole('button', { name: 'Đăng nhập' }));
+    const alert = within(await screen.findByRole('alert'));
+    expect(alert.getByText('Chưa kết nối được tới Gomfeed, hoặc hệ thống đang bận. Kiểm tra mạng rồi thử lại sau giây lát.')).toBeTruthy();
+    expect(screen.queryByText(/Failed to fetch/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Đăng nhập' }).hasAttribute('disabled')).toBe(false);
     expect(hardNavigate).not.toHaveBeenCalled();
   });
 
@@ -104,11 +117,11 @@ describe('SignUpForm', () => {
     await user.type(screen.getByLabelText('Email'), 'a@example.com');
     await user.type(screen.getByLabelText('Mật khẩu'), 'password123');
     await user.click(screen.getByRole('button', { name: 'Tạo tài khoản' }));
-    expect((await screen.findByRole('alert')).textContent).toBe('Email này đã có tài khoản. Hãy đăng nhập hoặc dùng email khác.');
+    expect(within(await screen.findByRole('alert')).getByText('Email này đã có tài khoản. Hãy đăng nhập hoặc dùng email khác.')).toBeTruthy();
     expect(hardNavigate).not.toHaveBeenCalled();
   });
 
-  it('says to wait after too many attempts, and gives an unknown refusal with its code', async () => {
+  it('says to wait after too many attempts, and tells an unknown refusal by its status, its code under Details', async () => {
     auth.signUp.email
       .mockResolvedValueOnce({ data: null, error: { status: 429, message: 'Too many requests. Please try again later.' } })
       .mockResolvedValueOnce({ data: null, error: { status: 400, code: 'PASSWORD_COMPROMISED', message: 'Password is compromised' } });
@@ -118,9 +131,14 @@ describe('SignUpForm', () => {
     await user.type(screen.getByLabelText('Email'), 'a@example.com');
     await user.type(screen.getByLabelText('Mật khẩu'), 'password123');
     await user.click(screen.getByRole('button', { name: 'Tạo tài khoản' }));
-    expect((await screen.findByRole('alert')).textContent).toBe('Thử quá nhiều lần. Đợi một lát rồi thử lại.');
+    expect(within(await screen.findByRole('alert')).getByText('Thử quá nhiều lần. Đợi một lát rồi thử lại.')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Tạo tài khoản' }));
-    expect(await screen.findByText(/\(Mã: BAD_INPUT\)/)).toBeTruthy();
+    const alert = within(await screen.findByRole('alert'));
+    expect(await alert.findByText('Có thông tin chưa hợp lệ. Kiểm tra lại các ô vừa nhập rồi thử lại.')).toBeTruthy();
+    expect(screen.queryByText(/Password is compromised|\(Mã:/)).toBeNull();
+    await user.click(alert.getByRole('button', { name: 'Chi tiết' }));
+    expect(alert.getByText('Mã lỗi: BAD_INPUT')).toBeTruthy();
+    expect(alert.getByText(/Password is compromised/)).toBeTruthy();
   });
 
   it('asks for no invite code, signs up and goes straight on to next, mail or not', async () => {

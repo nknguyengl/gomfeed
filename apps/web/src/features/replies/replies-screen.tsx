@@ -11,7 +11,7 @@ import { toast } from 'sonner';
 
 import { ChannelChip } from '@/components/app/channel-chip';
 import { ErrorState } from '@/components/app/error-state';
-import { FormAlert } from '@/components/app/form-alert';
+import { ErrorAlert, FormAlert } from '@/components/app/form-alert';
 import { Panel, PanelFoot, PanelSection, PanelToolbar } from '@/components/app/panel';
 import { RelativeTime } from '@/components/app/relative-time';
 import { StatusBadge } from '@/components/app/status-badge';
@@ -20,10 +20,9 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { useHubFetcher, useNow } from '@/data/data-source-context';
-import { errorCodeOf } from '@/data/hub/errors';
 import { markRepliesSeen } from '@/data/hub/replies';
 import { repliesKey, repliesQuery } from '@/data/queries';
-import { useDescribeError } from '@/lib/describe-error';
+import { errorDetailsOf, useDescribeError } from '@/lib/describe-error';
 import { formatDateTime } from '@/lib/format';
 import { repliesSearchParams } from '@/lib/search-params';
 import { REPLY_TONE } from '@/lib/status-tone';
@@ -141,7 +140,7 @@ export function RepliesScreen({ ws }: { ws: string }) {
   const anyUnseen = replies.some((reply) => reply.seenAt === null);
 
   let body;
-  if (query.isError && !query.data) body = <ErrorState message={te('load')} code={errorCodeOf(query.error)} onRetry={() => void query.refetch()} />;
+  if (query.isError && !query.data) body = <ErrorState message={te('load')} details={errorDetailsOf(query.error)} onRetry={() => void query.refetch()} />;
   else if (!query.data) body = <TableSkeleton rows={4} />;
   else if (!replies.length) {
     const copy = unseen ? 'emptyUnseen' : 'empty';
@@ -199,13 +198,13 @@ export function RepliesScreen({ ws }: { ws: string }) {
       </PanelToolbar>
       {mark.error ? (
         <div className="px-4 pt-3">
-          <FormAlert>{t('seenFailed', { error: describe(mark.error) })}</FormAlert>
+          <FormAlert details={errorDetailsOf(mark.error)}>{t('seenFailed', { error: describe(mark.error) })}</FormAlert>
         </div>
       ) : null}
       {body}
       {query.isFetchNextPageError ? (
         <div className="px-4 pb-3">
-          <FormAlert>{describe(query.error)}</FormAlert>
+          <ErrorAlert error={query.error} />
         </div>
       ) : null}
       {query.hasNextPage ? (

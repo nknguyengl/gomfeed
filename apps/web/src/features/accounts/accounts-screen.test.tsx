@@ -94,7 +94,7 @@ describe('AccountsScreen', () => {
     renderWithApp(<Screen />, { fetcher });
     await user.click(await screen.findByRole('button', { name: 'Thêm tài khoản' }));
     const sheet = within(await screen.findByRole('dialog'));
-    await chooseOption(user, 'Nền tảng', 'reddit');
+    await chooseOption(user, 'Nền tảng', 'Reddit');
     await user.type(sheet.getByRole('textbox', { name: 'Tên đăng nhập' }), 'new_scout');
     const cap = sheet.getByRole('textbox', { name: 'Lượt đọc mỗi ngày' });
     await user.clear(cap);
@@ -111,13 +111,13 @@ describe('AccountsScreen', () => {
     await user.click(await screen.findByRole('button', { name: 'Thêm tài khoản' }));
     const sheet = within(await screen.findByRole('dialog'));
     const cap = () => (sheet.getByRole('textbox', { name: 'Lượt đọc mỗi ngày' }) as HTMLInputElement).value;
-    await chooseOption(user, 'Nền tảng', 'tiktok');
+    await chooseOption(user, 'Nền tảng', 'TikTok');
     expect(cap()).toBe('10');
-    await chooseOption(user, 'Nền tảng', 'reddit');
+    await chooseOption(user, 'Nền tảng', 'Reddit');
     expect(cap()).toBe('30');
     await user.clear(sheet.getByRole('textbox', { name: 'Lượt đọc mỗi ngày' }));
     await user.type(sheet.getByRole('textbox', { name: 'Lượt đọc mỗi ngày' }), '12');
-    await chooseOption(user, 'Nền tảng', 'tiktok');
+    await chooseOption(user, 'Nền tảng', 'TikTok');
     expect(cap()).toBe('12');
   });
 

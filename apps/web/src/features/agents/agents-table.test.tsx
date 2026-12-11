@@ -148,7 +148,7 @@ describe('AgentsTable', () => {
         : base(path, init);
     renderWithApp(<AgentsTable ws={WS} />, { fetcher });
     await user.click(await screen.findByRole('button', { name: 'Đổi khoá mac-mini-01' }));
-    expect((await screen.findByRole('alert')).textContent).toMatch(/^Không đổi khoá được cho mac-mini-01: /);
+    expect((await screen.findByRole('alert')).textContent).toMatch(/^Không đổi khoá được cho mac-mini-01\. /);
   });
 
   describe('on a phone', () => {

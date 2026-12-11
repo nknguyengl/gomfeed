@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 import { toast } from 'sonner';
 
-import { FormAlert } from '@/components/app/form-alert';
+import { ErrorAlert, FormAlert } from '@/components/app/form-alert';
 import { FormField } from '@/components/app/form-field';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -82,7 +82,7 @@ export function IndustryPicker({ ws, current, canEdit, initialDescription, onPic
       )}
       {canEdit ? (
         <div className="flex flex-col gap-3">
-          {failure ? <FormAlert>{describe(failure)}</FormAlert> : null}
+          {failure ? <ErrorAlert error={failure} /> : null}
           <FormField label={t('description')} error={tooShort ? t('tooShort') : undefined} description={t('descriptionHint')}>
             {(control) => <Textarea {...control} rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />}
           </FormField>

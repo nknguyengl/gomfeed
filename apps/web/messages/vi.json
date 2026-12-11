@@ -766,7 +766,7 @@
       "aMember": "Một thành viên",
       "postAs": "Đăng bằng",
       "accountsLoading": "Đang tải tài khoản…",
-      "accountsFailed": "Không tải được tài khoản: {error}",
+      "accountsFailed": "Không tải được tài khoản. {error}",
       "noAccount": "Bạn chưa có tài khoản {channel} nào để đăng.",
       "noAccountManual": "Bạn chưa có tài khoản {channel} nào để hệ thống đăng. Chép bản nháp, tự đăng lên bài viết rồi đánh dấu đã đăng.",
       "handOnly": "Hệ thống không đăng lên {channel}. Chép bản nháp, tự bình luận trên bài viết rồi đánh dấu đã đăng.",
@@ -1086,14 +1086,13 @@
     "title": "Không tải được dữ liệu",
     "code": "Mã lỗi: {code}",
     "load": "Hệ thống chưa trả lời được. Thử lại sau giây lát.",
-    "unknown": "Yêu cầu không thành công",
     "forbiddenTitle": "Không có quyền truy cập",
     "forbidden": "Bạn không có quyền xem trang này.",
     "home": "Về trang chủ",
     "codes": {
       "NEED_SETUP": {
         "short": "Cần thiết lập",
-        "text": "Phần này chưa được thiết lập nên chưa chạy được. Kiểm tra cài đặt, hoặc báo Gom Feed nếu bạn không rõ cần làm gì."
+        "text": "Phần này chưa được thiết lập nên chưa chạy được. Kiểm tra cài đặt, hoặc hỏi người cài Gomfeed cho bạn nếu không rõ cần làm gì."
       },
       "NEED_LOGIN": {
         "short": "Cần đăng nhập lại",
@@ -1109,7 +1108,7 @@
       },
       "UPSTREAM_BROKEN": {
         "short": "Trang nguồn đã đổi",
-        "text": "Trang nguồn đang đổi cách hiển thị nên chưa đọc được. Gom Feed sẽ sửa và tự thử lại."
+        "text": "Trang nguồn đã đổi cách hiển thị nên chưa đọc được. Lượt sau sẽ đọc lại; nếu vẫn lỗi, báo người cài Gomfeed cho bạn."
       },
       "TIMEOUT": {
         "short": "Quá thời gian chờ",
@@ -1137,7 +1136,7 @@
       },
       "AGENT_OFFLINE": {
         "short": "Agent chưa kết nối",
-        "text": "Không có agent nào đang kết nối để làm việc này. Mở ứng dụng Gom Feed trên máy tính rồi thử lại."
+        "text": "Không có agent nào đang kết nối để làm việc này. Mở ứng dụng Gomfeed trên máy tính rồi thử lại."
       },
       "WRITES_OFF": {
         "short": "Agent đang tắt đăng bài",
@@ -1149,7 +1148,7 @@
       },
       "VERSION_TOO_OLD": {
         "short": "Agent cần cập nhật",
-        "text": "Phiên bản agent đã cũ. Cập nhật ứng dụng Gom Feed trên máy tính để tiếp tục."
+        "text": "Phiên bản agent đã cũ. Cập nhật ứng dụng Gomfeed trên máy tính để tiếp tục."
       },
       "FORBIDDEN": {
         "short": "Không có quyền",
@@ -1157,7 +1156,7 @@
       },
       "WORKSPACE_LLM_DISABLED": {
         "short": "Dùng mô hình của hệ thống",
-        "text": "Gom Feed chạy mọi không gian làm việc bằng mô hình AI của hệ thống, nên không đặt được mô hình riêng."
+        "text": "Gomfeed chạy mọi không gian làm việc bằng mô hình AI của hệ thống, nên không đặt được mô hình riêng."
       },
       "BUDGET_EXHAUSTED": {
         "short": "Hết lượt đăng",
@@ -1173,15 +1172,15 @@
       },
       "BUSY": {
         "short": "Hệ thống đang bận",
-        "text": "Hệ thống đang bận. Thử lại sau giây lát."
+        "text": "Chưa kết nối được tới Gomfeed, hoặc hệ thống đang bận. Kiểm tra mạng rồi thử lại sau giây lát."
       },
       "INTERNAL": {
         "short": "Lỗi hệ thống",
-        "text": "Có lỗi phía Gom Feed. Thử lại sau; nếu vẫn lỗi, báo Gom Feed kèm mã lỗi."
+        "text": "Có lỗi phía Gomfeed. Thử lại sau; nếu vẫn lỗi, mở Chi tiết và gửi cho người cài Gomfeed cho bạn."
       },
       "SITE_READING_DISABLED": {
         "short": "Chưa đọc được website",
-        "text": "Gom Feed chưa bật đọc website. Hãy mô tả doanh nghiệp bằng lời thay cho link."
+        "text": "Gomfeed chưa bật đọc website. Hãy mô tả doanh nghiệp bằng lời thay cho link."
       },
       "URL_BLOCKED": {
         "short": "Không đọc được link",
@@ -1220,7 +1219,19 @@
       "short": "Có lỗi",
       "text": "Có lỗi xảy ra. Thử lại sau giây lát."
     },
-    "withCode": "{text} (Mã: {code})"
+    "details": {
+      "show": "Chi tiết",
+      "code": "Mã lỗi: {code}",
+      "status": "Mã HTTP: {status}",
+      "detail": "Nội dung gốc: {detail}",
+      "time": "Thời điểm: {time}",
+      "page": "Trang: {page}",
+      "copy": "Sao chép chi tiết",
+      "copied": "Đã sao chép chi tiết",
+      "copyFailed": "Không sao chép được. Trình duyệt chưa cho phép sao chép trên trang này.",
+      "helpIssues": "Nếu lỗi vẫn còn, gửi chi tiết này cho người cài Gomfeed cho bạn, hoặc <link>báo lỗi trên GitHub</link>.",
+      "helpSupport": "Nếu lỗi vẫn còn, gửi chi tiết này cho người cài Gomfeed cho bạn, hoặc <link>liên hệ hỗ trợ</link>."
+    }
   },
   "notFound": {
     "title": "Không tìm thấy trang",
@@ -1293,7 +1304,7 @@
       "backToList": "Về danh sách"
     },
     "signOut": "Đăng xuất",
-    "signOutFailed": "Đăng xuất không thành công: {message}",
+    "signOutFailed": "Đăng xuất không thành công. {message}",
     "invite": {
       "title": "Lời mời",
       "loading": "Đang tải lời mời…",
@@ -1330,7 +1341,22 @@
     "errors": {
       "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL": "Email này đã có tài khoản. Hãy đăng nhập hoặc dùng email khác.",
       "INVALID_EMAIL_OR_PASSWORD": "Sai email hoặc mật khẩu",
-      "TOO_MANY_REQUESTS": "Thử quá nhiều lần. Đợi một lát rồi thử lại."
+      "TOO_MANY_REQUESTS": "Thử quá nhiều lần. Đợi một lát rồi thử lại.",
+      "USER_ALREADY_EXISTS": "Email này đã có tài khoản. Hãy đăng nhập hoặc dùng email khác.",
+      "INVALID_EMAIL": "Email chưa đúng. Kiểm tra lại rồi thử lại.",
+      "PASSWORD_TOO_SHORT": "Mật khẩu quá ngắn. Dùng ít nhất 8 ký tự.",
+      "PASSWORD_TOO_LONG": "Mật khẩu quá dài. Dùng tối đa 128 ký tự.",
+      "INVALID_TOKEN": "Liên kết này không còn dùng được. Hãy xin một liên kết mới.",
+      "TOKEN_EXPIRED": "Liên kết này đã hết hạn. Hãy xin một liên kết mới.",
+      "USER_IS_ALREADY_A_MEMBER_OF_THIS_ORGANIZATION": "Người này đã là thành viên của không gian làm việc.",
+      "USER_IS_ALREADY_INVITED_TO_THIS_ORGANIZATION": "Email này đã có lời mời đang chờ. Xem trong danh sách lời mời.",
+      "INVITATION_NOT_FOUND": "Không tìm thấy lời mời này. Có thể nó đã bị huỷ hoặc hết hạn; nhờ người mời gửi lại.",
+      "YOU_ARE_NOT_THE_RECIPIENT_OF_THE_INVITATION": "Lời mời này gửi cho một email khác. Đăng nhập bằng đúng email được mời.",
+      "ORGANIZATION_ALREADY_EXISTS": "Tên này trùng với một không gian làm việc khác. Thử lại, hoặc đổi tên một chút.",
+      "ORGANIZATION_SLUG_ALREADY_TAKEN": "Tên này trùng với một không gian làm việc khác. Thử lại, hoặc đổi tên một chút.",
+      "ORGANIZATION_MEMBERSHIP_LIMIT_REACHED": "Không gian làm việc đã đủ số thành viên tối đa.",
+      "INVITATION_LIMIT_REACHED": "Đã đạt số lời mời tối đa. Huỷ bớt lời mời cũ rồi thử lại.",
+      "YOU_CANNOT_LEAVE_THE_ORGANIZATION_AS_THE_ONLY_OWNER": "Bạn là chủ sở hữu duy nhất nên chưa rời được. Cho người khác làm chủ sở hữu trước."
     },
     "social": {
       "continueWith": "Tiếp tục với {provider}",
@@ -1389,7 +1415,7 @@
       "action": "Đổi khoá",
       "named": "Đổi khoá {hostname}",
       "done": "{hostname} sẽ đổi khoá ở lần hỏi việc tới",
-      "failed": "Không đổi khoá được cho {hostname}: {error}"
+      "failed": "Không đổi khoá được cho {hostname}. {error}"
     },
     "revoke": {
       "action": "Thu hồi",
@@ -1413,6 +1439,12 @@
       "noneMatch": "Không có việc nào khớp bộ lọc.",
       "job": "Việc",
       "kind": "Loại",
+      "kinds": {
+        "readFeed": "Đọc bảng tin",
+        "writeComment": "Đăng bình luận",
+        "verifyComment": "Kiểm tra bình luận",
+        "readReplies": "Đọc phản hồi"
+      },
       "state": "Trạng thái",
       "agent": "Agent",
       "profile": "Hồ sơ",
@@ -1885,7 +1917,7 @@
     "markSeenNamed": "Đánh dấu đã xem phản hồi của {author}",
     "markUpTo": "Đã xem tới đây",
     "markUpToNamed": "Đánh dấu đã xem phản hồi của {author} và mọi phản hồi cũ hơn",
-    "seenFailed": "Không đánh dấu được: {error}",
+    "seenFailed": "Không đánh dấu được. {error}",
     "marked": "{count, plural, other {Đã đánh dấu # phản hồi là đã xem}}",
     "new": "Mới",
     "seen": "Đã xem",

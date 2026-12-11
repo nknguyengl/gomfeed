@@ -9,12 +9,12 @@ import { Panel } from '@/components/app/panel';
 import { SearchInput } from '@/components/app/search-input';
 import { Alert, AlertDescription } from '@/components/reui/alert';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
-import { errorCodeOf } from '@/data/hub/errors';
 import { useHubFetcher, useNow } from '@/data/data-source-context';
 import { accountsQuery, sourcesTableQuery, systemSummaryQuery } from '@/data/queries';
 import { hasHubFilters } from '@/lib/data-table-hub-query';
 import { SOURCES_TABLE } from '@/lib/search-params';
 import { useHubTableQuery } from '@/lib/use-table-extra-filters';
+import { errorDetailsOf } from '@/lib/describe-error';
 
 import { AddSourceButton } from './add-source-button';
 import { SourceSheet } from './source-sheet';
@@ -41,7 +41,7 @@ export function SourcesScreen({ ws }: { ws: string }) {
 
   let body;
   if (query.isError && !page) {
-    body = <ErrorState message={t('errors.load')} code={errorCodeOf(query.error)} onRetry={() => void query.refetch()} />;
+    body = <ErrorState message={t('errors.load')} details={errorDetailsOf(query.error)} onRetry={() => void query.refetch()} />;
   } else if (page && page.total === 0 && !hasHubFilters(hubQuery)) {
     body = (
       <Empty>

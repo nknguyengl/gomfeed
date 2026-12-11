@@ -12,7 +12,7 @@ import { ConfirmDialog } from '@/components/app/confirm-dialog';
 import { AppDataTable } from '@/components/app/data-table/app-data-table';
 import { TableToolbar } from '@/components/app/data-table/table-toolbar';
 import { ErrorState } from '@/components/app/error-state';
-import { FormAlert } from '@/components/app/form-alert';
+import { ErrorAlert, FormAlert } from '@/components/app/form-alert';
 import { Panel } from '@/components/app/panel';
 import { RelativeTime } from '@/components/app/relative-time';
 import { SecretField } from '@/components/app/secret-field';
@@ -21,13 +21,12 @@ import { Button } from '@/components/ui/button';
 import { DataTableColumnHeader } from '@/components/data-table/data-table-column-header';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useHubFetcher, useNow } from '@/data/data-source-context';
-import { errorCodeOf } from '@/data/hub/errors';
 import { deleteLlmProvider, testLlmProvider, updateLlmProvider } from '@/data/hub/llm';
 import { llmProvidersTableQuery } from '@/data/queries';
 import { useDataTable } from '@/hooks/use-data-table';
 import type { DataTableFeatures } from '@/lib/data-table-features';
 import { hasHubFilters } from '@/lib/data-table-hub-query';
-import { useDescribeError } from '@/lib/describe-error';
+import { errorDetailsOf, useDescribeError } from '@/lib/describe-error';
 import { LLM_PROVIDERS_TABLE } from '@/lib/search-params';
 import { useHubTableQuery } from '@/lib/use-table-extra-filters';
 
@@ -70,7 +69,7 @@ function KeyDialog({ ws, provider, onClose }: { ws: string; provider: LlmProvide
             }
           }}
         />
-        {removeError ? <FormAlert>{describe(removeError)}</FormAlert> : null}
+        {removeError ? <ErrorAlert error={removeError} /> : null}
         <DialogFooter>
           {provider.hasKey && provider.kind !== 'anthropic' ? (
             <Button
@@ -116,7 +115,7 @@ function DeleteProviderDialog({ ws, provider, onClose }: { ws: string; provider:
       confirmLabel={t('delete.action')}
       danger
       pending={remove.isPending}
-      error={remove.error ? describe(remove.error) : null}
+      error={remove.error ? describe(remove.error) : null} errorDetails={errorDetailsOf(remove.error)}
       onConfirm={() => remove.mutate({ ws })}
     />
   );
@@ -278,7 +277,7 @@ export function ProvidersTable({ ws }: { ws: string }) {
   const current = dialog ? page?.items.find((p) => p.id === dialog.id) : undefined;
   const close = () => setDialog(null);
   let body;
-  if (query.isError && !page) body = <ErrorState message={te('load')} code={errorCodeOf(query.error)} onRetry={() => void query.refetch()} />;
+  if (query.isError && !page) body = <ErrorState message={te('load')} details={errorDetailsOf(query.error)} onRetry={() => void query.refetch()} />;
   // No provider at all: a sentence instead of an empty table, every task then runs on the hub's model.
   else if (page && page.total === 0 && !filtered) body = <p className="text-muted-foreground text-sm">{t('empty')}</p>;
   else

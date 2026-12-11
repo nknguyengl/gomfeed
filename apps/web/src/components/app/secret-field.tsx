@@ -6,8 +6,10 @@ import { type FormEvent, useId, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { useDescribeError } from '@/lib/describe-error';
+import { errorDetailsOf, useDescribeError } from '@/lib/describe-error';
 import { formatDateTime } from '@/lib/format';
+
+import { ErrorDetailsToggle } from './error-details';
 
 /** What the hub tells about a stored secret; never the secret itself. */
 export interface SecretStatus {
@@ -36,6 +38,8 @@ export function SecretField({ label, status, onSave, disabled }: SecretFieldProp
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
+  // What the save threw, for its details; null for the field's own check.
+  const [failure, setFailure] = useState<unknown>(null);
   const [saving, setSaving] = useState(false);
 
   const submit = async (event: FormEvent) => {
@@ -49,11 +53,13 @@ export function SecretField({ label, status, onSave, disabled }: SecretFieldProp
       return;
     }
     setError(null);
+    setFailure(null);
     setSaving(true);
     try {
       await onSave(value);
     } catch (err) {
       setError(describe(err));
+      setFailure(err);
     } finally {
       setSaving(false);
     }
@@ -84,6 +90,7 @@ export function SecretField({ label, status, onSave, disabled }: SecretFieldProp
           {status.configured && status.updatedAt ? ` · ${t('updated', { at: formatDateTime(format, status.updatedAt) })}` : ''}
         </FieldDescription>
         {error ? <FieldError>{error}</FieldError> : null}
+        {error && failure ? <ErrorDetailsToggle details={errorDetailsOf(failure) ?? {}} /> : null}
       </Field>
     </form>
   );

@@ -11,6 +11,11 @@ export function WorkspaceProvider({ workspace, children }: { workspace: Workspac
   return <WorkspaceContext value={workspace}>{children}</WorkspaceContext>;
 }
 
+/** The workspace on screen, or null on a page outside a workspace (sign-in, the workspace picker). */
+export function useOptionalWorkspace(): WorkspaceProfile | null {
+  return use(WorkspaceContext);
+}
+
 export function useWorkspace(): WorkspaceProfile {
   const workspace = use(WorkspaceContext);
   if (!workspace) throw new Error('useWorkspace needs a WorkspaceProvider (the /w/[ws] layout)');

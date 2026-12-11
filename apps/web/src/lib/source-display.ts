@@ -1,4 +1,4 @@
-import { CHANNEL_CATALOG, type Channel, type FORUM_SITES, type Source } from '@gomfeed/contracts';
+import { CHANNEL_CATALOG, type Channel, type FORUM_SITES, type SocialPlatform, type Source } from '@gomfeed/contracts';
 import { useTranslations } from 'next-intl';
 import { useCallback } from 'react';
 
@@ -21,6 +21,9 @@ const FORUM_NAME = { otofun: 'OTOFUN', voz: 'VOZ' } as const satisfies Record<(t
 
 /** A channel's name: a network's own spelling ("Facebook", "YouTube"), or `forum`, the reader's word for the forums. */
 export const channelName = (channel: Channel, forum: string): string => (channel === 'forum' ? forum : BRAND_NAME[channel]);
+
+/** A social network's name as the network spells it, for an account's or a budget's `platform`. */
+export const platformName = (platform: SocialPlatform): string => BRAND_NAME[platform];
 
 /**
  * A channel's name in the reader's words: a network's own spelling, and "Diễn đàn" / "Forum" for

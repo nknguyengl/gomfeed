@@ -238,8 +238,10 @@ describe('LeadDecision', () => {
     await waitFor(() => expect(button('Duyệt').disabled).toBe(false));
     await user.click(button('Duyệt'));
     const alert = await detail().findByText(/không còn lượt đăng trống trong 24 giờ tới/);
-    expect(alert.textContent).toContain('(Mã: BUDGET_EXHAUSTED)');
+    expect(alert.textContent).not.toMatch(/BUDGET_EXHAUSTED|\(Mã:/);
     expect(alert.textContent).not.toContain('No slot left');
+    await user.click(detail().getByRole('button', { name: 'Chi tiết' }));
+    expect(detail().getByText('Mã lỗi: BUDGET_EXHAUSTED')).toBeTruthy();
   });
 
   it('skips a lead with the reason given', async () => {
@@ -489,7 +491,7 @@ describe('LeadDecision', () => {
       });
       const user = userEvent.setup();
       renderWithApp(<LeadsScreen ws={WS} />, { fetcher, searchParams: `?lead=${FREE.id}` });
-      await detail().findByText(/Hệ thống không đăng lên tiktok/);
+      await detail().findByText(/Hệ thống không đăng lên TikTok/);
       expect(detail().queryByRole('button', { name: 'Duyệt' })).toBeNull();
       expect(detail().queryByRole('button', { name: 'Đăng tay' })).toBeNull();
       expect(detail().getByRole('link', { name: 'Mở bài viết' }).getAttribute('href')).toBe(FREE.item.url);

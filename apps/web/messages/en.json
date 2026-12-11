@@ -766,7 +766,7 @@
       "aMember": "A member",
       "postAs": "Post as",
       "accountsLoading": "Loading accounts…",
-      "accountsFailed": "Could not load your accounts: {error}",
+      "accountsFailed": "Could not load your accounts. {error}",
       "noAccount": "You have no {channel} account to post with.",
       "noAccountManual": "You have no {channel} account for Gom Feed to post with. Copy the draft, post it on the post yourself, then mark it posted.",
       "handOnly": "Gom Feed does not post on {channel}. Copy the draft, comment on the post yourself, then mark it posted.",
@@ -1085,15 +1085,14 @@
   "errors": {
     "title": "Could not load the data",
     "code": "Error code: {code}",
-    "load": "Gom Feed could not answer. Try again in a moment.",
-    "unknown": "Request failed",
+    "load": "Gomfeed could not answer. Try again in a moment.",
     "forbiddenTitle": "No access",
     "forbidden": "You do not have access to this page.",
     "home": "Go home",
     "codes": {
       "NEED_SETUP": {
         "short": "Needs setup",
-        "text": "This part is not set up yet, so it cannot run. Check the settings, or tell Gom Feed if you are not sure what is missing."
+        "text": "This part is not set up yet, so it cannot run. Check the settings, or ask whoever set up Gomfeed for you if you are not sure what is missing."
       },
       "NEED_LOGIN": {
         "short": "Sign in again",
@@ -1109,7 +1108,7 @@
       },
       "UPSTREAM_BROKEN": {
         "short": "Source page changed",
-        "text": "The source page changed how it shows posts, so it cannot be read yet. Gom Feed will fix it and retry."
+        "text": "The source page changed how it shows posts, so it cannot be read yet. The next run reads it again; if it keeps failing, tell whoever set up Gomfeed for you."
       },
       "TIMEOUT": {
         "short": "Timed out",
@@ -1137,7 +1136,7 @@
       },
       "AGENT_OFFLINE": {
         "short": "Agent not connected",
-        "text": "No connected agent can do this. Open the Gom Feed app on your computer and try again."
+        "text": "No connected agent can do this. Open the Gomfeed app on your computer and try again."
       },
       "WRITES_OFF": {
         "short": "Posting off on the agent",
@@ -1149,7 +1148,7 @@
       },
       "VERSION_TOO_OLD": {
         "short": "Agent needs an update",
-        "text": "This agent version is too old. Update the Gom Feed app on your computer to go on."
+        "text": "This agent version is too old. Update the Gomfeed app on your computer to go on."
       },
       "FORBIDDEN": {
         "short": "Not allowed",
@@ -1157,7 +1156,7 @@
       },
       "WORKSPACE_LLM_DISABLED": {
         "short": "System model in use",
-        "text": "Gom Feed runs every workspace on its own AI model, so a workspace model cannot be set."
+        "text": "Gomfeed runs every workspace on its own AI model, so a workspace model cannot be set."
       },
       "BUDGET_EXHAUSTED": {
         "short": "No posting slot left",
@@ -1173,15 +1172,15 @@
       },
       "BUSY": {
         "short": "System busy",
-        "text": "The system is busy. Try again in a moment."
+        "text": "Gomfeed could not be reached, or it is busy. Check the connection and try again in a moment."
       },
       "INTERNAL": {
         "short": "System error",
-        "text": "Something went wrong on the Gom Feed side. Try again later; if it keeps failing, tell Gom Feed the error code."
+        "text": "Something went wrong in Gomfeed. Try again later; if it keeps failing, open Details and send them to whoever set up Gomfeed for you."
       },
       "SITE_READING_DISABLED": {
         "short": "Website reading off",
-        "text": "Gom Feed does not read websites yet. Describe the business in words instead of a link."
+        "text": "Gomfeed does not read websites yet. Describe the business in words instead of a link."
       },
       "URL_BLOCKED": {
         "short": "Link cannot be read",
@@ -1220,7 +1219,19 @@
       "short": "Error",
       "text": "Something went wrong. Try again in a moment."
     },
-    "withCode": "{text} (Code: {code})"
+    "details": {
+      "show": "Details",
+      "code": "Error code: {code}",
+      "status": "HTTP status: {status}",
+      "detail": "Original message: {detail}",
+      "time": "Time: {time}",
+      "page": "Page: {page}",
+      "copy": "Copy details",
+      "copied": "Details copied",
+      "copyFailed": "Could not copy. The browser does not allow copying on this page.",
+      "helpIssues": "If it keeps happening, send these details to whoever set up Gomfeed for you, or <link>report it on GitHub</link>.",
+      "helpSupport": "If it keeps happening, send these details to whoever set up Gomfeed for you, or <link>contact support</link>."
+    }
   },
   "notFound": {
     "title": "Page not found",
@@ -1293,7 +1304,7 @@
       "backToList": "Back to your workspaces"
     },
     "signOut": "Sign out",
-    "signOutFailed": "Sign-out failed: {message}",
+    "signOutFailed": "Sign-out failed. {message}",
     "invite": {
       "title": "Invitation",
       "loading": "Loading the invitation…",
@@ -1330,7 +1341,22 @@
     "errors": {
       "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL": "This email already has an account. Sign in or use another email.",
       "INVALID_EMAIL_OR_PASSWORD": "Wrong email or password",
-      "TOO_MANY_REQUESTS": "Too many attempts. Wait a moment and try again."
+      "TOO_MANY_REQUESTS": "Too many attempts. Wait a moment and try again.",
+      "USER_ALREADY_EXISTS": "This email already has an account. Sign in or use another email.",
+      "INVALID_EMAIL": "This email is not valid. Check it and try again.",
+      "PASSWORD_TOO_SHORT": "The password is too short. Use at least 8 characters.",
+      "PASSWORD_TOO_LONG": "The password is too long. Use at most 128 characters.",
+      "INVALID_TOKEN": "This link no longer works. Ask for a new one.",
+      "TOKEN_EXPIRED": "This link has expired. Ask for a new one.",
+      "USER_IS_ALREADY_A_MEMBER_OF_THIS_ORGANIZATION": "This person is already a member of the workspace.",
+      "USER_IS_ALREADY_INVITED_TO_THIS_ORGANIZATION": "This email already has a pending invitation. See the invitations list.",
+      "INVITATION_NOT_FOUND": "This invitation was not found. It may have been cancelled or expired; ask for a new one.",
+      "YOU_ARE_NOT_THE_RECIPIENT_OF_THE_INVITATION": "This invitation is for another email. Sign in with the invited email.",
+      "ORGANIZATION_ALREADY_EXISTS": "This name clashes with another workspace. Try again, or change the name a little.",
+      "ORGANIZATION_SLUG_ALREADY_TAKEN": "This name clashes with another workspace. Try again, or change the name a little.",
+      "ORGANIZATION_MEMBERSHIP_LIMIT_REACHED": "The workspace has reached its member limit.",
+      "INVITATION_LIMIT_REACHED": "The invitation limit is reached. Cancel some old invitations and try again.",
+      "YOU_CANNOT_LEAVE_THE_ORGANIZATION_AS_THE_ONLY_OWNER": "You are the only owner, so you cannot leave yet. Make someone else an owner first."
     },
     "social": {
       "continueWith": "Continue with {provider}",
@@ -1389,7 +1415,7 @@
       "action": "Rotate",
       "named": "Rotate {hostname}",
       "done": "{hostname} switches to a new secret on its next poll",
-      "failed": "Could not rotate the key of {hostname}: {error}"
+      "failed": "Could not rotate the key of {hostname}. {error}"
     },
     "revoke": {
       "action": "Revoke",
@@ -1413,6 +1439,12 @@
       "noneMatch": "No job matches the filters.",
       "job": "Job",
       "kind": "Kind",
+      "kinds": {
+        "readFeed": "Read a feed",
+        "writeComment": "Post a comment",
+        "verifyComment": "Check a comment",
+        "readReplies": "Read replies"
+      },
       "state": "State",
       "agent": "Agent",
       "profile": "Profile",
@@ -1885,7 +1917,7 @@
     "markSeenNamed": "Mark the reply by {author} seen",
     "markUpTo": "Seen up to here",
     "markUpToNamed": "Mark the reply from {author} and every older one seen",
-    "seenFailed": "Could not mark seen: {error}",
+    "seenFailed": "Could not mark seen. {error}",
     "marked": "{count, plural, one {Marked # reply seen} other {Marked # replies seen}}",
     "new": "New",
     "seen": "Seen",

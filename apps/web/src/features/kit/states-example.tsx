@@ -43,7 +43,7 @@ export function StatesExample() {
           {t('common.retry')}
         </Button>
       </div>
-      <ErrorState message={t('kit.states.errorMessage')} code="agent_offline" onRetry={() => toast(t('common.retry'))} />
+      <ErrorState message={t('kit.states.errorMessage')} details={{ code: 'AGENT_OFFLINE', status: 409, detail: 'No agent is online for this account' }} onRetry={() => toast(t('common.retry'))} />
     </div>
   );
 }

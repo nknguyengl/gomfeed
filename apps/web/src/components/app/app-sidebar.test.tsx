@@ -22,7 +22,7 @@ vi.mock('next/navigation', () => ({
 const push = vi.hoisted(() => vi.fn());
 vi.mock('@/i18n/actions', () => ({ setLocale: vi.fn() }));
 const signOut = vi.hoisted(() => vi.fn());
-vi.mock('@/lib/auth-client', () => ({ authClient: { signOut }, authError: (_: unknown, fallback: string) => new Error(fallback) }));
+vi.mock('@/lib/auth-client', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/auth-client')>()), authClient: { signOut } }));
 const hardNavigate = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/hard-navigate', async (importOriginal) => ({ ...(await importOriginal<object>()), hardNavigate }));
 
@@ -233,7 +233,13 @@ describe('AppSidebar', () => {
     renderSidebar(1440);
     await user.click(screen.getByRole('button', { name: new RegExp(TEST_WORKSPACE.memberName) }));
     await user.click(await screen.findByRole('menuitem', { name: 'Đăng xuất' }));
-    await vi.waitFor(() => expect(toastError).toHaveBeenCalledWith(expect.stringContaining('Đăng xuất không thành công')));
+    await vi.waitFor(() =>
+      expect(toastError).toHaveBeenCalledWith(
+        'Đăng xuất không thành công. Có lỗi phía Gomfeed. Thử lại sau; nếu vẫn lỗi, mở Chi tiết và gửi cho người cài Gomfeed cho bạn.',
+        // The code stays out of the sentence; the toast's action copies it for a report.
+        expect.objectContaining({ action: expect.objectContaining({ label: 'Sao chép chi tiết' }) }),
+      ),
+    );
     expect(hardNavigate).not.toHaveBeenCalled();
   });
 

@@ -20,14 +20,16 @@ import { Button } from '@/components/ui/button';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { Input } from '@/components/ui/input';
 import { useHubFetcher, useNow } from '@/data/data-source-context';
-import { errorCodeOf, isHubError } from '@/data/hub/errors';
+import { isHubError } from '@/data/hub/errors';
 import { artifactUrl, resolveUnknownPost, verifyUnknownPost } from '@/data/hub/outreach';
 import { leadCountsQuery, outreachKey, unknownPostsQuery, wsKey } from '@/data/queries';
-import { useDescribeError } from '@/lib/describe-error';
+import { errorDetailsOf, useDescribeError } from '@/lib/describe-error';
+import { useErrorToast } from '@/lib/use-error-toast';
 import { formatDateTime } from '@/lib/format';
 import { useCan } from '@/lib/permissions';
 import { isWebUrl } from '@/lib/web-url';
 import { useWorkspace } from '@/providers/workspace-provider';
+import { platformName } from '@/lib/source-display';
 
 import { useWorkspaceMembers } from '../leads/lead-members';
 import { useApproverName } from './outreach-labels';
@@ -78,12 +80,12 @@ function UnknownCard({ ws, item, approver, canDecide, onDecide }: UnknownCardPro
   const now = useNow();
   const fetcher = useHubFetcher();
   const qc = useQueryClient();
-  const describe = useDescribeError();
+  const errorToast = useErrorToast();
   const { post } = item;
   const verify = useMutation({
     mutationFn: () => verifyUnknownPost(fetcher, ws, post.jobId),
     onSuccess: () => toast(t('checkQueued')),
-    onError: (error) => toast(describe(error)),
+    onError: (error) => errorToast(error),
     onSettled: () => void qc.invalidateQueries({ queryKey: outreachKey(ws) }, { cancelRefetch: false }),
   });
   const checking = verify.isPending || (item.latestVerify !== null && CHECK_RUNNING.includes(item.latestVerify.state));
@@ -95,7 +97,7 @@ function UnknownCard({ ws, item, approver, canDecide, onDecide }: UnknownCardPro
         <StatusBadge tone="warn">{t('title')}</StatusBadge>
         <ChannelChip channel={post.platform} />
         <b className="font-semibold">{account}</b>
-        <span className="text-muted-foreground text-xs">{t('meta', { platform: post.platform, attempt: post.attempt, approver: approver(post.approvedBy) })}</span>
+        <span className="text-muted-foreground text-xs">{t('meta', { platform: platformName(post.platform), attempt: post.attempt, approver: approver(post.approvedBy) })}</span>
       </div>
       <dl className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 text-xs">
         <span className="flex items-center gap-1">
@@ -237,7 +239,7 @@ export function UnknownPosts({ ws }: { ws: string }) {
   };
 
   let body;
-  if (query.isError) body = <ErrorState message={te('load')} code={errorCodeOf(query.error)} onRetry={() => void query.refetch()} />;
+  if (query.isError) body = <ErrorState message={te('load')} details={errorDetailsOf(query.error)} onRetry={() => void query.refetch()} />;
   else if (!query.data) body = <TableSkeleton rows={3} />;
   else if (!query.data.items.length) {
     body = (
@@ -279,6 +281,7 @@ export function UnknownPosts({ ws }: { ws: string }) {
         confirmLabel={t(`${copy}.confirm`)}
         pending={resolve.isPending}
         error={error}
+        errorDetails={errorDetailsOf(resolve.error)}
         onConfirm={confirm}
       >
         {decision?.outcome === 'posted' ? (

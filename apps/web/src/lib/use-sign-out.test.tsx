@@ -46,4 +46,14 @@ describe('useSignOut', () => {
     expect(result.current.error).toBeInstanceOf(HubError);
     expect(hardNavigate).not.toHaveBeenCalled();
   });
+
+  it('calls a sign-out that never reached the hub unreachable, not the browser message', async () => {
+    signOut.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    const { result } = renderHook(() => useSignOut(), { wrapper });
+    act(() => result.current.mutate());
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.error).toBeInstanceOf(HubError);
+    expect(result.current.error).toMatchObject({ status: 0, code: 'BUSY' });
+    expect(hardNavigate).not.toHaveBeenCalled();
+  });
 });

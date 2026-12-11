@@ -109,7 +109,11 @@ describe('IndustryPicker', () => {
     renderWithApp(<LeadSettingsForm ws={WS} />, { fetcher: hub({ 'POST /industries/suggest/stream': limited }) });
     await describeBox();
     await user.click(screen.getByRole('button', { name: 'Gợi ý ngành' }));
-    expect((await screen.findByRole('alert')).textContent).toContain('Đợi một lát rồi thử lại. (Mã: RATE_LIMITED)');
+    const alert = within(await screen.findByRole('alert'));
+    expect(alert.getByText('Có quá nhiều lượt trong thời gian ngắn. Đợi một lát rồi thử lại.')).toBeTruthy();
+    expect(screen.queryByText(/RATE_LIMITED|Ten suggestions/)).toBeNull();
+    await user.click(alert.getByRole('button', { name: 'Chi tiết' }));
+    expect(alert.getByText('Mã lỗi: RATE_LIMITED')).toBeTruthy();
   });
 
   it('shows the industry but offers no suggestion without lead:configure', async () => {

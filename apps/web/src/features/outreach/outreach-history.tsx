@@ -17,7 +17,6 @@ import { RelativeTime } from '@/components/app/relative-time';
 import { StatusBadge } from '@/components/app/status-badge';
 import { DataTableColumnHeader } from '@/components/data-table/data-table-column-header';
 import { useHubFetcher, useNow } from '@/data/data-source-context';
-import { errorCodeOf } from '@/data/hub/errors';
 import { accountsQuery, outreachPostsQuery } from '@/data/queries';
 import { useDataTable } from '@/hooks/use-data-table';
 import type { DataTableFeatures } from '@/lib/data-table-features';
@@ -25,6 +24,8 @@ import { OUTREACH_HISTORY_TABLE } from '@/lib/search-params';
 import { useHubTableQuery } from '@/lib/use-table-extra-filters';
 import { isWebUrl } from '@/lib/web-url';
 import { useWorkspace } from '@/providers/workspace-provider';
+import { errorDetailsOf } from '@/lib/describe-error';
+import { platformName } from '@/lib/source-display';
 
 import { useWorkspaceMembers } from '../leads/lead-members';
 import { PostStateBadge, useApproverName } from './outreach-labels';
@@ -54,7 +55,7 @@ export function OutreachHistory({ ws }: { ws: string }) {
   const accountId = typeof hubQuery.accountId === 'string' ? hubQuery.accountId : null;
 
   const accountOptions = useMemo(() => {
-    const options = (accounts ?? []).map((account) => ({ value: account.id as string, label: t('history.accountOption', { handle: account.handle, platform: account.platform }) }));
+    const options = (accounts ?? []).map((account) => ({ value: account.id as string, label: t('history.accountOption', { handle: account.handle, platform: platformName(account.platform) }) }));
     // An account from a link that is not in the list (removed, or the list still loading) keeps a choice of its own.
     if (accountId && !options.some((option) => option.value === accountId)) options.push({ value: accountId, label: t('history.removedAccount') });
     return options;
@@ -178,7 +179,7 @@ export function OutreachHistory({ ws }: { ws: string }) {
   return (
     <Panel>
       {query.isError && !page ? (
-        <ErrorState message={te('load')} code={errorCodeOf(query.error)} onRetry={() => void query.refetch()} />
+        <ErrorState message={te('load')} details={errorDetailsOf(query.error)} onRetry={() => void query.refetch()} />
       ) : (
         <AppDataTable
           table={table}

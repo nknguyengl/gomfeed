@@ -2,7 +2,7 @@
 
 import { useMutation } from '@tanstack/react-query';
 
-import { authClient, authError } from './auth-client';
+import { authClient, authError, reachAuth } from './auth-client';
 import { hardNavigate, loginHref } from './hard-navigate';
 
 /**
@@ -14,7 +14,7 @@ import { hardNavigate, loginHref } from './hard-navigate';
 export function useSignOut(next?: string) {
   return useMutation({
     mutationFn: async () => {
-      const { error } = await authClient.signOut();
+      const { error } = await reachAuth(() => authClient.signOut());
       if (error) throw authError(error, 'Sign-out failed');
     },
     onSuccess: () => {

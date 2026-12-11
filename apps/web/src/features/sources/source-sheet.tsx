@@ -20,7 +20,7 @@ import { Sheet, SheetClose, SheetContent, SheetDescription, SheetFooter, SheetHe
 import { useHubFetcher } from '@/data/data-source-context';
 import { createSource, updateSource } from '@/data/hub/sources';
 import { accountsQuery, sourcesKey, sourcesQuery } from '@/data/queries';
-import { useDescribeError } from '@/lib/describe-error';
+import { type ErrorDetails, errorDetailsOf, useDescribeError } from '@/lib/describe-error';
 import { useCan } from '@/lib/permissions';
 import { sourcesSearchParams } from '@/lib/search-params';
 import { sourceChip, sourceTarget, useChannelLabel, useChannelName, useSourceName } from '@/lib/source-display';
@@ -141,7 +141,7 @@ function ScheduleFields({ values, errors, onChange }: { values: Pick<SourceDraft
 }
 
 /** `pending`: the save is running (the submit shows it and takes no second submit); `unchanged`: nothing to save. */
-function SheetForm({ onSubmit, error, submitLabel, pending, unchanged = false, children }: { onSubmit: () => void; error: string | null; submitLabel: string; pending: boolean; unchanged?: boolean; children: ReactNode }) {
+function SheetForm({ onSubmit, error, errorDetails, submitLabel, pending, unchanged = false, children }: { onSubmit: () => void; error: string | null; errorDetails?: ErrorDetails | undefined; submitLabel: string; pending: boolean; unchanged?: boolean; children: ReactNode }) {
   const tc = useTranslations('common');
   return (
     <form
@@ -153,7 +153,7 @@ function SheetForm({ onSubmit, error, submitLabel, pending, unchanged = false, c
       className="flex min-h-0 flex-1 flex-col"
     >
       <FieldGroup className="flex-1 overflow-y-auto p-4">
-        {error ? <FormAlert>{error}</FormAlert> : null}
+        {error ? <FormAlert details={errorDetails}>{error}</FormAlert> : null}
         {children}
       </FieldGroup>
       <SheetFooter className="flex-row justify-end border-t">
@@ -198,7 +198,7 @@ function AddSourceForm({ ws, via, accounts, onDone }: { ws: string; via: 'accoun
   };
 
   return (
-    <SheetForm onSubmit={submit} error={create.error ? describe(create.error) : null} submitLabel={t('add.submit')} pending={create.isPending}>
+    <SheetForm onSubmit={submit} error={create.error ? describe(create.error) : null} errorDetails={errorDetailsOf(create.error)} submitLabel={t('add.submit')} pending={create.isPending}>
       <FormField label={t('add.kind')} error={issue(errors.action)}>
         {(control) => (
           <OptionSelect
@@ -291,7 +291,7 @@ function EditSourceForm({ ws, source, accounts, onDone }: { ws: string; source: 
         setErrors(result.ok ? {} : result.errors);
         if (result.ok && result.patch) save.mutate(result.patch);
       }}
-      error={save.error ? describe(save.error) : null}
+      error={save.error ? describe(save.error) : null} errorDetails={errorDetailsOf(save.error)}
       submitLabel={t('edit.submit')}
       pending={save.isPending}
       unchanged={result.ok && result.patch === null}

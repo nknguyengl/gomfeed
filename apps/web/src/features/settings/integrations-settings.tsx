@@ -38,8 +38,9 @@ import {
   saveZaloIntegration,
 } from '@/data/hub/integrations';
 import { discordIntegrationQuery, memberLinksQuery, telegramIntegrationQuery, zaloIntegrationQuery } from '@/data/queries';
-import { useDescribeError } from '@/lib/describe-error';
+import { errorDetailsOf, useDescribeError } from '@/lib/describe-error';
 import { BOT_STATUS_TONE, SWITCH_TONE } from '@/lib/status-tone';
+import { UserFacingError } from '@/lib/user-facing-error';
 
 type StatusKey = 'running' | 'tokenRejected' | 'quota' | 'telegram.conflict' | 'discord.noGuild';
 
@@ -128,7 +129,7 @@ function DisconnectButton({ title, body, pending, error, onConfirm, onClose }: {
         confirmLabel={t('disconnect')}
         danger
         pending={pending}
-        error={error ? describe(error) : null}
+        error={error ? describe(error) : null} errorDetails={errorDetailsOf(error)}
         // Closed once the bot is gone; a refusal stays in the dialog.
         onConfirm={() => void onConfirm().then(() => setOpen(false), () => undefined)}
       />
@@ -173,7 +174,7 @@ function TelegramBot({ ws, bot }: { ws: string; bot: TelegramIntegration }) {
   const save = async (value: string) => {
     const token = TelegramBotToken.safeParse(value.trim());
     // A thrown error is shown by the field, which has already cleared the input.
-    if (!token.success) throw new Error(t('tokenInvalid'));
+    if (!token.success) throw new UserFacingError(t('tokenInvalid'));
     try {
       await put.mutateAsync({ ws, token: token.data });
     } finally {
@@ -243,9 +244,9 @@ function DiscordBot({ ws, bot }: { ws: string; bot: DiscordIntegration }) {
   const save = async (value: string) => {
     // A thrown error is shown by the token field, which has already cleared the input.
     const guild = DiscordSnowflake.safeParse(guildId.trim());
-    if (!guild.success) throw new Error(t('discord.guildInvalid'));
+    if (!guild.success) throw new UserFacingError(t('discord.guildInvalid'));
     const token = DiscordBotToken.safeParse(value.trim());
-    if (!token.success) throw new Error(t('tokenInvalid'));
+    if (!token.success) throw new UserFacingError(t('tokenInvalid'));
     try {
       await put.mutateAsync({ ws, token: token.data, guildId: guild.data });
     } finally {
@@ -340,7 +341,7 @@ function ZaloBot({ ws, bot }: { ws: string; bot: ZaloIntegration }) {
   const save = async (value: string) => {
     const token = ZaloBotToken.safeParse(value.trim());
     // A thrown error is shown by the field, which has already cleared the input.
-    if (!token.success) throw new Error(t('tokenInvalid'));
+    if (!token.success) throw new UserFacingError(t('tokenInvalid'));
     try {
       await put.mutateAsync({ ws, token: token.data });
     } finally {

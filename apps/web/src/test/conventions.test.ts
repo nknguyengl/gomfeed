@@ -108,6 +108,30 @@ describe('UI code conventions', () => {
     expect(offenders(/from ['"](@\/test\/|[^'"]*\/test\/|[^'"]*fixtures)/, APP_FILES)).toEqual([]);
   });
 
+  it('never shows an error\'s own message on screen, only its plain sentence', () => {
+    // A form field's message is the schema's, written in the reader's language; strip those first.
+    const allowed = new Set([
+      // Operators read the hub's own words next to the plain sentence.
+      'features/admin/admin-error.ts',
+      // The model provider's answer to a key test, read by whoever entered the key.
+      'features/settings/llm-providers-table.tsx',
+      // An ActionError's message is a sentence the screen built from the catalog.
+      'features/sources/source-card.tsx',
+    ]);
+    const raw = /\.message\}|\berror\??\.message\b/;
+    const found = FILES.filter(({ file }) => !allowed.has(file)).flatMap(({ file, text }) =>
+      text.split('\n').flatMap((line, i) => {
+        const rest = line.replace(/\berrors\.\w+\??\.message\b/g, '');
+        return raw.test(rest) ? [`${file}:${i + 1}  ${line.trim()}`] : [];
+      }),
+    );
+    expect(found).toEqual([]);
+  });
+
+  it('never appends a code to an error\'s sentence', () => {
+    expect(offenders(/\bwithCode\b/, APP_FILES)).toEqual([]);
+  });
+
   // What reads a source is ours to know: the app says how a source is read, never with what.
   it('never names the reader behind a source, in code or in copy', () => {
     const reader = /rsshub|opencli/i;

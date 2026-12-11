@@ -7,6 +7,7 @@ import { useTransition } from 'react';
 import { ErrorState } from '@/components/app/error-state';
 import { LinkButton } from '@/components/app/link-button';
 import { isHubError } from '@/data/hub/errors';
+import { errorDetailsOf } from '@/lib/describe-error';
 
 /**
  * A segment that threw while rendering. A FORBIDDEN from the browser says so; anything else (a
@@ -24,7 +25,7 @@ export function RouteError({ error, reset }: { error: Error; reset: () => void }
       reset();
     });
   return (
-    <ErrorState message={t('load')} code={isHubError(error) ? error.code : undefined} onRetry={pending ? undefined : retry}>
+    <ErrorState message={t('load')} details={errorDetailsOf(error)} onRetry={pending ? undefined : retry}>
       <LinkButton variant="ghost" href="/app">
         {t('home')}
       </LinkButton>

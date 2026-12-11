@@ -10,12 +10,12 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useHubFetcher } from '@/data/data-source-context';
-import { errorCodeOf } from '@/data/hub/errors';
 import { sourceRunsQuery } from '@/data/queries';
 import { useErrorText } from '@/lib/error-text';
 import { formatDateTime } from '@/lib/format';
 import { useSourceName } from '@/lib/source-display';
 import { RUN_OUTCOME_TONE } from '@/lib/status-tone';
+import { errorDetailsOf } from '@/lib/describe-error';
 
 /** A failed run as a pill with a short label; the sentence and the raw code are in its tooltip. */
 export function RunErrorBadge({ code }: { code: string }) {
@@ -68,7 +68,7 @@ export function RunOutcome({ run }: { run: SourceRun }) {
 function RunsList({ ws, sourceId }: { ws: string; sourceId: string }) {
   const t = useTranslations();
   const query = useQuery(sourceRunsQuery(useHubFetcher(), ws, sourceId));
-  if (query.isError) return <ErrorState message={t('errors.load')} code={errorCodeOf(query.error)} onRetry={() => void query.refetch()} />;
+  if (query.isError) return <ErrorState message={t('errors.load')} details={errorDetailsOf(query.error)} onRetry={() => void query.refetch()} />;
   if (!query.data) {
     return (
       <div className="flex flex-col gap-2" aria-busy="true">

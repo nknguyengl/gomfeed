@@ -22,8 +22,12 @@ describe('RouteError', () => {
   it('offers a retry that renders the segment again on the server too', async () => {
     const reset = vi.fn();
     renderWithApp(<RouteError error={new HubError(503, 'BUSY', 'down')} reset={reset} />);
-    expect(screen.getByText(/BUSY/)).toBeTruthy();
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Thử lại' }));
+    // The code is a detail for a report, folded away from the sentence.
+    expect(screen.queryByText(/BUSY/)).toBeNull();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Chi tiết' }));
+    expect(screen.getByText('Mã lỗi: BUSY')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Thử lại' }));
     expect(refresh).toHaveBeenCalledOnce();
     expect(reset).toHaveBeenCalledOnce();
   });

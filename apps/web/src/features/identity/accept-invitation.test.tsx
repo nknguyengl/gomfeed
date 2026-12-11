@@ -8,7 +8,7 @@ import { renderWithApp } from '@/test/render';
 import { AcceptInvitation } from './accept-invitation';
 
 const invites = vi.hoisted(() => ({ getInvitation: vi.fn(), acceptInvitation: vi.fn(), rejectInvitation: vi.fn() }));
-vi.mock('@/lib/auth-client', () => ({ workspaceAuth: invites, authClient: { signOut: vi.fn() } }));
+vi.mock('@/lib/auth-client', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/auth-client')>()), workspaceAuth: invites, authClient: { signOut: vi.fn() } }));
 const push = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 

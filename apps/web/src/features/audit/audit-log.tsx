@@ -14,11 +14,10 @@ import { Panel } from '@/components/app/panel';
 import { DataTableColumnHeader } from '@/components/data-table/data-table-column-header';
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { useHubFetcher } from '@/data/data-source-context';
-import { errorCodeOf } from '@/data/hub/errors';
 import { auditQuery } from '@/data/queries';
 import { useDataTable } from '@/hooks/use-data-table';
 import type { DataTableFeatures } from '@/lib/data-table-features';
-import { useDescribeError } from '@/lib/describe-error';
+import { errorDetailsOf, useDescribeError } from '@/lib/describe-error';
 import { formatDateTime } from '@/lib/format';
 import { AUDIT_TABLE } from '@/lib/search-params';
 import { useHubTableQuery } from '@/lib/use-table-extra-filters';
@@ -114,7 +113,7 @@ export function AuditLog({ ws }: { ws: string }) {
   return (
     <Panel>
       {query.isError && !page ? (
-        <ErrorState title={t('loadFailed')} message={describe(query.error)} code={errorCodeOf(query.error)} onRetry={() => void query.refetch()} />
+        <ErrorState title={t('loadFailed')} message={describe(query.error)} details={errorDetailsOf(query.error)} onRetry={() => void query.refetch()} />
       ) : (
         <AppDataTable
           table={table}

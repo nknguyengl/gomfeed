@@ -7,7 +7,7 @@ import { type FormEvent, useState } from 'react';
 import { toast } from 'sonner';
 
 import { ChannelChip } from '@/components/app/channel-chip';
-import { FormAlert } from '@/components/app/form-alert';
+import { ErrorAlert, FormAlert } from '@/components/app/form-alert';
 import { FormField } from '@/components/app/form-field';
 import { OptionSelect } from '@/components/app/option-select';
 import { Button } from '@/components/ui/button';
@@ -114,7 +114,7 @@ export function BulkAssignDialog({ ws, accounts: checked, onClose, onAssigned }:
                   )}
                 </FormField>
               )}
-              {assign.error ? <FormAlert>{describe(assign.error)}</FormAlert> : null}
+              {assign.error ? <ErrorAlert error={assign.error} /> : null}
             </FieldGroup>
             <DialogFooter>
               <DialogClose render={<Button type="button" variant="outline" disabled={assign.isPending} />}>{tc('cancel')}</DialogClose>

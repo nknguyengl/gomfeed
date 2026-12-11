@@ -7,7 +7,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
-import { FormAlert } from '@/components/app/form-alert';
+import { ErrorAlert, FormAlert } from '@/components/app/form-alert';
 import { FormField } from '@/components/app/form-field';
 import { OptionSelect } from '@/components/app/option-select';
 import { QueryState } from '@/components/app/query-state';
@@ -122,7 +122,7 @@ function OutreachSettingsFields({ ws, settings, accounts }: { ws: string; settin
             submit();
           }}
         >
-          {save.error ? <FormAlert>{describe(save.error)}</FormAlert> : null}
+          {save.error ? <ErrorAlert error={save.error} /> : null}
           <FieldSet disabled={!canEdit} className="min-w-0 gap-5">
             <div role="group" aria-label={t('hoursLabel')} className="flex flex-col gap-2">
               <span className="text-sm font-medium">{t('hours')}</span>

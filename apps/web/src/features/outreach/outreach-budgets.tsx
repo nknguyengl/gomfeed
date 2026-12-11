@@ -13,7 +13,7 @@ import { ConfirmDialog } from '@/components/app/confirm-dialog';
 import { AppDataTable } from '@/components/app/data-table/app-data-table';
 import { TableToolbar } from '@/components/app/data-table/table-toolbar';
 import { ErrorState } from '@/components/app/error-state';
-import { FormAlert } from '@/components/app/form-alert';
+import { ErrorAlert, FormAlert } from '@/components/app/form-alert';
 import { FormField } from '@/components/app/form-field';
 import { Panel } from '@/components/app/panel';
 import { StatusBadge } from '@/components/app/status-badge';
@@ -23,17 +23,17 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { Input } from '@/components/ui/input';
 import { useHubFetcher, useNow } from '@/data/data-source-context';
-import { errorCodeOf } from '@/data/hub/errors';
 import { updateOutreachBudget } from '@/data/hub/outreach';
 import { outreachBudgetsTableQuery, outreachKey } from '@/data/queries';
 import { useDataTable } from '@/hooks/use-data-table';
 import type { DataTableFeatures } from '@/lib/data-table-features';
 import { hasHubFilters } from '@/lib/data-table-hub-query';
-import { useDescribeError } from '@/lib/describe-error';
+import { errorDetailsOf, useDescribeError } from '@/lib/describe-error';
 import { formatDateTime } from '@/lib/format';
 import { useCan } from '@/lib/permissions';
 import { OUTREACH_BUDGETS_TABLE } from '@/lib/search-params';
 import { useHubTableQuery } from '@/lib/use-table-extra-filters';
+import { platformName } from '@/lib/source-display';
 
 import {
   parseWriteLimits,
@@ -46,7 +46,7 @@ import {
 } from './write-limits';
 
 const NO_BUDGETS: OutreachBudget[] = [];
-const PLATFORM_OPTIONS = WRITE_PLATFORMS.map((value) => ({ value, label: value }));
+const PLATFORM_OPTIONS = WRITE_PLATFORMS.map((value) => ({ value, label: platformName(value) }));
 
 const isFuture = (at: string | null, now: number) => at !== null && Date.parse(at) > now;
 
@@ -120,11 +120,11 @@ function EditLimitsDialog({ ws, budget, onClose }: EditLimitsDialogProps) {
         if (!open && !save.isPending) onClose();
       }}
       title={t('title', { handle: budget.handle })}
-      description={t('defaults', { platform: budget.platform, limits: summary(DEFAULT_WRITE_LIMITS[budget.platform]) })}
+      description={t('defaults', { platform: platformName(budget.platform), limits: summary(DEFAULT_WRITE_LIMITS[budget.platform]) })}
       confirmLabel={t('submit')}
       pending={saving}
       busy={restoring}
-      error={save.error ? describe(save.error) : null}
+      error={save.error ? describe(save.error) : null} errorDetails={errorDetailsOf(save.error)}
       onConfirm={submit}
     >
       <div className="grid gap-3 sm:grid-cols-2">
@@ -300,7 +300,7 @@ export function OutreachBudgets({ ws }: { ws: string }) {
   });
 
   let body;
-  if (query.isError && !page) body = <ErrorState message={te('load')} code={errorCodeOf(query.error)} onRetry={() => void query.refetch()} />;
+  if (query.isError && !page) body = <ErrorState message={te('load')} details={errorDetailsOf(query.error)} onRetry={() => void query.refetch()} />;
   else if (page && page.total === 0 && !hasHubFilters(hubQuery))
     body = (
       <Empty>
@@ -319,7 +319,7 @@ export function OutreachBudgets({ ws }: { ws: string }) {
     <>
       {rampUp.error ? (
         <div className="mb-4">
-          <FormAlert>{describe(rampUp.error)}</FormAlert>
+          <ErrorAlert error={rampUp.error} />
         </div>
       ) : null}
       <Panel>

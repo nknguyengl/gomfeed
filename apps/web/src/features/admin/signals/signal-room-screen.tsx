@@ -8,8 +8,8 @@ import { ErrorState } from '@/components/app/error-state';
 import { StreamChip } from '@/components/app/live-chip';
 import { Button } from '@/components/ui/button';
 import { useNow } from '@/data/data-source-context';
-import { errorCodeOf } from '@/data/hub/errors';
 import { cn } from '@/lib/utils';
+import { errorDetailsOf } from '@/lib/describe-error';
 
 import { signalFontVariable } from './signal-font';
 import { SignalFlow } from './signal-flow';
@@ -52,7 +52,7 @@ export function SignalRoomScreen() {
       </>
     );
   } else if (error) {
-    body = <ErrorState message={t('loadFailed')} code={errorCodeOf(error)} onRetry={retry} />;
+    body = <ErrorState message={t('loadFailed')} details={errorDetailsOf(error)} onRetry={retry} />;
   } else {
     body = <RoomSkeleton />;
   }

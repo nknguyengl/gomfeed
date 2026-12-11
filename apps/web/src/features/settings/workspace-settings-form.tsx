@@ -8,7 +8,7 @@ import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
 
-import { FormAlert } from '@/components/app/form-alert';
+import { ErrorAlert, FormAlert } from '@/components/app/form-alert';
 import { FormField } from '@/components/app/form-field';
 import { QueryState } from '@/components/app/query-state';
 import { Button } from '@/components/ui/button';
@@ -83,7 +83,7 @@ function SettingsFields({ ws, settings }: { ws: string; settings: WorkspaceSetti
           <FieldGroup>
             {/* Field errors are not alerts: an alert here means the hub refused the save. */}
             {/* `defaultValue` puts the saved values in the server HTML; `values` only fills the form once it hydrated. */}
-            {save.error ? <FormAlert>{describe(save.error)}</FormAlert> : null}
+            {save.error ? <ErrorAlert error={save.error} /> : null}
             <FormField label={t('name')} error={errors.name?.message}>
               {(control) => <Input {...control} readOnly={!canEdit} autoComplete="off" defaultValue={settings.name} {...register('name')} />}
             </FormField>

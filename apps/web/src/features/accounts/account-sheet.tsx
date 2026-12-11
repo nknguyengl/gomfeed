@@ -20,9 +20,10 @@ import { Sheet, SheetClose, SheetContent, SheetDescription, SheetFooter, SheetHe
 import { useHubFetcher } from '@/data/data-source-context';
 import { createAccount, updateAccount } from '@/data/hub/accounts';
 import { accountsQuery, agentsQuery, wsKey } from '@/data/queries';
-import { useDescribeError } from '@/lib/describe-error';
+import { type ErrorDetails, errorDetailsOf, useDescribeError } from '@/lib/describe-error';
 import { useCan } from '@/lib/permissions';
 import { accountsSearchParams } from '@/lib/search-params';
+import { platformName } from '@/lib/source-display';
 
 import { assignmentOf, buildAccountPatch, type EditDraft, type EditErrors, TEXT_MAX } from './account-form';
 import { AssignmentPicker } from './assignment-picker';
@@ -30,10 +31,10 @@ import { GrantsList } from './grants-list';
 import { parseReadLimits, type ReadLimitsDraft, type ReadLimitsErrors, readLimitsDraftOf } from './read-limits';
 import { ReadLimitsFields } from './read-limits-fields';
 
-const PLATFORM_OPTIONS = SOCIAL_PLATFORMS.map((platform) => ({ value: platform, label: platform, icon: <BrandLogo name={platform} /> }));
+const PLATFORM_OPTIONS = SOCIAL_PLATFORMS.map((platform) => ({ value: platform, label: platformName(platform), icon: <BrandLogo name={platform} /> }));
 
 /** `pending`: the save is running (the submit shows it and takes no second submit); `unchanged`: nothing to save. */
-function SheetForm({ onSubmit, error, submitLabel, pending, unchanged = false, children }: { onSubmit: () => void; error: string | null; submitLabel: string; pending: boolean; unchanged?: boolean; children: ReactNode }) {
+function SheetForm({ onSubmit, error, errorDetails, submitLabel, pending, unchanged = false, children }: { onSubmit: () => void; error: string | null; errorDetails?: ErrorDetails | undefined; submitLabel: string; pending: boolean; unchanged?: boolean; children: ReactNode }) {
   const tc = useTranslations('common');
   return (
     <form
@@ -45,7 +46,7 @@ function SheetForm({ onSubmit, error, submitLabel, pending, unchanged = false, c
       className="flex min-h-0 flex-1 flex-col"
     >
       <FieldGroup className="flex-1 overflow-y-auto p-4">
-        {error ? <FormAlert>{error}</FormAlert> : null}
+        {error ? <FormAlert details={errorDetails}>{error}</FormAlert> : null}
         {children}
       </FieldGroup>
       <SheetFooter className="flex-row justify-end border-t">
@@ -139,7 +140,7 @@ function CreateAccountForm({ ws, onDone }: { ws: string; onDone: () => void }) {
         setErrors(result.ok ? {} : result.errors);
         if (result.ok) create.mutate(result.input);
       }}
-      error={create.error ? describe(create.error) : null}
+      error={create.error ? describe(create.error) : null} errorDetails={errorDetailsOf(create.error)}
       submitLabel={t('create.submit')}
       pending={create.isPending}
     >
@@ -185,7 +186,7 @@ function EditAccountForm({ ws, account, onDone }: { ws: string; account: SocialA
         setErrors(result.ok ? {} : result.errors);
         if (result.ok && result.patch) save.mutate(result.patch);
       }}
-      error={save.error ? describe(save.error) : null}
+      error={save.error ? describe(save.error) : null} errorDetails={errorDetailsOf(save.error)}
       submitLabel={t('edit.submit')}
       pending={save.isPending}
       unchanged={result.ok && result.patch === null}

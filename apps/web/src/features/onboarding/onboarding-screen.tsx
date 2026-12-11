@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 
-import { FormAlert } from '@/components/app/form-alert';
+import { ErrorAlert, FormAlert } from '@/components/app/form-alert';
 import { FormField } from '@/components/app/form-field';
 import { QueryState } from '@/components/app/query-state';
 import { Button } from '@/components/ui/button';
@@ -19,7 +19,7 @@ import { suggestIndustry, suggestIndustryForMe } from '@/data/hub/industries';
 import { leadSettingsQuery, meQuery, wsKey } from '@/data/queries';
 import { CreateWorkspaceForm } from '@/features/identity/create-workspace-form';
 import { workspaceAuth } from '@/lib/auth-client';
-import { useDescribeError } from '@/lib/describe-error';
+import { errorDetailsOf, useDescribeError } from '@/lib/describe-error';
 
 import { type BusinessInputValue, BusinessInput, type SuggestRequest } from './business-input';
 import { ConfirmProfile } from './confirm-profile';
@@ -344,7 +344,7 @@ function OnboardingFlow({ target, userId, siteReading }: { target: FlowTarget; u
           catalogKinds={draft.suggestion.catalogKinds}
         />
         {failedStep ? (
-          <FormAlert>
+          <FormAlert details={errorDetailsOf(saveCause)}>
             {t(`save.failed.${failedStep}`)} {saveCause ? describe(saveCause) : null}
           </FormAlert>
         ) : null}
@@ -365,7 +365,7 @@ function OnboardingFlow({ target, userId, siteReading }: { target: FlowTarget; u
         value={input}
         onChange={setInput}
         onSubmit={(request) => suggest.mutate(request)}
-        alert={suggestFailure ? <FormAlert>{describe(suggestFailure)}</FormAlert> : null}
+        alert={suggestFailure ? <ErrorAlert error={suggestFailure} /> : null}
       />
     </FlowFrame>
   );

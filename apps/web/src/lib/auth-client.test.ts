@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { HubError } from '@/data/hub/errors';
 
-import { orgApi, slugFor, unwrap } from './auth-client';
+import { AuthError } from './auth-errors';
+import { attemptAuth, orgApi, slugFor, unwrap } from './auth-client';
 
 // better-auth keeps the `fetch` it saw when the client was made, so it is replaced before the import.
 const sent = vi.hoisted(() => {
@@ -31,6 +32,38 @@ describe('unwrap', () => {
   it('returns the data of a successful call and fails an empty one', async () => {
     await expect(unwrap(Promise.resolve({ data: { id: 'x' }, error: null }))).resolves.toEqual({ id: 'x' });
     await expect(unwrap(Promise.resolve({ data: null, error: null }))).rejects.toMatchObject({ code: 'INTERNAL' });
+  });
+
+  // better-auth lets a failed fetch throw the browser's own TypeError rather than answer `{ error }`.
+  it('turns a fetch that never reached the hub into the unreachable BUSY, not the browser message', async () => {
+    const offline = unwrap(Promise.reject(new TypeError('Failed to fetch')));
+    await expect(offline).rejects.toBeInstanceOf(HubError);
+    await expect(offline).rejects.toMatchObject({ status: 0, code: 'BUSY', answered: false });
+    await expect(offline).rejects.not.toMatchObject({ message: 'Failed to fetch' });
+  });
+});
+
+describe('attemptAuth', () => {
+  it('is null once the call went through', async () => {
+    await expect(attemptAuth(() => Promise.resolve({ error: null }), 'failed')).resolves.toBeNull();
+  });
+
+  it('gives a refusal as an AuthError keeping the code the web has words for', async () => {
+    const failure = await attemptAuth(() => Promise.resolve({ error: { status: 401, code: 'INVALID_EMAIL_OR_PASSWORD', message: 'Invalid' } }), 'failed');
+    expect(failure).toBeInstanceOf(AuthError);
+    expect(failure).toMatchObject({ authCode: 'INVALID_EMAIL_OR_PASSWORD', code: 'NEED_LOGIN' });
+  });
+
+  it('calls the rate limiter\'s 429 without a code TOO_MANY_REQUESTS', async () => {
+    const failure = await attemptAuth(() => Promise.resolve({ error: { status: 429, message: 'Too many requests' } }), 'failed');
+    expect(failure).toMatchObject({ authCode: 'TOO_MANY_REQUESTS', code: 'RATE_LIMITED' });
+  });
+
+  it('never throws: a failed fetch comes back as BUSY, anything else as itself', async () => {
+    await expect(attemptAuth(() => Promise.reject(new TypeError('Failed to fetch')), 'failed')).resolves.toMatchObject({ code: 'BUSY' });
+    const odd = await attemptAuth(() => Promise.reject(new Error('odd')), 'failed');
+    expect(odd).toBeInstanceOf(Error);
+    expect(odd?.message).toBe('odd');
   });
 });
 

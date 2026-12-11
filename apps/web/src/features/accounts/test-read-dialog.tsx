@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, useState } from 'react';
 
-import { FormAlert } from '@/components/app/form-alert';
+import { ErrorAlert, FormAlert } from '@/components/app/form-alert';
 import { FormField } from '@/components/app/form-field';
 import { OptionSelect } from '@/components/app/option-select';
 import { Alert, AlertDescription } from '@/components/reui/alert';
@@ -147,7 +147,7 @@ export function TestReadDialog({ ws, account, onClose }: TestReadDialogProps) {
                 <Input {...control} aria-invalid={rowsInvalid ? true : undefined} inputMode="numeric" value={rows} disabled={jobId !== undefined} onChange={(e) => setRows(e.target.value)} />
               )}
             </FormField>
-            {testRead.error ? <FormAlert>{describe(testRead.error)}</FormAlert> : null}
+            {testRead.error ? <ErrorAlert error={testRead.error} /> : null}
             {jobId ? (
               <Alert variant="success" role="status">
                 <CircleCheckIcon aria-hidden />

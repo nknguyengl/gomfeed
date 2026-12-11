@@ -4,8 +4,7 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 
 import { Skeleton } from '@/components/ui/skeleton';
-import { errorCodeOf } from '@/data/hub/errors';
-import { useDescribeError } from '@/lib/describe-error';
+import { errorDetailsOf, useDescribeError } from '@/lib/describe-error';
 
 import { ErrorState } from './error-state';
 
@@ -23,6 +22,6 @@ export function QueryState<T>({ query, errorTitle, skeleton, children }: QuerySt
   const describe = useDescribeError();
   if (query.data !== undefined) return children(query.data);
   if (query.isError)
-    return <ErrorState title={errorTitle} message={describe(query.error)} code={errorCodeOf(query.error)} onRetry={() => void query.refetch()} />;
+    return <ErrorState title={errorTitle} message={describe(query.error)} details={errorDetailsOf(query.error)} onRetry={() => void query.refetch()} />;
   return skeleton ?? <Skeleton className="h-40 w-full rounded-xl" />;
 }

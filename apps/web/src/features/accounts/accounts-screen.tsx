@@ -15,7 +15,7 @@ import { AppDataTable } from '@/components/app/data-table/app-data-table';
 import { TableToolbar } from '@/components/app/data-table/table-toolbar';
 import { ErrorCell } from '@/components/app/error-cell';
 import { ErrorState } from '@/components/app/error-state';
-import { FormAlert } from '@/components/app/form-alert';
+import { ErrorAlert, FormAlert } from '@/components/app/form-alert';
 import { Panel } from '@/components/app/panel';
 import { RelativeTime } from '@/components/app/relative-time';
 import { SearchInput } from '@/components/app/search-input';
@@ -27,19 +27,19 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem,
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { useHubFetcher, useNow } from '@/data/data-source-context';
 import { deleteAccount, unlockAccount } from '@/data/hub/accounts';
-import { errorCodeOf } from '@/data/hub/errors';
 import type { MemberRow } from '@/data/hub/members';
 import { accountsTableQuery, membersQuery, wsKey } from '@/data/queries';
 import { useDataTable } from '@/hooks/use-data-table';
 import type { DataTableFeatures } from '@/lib/data-table-features';
 import { hasHubFilters } from '@/lib/data-table-hub-query';
 import { getVisibleSelectedRows } from '@/lib/data-table-utils';
-import { useDescribeError } from '@/lib/describe-error';
+import { errorDetailsOf, useDescribeError } from '@/lib/describe-error';
 import { formatDateTime } from '@/lib/format';
 import { useCan } from '@/lib/permissions';
 import { ACCOUNTS_TABLE, accountsSearchParams } from '@/lib/search-params';
 import { useHubTableQuery } from '@/lib/use-table-extra-filters';
 import { ACCOUNT_HEALTH_TONE } from '@/lib/status-tone';
+import { platformName } from '@/lib/source-display';
 
 import { AccountSheet } from './account-sheet';
 import { BulkAssignDialog } from './bulk-assign-dialog';
@@ -159,7 +159,7 @@ type OpenDialog = { kind: 'delete' | 'test'; account: SocialAccount } | { kind: 
 type AccountsTable = ReactTable<DataTableFeatures, SocialAccount, unknown>;
 
 const NO_ACCOUNTS: SocialAccount[] = [];
-const PLATFORM_OPTIONS = SOCIAL_PLATFORMS.map((value) => ({ value, label: value }));
+const PLATFORM_OPTIONS = SOCIAL_PLATFORMS.map((value) => ({ value, label: platformName(value) }));
 
 /** The ids of the checked rows that are on the page now, as one string so a re-check is cheap. */
 const visibleSelectedIds = (table: AccountsTable) =>
@@ -351,7 +351,7 @@ export function AccountsScreen({ ws }: { ws: string }) {
   }, [table, hubQueryKey]);
 
   let body;
-  if (query.isError && !page) body = <ErrorState message={te('load')} code={errorCodeOf(query.error)} onRetry={() => void query.refetch()} />;
+  if (query.isError && !page) body = <ErrorState message={te('load')} details={errorDetailsOf(query.error)} onRetry={() => void query.refetch()} />;
   else if (page && page.total === 0 && !hasHubFilters(hubQuery)) {
     body = (
       <Empty>
@@ -404,7 +404,7 @@ export function AccountsScreen({ ws }: { ws: string }) {
     <>
       {unlock.error ? (
         <div className="mb-4">
-          <FormAlert>{describe(unlock.error)}</FormAlert>
+          <ErrorAlert error={unlock.error} />
         </div>
       ) : null}
       <Panel>{body}</Panel>
@@ -421,11 +421,11 @@ export function AccountsScreen({ ws }: { ws: string }) {
           remove.reset();
         }}
         title={t('remove.title')}
-        description={dialog?.kind === 'delete' ? t('remove.description', { platform: dialog.account.platform, handle: dialog.account.handle }) : ''}
+        description={dialog?.kind === 'delete' ? t('remove.description', { platform: platformName(dialog.account.platform), handle: dialog.account.handle }) : ''}
         confirmLabel={t('remove.confirm')}
         danger
         pending={remove.isPending}
-        error={remove.error ? describe(remove.error) : null}
+        error={remove.error ? describe(remove.error) : null} errorDetails={errorDetailsOf(remove.error)}
         onConfirm={() => {
           if (dialog?.kind === 'delete') remove.mutate(dialog.account);
         }}

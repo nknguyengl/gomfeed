@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
-import { FormAlert } from '@/components/app/form-alert';
+import { ErrorAlert, FormAlert } from '@/components/app/form-alert';
 import { Badge } from '@/components/reui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -88,8 +88,8 @@ export function AcceptInvitation({ invitationId, email }: { invitationId: string
               b: (chunks) => <b>{chunks}</b>,
             })}
           </p>
-          {accept.error ? <FormAlert>{describe(accept.error)}</FormAlert> : null}
-          {decline.error ? <FormAlert>{describe(decline.error)}</FormAlert> : null}
+          {accept.error ? <ErrorAlert error={accept.error} /> : null}
+          {decline.error ? <ErrorAlert error={decline.error} /> : null}
           <div className="flex flex-wrap justify-end gap-2">
             <Button variant="outline" disabled={busy} loading={decline.isPending || decline.isSuccess} onClick={() => decline.mutate()}>
               {t('auth.invite.decline')}

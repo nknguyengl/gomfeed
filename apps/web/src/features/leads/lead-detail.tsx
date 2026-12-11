@@ -20,6 +20,7 @@ import { formatDateTime, formatRelative } from '@/lib/format';
 import { useChannelName } from '@/lib/source-display';
 import { LEAD_STATUS_TONE } from '@/lib/status-tone';
 import { isWebUrl } from '@/lib/web-url';
+import { errorDetailsOf } from '@/lib/describe-error';
 
 import { PostStatus } from '../outreach/post-status';
 
@@ -184,7 +185,7 @@ export function LeadDetailContent({ ws, selectedId, me }: Pick<LeadDetailProps, 
   if (query.isError) {
     return (
       <PanelSection>
-        <ErrorState message={t('errors.load')} code={errorCodeOf(query.error)} onRetry={() => void query.refetch()} />
+        <ErrorState message={t('errors.load')} details={errorDetailsOf(query.error)} onRetry={() => void query.refetch()} />
       </PanelSection>
     );
   }

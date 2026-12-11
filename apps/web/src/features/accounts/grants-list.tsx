@@ -4,7 +4,7 @@ import type { SocialAccount } from '@gomfeed/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 
-import { FormAlert } from '@/components/app/form-alert';
+import { ErrorAlert, FormAlert } from '@/components/app/form-alert';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Field, FieldDescription, FieldTitle } from '@/components/ui/field';
 import { Label } from '@/components/ui/label';
@@ -34,7 +34,7 @@ export function GrantsList({ ws, account }: { ws: string; account: SocialAccount
     <Field role="group" aria-label={t('title')}>
       <FieldTitle>{t('title')}</FieldTitle>
       <FieldDescription>{t('hint')}</FieldDescription>
-      {members.isError ? <FormAlert>{describe(members.error)}</FormAlert> : null}
+      {members.isError ? <ErrorAlert error={members.error} /> : null}
       {!members.data && !members.isError ? (
         <div className="flex flex-col gap-2">
           <Skeleton className="h-4 w-2/3" />
@@ -55,7 +55,7 @@ export function GrantsList({ ws, account }: { ws: string; account: SocialAccount
           </Label>
         );
       })}
-      {toggle.error ? <FormAlert>{describe(toggle.error)}</FormAlert> : null}
+      {toggle.error ? <ErrorAlert error={toggle.error} /> : null}
     </Field>
   );
 }

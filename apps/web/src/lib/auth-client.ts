@@ -8,7 +8,9 @@ import { createAccessControl } from 'better-auth/plugins/access';
 import { defaultStatements } from 'better-auth/plugins/organization/access';
 import { createAuthClient } from 'better-auth/react';
 
-import { codeForStatus, HubError } from '@/data/hub/errors';
+import { HubError } from '@/data/hub/errors';
+
+import { AuthError, type BetterAuthError } from './auth-errors';
 
 // The client only needs the hub's role names (so `inviteMember`/`updateMemberRole` accept
 // operator and viewer). Permissions themselves come from GET /api/me and are enforced by the hub,
@@ -23,18 +25,41 @@ const roles = { owner: ac.newRole({}), admin: ac.newRole({}), operator: ac.newRo
 // module loadable while a client component is rendered on the server, where it is never called.
 export const authClient = createAuthClient({ basePath: '/api/auth', plugins: [organizationClient({ ac, roles })] });
 
-export interface BetterAuthError {
-  status: number;
-  statusText?: string;
-  code?: string;
-  message?: string;
-}
-
 type AuthResult<T> = { data: T; error: null } | { data: null; error: BetterAuthError };
 
+export type { BetterAuthError };
+
 /** A better-auth error as the HubError the hub API throws, so screens describe both the same way. */
-export function authError(error: BetterAuthError, fallback: string): HubError {
-  return new HubError(error.status, codeForStatus(error.status, error.code), error.message || error.statusText || fallback);
+export function authError(error: BetterAuthError, fallback: string): AuthError {
+  return new AuthError(error, fallback);
+}
+
+/**
+ * Runs a better-auth call. better-auth answers a refusal in `{ error }` but lets a failed fetch
+ * (offline, the hub down) throw the browser's TypeError ("Failed to fetch"); that becomes the
+ * same "unreachable" HubError the hub API throws, so no raw browser message reaches a screen.
+ */
+export async function reachAuth<T>(call: () => Promise<T>): Promise<T> {
+  try {
+    return await call();
+  } catch (error) {
+    if (error instanceof TypeError) throw new HubError(0, 'BUSY', 'The auth server is unreachable', false, { cause: error });
+    throw error;
+  }
+}
+
+/**
+ * Runs a better-auth call of a form (sign-in, sign-up, a password reset) that needs no data back:
+ * null once it went through, or the error to show, a refusal as an AuthError and a failed fetch as
+ * the "unreachable" HubError. It never throws, so a form always gets its button back.
+ */
+export async function attemptAuth(call: () => Promise<{ error: BetterAuthError | null }>, fallback: string): Promise<Error | null> {
+  try {
+    const { error } = await reachAuth(call);
+    return error ? authError(error, fallback) : null;
+  } catch (error) {
+    return error instanceof Error ? error : new Error(String(error));
+  }
 }
 
 /**
@@ -43,7 +68,7 @@ export function authError(error: BetterAuthError, fallback: string): HubError {
  * ever means "no session".
  */
 export async function unwrap<T>(call: Promise<AuthResult<T>>): Promise<NonNullable<T>> {
-  const { data, error } = await call;
+  const { data, error } = await reachAuth(() => call);
   if (error) throw authError(error, `HTTP ${error.status}`);
   if (data === null || data === undefined) throw new HubError(500, 'INTERNAL', 'Empty answer from the auth server');
   return data;

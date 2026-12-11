@@ -64,7 +64,7 @@ export function SourcesTable({ ws, page, now, accounts, filters, search, filtere
   const { toggle, run, actionError } = useSourceMutations(ws);
   const [dialog, setDialog] = useState<OpenDialog>(null);
   const handleOf = useMemo(() => (accounts ? new Map(accounts.map((a) => [a.id, a.handle])) : null), [accounts]);
-  const errorOf = useCallback((source: Source) => (actionError?.sourceId === source.id ? actionError.message : null), [actionError]);
+  const errorOf = useCallback((source: Source) => (actionError?.sourceId === source.id ? actionError : null), [actionError]);
   const toggling = toggle.isPending;
   // One run at a time: the pressed row shows it running, the others wait.
   const runningId = run.isPending ? run.variables.id : null;

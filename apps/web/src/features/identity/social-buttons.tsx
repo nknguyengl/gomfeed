@@ -6,7 +6,9 @@ import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { FieldSeparator } from '@/components/ui/field';
-import { authClient } from '@/lib/auth-client';
+import { isHubError } from '@/data/hub/errors';
+import { attemptAuth, authClient } from '@/lib/auth-client';
+import { UserFacingError } from '@/lib/user-facing-error';
 
 /**
  * The provider's own logo, in its brand colours, from `public/brand`: the providers' branding rules
@@ -47,7 +49,7 @@ export interface SocialButtonsProps {
   /** Where a refusal comes back to, keeping `next`: the page the buttons are on. */
   errorCallbackURL: () => string;
   /** A refusal of the sign-in request itself, in words. */
-  onError: (message: string) => void;
+  onError: (error: unknown) => void;
 }
 
 /**
@@ -61,11 +63,15 @@ export function SocialButtons({ providers, next, errorCallbackURL, onError }: So
 
   async function start(provider: SocialProvider) {
     setBusy(provider);
-    const { error } = await authClient.signIn.social({ provider, callbackURL: next, newUserCallbackURL: next, errorCallbackURL: errorCallbackURL() });
+    const failure = await attemptAuth(
+      () => authClient.signIn.social({ provider, callbackURL: next, newUserCallbackURL: next, errorCallbackURL: errorCallbackURL() }),
+      'Social sign-in failed',
+    );
     // On success the page is already leaving for the provider; the buttons stay disabled.
-    if (error) {
+    if (failure) {
       setBusy(null);
-      onError(t('errors.failed'));
+      // A refusal is told as the social sign-in failing; a failed fetch as the network's.
+      onError(isHubError(failure, 'BUSY') ? failure : new UserFacingError(t('errors.failed')));
     }
   }
 

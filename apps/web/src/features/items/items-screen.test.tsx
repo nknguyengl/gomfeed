@@ -316,7 +316,10 @@ describe('ItemsScreen', () => {
     unmount();
 
     const error = renderWithApp(<ItemsScreen ws={WS} />, { fetcher: createFakeFetcher('error') });
-    expect(await screen.findByText('Mã lỗi: BUSY')).toBeTruthy();
+    // The code sits under "Details", out of the sentence.
+    expect(screen.queryByText(/BUSY/)).toBeNull();
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Chi tiết' }));
+    expect(screen.getByText('Mã lỗi: BUSY')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Thử lại' })).toBeTruthy();
     error.unmount();
 

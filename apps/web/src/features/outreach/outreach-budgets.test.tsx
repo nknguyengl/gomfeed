@@ -91,7 +91,7 @@ describe('OutreachBudgets', () => {
     renderWithApp(<OutreachBudgets ws={WS} />, { fetcher });
     await user.click(await screen.findByRole('button', { name: 'Sửa hạn mức của sales-01' }));
     const dialog = within(await screen.findByRole('alertdialog', { name: 'Hạn mức đăng của sales-01' }));
-    expect(dialog.getByText('Mặc định của facebook: 2/giờ · 8/ngày · cách 15 phút ±10.')).toBeTruthy();
+    expect(dialog.getByText('Mặc định của Facebook: 2/giờ · 8/ngày · cách 15 phút ±10.')).toBeTruthy();
     expect(dialog.queryByRole('button', { name: 'Khôi phục mặc định' })).toBeNull();
 
     const perHour = dialog.getByRole('textbox', { name: 'Mỗi giờ' });

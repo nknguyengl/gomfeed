@@ -6,7 +6,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
-import { FormAlert } from '@/components/app/form-alert';
+import { ErrorAlert, FormAlert } from '@/components/app/form-alert';
 import { FormField } from '@/components/app/form-field';
 import { OptionSelect } from '@/components/app/option-select';
 import { QueryState } from '@/components/app/query-state';
@@ -156,7 +156,7 @@ function LeadSettingsFields({ ws, settings, sources }: { ws: string; settings: L
             submit();
           }}
         >
-          {save.error ? <FormAlert>{describe(save.error)}</FormAlert> : null}
+          {save.error ? <ErrorAlert error={save.error} /> : null}
           <IndustryPicker
             ws={ws}
             current={industry}

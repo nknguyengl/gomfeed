@@ -13,6 +13,7 @@ import { formatDateTime, formatRelative } from '@/lib/format';
 import { useChannelLabel, useSourceTitle } from '@/lib/source-display';
 import { RUN_OUTCOME_TONE, SWITCH_TONE } from '@/lib/status-tone';
 
+import type { ActionError } from './source-actions';
 import { RunErrorBadge } from './source-runs';
 
 /** A source's network logo and how it reads, in words: "Reddit · subreddit". */
@@ -27,7 +28,7 @@ export function SourceChannel({ source }: { source: Pick<Source, 'channel' | 'ac
 }
 
 /** Failures or empty reads in a row, and why the last action on the row was refused. */
-function RunNotes({ source, error }: { source: Source; error: string | null }) {
+function RunNotes({ source, error }: { source: Source; error: ActionError | null }) {
   const t = useTranslations('sources.run');
   return (
     <>
@@ -35,7 +36,7 @@ function RunNotes({ source, error }: { source: Source; error: string | null }) {
       {source.emptyCount > 1 ? <span className="text-warn text-xs">{t('emptyInARow', { count: source.emptyCount })}</span> : null}
       {error ? (
         <div className="mt-1 max-w-72 text-xs">
-          <FormAlert>{error}</FormAlert>
+          <FormAlert details={error.details}>{error.message}</FormAlert>
         </div>
       ) : null}
     </>
@@ -43,7 +44,7 @@ function RunNotes({ source, error }: { source: Source; error: string | null }) {
 }
 
 /** The last run as a word on a pill, when it was, and the warnings it left. */
-export function LastRun({ source, now, error }: { source: Source; now: number; error: string | null }) {
+export function LastRun({ source, now, error }: { source: Source; now: number; error: ActionError | null }) {
   const t = useTranslations('sources.run');
   const format = useFormatter();
   const run = source.lastRun;
@@ -95,7 +96,7 @@ export interface SourceCardProps {
   source: Source;
   now: number;
   /** Why the last action on this source was refused, in the reader's words. */
-  error: string | null;
+  error: ActionError | null;
   /** The on/off switch for a manager; a reader sees the state as a word instead. */
   toggle: ReactNode | null;
   /** Run now and the menu. */

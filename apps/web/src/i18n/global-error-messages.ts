@@ -10,7 +10,7 @@ export const GLOBAL_ERROR_MESSAGES = {
     common: { retry: 'Thử lại' },
   },
   en: {
-    errors: { title: 'Could not load the data', code: 'Error code: {code}', load: 'Gom Feed could not answer. Try again in a moment.' },
+    errors: { title: 'Could not load the data', code: 'Error code: {code}', load: 'Gomfeed could not answer. Try again in a moment.' },
     common: { retry: 'Try again' },
   },
 } satisfies Record<AppLocale, unknown>;
