@@ -64,7 +64,7 @@ describe('the words of the window', () => {
 
   it('the Vietnamese words write the brand and place the tone marks one way', () => {
     const hits = [...VI]
-      .filter(([, text]) => /Gom Feed|\b(khoá|xoá|hoá|huỷ|tuỳ)/i.test(text))
+      .filter(([, text]) => /Gom Feed|\b(khoá|xoá|hoá|huỷ|tuỳ)|[óòỏõọ]a\p{L}|[úùủũụ]y\p{L}/iu.test(text))
       .map(([key, text]) => `${key}: ${text}`);
     expect(hits).toEqual([]);
   });

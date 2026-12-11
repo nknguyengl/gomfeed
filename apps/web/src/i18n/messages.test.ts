@@ -142,7 +142,7 @@ describe('spelling', () => {
   });
 
   it('puts the Vietnamese tone mark on the main vowel: hủy, xóa, khóa, hóa, tùy', () => {
-    expect(allStrings(vi).filter(([, text]) => /(huỷ|xoá|khoá|hoá|tuỳ)/iu.test(text)).map(([path]) => path)).toEqual([]);
+    expect(allStrings(vi).filter(([, text]) => /(huỷ|xoá|khoá|hoá|tuỳ)|[óòỏõọ]a\p{L}|[úùủũụ]y\p{L}/iu.test(text)).map(([path]) => path)).toEqual([]);
   });
 });
 

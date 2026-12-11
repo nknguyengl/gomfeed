@@ -16,13 +16,13 @@
     "openHub": "Mở Gomfeed",
     "openWizard": "Mở các bước cài đặt",
     "openLogs": "Mở thư mục nhật ký lỗi (cho người hỗ trợ)",
-    "quit": "Thóat (Gomfeed vẫn chạy nền)",
+    "quit": "Thoát (Gomfeed vẫn chạy nền)",
     "serverStarting": "Đang khởi động",
     "serverRunning": "Đang chạy",
     "serverFailed": "Chưa chạy được",
     "serverStopped": "Đã dừng",
     "serverWindow": "Mở cửa sổ trạng thái",
-    "serverQuit": "Thóat (Gomfeed trên máy này dừng theo)",
+    "serverQuit": "Thoát (Gomfeed trên máy này dừng theo)",
     "shareLost": "chia sẻ qua internet đã ngắt"
   },
   "menu": {
@@ -204,7 +204,7 @@
     "serverRollbackFailed": "Có lỗi, và Gomfeed chưa đưa được dữ liệu cũ về. Đừng xóa thư mục dữ liệu: bản sao lưu vừa tạo vẫn ở đó. Bấm Sao chép thông tin lỗi rồi báo ngay trên GitHub Issues của Gomfeed.",
     "serverRestoreFailed": "Chưa khôi phục được bản sao lưu này. Dữ liệu vẫn như trước khi khôi phục.",
     "serverPgMajor": "Bản cập nhật này chưa tự cài được trên máy bạn. Gomfeed vẫn chạy bình thường với bản hiện tại.",
-    "serverMaintenancePending": "Một lần cập nhật hoặc khôi phục trước chưa xong. Thóat Gomfeed rồi mở lại; vẫn thấy thông báo này thì bấm Sao chép thông tin lỗi rồi báo trên GitHub Issues của Gomfeed.",
+    "serverMaintenancePending": "Một lần cập nhật hoặc khôi phục trước chưa xong. Thoát Gomfeed rồi mở lại; vẫn thấy thông báo này thì bấm Sao chép thông tin lỗi rồi báo trên GitHub Issues của Gomfeed.",
     "serverLowDisk": "Ổ đĩa sắp đầy. Gomfeed tạm dừng sao lưu và cập nhật cho tới khi có thêm chỗ trống.",
     "serverNoBackup": "Không tìm thấy bản sao lưu này nữa. Có thể nó đã bị xóa, hoặc ổ ngoài chưa được cắm.",
     "serverBackupFailed": "Chưa sao lưu được. Kiểm tra máy còn chỗ trống rồi thử lại.",
@@ -257,7 +257,7 @@
     "startingTitle": "Đang chuẩn bị Gomfeed…",
     "startingBody": "Lần đầu cần tải về và chuẩn bị, mất vài phút. Bạn cứ để cửa sổ này mở.",
     "runningTitle": "Gomfeed đang chạy trên máy này",
-    "runningBody": "Gomfeed chạy khi ứng dụng mở và dừng khi bạn thóat ứng dụng.",
+    "runningBody": "Gomfeed chạy khi ứng dụng mở và dừng khi bạn thoát ứng dụng.",
     "failedTitle": "Gomfeed chưa chạy được",
     "failedBody": "Làm theo hướng dẫn bên dưới rồi thử lại.",
     "stoppedTitle": "Gomfeed đã dừng",
@@ -298,7 +298,7 @@
       "backup": "Đang sao lưu…",
       "delete": "Đang xóa dữ liệu…"
     },
-    "taskBody": "Gomfeed tạm dừng trong lúc này. Đừng thóat ứng dụng.",
+    "taskBody": "Gomfeed tạm dừng trong lúc này. Đừng thoát ứng dụng.",
     "appTooOld": "Có Gomfeed {version}, nhưng cần cập nhật ứng dụng trước.",
     "lowDisk": "Ổ đĩa sắp đầy: sao lưu và cập nhật đang tạm dừng.",
     "cancel": "Hủy",
@@ -370,7 +370,7 @@
         "unknown": "—",
         "machines": "Trang máy",
         "shareOnStart": "Bật lại khi mở ứng dụng",
-        "shareOnStartBody": "Chia sẻ đang bật lúc thóat thì tự bật lại khi mở ứng dụng. Tắt thì mỗi lần mở, chia sẻ bắt đầu ở trạng thái tắt nhưng vẫn giữ đăng nhập Tailscale."
+        "shareOnStartBody": "Chia sẻ đang bật lúc thoát thì tự bật lại khi mở ứng dụng. Tắt thì mỗi lần mở, chia sẻ bắt đầu ở trạng thái tắt nhưng vẫn giữ đăng nhập Tailscale."
       },
       "facts": {
         "title": "Cần biết trước khi chia sẻ",
@@ -572,9 +572,9 @@
       "keepRunningBody": "Gomfeed vẫn chạy khi đóng cửa sổ (biểu tượng nằm ở thanh menu, hoặc khay hệ thống trên Windows), để cả nhóm vẫn mở được."
     },
     "quitOnClose": {
-      "title": "Thóat Gomfeed?",
+      "title": "Thoát Gomfeed?",
       "body": "Bạn đã tắt \"chạy tiếp khi đóng cửa sổ\", nên đóng cửa sổ sẽ dừng Gomfeed. Cả nhóm không mở được Gomfeed cho đến khi bạn mở lại ứng dụng.",
-      "quit": "Thóat",
+      "quit": "Thoát",
       "cancel": "Hủy"
     },
     "update": {
@@ -603,9 +603,9 @@
       "downloadBytes": "{got} / {total}",
       "ready": "Đã tải xong",
       "readyBody": "Gomfeed sao lưu dữ liệu rồi cài bản {version}. Gomfeed tạm dừng khoảng 1 phút.",
-      "onQuit": "Khi tôi thóat ứng dụng",
-      "onQuitSet": "Sẽ cài phiên bản {version} ở lần mở ứng dụng tới, sau khi bạn thóat.",
-      "onQuitCancel": "Không cài khi thóat",
+      "onQuit": "Khi tôi thoát ứng dụng",
+      "onQuitSet": "Sẽ cài phiên bản {version} ở lần mở ứng dụng tới, sau khi bạn thoát.",
+      "onQuitCancel": "Không cài khi thoát",
       "installNow": "Khởi động lại và cập nhật",
       "installed": "Đã cập nhật lên {version}.",
       "rolledBack": "Cập nhật lỗi, Gomfeed đã quay lại phiên bản trước.",
