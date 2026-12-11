@@ -43,8 +43,9 @@ concurrency:
 env:
   TAG: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.tag }}
   RELEASE_BASE_URL: https://releases.gomfeed.com/
-  RCLONE_VERSION: v1.76.1
-  RCLONE_SHA256: 76e009a1d5d9325eeec3f9e0f6140c48f7b06a8cc66cec4d8ce8f1024ffa6c31
+  # Not RCLONE_*: rclone reads every RCLONE_<FLAG> variable as that flag.
+  PINNED_RCLONE_VERSION: v1.76.1
+  PINNED_RCLONE_SHA256: 76e009a1d5d9325eeec3f9e0f6140c48f7b06a8cc66cec4d8ce8f1024ffa6c31
 
 jobs:
   mirror:
@@ -102,11 +103,11 @@ jobs:
       - name: install rclone
         run: |
           set -euo pipefail
-          zip="rclone-$RCLONE_VERSION-linux-amd64.zip"
+          zip="rclone-$PINNED_RCLONE_VERSION-linux-amd64.zip"
           curl --fail --silent --show-error --location --retry 3 -o "$RUNNER_TEMP/$zip" \
-            "https://downloads.rclone.org/$RCLONE_VERSION/$zip"
-          echo "$RCLONE_SHA256  $RUNNER_TEMP/$zip" | sha256sum -c -
-          unzip -q -j "$RUNNER_TEMP/$zip" "rclone-$RCLONE_VERSION-linux-amd64/rclone" -d "$RUNNER_TEMP/bin"
+            "https://downloads.rclone.org/$PINNED_RCLONE_VERSION/$zip"
+          echo "$PINNED_RCLONE_SHA256  $RUNNER_TEMP/$zip" | sha256sum -c -
+          unzip -q -j "$RUNNER_TEMP/$zip" "rclone-$PINNED_RCLONE_VERSION-linux-amd64/rclone" -d "$RUNNER_TEMP/bin"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
 
       - name: download and verify the assets
