@@ -1,6 +1,6 @@
 ---
 title: Leads and replies
-description: How to approve, edit and skip leads and post replies, including posting by hand and auto-posting.
+description: How to tune which posts count as leads, approve, edit and skip leads, and post replies, including posting by hand and auto-posting.
 ---
 
 ## The radar on the Dashboard
@@ -14,7 +14,7 @@ description: How to approve, edit and skip leads and post replies, including pos
 
 ## The lead list
 
-**Leads** lists posts that look like someone wants to hire, each with a score in percent, from 0% to 100%. A score of 75% and above is a hot lead, highlighted so you handle it first. Filter by **Status**, **Handler**, **Minimum score**, **Channel** and **Time range**. On a phone, the filters sit behind the **Filters** button. When a lead's score reaches the [**Minimum score to draft a reply (%)**](/docs/sources-and-topics#tune-which-posts-count-as-leads), Gomfeed drafts a reply.
+**Leads** lists posts that look like someone wants to hire, each with a score in percent, from 0% to 100%. A score of 75% and above is a hot lead, highlighted so you handle it first. Filter by **Status**, **Handler**, **Minimum score**, **Channel** and **Time range**. On a phone, the filters sit behind the **Filters** button. When a lead's score reaches the [**Minimum score to draft a reply (%)**](#tune-which-posts-count-as-leads), Gomfeed drafts a reply.
 
 When working as a team, press **Claim** before editing or approving a lead. A lead someone is handling can be edited or decided only by them (or an admin).
 
@@ -27,7 +27,7 @@ Open a lead to see the original post and the draft. If the post has a phone numb
 - Press **Approve** to queue the post. An approved comment waits for the posting hours.
 - Press **Skip** if you do not want to reply. The reason (optional) goes to the audit log.
 
-If the post is not a lead at all, tick **Not a lead** in the skip dialog. The post becomes an example, so Gomfeed skips similar posts next time. Owners and admins can also add [exclude keywords](/docs/sources-and-topics#tune-which-posts-count-as-leads) right there, using the **Post excerpt** as a guide.
+If the post is not a lead at all, tick **Not a lead** in the skip dialog. The post becomes an example, so Gomfeed skips similar posts next time. Owners and admins can also add [exclude keywords](#tune-which-posts-count-as-leads) right there, using the **Post excerpt** as a guide.
 
 What you have typed is kept in this browser. If someone else changed the lead while you were editing, Gomfeed asks whether to keep your version or load the latest one.
 
@@ -68,3 +68,18 @@ Posting comments without a person approving each one may break the terms of serv
 </Callout>
 
 Pick at most one account per platform in **Auto-post accounts**. With none picked, nothing is auto-posted. New accounts (posting half their limits) and accounts locked in the last 7 days are skipped.
+
+## Tune which posts count as leads
+
+Go to **Settings** › **Lead settings**:
+
+- **Industry**: Gomfeed looks for leads only once the workspace has an industry. Describe what you sell and press **Suggest an industry**. When you pick an industry, its default keywords, exclude keywords and services fill the fields that are still empty.
+- **Keywords**: a post containing a keyword is always screened, whatever its topics. Case and diacritics do not matter. Press Enter to add one, or paste several separated by commas.
+- **Exclude keywords**: a post containing one of these phrases is never screened as a lead, even when it matches the industry or a keyword. Each phrase needs at least two words, like “now hiring” or “we offer”, because a single word would also keep out buyers' posts. Under the field, Gomfeed shows how many recent posts each phrase kept out. You can also add exclude keywords when you [skip a lead](/docs/leads#approve-a-lead).
+- **Minimum score to draft a reply (%)**: leads scoring below it are kept but not drafted. Enter a percent from 0 to 100. The default is 60%.
+- **Stale after (hours)**: a lead not yet approved whose post is older moves to **Too old**. The default is 72 hours.
+- **Analysis language**: Vietnamese (the default) or English. The reasons why a post is a lead and why it got its score are written in this language, for the whole team, for leads found from when you save.
+- **Service profile**: the services you sell, the served area, the tone and notes. Drafts use it to mention the right services in your voice.
+- **Assignment**: leads of a source can go straight to one member instead of the shared pool.
+
+Only owners and admins can change these settings.

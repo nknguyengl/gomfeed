@@ -45,7 +45,11 @@ const nextConfig: NextConfig = {
   // The front page lives on gomfeed.com (apps/site); a self-hosted install opens on the app, which
   // sends a visitor without a session on to sign in. Not permanent, so a browser does not keep it.
   async redirects() {
-    return [{ source: '/', destination: '/app', permanent: false }];
+    return [
+      { source: '/', destination: '/app', permanent: false },
+      // The guide was renamed; old links still land on it.
+      { source: '/docs/sources-and-topics', destination: '/docs/sources', permanent: true },
+    ];
   },
   // Same origin for the browser: /api goes to the hub, so its cookies and CSRF check see this origin.
   // /agent too, so `gomfeed login --url <this origin>` reaches the hub's agent API as behind the proxy.

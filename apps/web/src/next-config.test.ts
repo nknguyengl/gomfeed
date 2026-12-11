@@ -26,7 +26,15 @@ describe('next config', () => {
   });
 
   it('opens the app at the root, since the front page lives on gomfeed.com', async () => {
-    expect(await config.redirects?.()).toEqual([{ source: '/', destination: '/app', permanent: false }]);
+    expect(await config.redirects?.()).toContainEqual({ source: '/', destination: '/app', permanent: false });
+  });
+
+  it('sends the old address of the sources guide to its new one', async () => {
+    expect(await config.redirects?.()).toContainEqual({
+      source: '/docs/sources-and-topics',
+      destination: '/docs/sources',
+      permanent: true,
+    });
   });
 
   it('turns on forbidden() and lets the event stream idle past the proxy default', () => {

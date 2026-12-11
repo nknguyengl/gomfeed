@@ -1,6 +1,6 @@
 ---
 title: Khách tiềm năng và trả lời
-description: Cách duyệt, sửa, bỏ qua khách tiềm năng và đăng câu trả lời, kể cả khi đăng tay hoặc tự đăng.
+description: Cách chỉnh bài nào được xét là khách tiềm năng, cách duyệt, sửa, bỏ qua khách và đăng câu trả lời, kể cả khi đăng tay hoặc tự đăng.
 ---
 
 ## Radar ở Tổng quan
@@ -14,7 +14,7 @@ Mục **Tổng quan** mở bằng radar khách tiềm năng của 24 giờ qua. 
 
 ## Danh sách khách tiềm năng
 
-Mục **Khách tiềm năng** liệt kê các bài có vẻ đang cần thuê người, kèm điểm theo phần trăm, từ 0% đến 100%. Điểm từ 75% trở lên là khách nóng, được tô nổi để bạn xử lý trước. Lọc theo **Trạng thái**, **Người xử lý**, **Điểm tối thiểu**, **Kênh** và **Khoảng thời gian**. Trên điện thoại, các bộ lọc nằm sau nút **Bộ lọc**. Khi điểm của một khách đạt [**Điểm tối thiểu để soạn trả lời (%)**](/docs/sources-and-topics#chỉnh-bài-nào-được-xét-là-khách-tiềm-năng), Gomfeed soạn sẵn bản nháp trả lời.
+Mục **Khách tiềm năng** liệt kê các bài có vẻ đang cần thuê người, kèm điểm theo phần trăm, từ 0% đến 100%. Điểm từ 75% trở lên là khách nóng, được tô nổi để bạn xử lý trước. Lọc theo **Trạng thái**, **Người xử lý**, **Điểm tối thiểu**, **Kênh** và **Khoảng thời gian**. Trên điện thoại, các bộ lọc nằm sau nút **Bộ lọc**. Khi điểm của một khách đạt [**Điểm tối thiểu để soạn trả lời (%)**](#chỉnh-bài-nào-được-xét-là-khách-tiềm-năng), Gomfeed soạn sẵn bản nháp trả lời.
 
 Khi làm việc nhóm, hãy bấm **Nhận xử lý** trước khi sửa hay duyệt. Khách đang có người xử lý thì chỉ người đó (hoặc quản trị viên) được sửa hay quyết định.
 
@@ -27,7 +27,7 @@ Mở một khách tiềm năng để xem bài gốc và bản nháp. Nếu bài 
 - Bấm **Duyệt** để xếp lượt đăng. Bình luận đã duyệt sẽ chờ tới khung giờ đăng.
 - Bấm **Bỏ qua** nếu không muốn trả lời. Lý do (không bắt buộc) được ghi vào nhật ký hoạt động.
 
-Nếu bài không phải khách, đánh dấu **Không phải khách tiềm năng** trong hộp bỏ qua. Bài đó thành ví dụ để lần sau Gomfeed bỏ qua các bài tương tự. Chủ sở hữu và quản trị viên còn thêm được [từ khóa loại trừ](/docs/sources-and-topics#chỉnh-bài-nào-được-xét-là-khách-tiềm-năng) ngay tại đây, dựa vào **Đoạn trích bài**.
+Nếu bài không phải khách, đánh dấu **Không phải khách tiềm năng** trong hộp bỏ qua. Bài đó thành ví dụ để lần sau Gomfeed bỏ qua các bài tương tự. Chủ sở hữu và quản trị viên còn thêm được [từ khóa loại trừ](#chỉnh-bài-nào-được-xét-là-khách-tiềm-năng) ngay tại đây, dựa vào **Đoạn trích bài**.
 
 Phần bạn gõ dở được giữ trên trình duyệt này. Nếu một người khác vừa đổi thông tin khách trong lúc bạn đang sửa, Gomfeed hỏi bạn muốn giữ bản của mình hay tải bản mới nhất.
 
@@ -68,3 +68,18 @@ Bạn cũng có thể bật **Tự duyệt và đăng cho khách điểm cao**. 
 </Callout>
 
 Chọn tối đa một tài khoản cho mỗi nền tảng ở **Tài khoản tự đăng**. Chưa chọn tài khoản nào thì không có gì được tự đăng. Tài khoản mới (đang đăng một nửa hạn mức) và tài khoản bị khóa trong 7 ngày qua sẽ bị bỏ qua.
+
+## Chỉnh bài nào được xét là khách tiềm năng
+
+Vào **Cài đặt** › **Cài đặt khách tiềm năng**:
+
+- **Ngành**: Gomfeed chỉ tìm khách tiềm năng khi không gian làm việc đã có ngành. Mô tả bạn bán gì rồi bấm **Gợi ý ngành**. Khi bạn chọn ngành, từ khóa, từ khóa loại trừ và dịch vụ mặc định của ngành được điền vào những ô còn trống.
+- **Từ khóa**: bài có chứa một từ khóa sẽ luôn được xét, dù thuộc chủ đề nào. Không phân biệt hoa thường hay có dấu. Nhấn Enter để thêm, hoặc dán nhiều từ cách nhau bằng dấu phẩy.
+- **Từ khóa loại trừ**: bài chứa một trong các cụm này không bao giờ được xét là khách tiềm năng, dù khớp ngành hay từ khóa. Mỗi cụm cần ít nhất hai từ, như «tuyển nhân viên» hay «bên em nhận», vì một từ đơn lẻ cũng chặn cả bài của khách. Dưới ô này, Gomfeed cho biết mỗi cụm đã loại bao nhiêu bài gần đây. Bạn cũng thêm được cụm loại trừ khi [bỏ qua một khách](/docs/leads#duyệt-một-khách-tiềm-năng).
+- **Điểm tối thiểu để soạn trả lời (%)**: khách tiềm năng có điểm dưới mức này vẫn được giữ nhưng không được soạn trả lời. Nhập theo phần trăm, từ 0 đến 100. Mặc định là 60%.
+- **Coi là quá hạn sau (giờ)**: khách chưa duyệt mà bài đăng cũ hơn mức này sẽ chuyển sang trạng thái **Đã cũ**. Mặc định là 72 giờ.
+- **Ngôn ngữ phân tích**: Tiếng Việt (mặc định) hoặc Tiếng Anh. Lý do vì sao một bài là khách tiềm năng và vì sao nó được chấm điểm như vậy được viết bằng ngôn ngữ này, cho cả nhóm, áp dụng cho khách tìm được từ lúc lưu.
+- **Hồ sơ dịch vụ**: dịch vụ bạn bán, khu vực phục vụ, giọng văn và ghi chú. Bản nháp dựa vào đây để nhắc đúng dịch vụ và nói đúng giọng của bạn.
+- **Phân khách**: khách tiềm năng từ một nguồn có thể đi thẳng tới một thành viên thay vì vào kho chung.
+
+Chỉ chủ sở hữu và quản trị viên được đổi các cài đặt này.
