@@ -28,7 +28,9 @@ licence_files() { # licence-like files of a module, nested ones included, sorted
 
 section() { # section TITLE FILE
   printf '\n================================================================================\n%s\n\n' "$1"
-  cat "$2"
+  # LF only: some licence files use CRLF, and git stores this file with LF (.gitattributes), so CR
+  # bytes would make the check differ between this machine's copy and a fresh checkout.
+  tr -d '\r' < "$2"
   # Keep sections apart even when a licence file has no final newline.
   [ -z "$(tail -c1 "$2")" ] || printf '\n'
 }
