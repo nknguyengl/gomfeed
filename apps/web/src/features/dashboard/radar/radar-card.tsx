@@ -3,8 +3,8 @@
 import type { Source } from '@gomfeed/contracts';
 import { CheckIcon, HandIcon, MessageCircleIcon, ReplyIcon } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
+import { BrandLogo } from '@gomfeed/web-kit/brand-logo';
 
-import { BrandLogo } from '@/components/app/brand-logo';
 import { Button } from '@/components/ui/button';
 import { holderState, nowFor, type RadarLead, radarTag } from '@/data/radar-view';
 import { canClaim } from '@/features/leads/lead-holder';

@@ -3,9 +3,9 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { BrandMark } from '@gomfeed/web-kit/brand-mark';
 
 import { AccountMenu } from '@/components/app/account-menu';
-import { BrandMark } from '@/components/app/brand-mark';
 import {
   Sidebar,
   SidebarContent,

@@ -4,13 +4,13 @@ import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { type RefObject, useEffect, useRef, useSyncExternalStore } from 'react';
 
-import { BrandMark } from '@/components/app/brand-mark';
 import type { Channel } from '@gomfeed/contracts';
+import { BrandMark } from '@gomfeed/web-kit/brand-mark';
+import { useReducedMotion } from '@gomfeed/web-kit/use-reduced-motion';
 
 import { type DustSpeck, type Listening, nowFor, passesFilter, type RadarBlip, radarBlips, type RadarFilter, type RadarLead, type RadarSector, radarTag } from '@/data/radar-view';
 import { formatRelative } from '@/lib/format';
 import { useChannelName } from '@/lib/source-display';
-import { useReducedMotion } from '@/lib/use-reduced-motion';
 
 import { listeningWord } from './listening-chip';
 import { RadarBlips } from './radar-blips';

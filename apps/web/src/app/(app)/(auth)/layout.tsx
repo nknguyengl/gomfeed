@@ -2,8 +2,8 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
+import { BrandMark } from '@gomfeed/web-kit/brand-mark';
 
-import { BrandMark } from '@/components/app/brand-mark';
 import { getSupportUrl } from '@/data/support';
 import { supportLinkProps } from '@/lib/support-link';
 

@@ -1,9 +1,9 @@
 import { LifeBuoy } from 'lucide-react';
 import type { BaseLayoutProps, LinkItemType } from 'fumadocs-ui/layouts/shared';
 import { getTranslations } from 'next-intl/server';
+import { BrandLogo } from '@gomfeed/web-kit/brand-logo';
+import { BrandMark } from '@gomfeed/web-kit/brand-mark';
 
-import { BrandLogo } from '@/components/app/brand-logo';
-import { BrandMark } from '@/components/app/brand-mark';
 import { getSupportUrl } from '@/data/support';
 
 const isFacebook = (url: string) => /^https:\/\/([\w-]+\.)?facebook\.com\//i.test(url);

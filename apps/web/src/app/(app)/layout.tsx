@@ -1,12 +1,12 @@
 import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
+import { fontVariables } from '@gomfeed/web-kit/fonts';
 
 import { Toaster } from '@/components/ui/sonner';
 import { AppProviders } from '@/providers/app-providers';
-import { fontVariables } from '@/styles/fonts';
 
-import '@/styles/theme.css';
+import '@gomfeed/web-kit/styles/theme.css';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('common');

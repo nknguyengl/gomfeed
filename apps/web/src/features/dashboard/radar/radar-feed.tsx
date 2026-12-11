@@ -4,8 +4,8 @@ import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { type RefObject, useLayoutEffect, useRef } from 'react';
 
-import { BrandLogo } from '@/components/app/brand-logo';
 import type { Channel } from '@gomfeed/contracts';
+import { BrandLogo } from '@gomfeed/web-kit/brand-logo';
 
 import { type FeedEvent, type Listening, type RadarLead, radarTag } from '@/data/radar-view';
 import { useErrorText } from '@/lib/error-text';

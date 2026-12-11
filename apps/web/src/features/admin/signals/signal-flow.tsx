@@ -4,7 +4,7 @@ import { SIGNAL_HOT_SCORE, type SignalRecent } from '@gomfeed/contracts';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useEffect, useRef } from 'react';
 
-import { BrandLogo } from '@/components/app/brand-logo';
+import { BrandLogo } from '@gomfeed/web-kit/brand-logo';
 
 import { CountUp } from './count-up';
 import type { SignalRoom } from './signal-state';

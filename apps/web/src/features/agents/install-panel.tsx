@@ -4,6 +4,7 @@ import { ChevronDownIcon, DownloadIcon, InfoIcon, TriangleAlertIcon } from 'luci
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import { type ReactNode, type RefObject, useRef, useState } from 'react';
+import { DESKTOP_OSES, type DesktopOs } from '@gomfeed/web-kit/desktop-download';
 
 import { CopyButton } from '@/components/app/copy-button';
 import { Panel, PanelHead, PanelSection, PanelTitle } from '@/components/app/panel';
@@ -12,7 +13,6 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
-import { DESKTOP_OSES, type DesktopOs } from './desktop-download';
 
 const CHANNELS = ['macos', 'windows'] as const;
 type Channel = (typeof CHANNELS)[number];

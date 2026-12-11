@@ -2,8 +2,8 @@
 
 import type { Source, SystemSourceSummary } from '@gomfeed/contracts';
 import { useFormatter, useTranslations } from 'next-intl';
+import { BrandLogo } from '@gomfeed/web-kit/brand-logo';
 
-import { BrandLogo } from '@/components/app/brand-logo';
 import { LinkButton } from '@/components/app/link-button';
 import { listeningSources, type RadarLead } from '@/data/radar-view';
 import { SourceChannel } from '@/features/sources/source-card';

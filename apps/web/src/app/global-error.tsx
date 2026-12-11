@@ -8,7 +8,7 @@ import { DEFAULT_LOCALE, FORMATS, LOCALE_COOKIE, resolveLocale, TIME_ZONE } from
 import { SENTRY_DSN } from '@/lib/error-reporting';
 import { GLOBAL_ERROR_MESSAGES as MESSAGES } from '@/i18n/global-error-messages';
 
-import '@/styles/theme.css';
+import '@gomfeed/web-kit/styles/theme.css';
 
 const noSubscribe = () => () => {};
 

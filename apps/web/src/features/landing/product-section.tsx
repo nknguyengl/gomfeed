@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import { useFormatter, useTranslations } from 'next-intl';
 
-import { BrandMark } from '@/components/app/brand-mark';
+import { BrandMark } from '@gomfeed/web-kit/brand-mark';
 import { cn } from '@/lib/utils';
 
 import {

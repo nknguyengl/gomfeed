@@ -30,8 +30,8 @@ const nextConfig: NextConfig = {
   // repository root so the workspace package and pnpm's node_modules layout come along.
   output: 'standalone',
   outputFileTracingRoot: path.join(import.meta.dirname, '../..'),
-  // @gomfeed/contracts exports its TypeScript source; Next compiles it like app code.
-  transpilePackages: ['@gomfeed/contracts'],
+  // The workspace packages export their TypeScript source; Next compiles them like app code.
+  transpilePackages: ['@gomfeed/contracts', '@gomfeed/web-kit'],
   // `next dev` would otherwise write an AGENTS.md into the app; the repo keeps its own agent docs.
   agentRules: false,
   experimental: {

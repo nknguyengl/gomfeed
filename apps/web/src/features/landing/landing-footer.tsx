@@ -1,6 +1,6 @@
 import { useTranslations } from 'next-intl';
 
-import { BrandMark } from '@/components/app/brand-mark';
+import { BrandMark } from '@gomfeed/web-kit/brand-mark';
 import { LinkButton } from '@/components/app/link-button';
 import { supportLinkProps } from '@/lib/support-link';
 

@@ -1,4 +1,4 @@
-import { BrandLogo, type BrandName } from '@/components/app/brand-logo';
+import { BrandLogo, type BrandName } from '@gomfeed/web-kit/brand-logo';
 
 /**
  * The small line icons the landing panels draw. They take `currentColor` and the size their

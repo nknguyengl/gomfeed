@@ -1,4 +1,5 @@
 'use client';
+import { BrandMark } from '@gomfeed/web-kit/brand-mark';
 
 import { cn } from '@/lib/utils';
 import { CheckIcon, ChevronLeftIcon } from 'lucide-react';
@@ -6,7 +7,6 @@ import { useTranslations } from 'next-intl';
 import { type ReactNode, useEffect, useRef } from 'react';
 
 import { Button } from '@/components/ui/button';
-import { BrandMark } from '@/components/app/brand-mark';
 import { SETUP_STEPS } from './setup-steps';
 
 type RailState = 'done' | 'active' | 'waiting';

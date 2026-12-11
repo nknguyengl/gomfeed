@@ -1,6 +1,10 @@
 import { loader } from 'fumadocs-core/source';
 import { describe, expect, it } from 'vitest';
 
+import { DOCS_DEFAULT_LOCALE, DOCS_LOCALES } from '@gomfeed/web-kit/docs/i18n';
+
+import { DEFAULT_LOCALE, LOCALES } from '@/i18n/config';
+
 import { docsI18n } from './docs-i18n';
 
 /** The guides' loader over a few in-memory pages, laid out as content/docs is. */
@@ -40,5 +44,12 @@ describe('the guides loader', () => {
       expect(links).toEqual(expect.arrayContaining(['/docs', '/docs/getting-started']));
       expect(links.filter((url) => /^\/(vi|en)(\/|$)/.test(url))).toEqual([]);
     }
+  });
+});
+
+describe('the guides languages', () => {
+  it('are the web app languages, default first', () => {
+    expect([...DOCS_LOCALES]).toEqual([...LOCALES]);
+    expect(DOCS_DEFAULT_LOCALE).toBe(DEFAULT_LOCALE);
   });
 });

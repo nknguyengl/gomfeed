@@ -1,6 +1,6 @@
 import { useId, type ReactNode } from 'react';
 import type { Channel } from '@gomfeed/contracts';
-import { cn } from '@/lib/utils';
+import { cn } from '../cn.ts';
 
 /** The networks Gom Feed reads and the chat apps it sends approvals to. */
 export type BrandName = Channel | 'telegram' | 'discord' | 'zalo';

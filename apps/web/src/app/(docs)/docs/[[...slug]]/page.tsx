@@ -3,8 +3,8 @@ import { DocsBody, DocsDescription, DocsPage, DocsTitle } from 'fumadocs-ui/layo
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getLocale } from 'next-intl/server';
+import { getMDXComponents } from '@gomfeed/web-kit/docs/mdx-components';
 
-import { getMDXComponents } from '@/features/docs/mdx-components';
 import { docsSource } from '@/lib/docs-source';
 
 type GuideProps = { params: Promise<{ slug?: string[] }> };

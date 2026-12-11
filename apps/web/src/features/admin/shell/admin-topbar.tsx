@@ -4,8 +4,8 @@ import { ArrowLeftIcon } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { BrandMark } from '@gomfeed/web-kit/brand-mark';
 
-import { BrandMark } from '@/components/app/brand-mark';
 import { LinkButton } from '@/components/app/link-button';
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb';
 import { SidebarTrigger, useSidebar } from '@/components/ui/sidebar';

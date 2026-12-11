@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ComponentProps 
 import { cn } from '@/lib/utils';
 
 import { prefersStill, runLoop, type LoopControl } from './motion/loop';
-import { useReducedMotion } from '@/lib/use-reduced-motion';
+import { useReducedMotion } from '@gomfeed/web-kit/use-reduced-motion';
 
 import { PauseButton, useOffscreen } from './motion/motion-hold';
 import { SCENES, type SceneName } from './motion/scenes';

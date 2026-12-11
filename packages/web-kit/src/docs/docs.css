@@ -1,7 +1,9 @@
 @import "tailwindcss";
-@import "../../styles/tokens.css";
+@import "../styles/tokens.css";
 @import "fumadocs-ui/css/neutral.css";
 @import "fumadocs-ui/css/preset.css";
+/* The kit's own components (the brand mark in the guides' header); each app's sources are scanned from its own root. */
+@source "..";
 
 /*
  * The guides' styles, loaded only by the (docs) root layout so the app keeps its own. Fumadocs'

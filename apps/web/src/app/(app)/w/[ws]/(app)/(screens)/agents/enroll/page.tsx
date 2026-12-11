@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
+import { detectDesktopOs } from '@gomfeed/web-kit/desktop-download';
 
 import { PageHeader } from '@/components/app/page-header';
 import { serverFetcher } from '@/data/hub/server-fetcher';
@@ -10,7 +11,6 @@ import { requestOrigin } from '@/data/request-origin';
 import { membersQuery } from '@/data/queries';
 import { getQueryClient } from '@/data/server-query-client';
 import { requirePermission } from '@/data/session';
-import { detectDesktopOs } from '@/features/agents/desktop-download';
 import { EnrollPanel } from '@/features/agents/enroll-panel';
 import { InstallPanel } from '@/features/agents/install-panel';
 

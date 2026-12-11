@@ -18,6 +18,7 @@ WORKDIR /repo
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/web/package.json apps/web/
 COPY packages/contracts/package.json packages/contracts/
+COPY packages/web-kit/package.json packages/web-kit/
 
 # 1. All dependencies of the web app, from the lockfile only.
 FROM pnpm AS deps
@@ -33,6 +34,7 @@ ENV HUB_URL=${HUB_URL} \
     NEXT_TELEMETRY_DISABLED=1
 COPY tsconfig.base.json ./
 COPY packages/contracts packages/contracts
+COPY packages/web-kit packages/web-kit
 COPY apps/web apps/web
 # Served at /install.sh and /install.ps1; the build copies them into public/.
 COPY packaging/install/install.sh packaging/install/install.ps1 packaging/install/

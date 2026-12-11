@@ -4,6 +4,7 @@ import { CheckIcon, ChevronsUpDownIcon, PlusIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
+import { BrandMark } from '@gomfeed/web-kit/brand-mark';
 
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import {
@@ -20,7 +21,6 @@ import { useHubFetcher } from '@/data/data-source-context';
 import { meQuery } from '@/data/queries';
 import { initials } from '@/lib/initials';
 import type { WorkspaceProfile } from '@/lib/workspace-profile';
-import { BrandMark } from '@/components/app/brand-mark';
 
 import { navHref } from './nav-config';
 

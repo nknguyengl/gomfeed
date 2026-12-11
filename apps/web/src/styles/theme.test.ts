@@ -5,7 +5,8 @@ import { describe, expect, it } from 'vitest';
 
 import { MOBILE_BREAKPOINT } from '@/hooks/use-mobile';
 
-const theme = readFileSync(path.join(import.meta.dirname, 'theme.css'), 'utf8');
+// The theme lives in @gomfeed/web-kit, shared with the site; the app owns the checks on it.
+const theme = readFileSync(path.resolve(import.meta.dirname, '../../../../packages/web-kit/src/styles/theme.css'), 'utf8');
 
 const count = (pattern: RegExp) => theme.match(pattern)?.length ?? 0;
 

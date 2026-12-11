@@ -106,10 +106,10 @@ module.exports = {
     },
     {
       name: 'web-only-contracts',
-      comment: 'The SPA talks to the hub over HTTP; of the workspace packages it may import only the contracts.',
+      comment: 'The SPA talks to the hub over HTTP; of the workspace packages it may import only the contracts and the web kit it shares with the site.',
       severity: 'error',
       from: { path: '^apps/web/' },
-      to: { path: '^(apps|packages)/', pathNot: ['^apps/web/', '^packages/contracts/'] },
+      to: { path: '^(apps|packages)/', pathNot: ['^apps/web/', '^packages/contracts/', '^packages/web-kit/'] },
     },
     {
       name: 'cli-without-nest',

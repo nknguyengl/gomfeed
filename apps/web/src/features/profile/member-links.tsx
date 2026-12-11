@@ -6,8 +6,8 @@ import { CircleCheckIcon, InfoIcon } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import { BrandLogo } from '@gomfeed/web-kit/brand-logo';
 
-import { BrandLogo } from '@/components/app/brand-logo';
 import { FormAlert } from '@/components/app/form-alert';
 import { QueryState } from '@/components/app/query-state';
 import { StatusBadge } from '@/components/app/status-badge';

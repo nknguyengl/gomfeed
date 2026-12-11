@@ -1,8 +1,8 @@
 'use client';
 
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
+import { BrandLogo } from '@gomfeed/web-kit/brand-logo';
 
-import { BrandLogo } from '@/components/app/brand-logo';
 import { useNow } from '@/data/data-source-context';
 import { formatRelative } from '@/lib/format';
 

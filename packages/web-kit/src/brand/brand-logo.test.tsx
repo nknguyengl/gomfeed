@@ -2,7 +2,7 @@ import { render } from '@testing-library/react';
 import { CHANNELS } from '@gomfeed/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { BrandLogo, type BrandName } from './brand-logo';
+import { BrandLogo, type BrandName } from './brand-logo.tsx';
 
 const ALL: BrandName[] = [...CHANNELS, 'telegram', 'discord'];
 

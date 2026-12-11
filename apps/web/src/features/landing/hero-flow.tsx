@@ -1,6 +1,6 @@
 import { useTranslations } from 'next-intl';
 
-import { BrandMark } from '@/components/app/brand-mark';
+import { BrandMark } from '@gomfeed/web-kit/brand-mark';
 
 import { HERO_LEADS, NETWORK_NAMES, NETWORKS } from './landing-data';
 import { NetworkLogo } from './landing-icons';

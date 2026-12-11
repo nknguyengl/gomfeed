@@ -1,9 +1,9 @@
 import { CHANNEL_CATALOG, type Channel } from '@gomfeed/contracts';
 import { useTranslations } from 'next-intl';
+import { BrandLogo } from '@gomfeed/web-kit/brand-logo';
 
 import { useChannelName, type SourceAction } from '@/lib/source-display';
 
-import { BrandLogo } from './brand-logo';
 
 export type ChannelAction<C extends Channel> = keyof (typeof CHANNEL_CATALOG)[C] & string;
 

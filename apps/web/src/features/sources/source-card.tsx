@@ -4,8 +4,8 @@ import type { Source } from '@gomfeed/contracts';
 import Link from 'next/link';
 import { useFormatter, useTranslations } from 'next-intl';
 import { type ReactNode, useCallback } from 'react';
+import { BrandLogo } from '@gomfeed/web-kit/brand-logo';
 
-import { BrandLogo } from '@/components/app/brand-logo';
 import { FormAlert } from '@/components/app/form-alert';
 import { StatusBadge } from '@/components/app/status-badge';
 import { runOutcome } from '@/data/dashboard-view';

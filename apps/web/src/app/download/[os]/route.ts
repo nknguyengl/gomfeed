@@ -1,4 +1,4 @@
-import { DEFAULT_DOWNLOAD_URL, isDownloadName, latestAssetUrl } from '@/features/agents/desktop-download';
+import { DEFAULT_DOWNLOAD_URL, isDownloadName, latestAssetUrl } from '@gomfeed/web-kit/desktop-download';
 
 /**
  * `/download/mac`, `/download/windows` and `/download/checksums` send the browser to that file of the

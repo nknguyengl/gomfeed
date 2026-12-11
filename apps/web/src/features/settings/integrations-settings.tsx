@@ -16,6 +16,7 @@ import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tansta
 import { useTranslations } from 'next-intl';
 import { type ReactNode, useState } from 'react';
 import { toast } from 'sonner';
+import { BrandLogo, type BrandName } from '@gomfeed/web-kit/brand-logo';
 
 import { ConfirmDialog } from '@/components/app/confirm-dialog';
 import { FormAlert } from '@/components/app/form-alert';
@@ -24,7 +25,6 @@ import { QueryState } from '@/components/app/query-state';
 import { SecretField } from '@/components/app/secret-field';
 import { StatusBadge, type StatusTone } from '@/components/app/status-badge';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { BrandLogo, type BrandName } from '@/components/app/brand-logo';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useHubFetcher } from '@/data/data-source-context';

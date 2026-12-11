@@ -7,11 +7,11 @@ import { useTranslations } from 'next-intl';
 import { useQueryStates } from 'nuqs';
 import { type FormEvent, type ReactNode, useState } from 'react';
 import { toast } from 'sonner';
+import { BrandLogo } from '@gomfeed/web-kit/brand-logo';
 
 import { ChannelChip } from '@/components/app/channel-chip';
 import { FormAlert } from '@/components/app/form-alert';
 import { FormField } from '@/components/app/form-field';
-import { BrandLogo } from '@/components/app/brand-logo';
 import { OptionSelect } from '@/components/app/option-select';
 import { Button } from '@/components/ui/button';
 import { FieldGroup, FieldSeparator } from '@/components/ui/field';

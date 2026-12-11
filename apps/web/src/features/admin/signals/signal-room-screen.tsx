@@ -2,13 +2,13 @@
 
 import { PauseIcon, PlayIcon } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
+import { useReducedMotion } from '@gomfeed/web-kit/use-reduced-motion';
 
 import { ErrorState } from '@/components/app/error-state';
 import { StreamChip } from '@/components/app/live-chip';
 import { Button } from '@/components/ui/button';
 import { useNow } from '@/data/data-source-context';
 import { errorCodeOf } from '@/data/hub/errors';
-import { useReducedMotion } from '@/lib/use-reduced-motion';
 import { cn } from '@/lib/utils';
 
 import { signalFontVariable } from './signal-font';
