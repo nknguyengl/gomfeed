@@ -4,6 +4,7 @@ import en from '../ui/i18n/en.json';
 import viStrings from '../ui/i18n/vi.json';
 import type {
   Accounts,
+  AppUpdateState,
   BackupSettings,
   Bridge,
   DockerChoice,
@@ -106,6 +107,9 @@ const PREFS: ServerPrefs = {
   channel: 'stable',
 };
 
+/** The app's own update, before any check. */
+const APP_UPDATE: AppUpdateState = { current: '0.1.8', checkedAt: null, available: null, task: null, failure: null };
+
 const UPDATE: UpdateState = {
   version: '0.2.0',
   builtFor: '0.2.0',
@@ -188,6 +192,12 @@ function fakeBridge(window: Partial<WindowState>, states: ServerState[], over: P
     onServerChanged: on('server-changed'),
     onShown: on('wizard-shown'),
     onInstallLog: on('install-log'),
+    appUpdateState: vi.fn(async (): Promise<AppUpdateState> => APP_UPDATE),
+    appUpdateCheck: vi.fn(async () => null),
+    appUpdateInstall: vi.fn(async () => {}),
+    appUpdateTakeOpen: vi.fn(async () => false),
+    onAppUpdate: on('app-update'),
+    onAppUpdateOpen: on('app-update-open'),
     onLoginUrl: on('login-url'),
     close: vi.fn(async () => {}),
     ...over,
@@ -495,6 +505,39 @@ describe('the server on this computer', () => {
     await openTab('update');
     expect(await screen.findByRole('heading', { name: /^Gomfeed/ })).toBeTruthy();
     expect(screen.queryByText(en.server.runningTitle)).toBeNull();
+  });
+
+  it("marks the update tab for a newer app too, and the tray's update item opens that tab", async () => {
+    const found: AppUpdateState = { ...APP_UPDATE, available: { version: '0.1.9', notes: null, date: null } };
+    // The app keeps the tray's ask until the window takes it.
+    let asked = false;
+    const appUpdateTakeOpen = vi.fn(async () => {
+      const was = asked;
+      asked = false;
+      return was;
+    });
+    const { bridge, fire } = fakeBridge({ screen: 'server' }, [RUNNING], {
+      appUpdateState: vi.fn(async () => found),
+      appUpdateTakeOpen,
+    });
+    render(<Root bridge={bridge} />);
+    const nav = await screen.findByRole('navigation', { name: en.control.navLabel });
+    expect(await within(nav).findByRole('button', { name: `${en.control.nav.update} ${en.control.badge.new}` })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: en.appUpdate.install })).toBeNull();
+    asked = true;
+    act(() => fire('app-update-open'));
+    expect(await screen.findByRole('button', { name: en.appUpdate.install })).toBeTruthy();
+    expect(screen.getByText(en.appUpdate.serverNote)).toBeTruthy();
+  });
+
+  it('opens the update tab when the tray asked before the window was listening', async () => {
+    const found: AppUpdateState = { ...APP_UPDATE, available: { version: '0.1.9', notes: null, date: null } };
+    const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING], {
+      appUpdateState: vi.fn(async () => found),
+      appUpdateTakeOpen: vi.fn().mockResolvedValueOnce(true).mockResolvedValue(false),
+    });
+    render(<Root bridge={bridge} />);
+    expect(await screen.findByRole('button', { name: en.appUpdate.install })).toBeTruthy();
   });
 
   it('writes sizes the way each language reads them', () => {

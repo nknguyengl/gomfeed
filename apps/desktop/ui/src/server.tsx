@@ -7,6 +7,7 @@ import { EnvTab } from './control/env-tab';
 import { ShareTab } from './control/share-tab';
 import { BackupTab } from './control/backup-tab';
 import { UpdateTab } from './control/update-tab';
+import { AppUpdateCard, useAppUpdate } from './app-update';
 import { ControlShell, PageHead } from './control/shell';
 import { HeroActions, HeroAddresses, StatusTab, useServerPrefs } from './control/status-tab';
 import type { NavBadge, Tab } from './control/sidebar';
@@ -109,6 +110,10 @@ export function ServerView(props: {
     loading.current = false;
   }, [bridge]);
 
+  const openAsked = useCallback(async () => {
+    if (await bridge.appUpdateTakeOpen().catch(() => false)) setTab('update');
+  }, [bridge]);
+
   useEffect(() => {
     void load();
     // The window lives hidden in the tray most of the time; it reads again when shown.
@@ -118,15 +123,20 @@ export function ServerView(props: {
     const subs = [bridge.onServerProgress((next) => setStep(next)), bridge.onServerChanged(() => {
         setChanges((n) => n + 1);
         void load();
-      }), bridge.onShown(() => void load())];
+      }), bridge.onShown(() => void load()),
+      // The tray's update item opens this tab, where the note about the server is seen before installing.
+      bridge.onAppUpdateOpen(() => void openAsked())];
+    // The tray may have asked before this view listened.
+    void openAsked();
     return () => {
       window.clearInterval(timer);
       for (const sub of subs) void sub.then((off) => off());
     };
-  }, [bridge, load]);
+  }, [bridge, load, openAsked]);
 
   // The switches of the status and share tabs and the hero's local network access share one saved copy.
   const prefs = useServerPrefs(bridge, s, version, () => void load());
+  const appUpdate = useAppUpdate(bridge);
 
   const startAgain = async () => {
     setError(null);
@@ -212,6 +222,13 @@ export function ServerView(props: {
     env: () => <EnvTab bridge={bridge} running={at === 'running'} reload={`${reload}:${saves}`} onSaved={onSaved} />,
     accounts: () => <AccountsTab bridge={bridge} reload={`${state?.status.phase}:${saves}`} onSaved={onSaved} />,
     update: () => (
+      <>
+      <AppUpdateCard
+        update={appUpdate}
+        lang={lang}
+        serverBusy={state?.task != null || at === 'starting'}
+        formatBytes={(b) => formatBytes(b, lang)}
+      />
       <UpdateTab
         bridge={bridge}
         lang={lang}
@@ -222,6 +239,7 @@ export function ServerView(props: {
         onPrefs={(patch) => prefs.change(patch)}
         formatBytes={(b) => formatBytes(b, lang)}
       />
+      </>
     ),
     backup: () => (
       <BackupTab
@@ -260,7 +278,7 @@ export function ServerView(props: {
     ) : undefined;
   const badges: Partial<Record<Tab, NavBadge>> = {};
   if (state?.sharing) badges.share = { text: s.control.badge.on, tone: 'ok' };
-  if (state?.updateAvailable) badges.update = { text: s.control.badge.new, tone: 'info' };
+  if (state?.updateAvailable || appUpdate.state?.available) badges.update = { text: s.control.badge.new, tone: 'info' };
 
   return (
     <StringsContext.Provider value={s}>

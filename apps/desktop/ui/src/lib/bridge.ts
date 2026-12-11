@@ -221,6 +221,34 @@ export interface UpdateState {
   history: InstallEntry[];
 }
 
+/** What the app itself is doing about its own update. */
+export type AppUpdateTask =
+  | { kind: 'checking' }
+  /** `total` is null when the download page does not say the size. */
+  | { kind: 'downloading'; got: number; total: number | null }
+  | { kind: 'installing' };
+
+/** A newer app the last check found. */
+export interface AppUpdateFound {
+  version: string;
+  /** Plain text; never read as markup. */
+  notes: string | null;
+  /** ISO, as the release says it. */
+  date: string | null;
+}
+
+/** The app's own update, apart from the server's. */
+export interface AppUpdateState {
+  /** The app version in use. */
+  current: string;
+  /** When the last check ended (ISO); forgotten when the app quits. */
+  checkedAt: string | null;
+  available: AppUpdateFound | null;
+  task: AppUpdateTask | null;
+  /** The last check or install the person asked for that failed. */
+  failure: UiError | null;
+}
+
 export interface Backup {
   name: string;
   /** When it was taken (ISO). */
@@ -514,6 +542,17 @@ export const bridge = {
   onInstallLog: (cb: (line: string) => void): Promise<UnlistenFn> => listen<string>('install-log', (e) => cb(e.payload)),
   onLoginUrl: (cb: () => void): Promise<UnlistenFn> => listen('login-url', () => cb()),
   onShown: (cb: () => void): Promise<UnlistenFn> => listen('wizard-shown', () => cb()),
+  appUpdateState: () => invoke<AppUpdateState>('app_update_state'),
+  /** Looks for a newer app; installs nothing. */
+  appUpdateCheck: () => invoke<AppUpdateFound | null>('app_update_check'),
+  /** Downloads and installs the newer app, then the app opens again; resolves only when it failed to. */
+  appUpdateInstall: () => invoke<void>('app_update_install'),
+  onAppUpdate: (cb: (state: AppUpdateState) => void): Promise<UnlistenFn> =>
+    listen<AppUpdateState>('app-update', (e) => cb(e.payload)),
+  /** True once after the tray asked to see the app's update, for a window that was not listening yet. */
+  appUpdateTakeOpen: () => invoke<boolean>('app_update_take_open'),
+  /** The tray asked to see the app's update. */
+  onAppUpdateOpen: (cb: () => void): Promise<UnlistenFn> => listen('app-update-open', () => cb()),
   /** Closing hides the window; the tray stays (or the app ends when it only asked to be moved). */
   close: () => getCurrentWindow().close(),
 };

@@ -41,6 +41,8 @@ export function Frame(props: {
   loading: boolean;
   version: string | null;
   overlay?: boolean;
+  /** A short line at the left of the foot, in the height the foot always keeps. */
+  notice?: ReactNode;
   children?: ReactNode;
 }) {
   return (
@@ -56,8 +58,9 @@ export function Frame(props: {
         </header>
         {props.children}
       </div>
-      <footer className="flex h-6 flex-none items-center justify-end px-7 text-xs text-muted-foreground tabular-nums">
-        {props.version && `Gomfeed ${props.version}`}
+      <footer className="flex h-6 flex-none items-center justify-end gap-3 px-7 text-xs text-muted-foreground tabular-nums">
+        {props.notice && <div className="mr-auto flex min-w-0">{props.notice}</div>}
+        <span className="shrink-0">{props.version && `Gomfeed ${props.version}`}</span>
       </footer>
     </main>
   );

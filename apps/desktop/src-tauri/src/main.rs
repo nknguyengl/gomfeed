@@ -5,6 +5,7 @@
 
 mod address;
 mod app;
+mod app_update;
 mod chrome;
 mod cli;
 mod engine;
@@ -60,6 +61,7 @@ fn main() {
             Some(vec![TRAY_ARG]),
         ))
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
             wizard::wizard_state,
             wizard::install_engine,
@@ -115,6 +117,10 @@ fn main() {
             host::set_language,
             host::check_llm_key,
             host::import_env_file,
+            app_update::app_update_state,
+            app_update::app_update_take_open,
+            app_update::app_update_check,
+            app_update::app_update_install,
         ])
         .on_menu_event(|handle, event| {
             if event.id() == window::MENU_CLOSE {
@@ -137,6 +143,9 @@ fn main() {
                     .with_settings(handle.path().app_config_dir()?, supervisor),
             );
             handle.manage(app.clone());
+            handle.manage(Arc::new(app_update::AppUpdater::new(
+                app.app_version.clone(),
+            )));
 
             if !app.in_applications {
                 // Only the "move to Applications" screen; no tray, no start-at-login.
@@ -162,7 +171,12 @@ fn main() {
                 host::start_server(&handle, &app);
             }
             host::start_scheduler(handle.clone(), app.clone());
-            tray::start_poll(handle, app, started_for_tray);
+            app_update::start_daily_check(handle.clone());
+            // Right after an update the window comes back, even for an app started at login. The mark is
+            // taken on every start, so it never outlives the start that follows the update.
+            let reopened = app_update::take_reopen(app.config_dir.as_deref());
+            let for_tray = started_for_tray && !reopened;
+            tray::start_poll(handle, app, for_tray);
             Ok(())
         })
         .on_window_event(|window, event| {

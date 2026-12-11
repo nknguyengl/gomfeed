@@ -1,6 +1,7 @@
 //! The menu bar / tray icon: the agent's state on top, the everyday actions under it, refreshed every
 //! 30 seconds and right after each action. In the server role it shows the server's state instead.
 use crate::app::{self, App, Snapshot};
+use crate::app_update::{self, AppUpdater};
 use crate::cli::{AgentStatus, DaemonAction};
 use crate::server::Phase;
 use crate::server::remote::ShareStep;
@@ -15,6 +16,7 @@ use tauri::tray::TrayIconBuilder;
 use tauri::{AppHandle, Manager, Wry};
 
 const TRAY_ID: &str = "gomfeed";
+const APP_UPDATE_ID: &str = "appUpdate";
 const POLL: Duration = Duration::from_secs(30);
 /// doctor reaches the hub and reads the profile windows: once every this many polls.
 const DOCTOR_EVERY: u32 = 10;
@@ -73,6 +75,7 @@ fn build_menu(handle: &AppHandle, app: &App, snap: Option<&Snapshot>) -> tauri::
         None::<&str>,
     )?)?;
     menu.append(&PredefinedMenuItem::separator(handle)?)?;
+    append_app_update(handle, app, &menu)?;
 
     // One Chrome window is the usual case: a plain item opens it. Several get a submenu of their names.
     let profiles = status.map(|s| s.profiles.as_slice()).unwrap_or_default();
@@ -169,6 +172,7 @@ fn build_server_menu(handle: &AppHandle, app: &App, phase: Phase) -> tauri::Resu
         None::<&str>,
     )?)?;
     menu.append(&PredefinedMenuItem::separator(handle)?)?;
+    append_app_update(handle, app, &menu)?;
     for (id, key, enabled) in [
         ("hub", "tray.openHub", app.hub_url().is_some()),
         ("wizard", "tray.serverWindow", true),
@@ -194,6 +198,27 @@ fn build_server_menu(handle: &AppHandle, app: &App, phase: Phase) -> tauri::Resu
 }
 
 /// The server's state, and that sharing stopped working when it did.
+/// While a newer app is found: one item that updates it (in the server role, opens the Updates tab).
+fn append_app_update(handle: &AppHandle, app: &App, menu: &Menu<Wry>) -> tauri::Result<()> {
+    let found = handle
+        .try_state::<Arc<AppUpdater>>()
+        .and_then(|u| u.found_version());
+    if let Some(version) = found {
+        menu.append(&MenuItem::with_id(
+            handle,
+            APP_UPDATE_ID,
+            app_update_label(app, &version),
+            true,
+            None::<&str>,
+        )?)?;
+    }
+    Ok(())
+}
+
+fn app_update_label(app: &App, version: &str) -> String {
+    app.t("tray.appUpdate").replace("{version}", version)
+}
+
 fn server_label(app: &App, phase: Phase) -> String {
     let lost = app
         .server
@@ -333,6 +358,7 @@ fn on_menu(handle: &AppHandle, event: MenuEvent) {
         // Only the tray quits. The background agent keeps running; a server on this computer stops with
         // the app. Each menu says which.
         "quit" => handle.exit(0),
+        APP_UPDATE_ID => app_update::from_tray(handle, &app),
         "writes" => on_writes(handle, app),
         "pause" | "resume" => run_off_main(app, move |app| {
             let action = if id == "pause" {
@@ -424,7 +450,7 @@ mod tests {
         use crate::i18n::{Lang, Strings};
         for lang in Lang::ALL {
             let s = Strings::of(lang);
-            for key in ["tray.writesOn", "tray.writesOff"] {
+            for key in ["tray.writesOn", "tray.writesOff", "tray.appUpdate"] {
                 assert_ne!(s.get(key), key);
             }
         }

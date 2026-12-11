@@ -23,7 +23,8 @@
     "serverStopped": "Đã dừng",
     "serverWindow": "Mở cửa sổ trạng thái",
     "serverQuit": "Thoát (Gomfeed trên máy này dừng theo)",
-    "shareLost": "chia sẻ qua internet đã ngắt"
+    "shareLost": "chia sẻ qua internet đã ngắt",
+    "appUpdate": "Cập nhật Gomfeed lên {version}"
   },
   "menu": {
     "close": "Đóng Gomfeed"
@@ -234,7 +235,13 @@
     "serverDockerKeys": "File .env của bản cũ thiếu khóa để đọc dữ liệu, hoặc khóa bị sai. Chưa có dữ liệu nào bị thay. Chọn đúng file .env của máy cũ rồi thử lại.",
     "serverDockerPick": "Chọn file trước: cần cả file dữ liệu và file .env của bản cũ.",
     "serverDockerKeyFile": "File .env lấy khóa mã hóa từ một file riêng. Hãy chọn thêm file khóa đó.",
-    "serverAutostart": "Chưa bật được tự chạy khi mở máy. Bấm Thử lại."
+    "serverAutostart": "Chưa bật được tự chạy khi mở máy. Bấm Thử lại.",
+    "appUpdateOffline": "Không kết nối được tới trang tải Gomfeed. Kiểm tra kết nối mạng rồi thử lại.",
+    "appUpdateBadFile": "Bản ứng dụng vừa tải không khớp với bản Gomfeed phát hành nên chưa được cài. Ứng dụng đang dùng vẫn chạy bình thường. Hãy thử lại sau, hoặc tải bản mới trên gomfeed.com.",
+    "appUpdateNoAccess": "Ứng dụng không được phép tự thay chính nó trên máy này. Hãy tải bản mới trên gomfeed.com rồi cài đè lên bản đang dùng.",
+    "appUpdateCheck": "Chưa đọc được thông tin bản ứng dụng mới. Hãy thử lại sau.",
+    "appUpdateNone": "Không có bản ứng dụng mới nào để cài. Hãy kiểm tra cập nhật lại.",
+    "appUpdateFailed": "Chưa cập nhật được ứng dụng. Ứng dụng đang dùng vẫn chạy bình thường. Bạn có thể tải bản mới trên gomfeed.com rồi cài đè lên."
   },
   "actions": {
     "retry": "Thử lại",
@@ -821,5 +828,28 @@
       "save": "Lưu",
       "saveRestart": "Lưu và khởi động lại"
     }
+  },
+  "appUpdate": {
+    "title": "Ứng dụng Gomfeed {version}",
+    "checkedLine": "Kiểm tra lần cuối {when}",
+    "autoLine": "Tự kiểm tra mỗi ngày một lần",
+    "check": "Kiểm tra cập nhật",
+    "checking": "Đang tìm bản ứng dụng mới…",
+    "latest": "Mới nhất",
+    "latestBody": "Bạn đang dùng ứng dụng mới nhất.",
+    "available": "Có bản mới",
+    "found": "Phiên bản {version}",
+    "published": "phát hành {date}",
+    "notesLabel": "Có gì mới",
+    "serverNote": "Gomfeed trên máy này tạm dừng khoảng 1 phút trong lúc cài, rồi tự chạy lại.",
+    "serverBusy": "Đợi Gomfeed làm xong việc đang chạy rồi cập nhật.",
+    "install": "Cập nhật và mở lại",
+    "downloading": "Đang tải ứng dụng {version}",
+    "downloadLabel": "Tiến độ tải",
+    "installing": "Đang cài. Ứng dụng sẽ tự mở lại.",
+    "line": "Có bản Gomfeed mới ({version})",
+    "lineAction": "Cập nhật",
+    "lineDownloading": "Đang tải bản Gomfeed {version}…",
+    "lineInstalling": "Đang cài bản Gomfeed {version}. Ứng dụng sẽ tự mở lại."
   }
 }

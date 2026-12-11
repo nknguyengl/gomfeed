@@ -62,6 +62,10 @@
     "allow-set-language",
     "allow-check-llm-key",
     "allow-import-env-file",
+    "allow-app-update-state",
+    "allow-app-update-take-open",
+    "allow-app-update-check",
+    "allow-app-update-install",
     "core:window:allow-close",
     "core:window:allow-start-dragging",
     "core:window:allow-internal-toggle-maximize"

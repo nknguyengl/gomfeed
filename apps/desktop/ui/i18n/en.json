@@ -23,7 +23,8 @@
     "serverStopped": "Stopped",
     "serverWindow": "Open the status window",
     "serverQuit": "Quit (Gomfeed on this computer stops too)",
-    "shareLost": "sharing on the internet stopped"
+    "shareLost": "sharing on the internet stopped",
+    "appUpdate": "Update Gomfeed to {version}"
   },
   "menu": {
     "close": "Close Gomfeed"
@@ -234,7 +235,13 @@
     "serverDockerKeys": "The old .env file lacks the keys needed to read the data, or a key is wrong. Nothing was replaced. Choose the right .env from the old computer, then try again.",
     "serverDockerPick": "Choose the files first: both the data file and the old .env file.",
     "serverDockerKeyFile": "The .env takes its encryption key from a separate file. Choose that key file too.",
-    "serverAutostart": "Could not turn on starting with the computer. Try again."
+    "serverAutostart": "Could not turn on starting with the computer. Try again.",
+    "appUpdateOffline": "Could not reach the Gomfeed download page. Check the internet connection, then try again.",
+    "appUpdateBadFile": "The downloaded app does not match the one Gomfeed released, so it was not installed. The app in use still works. Try again later, or download the new version from gomfeed.com.",
+    "appUpdateNoAccess": "The app is not allowed to replace itself on this computer. Download the new version from gomfeed.com and install it over the one in use.",
+    "appUpdateCheck": "Could not read which app version is the newest. Try again later.",
+    "appUpdateNone": "There is no newer app to install. Check for updates again.",
+    "appUpdateFailed": "The app could not be updated. The app in use still works. You can download the new version from gomfeed.com and install it over this one."
   },
   "actions": {
     "retry": "Try again",
@@ -821,5 +828,28 @@
       "save": "Save",
       "saveRestart": "Save and restart"
     }
+  },
+  "appUpdate": {
+    "title": "Gomfeed app {version}",
+    "checkedLine": "Last checked {when}",
+    "autoLine": "Checks for a new version once a day",
+    "check": "Check for updates",
+    "checking": "Looking for a newer app…",
+    "latest": "Latest",
+    "latestBody": "You are on the latest app.",
+    "available": "Update available",
+    "found": "Version {version}",
+    "published": "released {date}",
+    "notesLabel": "What’s new",
+    "serverNote": "Gomfeed on this computer pauses for about a minute while the app installs, then starts again.",
+    "serverBusy": "Wait for Gomfeed to finish the work in progress, then update.",
+    "install": "Update and reopen",
+    "downloading": "Downloading app {version}",
+    "downloadLabel": "Download progress",
+    "installing": "Installing. The app opens again by itself.",
+    "line": "A new Gomfeed is available ({version})",
+    "lineAction": "Update",
+    "lineDownloading": "Downloading Gomfeed {version}…",
+    "lineInstalling": "Installing Gomfeed {version}. The app opens again by itself."
   }
 }

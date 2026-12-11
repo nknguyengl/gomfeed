@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import en from '../ui/i18n/en.json';
 import vi_ from '../ui/i18n/vi.json';
-import type { Bridge, FinishResult, ProfileLogin, Step, WizardState } from '../ui/src/lib/bridge';
+import type { AppUpdateState, Bridge, FinishResult, ProfileLogin, Step, WizardState } from '../ui/src/lib/bridge';
 import { fill, guessLang } from '../ui/src/lib/i18n';
 import { NETWORKS, NETWORKS_POLL_MS } from '../ui/src/steps';
 import { Wizard } from '../ui/src/wizard';
@@ -11,6 +11,9 @@ afterEach(() => {
   cleanup();
   vi.useRealTimers();
 });
+
+/** The app's own update, before any check. */
+const APP_UPDATE: AppUpdateState = { current: '0.1.8', checkedAt: null, available: null, task: null, failure: null };
 
 function state(over: Partial<WizardState>): WizardState {
   return {
@@ -54,6 +57,12 @@ function fakeBridge(states: WizardState[], over: Partial<Bridge> = {}) {
     onLoginUrl: on('login-url'),
     onShown: on('wizard-shown'),
     close: vi.fn(async () => {}),
+    appUpdateState: vi.fn(async (): Promise<AppUpdateState> => APP_UPDATE),
+    appUpdateCheck: vi.fn(async () => null),
+    appUpdateInstall: vi.fn(async () => {}),
+    appUpdateTakeOpen: vi.fn(async () => false),
+    onAppUpdate: on('app-update'),
+    onAppUpdateOpen: on('app-update-open'),
     ...over,
   } as unknown as Bridge;
   return { bridge, fire: (name: string, arg?: unknown) => listeners[name]?.(arg) };
@@ -100,6 +109,24 @@ describe('wizard', () => {
     await act(async () => finishInstall());
     expect(await screen.findByRole('heading', { level: 2, name: en.sheet.rows[2] })).toBeTruthy();
     expect(bridge.installEngine).toHaveBeenCalledOnce();
+  });
+
+  it('tells the member about a newer app in one line at the foot', async () => {
+    const found: AppUpdateState = { ...APP_UPDATE, available: { version: '0.1.9', notes: null, date: null } };
+    const { bridge } = fakeBridge([state({ step: 'install' })], { appUpdateState: vi.fn(async () => found) });
+    render(<Wizard bridge={bridge} />);
+    expect(await screen.findByText(fill(en.appUpdate.line, { version: '0.1.9' }))).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: en.appUpdate.lineAction }));
+    expect(bridge.appUpdateInstall).toHaveBeenCalledOnce();
+  });
+
+  it('leaves the app update to the Updates tab when opened from the server window', async () => {
+    const found: AppUpdateState = { ...APP_UPDATE, available: { version: '0.1.9', notes: null, date: null } };
+    const { bridge } = fakeBridge([state({ step: 'install' })], { appUpdateState: vi.fn(async () => found) });
+    render(<Wizard bridge={bridge} onBack={() => {}} />);
+    await screen.findByRole('button', { name: en.install.start });
+    await waitFor(() => expect(bridge.appUpdateState).toHaveBeenCalled());
+    expect(screen.queryByRole('button', { name: en.appUpdate.lineAction })).toBeNull();
   });
 
   it('offers the update wording when the engine is too old', async () => {

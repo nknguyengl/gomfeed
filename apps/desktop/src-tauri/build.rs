@@ -54,6 +54,10 @@ const COMMANDS: &[&str] = &[
     "set_language",
     "check_llm_key",
     "import_env_file",
+    "app_update_state",
+    "app_update_take_open",
+    "app_update_check",
+    "app_update_install",
 ];
 
 /// The server payload this app installs is the one released with the hub of the same source tree.

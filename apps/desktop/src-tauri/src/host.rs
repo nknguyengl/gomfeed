@@ -315,7 +315,7 @@ pub fn start_server(handle: &AppHandle, app: &Arc<App>) {
 
 /// Runs `f` while no other start or maintenance runs (else `BUSY`). Each step goes out as
 /// `server-progress`, the end as `server-changed`.
-fn exclusive<T>(
+pub(crate) fn exclusive<T>(
     handle: &AppHandle,
     app: &Arc<App>,
     f: impl FnOnce(&Arc<Supervisor>, &dyn Fn(server::Step)) -> Result<T, ServerError>,

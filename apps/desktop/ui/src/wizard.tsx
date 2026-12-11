@@ -3,6 +3,7 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { type Action, asUiError, type Bridge, type FinishResult, type Step, type UiError, type WizardState } from './lib/bridge';
+import { AppUpdateLine, useAppUpdate } from './app-update';
 import { AppVersionContext } from './lib/error-report';
 import { fill, guessLang, STRINGS, StringsContext, type Strings } from './lib/i18n';
 import { isMac } from './lib/platform';
@@ -49,6 +50,8 @@ export function Wizard({ bridge, onBack }: { bridge: Bridge; onBack?: () => void
   const busyRef = useRef<Busy>(busy);
   busyRef.current = busy;
   const sheetRef = useRef<HTMLOListElement>(null);
+  // The server role sees the app's update in its Updates tab; this window is the member's only place.
+  const appUpdate = useAppUpdate(bridge);
 
   const refresh = useCallback(async () => {
     setBusy((b) => b ?? 'checking');
@@ -295,6 +298,7 @@ export function Wizard({ bridge, onBack }: { bridge: Bridge; onBack?: () => void
         loading={!state && !shownError}
         version={state?.appVersion ?? null}
         overlay={isMac() && onBack !== undefined}
+        notice={onBack === undefined && <AppUpdateLine update={appUpdate} />}
       >
           {step === 'moveToApplications' ? (
             <div className="mt-4 flex flex-col gap-4">

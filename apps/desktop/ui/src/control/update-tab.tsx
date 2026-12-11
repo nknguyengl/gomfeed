@@ -41,7 +41,7 @@ function modeOf(data: UpdateState, busy: Busy, later: string | null, failed: boo
 }
 
 /** A day as people read it, without the time. */
-function formatDay(iso: string, lang: Lang): string {
+export function formatDay(iso: string, lang: Lang): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
   return new Intl.DateTimeFormat(lang === 'vi' ? 'vi-VN' : 'en-US', { dateStyle: 'medium' }).format(date);

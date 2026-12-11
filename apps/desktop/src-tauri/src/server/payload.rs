@@ -215,11 +215,21 @@ pub fn entry_for<'a>(index: &'a Index, platform: &str) -> Result<&'a Entry, Serv
 /// Where the release of `version` is published; `GOMFEED_DOWNLOAD_URL` replaces the releases page, as
 /// for the agent's installers.
 pub fn release_url(version: &str) -> String {
-    let base = std::env::var("GOMFEED_DOWNLOAD_URL")
-        .ok()
-        .filter(|v| !v.trim().is_empty())
-        .unwrap_or_else(|| DEFAULT_RELEASES.to_string());
-    format!("{}/download/server-v{version}", base.trim_end_matches('/'))
+    format!("{}/download/server-v{version}", releases_base())
+}
+
+/// The releases page with no `/` at the end: `GOMFEED_DOWNLOAD_URL` when set, so a local host can
+/// stand in for it.
+pub fn releases_base() -> String {
+    releases_base_from(std::env::var("GOMFEED_DOWNLOAD_URL").ok().as_deref())
+}
+
+pub fn releases_base_from(set: Option<&str>) -> String {
+    let base = set
+        .map(str::trim)
+        .filter(|v| !v.is_empty())
+        .unwrap_or(DEFAULT_RELEASES);
+    base.trim_end_matches('/').to_string()
 }
 
 /// Which server releases the app moves to: only finished ones, or test releases too.
