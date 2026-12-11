@@ -27,5 +27,12 @@ describe('facebookGroupOf', () => {
     expect(facebookGroupOf('https://notfacebook.com/groups/x')).toBe('https://notfacebook.com/groups/x');
     expect(facebookGroupOf('https://www.facebook.com/banhangonline')).toBe('https://www.facebook.com/banhangonline');
     expect(facebookGroupOf('https://www.facebook.com/groups/')).toBe('https://www.facebook.com/groups/');
+    expect(facebookGroupOf('https://www.facebook.com/groups/feed/')).toBe('https://www.facebook.com/groups/feed/');
+    expect(facebookGroupOf('https://www.facebook.com/groups/discover')).toBe('https://www.facebook.com/groups/discover');
+  });
+
+  it('never throws on a link cut short in the middle of an escape', () => {
+    expect(facebookGroupOf('https://www.facebook.com/groups/%')).toBe('https://www.facebook.com/groups/%');
+    expect(facebookGroupOf('https://www.facebook.com/groups/abc%E1%BB')).toBe('https://www.facebook.com/groups/abc%E1%BB');
   });
 });

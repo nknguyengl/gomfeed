@@ -36,6 +36,7 @@ function text(value: unknown): string | null {
 /** The name the row was written with, for targets deleted since (a removed member, a deleted account or provider). */
 function nameFromMetadata(row: AuditTargetRow, kind: TargetKind | undefined): string | null {
   if (kind === 'account') return text(row.metadata.handle);
+  if (kind === 'agent') return text(row.metadata.hostname);
   if (row.action.startsWith('llm.provider_')) return text(row.metadata.name);
   return null;
 }

@@ -11,7 +11,8 @@
     "open": "Mở",
     "close": "Đóng",
     "anonymous": "Ẩn danh",
-    "copied": "Đã chép"
+    "copied": "Đã chép",
+    "copyFailed": "Chưa chép được"
   },
   "nav": {
     "label": "Điều hướng chính",

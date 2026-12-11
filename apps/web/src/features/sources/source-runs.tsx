@@ -41,9 +41,9 @@ export function RunError({ code }: { code: string }) {
 }
 
 /**
- * A warning a run left, in words. Runs from before warnings had codes kept a sentence, and a newer
- * hub may send a code this page does not know: both get the general sentence, the stored text
- * only under "Details".
+ * A warning a run left, in words. Runs from before warnings had codes kept a sentence: it gets the
+ * general sentence, the stored text only under "Details". The web ships with its hub, so the
+ * contract accepts only the codes both know.
  */
 function RunWarningLine({ warning }: { warning: SourceRun['warnings'][number] }) {
   const t = useTranslations('sources.runs.warnings');

@@ -11,7 +11,8 @@
     "open": "Open",
     "close": "Close",
     "anonymous": "Anonymous",
-    "copied": "Copied"
+    "copied": "Copied",
+    "copyFailed": "Could not copy"
   },
   "nav": {
     "label": "Main navigation",
