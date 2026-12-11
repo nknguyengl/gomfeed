@@ -17,9 +17,10 @@ The software ships with no privacy policy, no terms of use and no hosted service
 ## How it fits together
 
 - **`apps/hub/`** is the server: NestJS on Postgres 18. It owns every workspace's data, schedules every job, reads public sources through [RSSHub](https://github.com/DIYgod/RSSHub) without any cookie, and runs the LLM tasks. Workspaces are isolated with row-level security, and sign-in goes through better-auth.
-- **`apps/web/`** is the web app on Next.js 16: a front page at `/`, the workspace pages, the user guides at `/docs` and the back office at `/admin`. It runs next to the hub behind Caddy and reaches it through a same-origin `/api` rewrite ([docs/web-app.md](docs/web-app.md)).
+- **`apps/web/`** is the web app on Next.js 16: the workspace pages (`/` opens `/app`), the user guides at `/docs` and the back office at `/admin`. It runs next to the hub behind Caddy and reaches it through a same-origin `/api` rewrite ([docs/web-app.md](docs/web-app.md)).
+- **`apps/site/`** is gomfeed.com: the static intro page, the downloads and the same user guides, deployed to Cloudflare ([docs/site.md](docs/site.md)). A self-hosted server does not need it.
 - **`apps/agent/`** (the `gomfeed` command) and **`apps/desktop/`** (the Gomfeed app for macOS and Windows) run on each member's own machine. The agent reads private Facebook groups, logged-in home feeds and TikTok searches, and posts approved replies, in a Chrome profile it manages and the member logs in to once. It opens every connection to the hub itself, so it works behind NAT.
-- **`packages/contracts/`** holds the zod schemas the hub, the web app and the agent share; **`packages/browser-commands/`** holds the agent's browser commands.
+- **`packages/contracts/`** holds the zod schemas the hub, the web app and the agent share; **`packages/browser-commands/`** holds the agent's browser commands; **`packages/web-kit/`** holds the brand, the theme, the guides' layout and the download file names the web app and the site share.
 
 What it does, why it is built this way and where each capability lives: [docs/hub-overview.md](docs/hub-overview.md).
 

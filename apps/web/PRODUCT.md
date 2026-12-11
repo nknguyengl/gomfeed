@@ -8,7 +8,7 @@ web
 
 Desktop web app first (layouts start around 1440px wide and use the width: rails, two-column panels). Phone browsers are a responsive fallback, and they are a real case: members check leads on iPhone Chrome.
 
-Self-hosted, open-source software: the web serves a front page at `/`, the app and the user guides (`/docs`), with no blog, pricing or legal pages. The front page says what Gom Feed does, that whoever runs the server holds the data, and links to the source code; anyone may create an account, and a signed-in user is offered the app.
+Self-hosted, open-source software: the web serves the app (`/` opens `/app`) and the user guides (`/docs`), with no front page, blog, pricing or legal pages. What Gom Feed does and where to download it are on gomfeed.com (`apps/site`, [docs/site.md](../../docs/site.md)); anyone may create an account on a server.
 
 ## Users
 
