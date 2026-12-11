@@ -55,7 +55,7 @@ The deploy job reads `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` from the
 
 To deploy from a machine where `wrangler login` was run, run `npx wrangler deploy` in `apps/site` after a build.
 
-The Worker serves `gomfeed.com` as a custom domain. Cloudflare keeps the DNS record and the certificate for it, so the zone has no record of its own for the apex. `www.gomfeed.com` is a proxied `AAAA 100::` record. A zone Redirect Rule sends it with a 301 to `https://gomfeed.com` with the same path and query. `releases.gomfeed.com` (the R2 release host) and the mail records are unrelated to the site.
+The Worker serves `gomfeed.com` as a custom domain. Cloudflare keeps the DNS record and the certificate for it, so the zone has no record of its own for the apex. `www.gomfeed.com` is a proxied `AAAA 100::` record. A zone Redirect Rule sends it with a 301 to `https://gomfeed.com` with the same path and query. The rule only matches `https://`, so the zone also has "Always Use HTTPS" on (SSL/TLS → Edge Certificates): `http://` requests are moved to `https://` first, then the rule applies. Both live in the Cloudflare dashboard, and the deploy token cannot change them. `releases.gomfeed.com` (the R2 release host) and the mail records are unrelated to the site.
 
 To roll back, deploy an earlier version (`npx wrangler rollback` in `apps/site`), or remove the custom domain in the dashboard.
 
