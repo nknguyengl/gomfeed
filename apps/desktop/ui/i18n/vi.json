@@ -720,7 +720,13 @@
     },
     "foot": {
       "version": "Phiên bản",
-      "data": "Dữ liệu"
+      "data": "Dữ liệu",
+      "language": "Ngôn ngữ",
+      "languages": {
+        "system": "Theo hệ thống",
+        "vi": "Tiếng Việt",
+        "en": "English"
+      }
     },
     "head": {
       "status": {

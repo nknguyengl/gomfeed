@@ -2,7 +2,7 @@
 //! server role. Like the wizard's, they take nothing, an enum, or a name checked here against what
 //! exists: what starts, what opens and what is deleted is decided here.
 use crate::app::{self, App, UiError};
-use crate::i18n::Lang;
+use crate::i18n::{Lang, LangPref};
 use crate::prefs::Prefs;
 use crate::server::backup::{self, Backup, Kind, Place, Settings};
 use crate::server::bundle::{self, Manifest};
@@ -54,7 +54,10 @@ impl From<&ServerError> for UiError {
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct WindowState {
+    /// The language the app shows now.
     pub lang: Lang,
+    /// The language the person chose, which may be the system's.
+    pub language: LangPref,
     pub app_version: String,
     pub screen: Screen,
 }
@@ -63,13 +66,54 @@ pub struct WindowState {
 #[tauri::command]
 pub async fn app_state(state: AppState<'_>) -> Result<WindowState, ()> {
     let app = state.inner().clone();
-    Ok(tauri::async_runtime::spawn_blocking(move || WindowState {
-        lang: app.lang,
+    Ok(
+        tauri::async_runtime::spawn_blocking(move || window_state(&app))
+            .await
+            .expect("app state task panicked"),
+    )
+}
+
+fn window_state(app: &App) -> WindowState {
+    WindowState {
+        lang: app.lang(),
+        language: app
+            .config_dir
+            .as_deref()
+            .map(Prefs::load)
+            .unwrap_or_default()
+            .language,
         app_version: app.app_version.clone(),
         screen: state::screen(app.role(), app.in_applications),
+    }
+}
+
+/// Keeps the person's language and shows it at once: in the window (from the state returned), in the
+/// tray's menu and in the macOS app menu.
+#[tauri::command]
+pub async fn set_language(
+    handle: AppHandle,
+    state: AppState<'_>,
+    language: LangPref,
+) -> Result<WindowState, UiError> {
+    let app = state.inner().clone();
+    blocking(move || {
+        let dir = app
+            .config_dir
+            .clone()
+            .ok_or_else(|| ServerError::new("INTERNAL", "the app has no settings folder"))?;
+        let mut prefs = Prefs::load(&dir);
+        prefs.language = language;
+        prefs
+            .save(&dir)
+            .map_err(|e| ServerError::io("save the choices", e))?;
+        let lang = language.resolve();
+        app.set_lang(lang);
+        crate::window::show_app_menu_in(&handle, lang);
+        // The tray's poll builds its menu and tooltip again in the new language.
+        app.request_refresh(false);
+        Ok(window_state(&app))
     })
     .await
-    .expect("app state task panicked"))
 }
 
 /// Keeps the answer to "what is this computer for?"; the server role starts the server at once.
@@ -1409,6 +1453,7 @@ pub async fn save_server_prefs(
             .clone()
             .ok_or_else(|| ServerError::new("INTERNAL", "the app has no settings folder"))?;
         let before = Prefs::load(&dir);
+        let prefs = keep_language(prefs, &before);
         prefs
             .save(&dir)
             .map_err(|e| ServerError::io("save the choices", e))?;
@@ -1426,6 +1471,15 @@ pub async fn save_server_prefs(
     .await
 }
 
+/// The language stays as saved: the window's copy of the choices may predate a change of language,
+/// which only `set_language` makes.
+fn keep_language(incoming: Prefs, saved: &Prefs) -> Prefs {
+    Prefs {
+        language: saved.language,
+        ..incoming
+    }
+}
+
 /// Makes the app start, or not, when the person logs in. Nothing changes when it already matches.
 pub fn apply_open_at_login(handle: &AppHandle, on: bool) -> Result<(), String> {
     use tauri_plugin_autostart::ManagerExt;
@@ -1441,6 +1495,22 @@ pub fn apply_open_at_login(handle: &AppHandle, on: bool) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn saving_the_choices_keeps_the_saved_language() {
+        let saved = Prefs {
+            language: LangPref::En,
+            ..Prefs::default()
+        };
+        let incoming = Prefs {
+            lan_access: true,
+            language: LangPref::System,
+            ..Prefs::default()
+        };
+        let kept = keep_language(incoming, &saved);
+        assert_eq!(kept.language, LangPref::En);
+        assert!(kept.lan_access, "the other choices are the window's");
+    }
 
     #[test]
     fn a_server_error_becomes_one_message_and_action() {

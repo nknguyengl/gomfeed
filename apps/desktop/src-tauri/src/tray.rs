@@ -49,7 +49,7 @@ pub fn wants_wizard(state: TrayState) -> bool {
 }
 
 fn build_menu(handle: &AppHandle, app: &App, snap: Option<&Snapshot>) -> tauri::Result<Menu<Wry>> {
-    let t = |k: &str| app.strings.get(k);
+    let t = |k: &str| app.t(k);
     let tray_state = snap.map_or(TrayState::Unknown, |s| s.tray);
     let status = snap.and_then(|s| s.status.as_ref());
     let menu = Menu::new(handle)?;
@@ -138,7 +138,7 @@ fn build_menu(handle: &AppHandle, app: &App, snap: Option<&Snapshot>) -> tauri::
 /// The server role's menu: its state, opening Gomfeed in the browser, the window, the logs, and a quit
 /// that says the server stops with the app.
 fn build_server_menu(handle: &AppHandle, app: &App, phase: Phase) -> tauri::Result<Menu<Wry>> {
-    let t = |k: &str| app.strings.get(k);
+    let t = |k: &str| app.t(k);
     let menu = Menu::new(handle)?;
     menu.append(&MenuItem::with_id(
         handle,
@@ -178,10 +178,10 @@ fn server_label(app: &App, phase: Phase) -> String {
         .server
         .as_ref()
         .is_some_and(|s| s.share().step == ShareStep::Lost);
-    let mut label = format!("Gomfeed: {}", app.strings.get(server_state_key(phase)));
+    let mut label = format!("Gomfeed: {}", app.t(server_state_key(phase)));
     if lost && phase == Phase::Running {
         label.push_str(" · ");
-        label.push_str(&app.strings.get("tray.shareLost"));
+        label.push_str(&app.t("tray.shareLost"));
     }
     label
 }
@@ -235,10 +235,7 @@ fn apply(handle: &AppHandle, app: &App, snap: &Snapshot) {
     if let Ok(menu) = build_menu(handle, app, Some(snap)) {
         let _ = tray.set_menu(Some(menu));
     }
-    let _ = tray.set_tooltip(Some(format!(
-        "Gomfeed: {}",
-        app.strings.get(state_key(snap.tray))
-    )));
+    let _ = tray.set_tooltip(Some(format!("Gomfeed: {}", app.t(state_key(snap.tray)))));
 }
 
 pub fn create(handle: &AppHandle, app: &Arc<App>) -> tauri::Result<()> {
@@ -396,8 +393,8 @@ mod tests {
     #[test]
     fn the_posting_labels_exist_in_both_languages() {
         use crate::i18n::{Lang, Strings};
-        for lang in [Lang::Vi, Lang::En] {
-            let s = Strings::load(lang);
+        for lang in Lang::ALL {
+            let s = Strings::of(lang);
             for key in ["tray.writesOn", "tray.writesOff"] {
                 assert_ne!(s.get(key), key);
             }
@@ -414,8 +411,8 @@ mod tests {
             Phase::Stopping,
             Phase::Failed,
         ];
-        for lang in [Lang::Vi, Lang::En] {
-            let s = Strings::load(lang);
+        for lang in Lang::ALL {
+            let s = Strings::of(lang);
             for key in phases.map(server_state_key).into_iter().chain([
                 "tray.serverWindow",
                 "tray.serverQuit",
@@ -438,8 +435,8 @@ mod tests {
             TrayState::Paused,
             TrayState::Unknown,
         ];
-        for lang in [Lang::Vi, Lang::En] {
-            let s = Strings::load(lang);
+        for lang in Lang::ALL {
+            let s = Strings::of(lang);
             for st in states {
                 assert_ne!(s.get(state_key(st)), state_key(st));
             }

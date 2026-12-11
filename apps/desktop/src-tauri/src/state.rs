@@ -631,8 +631,8 @@ mod tests {
     #[test]
     fn every_server_error_has_its_own_words_in_both_languages() {
         use crate::i18n::{Lang, Strings};
-        for lang in [Lang::Vi, Lang::En] {
-            let s = Strings::load(lang);
+        for lang in Lang::ALL {
+            let s = Strings::of(lang);
             for code in SERVER_CODES {
                 let (key, _) = explain_server(code);
                 assert_ne!(key, "internal", "{code}");

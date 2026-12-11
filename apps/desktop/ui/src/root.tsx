@@ -1,9 +1,10 @@
 import { LaptopIcon, ServerIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
-import { asUiError, type Bridge, type Role, type UiError, type WindowState } from './lib/bridge';
-import { guessLang, STRINGS, StringsContext } from './lib/i18n';
+import { asUiError, type Bridge, type LangPref, type Role, type UiError, type WindowState } from './lib/bridge';
+import { errorText, guessLang, STRINGS, StringsContext } from './lib/i18n';
 import { ServerView } from './server';
 import { ErrorPanel, Frame } from './steps';
 import { Wizard } from './wizard';
@@ -18,11 +19,25 @@ export function Root({ bridge }: { bridge: Bridge }) {
       .appState()
       .then((next) => live && setState(next))
       // Without an answer the wizard opens: it reads the computer itself and shows its own errors.
-      .catch(() => live && setState({ lang: guessLang(navigator.language), appVersion: '', screen: 'member' }));
+      .catch(() => live && setState({ lang: guessLang(navigator.language), language: 'system', appVersion: '', screen: 'member' }));
     return () => {
       live = false;
     };
   }, [bridge]);
+
+  // The page's language follows the app's, for screen readers and the browser's own words.
+  useEffect(() => {
+    if (state) document.documentElement.lang = state.lang;
+  }, [state?.lang]);
+
+  /** Keeps the chosen language; the window shows it once the app has. A failure leaves the words as they were. */
+  const changeLanguage = async (language: LangPref) => {
+    try {
+      setState(await bridge.setLanguage(language));
+    } catch (err) {
+      if (state) toast.error(errorText(STRINGS[state.lang], asUiError(err).key));
+    }
+  };
 
   if (!state) {
     const s = STRINGS[guessLang(navigator.language)];
@@ -33,7 +48,14 @@ export function Root({ bridge }: { bridge: Bridge }) {
       return <Wizard bridge={bridge} />;
     case 'server':
       return (
-        <ServerView bridge={bridge} lang={state.lang} version={state.appVersion} onDeleted={() => setState({ ...state, screen: 'chooseRole' })} />
+        <ServerView
+          bridge={bridge}
+          lang={state.lang}
+          language={state.language}
+          onLanguage={changeLanguage}
+          version={state.appVersion}
+          onDeleted={() => setState({ ...state, screen: 'chooseRole' })}
+        />
       );
     case 'chooseRole':
       return <RoleChoice bridge={bridge} state={state} onChosen={(role) => setState({ ...state, screen: role })} />;

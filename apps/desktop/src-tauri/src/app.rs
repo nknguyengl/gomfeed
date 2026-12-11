@@ -4,6 +4,7 @@ use crate::chrome;
 use crate::cli::{self as agent_cli, AgentStatus, Cli, CliError, Doctor, ProfileLogin};
 use crate::engine::{self, Located, Verdict};
 use crate::i18n::{Lang, Strings};
+use crate::prefs::Prefs;
 use crate::process::{self, Slot};
 use crate::server::{self, Supervisor};
 use crate::state::{self, Action, Role, TrayState};
@@ -11,7 +12,7 @@ use serde::Serialize;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::Sender;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, RwLock};
 
 pub const CHROME_DOWNLOAD: &str = "https://www.google.com/chrome/";
 
@@ -54,8 +55,8 @@ impl From<CliError> for UiError {
 }
 
 pub struct App {
-    pub lang: Lang,
-    pub strings: Strings,
+    /// The language the app shows now; the person may change it while it runs.
+    lang: RwLock<Lang>,
     pub app_version: String,
     /// The bundled `install/` folder with install.sh and install.ps1.
     pub install_dir: PathBuf,
@@ -88,10 +89,8 @@ pub struct App {
 
 impl App {
     pub fn new(app_version: String, install_dir: PathBuf, in_applications: bool) -> Self {
-        let lang = Lang::detect();
         Self {
-            lang,
-            strings: Strings::load(lang),
+            lang: RwLock::new(Lang::detect()),
             app_version,
             install_dir,
             in_applications,
@@ -120,6 +119,7 @@ impl App {
         server: Result<Arc<Supervisor>, server::ServerError>,
     ) -> Self {
         let mut role = read_role(&config_dir.join(ROLE_FILE));
+        *self.lang.get_mut().unwrap() = Prefs::load(&config_dir).language.resolve();
         self.config_dir = Some(config_dir);
         match server {
             Ok(sup) => {
@@ -134,6 +134,19 @@ impl App {
         }
         *self.role.get_mut().unwrap() = role;
         self
+    }
+
+    pub fn lang(&self) -> Lang {
+        *self.lang.read().unwrap()
+    }
+
+    pub fn set_lang(&self, lang: Lang) {
+        *self.lang.write().unwrap() = lang;
+    }
+
+    /// `section.key` in the app's language now.
+    pub fn t(&self, key: &str) -> String {
+        Strings::of(self.lang()).get(key)
     }
 
     pub fn role(&self) -> Option<Role> {

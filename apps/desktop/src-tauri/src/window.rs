@@ -136,7 +136,7 @@ fn ask_to_quit(handle: &AppHandle, app: &App) {
     if ASKING_TO_QUIT.swap(true, Ordering::SeqCst) {
         return;
     }
-    let t = |key: &str| app.strings.get(key);
+    let t = |key: &str| app.t(key);
     let handle_for_answer = handle.clone();
     handle
         .dialog()
@@ -161,11 +161,39 @@ fn ask_to_quit(handle: &AppHandle, app: &App) {
 /// working in the window's fields. Quitting for real is the tray's.
 #[cfg(target_os = "macos")]
 pub fn app_menu(handle: &AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
-    use crate::i18n::{Lang, Strings};
+    // The app's own state is not managed yet when the menu is built: the language it will pick.
+    let lang = handle
+        .path()
+        .app_config_dir()
+        .map(|dir| prefs::Prefs::load(&dir).language.resolve())
+        .unwrap_or_else(|_| crate::i18n::Lang::detect());
+    build_app_menu(handle, lang)
+}
+
+/// Builds the app menu again in `lang`, on the main thread as menus must be. Where the app has no
+/// menu of its own (outside macOS) there is nothing to change.
+#[cfg(target_os = "macos")]
+pub fn show_app_menu_in(handle: &AppHandle, lang: crate::i18n::Lang) {
+    let menu_handle = handle.clone();
+    let _ = handle.run_on_main_thread(move || {
+        if let Ok(menu) = build_app_menu(&menu_handle, lang) {
+            let _ = menu_handle.set_menu(menu);
+        }
+    });
+}
+
+#[cfg(not(target_os = "macos"))]
+pub fn show_app_menu_in(_handle: &AppHandle, _lang: crate::i18n::Lang) {}
+
+/// The app menu in `lang`.
+#[cfg(target_os = "macos")]
+fn build_app_menu(
+    handle: &AppHandle,
+    lang: crate::i18n::Lang,
+) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
     use tauri::menu::{AboutMetadata, Menu, MenuItem, PredefinedMenuItem, Submenu};
 
-    // The app's own state is not managed yet when the menu is built: the same language it picks.
-    let strings = Strings::load(Lang::detect());
+    let strings = crate::i18n::Strings::of(lang);
     let info = handle.package_info();
     let about = AboutMetadata {
         name: Some(info.name.clone()),
@@ -256,8 +284,8 @@ mod tests {
     #[test]
     fn the_menu_close_label_exists_in_both_languages() {
         use crate::i18n::{Lang, Strings};
-        for lang in [Lang::Vi, Lang::En] {
-            assert_ne!(Strings::load(lang).get("menu.close"), "menu.close");
+        for lang in Lang::ALL {
+            assert_ne!(Strings::of(lang).get("menu.close"), "menu.close");
         }
     }
 }

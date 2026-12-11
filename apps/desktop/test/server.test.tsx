@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import en from '../ui/i18n/en.json';
+import viStrings from '../ui/i18n/vi.json';
 import type {
   Accounts,
   BackupSettings,
@@ -9,6 +10,7 @@ import type {
   EnvImport,
   Integrations,
   KeyCheck,
+  LangPref,
   LogLevel,
   LogLine,
   LogSource,
@@ -140,7 +142,13 @@ function fakeBridge(window: Partial<WindowState>, states: ServerState[], over: P
     return () => delete listeners[name];
   };
   const bridge = {
-    appState: vi.fn(async (): Promise<WindowState> => ({ lang: 'en', appVersion: '0.2.0', screen: 'chooseRole', ...window })),
+    appState: vi.fn(async (): Promise<WindowState> => ({ lang: 'en', language: 'system', appVersion: '0.2.0', screen: 'chooseRole', ...window })),
+    setLanguage: vi.fn(async (language: LangPref): Promise<WindowState> => ({
+      lang: language === 'vi' ? 'vi' : 'en',
+      language,
+      appVersion: '0.2.0',
+      screen: 'server',
+    })),
     chooseRole: vi.fn(async () => {}),
     serverState: vi.fn(async () => (queue.length > 1 ? queue.shift() : queue[0]) as ServerState),
     startServerAgain: vi.fn(async () => {}),
@@ -185,6 +193,17 @@ function fakeBridge(window: Partial<WindowState>, states: ServerState[], over: P
     ...over,
   } as unknown as Bridge;
   return { bridge, fire: (name: string, arg?: unknown) => listeners[name]?.(arg) };
+}
+
+/** Picks a language from the sidebar's foot, as a mouse does: the list opens, then an item is pressed. */
+async function pickLanguage(nav: HTMLElement, name: string) {
+  fireEvent.click(within(nav).getByRole('combobox', { name: en.control.foot.language }));
+  const option = await screen.findByRole('option', { name });
+  fireEvent.pointerDown(option, { pointerType: 'mouse' });
+  fireEvent.mouseDown(option);
+  fireEvent.pointerUp(option, { pointerType: 'mouse' });
+  fireEvent.mouseUp(option);
+  fireEvent.click(option);
 }
 
 /** Opens one of the server window's tabs from the sidebar; its mark may follow the name. */
@@ -370,6 +389,37 @@ describe('the server on this computer', () => {
     const update = within(nav).getByRole('button', { name: n.update });
     expect(document.activeElement).toBe(update);
     expect(update.getAttribute('aria-current')).toBe('page');
+  });
+
+  it('shows the chosen language at the sidebar foot, and switches the whole window to another', async () => {
+    const { bridge } = fakeBridge({ screen: 'server' }, [server({})]);
+    render(<Root bridge={bridge} />);
+    const nav = await screen.findByRole('navigation', { name: en.control.navLabel });
+    const picker = within(nav).getByRole('combobox', { name: en.control.foot.language });
+    expect(picker.textContent).toContain(en.control.foot.languages.system);
+    await pickLanguage(nav, viStrings.control.foot.languages.vi);
+    await waitFor(() => expect(bridge.setLanguage).toHaveBeenCalledWith('vi'));
+    expect(await screen.findByRole('button', { name: viStrings.control.nav.status })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: viStrings.control.head.status.title })).toBeTruthy();
+    expect(document.documentElement.lang).toBe('vi');
+  });
+
+  it('keeps the words as they were when the language could not be saved', async () => {
+    const failure: UiError = { code: 'INTERNAL', key: 'internal', action: 'openLogs', detail: 'disk full' };
+    const { bridge } = fakeBridge({ screen: 'server' }, [server({})], {
+      setLanguage: vi.fn(async () => {
+        throw failure;
+      }),
+    });
+    render(<Root bridge={bridge} />);
+    const nav = await screen.findByRole('navigation', { name: en.control.navLabel });
+    await pickLanguage(nav, viStrings.control.foot.languages.vi);
+    await waitFor(() => expect(bridge.setLanguage).toHaveBeenCalledWith('vi'));
+    expect(await screen.findByText(en.errors.internal)).toBeTruthy();
+    expect(within(nav).getByRole('button', { name: en.control.nav.status })).toBeTruthy();
+    expect(within(nav).getByRole('combobox', { name: en.control.foot.language }).textContent).toContain(
+      en.control.foot.languages.system,
+    );
   });
 
   it('moves the window by the strip above the sidebar and by the page head on macOS only', async () => {

@@ -112,6 +112,7 @@ fn main() {
             host::open_logs_folder,
             host::server_prefs,
             host::save_server_prefs,
+            host::set_language,
             host::check_llm_key,
             host::import_env_file,
         ])

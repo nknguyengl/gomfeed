@@ -720,7 +720,13 @@
     },
     "foot": {
       "version": "Version",
-      "data": "Data"
+      "data": "Data",
+      "language": "Language",
+      "languages": {
+        "system": "System",
+        "vi": "Tiếng Việt",
+        "en": "English"
+      }
     },
     "head": {
       "status": {

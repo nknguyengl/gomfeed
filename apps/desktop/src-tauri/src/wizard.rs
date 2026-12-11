@@ -67,7 +67,7 @@ pub async fn wizard_state(
         };
         let step = state::next_step(&facts);
         WizardState {
-            lang: app.lang,
+            lang: app.lang(),
             app_version: app.app_version.clone(),
             step,
             verdict: snap.verdict,

@@ -7,6 +7,8 @@ import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 
 export type Lang = 'vi' | 'en';
+/** The language chosen in the app: the system's, or one of the app's own. */
+export type LangPref = 'system' | 'vi' | 'en';
 export type Step = 'moveToApplications' | 'chrome' | 'install' | 'login' | 'networks' | 'finish' | 'done';
 export type Verdict = 'missing' | 'tooOld' | 'older' | 'current';
 export type Action = 'retry' | 'loginAgain' | 'installChrome' | 'reinstall' | 'openLogs';
@@ -71,7 +73,10 @@ export type Role = 'member' | 'server';
 export type Screen = 'chooseRole' | 'member' | 'server';
 
 export interface WindowState {
+  /** The language the app shows now. */
   lang: Lang;
+  /** The language the person chose, which may be the system's. */
+  language: LangPref;
   appVersion: string;
   screen: Screen;
 }
@@ -491,6 +496,7 @@ export const bridge = {
   serverPrefs: () => invoke<ServerPrefs>('server_prefs'),
   /** Applied at once: start at login with the system, access from the network by restarting the web app. */
   saveServerPrefs: (prefs: ServerPrefs) => invoke<ServerPrefs>('save_server_prefs', { prefs }),
+  setLanguage: (language: LangPref) => invoke<WindowState>('set_language', { language }),
   onServerProgress: (cb: (step: ServerStep) => void): Promise<UnlistenFn> => listen<ServerStep>('server-progress', (e) => cb(e.payload)),
   onServerChanged: (cb: () => void): Promise<UnlistenFn> => listen('server-changed', () => cb()),
   wizardState: (networksSkipped: boolean) => invoke<WizardState>('wizard_state', { networksSkipped }),

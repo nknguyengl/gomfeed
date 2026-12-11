@@ -1,6 +1,8 @@
 import { ActivityIcon, ArchiveIcon, GlobeIcon, KeyRoundIcon, type LucideIcon, RefreshCwIcon, UsersIcon } from 'lucide-react';
-import { Fragment, type KeyboardEvent, type ReactNode, useRef } from 'react';
+import { Fragment, type KeyboardEvent, type ReactNode, useId, useRef, useState } from 'react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
+import type { LangPref } from '../lib/bridge';
 import { useStrings } from '../lib/i18n';
 import { isMac } from '../lib/platform';
 import { Pill, type Tone } from '../steps';
@@ -31,6 +33,8 @@ export function Logo({ className = 'size-[26px]' }: { className?: string }) {
   );
 }
 
+const LANGUAGES: LangPref[] = ['system', 'vi', 'en'];
+
 /** The tabs in the sidebar's groups, in the order of `TABS`, so the arrows walk them as shown. */
 const NAV_GROUPS: { label: 'server' | 'maintenance' | 'remote'; tabs: Tab[] }[] = [
   { label: 'server', tabs: ['status', 'env', 'accounts'] },
@@ -40,7 +44,7 @@ const NAV_GROUPS: { label: 'server' | 'maintenance' | 'remote'; tabs: Tab[] }[] 
 
 /**
  * The control center's left column: a panel inset from the window's edge with the app's name and the
- * server's state, the tabs in their groups, and the version and the data kept at its foot. On macOS
+ * server's state, the tabs in their groups, and the language, the version and the data kept at its foot. On macOS
  * the strip above the panel holds the window's traffic lights and moves the window. Up and down
  * arrows move between the tabs.
  */
@@ -50,11 +54,25 @@ export function Sidebar(props: {
   status: ReactNode;
   badges: Partial<Record<Tab, NavBadge>>;
   version: string;
+  language: LangPref;
+  onLanguage: (language: LangPref) => Promise<void>;
   data: string | null;
 }) {
   const s = useStrings().control;
   const items = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({});
   const mac = isMac();
+  const languageId = useId();
+  const [changing, setChanging] = useState(false);
+
+  const chooseLanguage = async (language: LangPref) => {
+    if (language === props.language) return;
+    setChanging(true);
+    try {
+      await props.onLanguage(language);
+    } finally {
+      setChanging(false);
+    }
+  };
 
   const onKey = (e: KeyboardEvent, at: Tab) => {
     const step = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
@@ -122,6 +140,28 @@ export function Sidebar(props: {
           </Fragment>
         ))}
         <dl className="mt-auto flex flex-col gap-2 border-t border-subtle px-2 pt-3 pb-1 text-xs text-muted-foreground">
+          <div className="flex items-center justify-between gap-2">
+            <dt id={languageId}>{s.foot.language}</dt>
+            <dd>
+              <Select
+                items={s.foot.languages}
+                value={props.language}
+                disabled={changing}
+                onValueChange={(value) => void chooseLanguage(value as LangPref)}
+              >
+                <SelectTrigger size="sm" aria-labelledby={languageId}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {LANGUAGES.map((language) => (
+                    <SelectItem key={language} value={language}>
+                      {s.foot.languages[language]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </dd>
+          </div>
           <div className="flex justify-between gap-2">
             <dt>{s.foot.version}</dt>
             <dd className="font-mono tabular-nums">{props.version}</dd>

@@ -1,6 +1,7 @@
 //! The app's own choices, kept as `prefs.json` in its settings folder. A missing or unreadable file
 //! gives the defaults, and a field this version does not know is ignored, so an older or newer
 //! app reads the same file.
+use crate::i18n::LangPref;
 use crate::server::payload::Channel;
 use crate::server::update::Policy;
 use serde::{Deserialize, Serialize};
@@ -28,6 +29,8 @@ pub struct Prefs {
     pub auto_install: bool,
     /// Finished server releases only, or test releases too.
     pub channel: Channel,
+    /// The language the app shows: the system's unless the person picked one.
+    pub language: LangPref,
 }
 
 impl Default for Prefs {
@@ -41,6 +44,7 @@ impl Default for Prefs {
             auto_download: false,
             auto_install: false,
             channel: Channel::Stable,
+            language: LangPref::System,
         }
     }
 }
@@ -86,6 +90,7 @@ mod tests {
         assert!(prefs.share_on_start);
         assert!(prefs.auto_check && !prefs.auto_download && !prefs.auto_install);
         assert_eq!(prefs.channel, Channel::Stable);
+        assert_eq!(prefs.language, LangPref::System);
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join(FILE), b"not json").unwrap();
         assert_eq!(Prefs::load(&dir), Prefs::default());
@@ -104,6 +109,7 @@ mod tests {
             auto_download: true,
             auto_install: true,
             channel: Channel::Beta,
+            language: LangPref::En,
         };
         prefs.save(&dir).unwrap();
         assert_eq!(Prefs::load(&dir), prefs);
@@ -122,6 +128,18 @@ mod tests {
         assert!(
             read.auto_check && !read.auto_install,
             "a file from before the choices checks and installs nothing on its own"
+        );
+        assert_eq!(
+            read.language,
+            LangPref::System,
+            "a file from before the choice follows the system's language"
+        );
+        std::fs::write(dir.join(FILE), br#"{"lanAccess":true,"language":"vi-VN"}"#).unwrap();
+        let read = Prefs::load(&dir);
+        assert_eq!(read.language, LangPref::System);
+        assert!(
+            read.lan_access,
+            "a language this version does not know keeps the other choices"
         );
         std::fs::remove_dir_all(dir).unwrap();
     }

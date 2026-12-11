@@ -16,6 +16,7 @@ import {
   asUiError,
   type Bridge,
   type Lang,
+  type LangPref,
   QUIET_TASKS,
   type ServerState,
   type ServerStep,
@@ -61,7 +62,15 @@ function stepText(s: Strings, step: ServerStep | null, lang: Lang): string {
  * The server role's window: the control center, a tab per job. It reads the server's state for them all:
  * the start's progress, each part's health, the address, and what it keeps.
  */
-export function ServerView(props: { bridge: Bridge; lang: Lang; version: string; onDeleted: () => void }) {
+export function ServerView(props: {
+  bridge: Bridge;
+  lang: Lang;
+  /** The language chosen in the sidebar, and how to change it. */
+  language: LangPref;
+  onLanguage: (language: LangPref) => Promise<void>;
+  version: string;
+  onDeleted: () => void;
+}) {
   const { bridge, lang, version } = props;
   const s = STRINGS[lang];
   const [state, setState] = useState<ServerState | null>(null);
@@ -261,6 +270,8 @@ export function ServerView(props: { bridge: Bridge; lang: Lang; version: string;
         status={<Pill tone={STATE_TONES[at]}>{s.control.state[at]}</Pill>}
         badges={badges}
         version={version}
+        language={props.language}
+        onLanguage={props.onLanguage}
         data={state?.dataBytes != null ? formatBytes(state.dataBytes, lang) : null}
         head={<PageHead title={head.title} body={head.body} actions={actions} />}
       >

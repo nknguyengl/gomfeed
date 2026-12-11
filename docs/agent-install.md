@@ -23,6 +23,8 @@ While Gomfeed runs, the window offers to **collect on this computer** too. Set u
 
 On macOS the app shows in the Dock only while its window is open, whatever the computer is for; started at login it stays in the menu bar. Cmd+Q (shown as **Close Gomfeed** in the app menu) and Cmd+W do what the window's close button does; the app quits from its menu bar icon's menu. On a computer that runs Gomfeed, the macOS window has no title bar of its own: it moves by the strip above the sidebar or by the page's title.
 
+The app speaks the computer's language: Vietnamese when the system language is Vietnamese, English otherwise. On a computer that runs Gomfeed, **Language** at the foot of the window's sidebar switches between **System**, **Tiếng Việt** and **English** at once, in the window, the menu bar or tray menu and the macOS app menu. The choice is kept with the app's other choices in `prefs.json` in its settings folder (`~/Library/Application Support/com.gomfeed.desktop/` on macOS, `%APPDATA%\com.gomfeed.desktop\` on Windows), and the setup window follows it too. It does not change the language of the Gomfeed web app, which has its own.
+
 The app never replaces the agent's own updates: the agent keeps updating itself ([Updates and rollback](#updates-and-rollback)). A newer app is a new download. Removing the app (drag it to the Trash, or Apps → Installed apps on Windows) leaves the agent; remove the agent as in [Uninstall](#uninstall).
 
 ## Install from the command line

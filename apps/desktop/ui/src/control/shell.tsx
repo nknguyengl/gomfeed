@@ -1,6 +1,7 @@
 import { createContext, type ReactNode, useContext, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Toaster } from '@/components/ui/sonner';
+import type { LangPref } from '../lib/bridge';
 import { isMac } from '../lib/platform';
 import { Sidebar, type NavBadge, type Tab } from './sidebar';
 
@@ -56,6 +57,8 @@ export function ControlShell(props: {
   status: ReactNode;
   badges: Partial<Record<Tab, NavBadge>>;
   version: string;
+  language: LangPref;
+  onLanguage: (language: LangPref) => Promise<void>;
   data: string | null;
   head: ReactNode;
   children: ReactNode;
@@ -66,7 +69,16 @@ export function ControlShell(props: {
     <SlotsContext.Provider value={{ actions, foot, setActions, setFoot }}>
       {/* One row the window's height: the toasts stay out of the grid, or they would take a second. */}
       <div className="grid h-svh grid-cols-[256px_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] overflow-hidden bg-background">
-      <Sidebar tab={props.tab} onTab={props.onTab} status={props.status} badges={props.badges} version={props.version} data={props.data} />
+      <Sidebar
+        tab={props.tab}
+        onTab={props.onTab}
+        status={props.status}
+        badges={props.badges}
+        version={props.version}
+        language={props.language}
+        onLanguage={props.onLanguage}
+        data={props.data}
+      />
       <main className="grid min-h-0 min-w-0 grid-rows-[auto_minmax(0,1fr)_auto]">
         {props.head}
         <div className="min-h-0 overflow-y-auto px-8 pt-1 pb-8">

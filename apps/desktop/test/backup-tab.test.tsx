@@ -83,6 +83,8 @@ function renderTab(bridge: Bridge, props: { running?: boolean; task?: 'backup' |
         status={null}
         badges={{}}
         version="0.2.0"
+        language="system"
+        onLanguage={async () => {}}
         data={null}
         head={<PageHead title={en.control.nav.backup} body="" />}
       >
