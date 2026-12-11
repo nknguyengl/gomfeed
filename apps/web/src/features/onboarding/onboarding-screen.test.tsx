@@ -54,7 +54,7 @@ async function analyze(user: ReturnType<typeof userEvent.setup>, text: string) {
 /** From the confirmed profile to the keywords step. */
 async function toKeywords(user: ReturnType<typeof userEvent.setup>) {
   await screen.findByRole('heading', { name: CONFIRM });
-  await user.click(screen.getByRole('button', { name: 'Đúng rồi, xem từ khoá' }));
+  await user.click(screen.getByRole('button', { name: 'Đúng rồi, xem từ khóa' }));
   await screen.findByRole('heading', { name: KEYWORDS });
 }
 
@@ -79,18 +79,18 @@ describe('OnboardingScreen', () => {
     expect(within(customers).getByText(`Ngành: ${INDUSTRY.nameVi}`)).toBeTruthy();
     expect(within(customers).getByText('có sẵn trong hệ thống')).toBeTruthy();
 
-    await user.click(screen.getByRole('button', { name: 'Đúng rồi, xem từ khoá' }));
+    await user.click(screen.getByRole('button', { name: 'Đúng rồi, xem từ khóa' }));
     await screen.findByRole('heading', { name: KEYWORDS });
     // The keywords are open to edit; the sources are a count per kind, with no switch to pick them.
-    expect(screen.getByRole('heading', { name: 'Từ khoá khách hay dùng · 2' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Từ khóa khách hay dùng · 2' })).toBeTruthy();
     const where = screen.getByRole('region', { name: 'Nơi hệ thống tìm' });
     expect(within(where).getAllByRole('listitem')).toHaveLength(1);
     expect(within(where).getByText('1 nguồn')).toBeTruthy();
     expect(screen.queryByRole('switch')).toBeNull();
-    const keywords = screen.getByRole('list', { name: 'Từ khoá' });
+    const keywords = screen.getByRole('list', { name: 'Từ khóa' });
     expect(within(keywords).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['làm app', 'thuê dev']);
-    await user.click(screen.getByRole('button', { name: 'Bỏ từ khoá thuê dev' }));
-    await user.type(screen.getByRole('textbox', { name: 'Thêm từ khoá' }), 'cần làm app{Enter}');
+    await user.click(screen.getByRole('button', { name: 'Bỏ từ khóa thuê dev' }));
+    await user.type(screen.getByRole('textbox', { name: 'Thêm từ khóa' }), 'cần làm app{Enter}');
     await user.click(screen.getByRole('button', { name: 'Bắt đầu tìm khách' }));
 
     await waitFor(() => expect(push).toHaveBeenCalledWith(RUN));
@@ -115,11 +115,11 @@ describe('OnboardingScreen', () => {
     await analyze(user, 'xuongapp.example.com');
     await toKeywords(user);
 
-    expect(within(screen.getByRole('list', { name: 'Từ khoá' })).getAllByRole('listitem').map((li) => li.textContent)).toEqual(SUGGESTED_BUYER_KEYWORDS);
-    await user.click(screen.getByRole('button', { name: /Từ khoá loại trừ · 1/ }));
-    const excluded = screen.getByRole('list', { name: 'Từ khoá loại trừ' });
+    expect(within(screen.getByRole('list', { name: 'Từ khóa' })).getAllByRole('listitem').map((li) => li.textContent)).toEqual(SUGGESTED_BUYER_KEYWORDS);
+    await user.click(screen.getByRole('button', { name: /Từ khóa loại trừ · 1/ }));
+    const excluded = screen.getByRole('list', { name: 'Từ khóa loại trừ' });
     expect(within(excluded).getAllByRole('listitem').map((li) => li.textContent)).toEqual(SUGGESTED_EXCLUDE_KEYWORDS);
-    await user.type(screen.getByRole('textbox', { name: 'Thêm từ khoá loại trừ' }), 'bên em nhận{Enter}');
+    await user.type(screen.getByRole('textbox', { name: 'Thêm từ khóa loại trừ' }), 'bên em nhận{Enter}');
     await user.click(screen.getByRole('button', { name: 'Bắt đầu tìm khách' }));
 
     await waitFor(() => expect(push).toHaveBeenCalledWith(RUN));
@@ -203,12 +203,12 @@ describe('OnboardingScreen', () => {
     expect(screen.getByText('ngành mới')).toBeTruthy();
     expect(screen.getByText(/cả những người làm cùng nghề/)).toBeTruthy();
 
-    await user.click(screen.getByRole('button', { name: 'Đúng rồi, xem từ khoá' }));
-    await user.type(await screen.findByRole('textbox', { name: 'Thêm từ khoá' }), 'chụp cưới đà lạt{Enter}');
+    await user.click(screen.getByRole('button', { name: 'Đúng rồi, xem từ khóa' }));
+    await user.type(await screen.findByRole('textbox', { name: 'Thêm từ khóa' }), 'chụp cưới đà lạt{Enter}');
 
     await user.click(screen.getByRole('button', { name: 'Quay lại' }));
     await toKeywords(user);
-    expect(within(screen.getByRole('list', { name: 'Từ khoá' })).getByText('chụp cưới đà lạt')).toBeTruthy();
+    expect(within(screen.getByRole('list', { name: 'Từ khóa' })).getByText('chụp cưới đà lạt')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Bắt đầu tìm khách' }));
     await waitFor(() => expect(push).toHaveBeenCalledWith(RUN));
     expect(writes(fetcher)).toEqual(['POST /industries/suggest/stream', 'POST /industries', 'PUT /topics']);
@@ -437,7 +437,7 @@ describe('OnboardingScreen', () => {
     await analyze(user, 'xuongapp.example.com');
     await screen.findByRole('heading', { name: CONFIRM });
     await user.click(screen.getByRole('button', { name: 'Sửa hồ sơ' }));
-    expect((screen.getByRole('button', { name: 'Đúng rồi, xem từ khoá' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: 'Đúng rồi, xem từ khóa' }) as HTMLButtonElement).disabled).toBe(true);
     const area = screen.getByRole('textbox', { name: 'Khu vực' });
     await user.clear(area);
     await user.type(area, 'Hà Nội');
@@ -499,14 +499,14 @@ describe('OnboardingScreen', () => {
       const second = renderWithApp(<OnboardingScreen ws={WS} />, { fetcher });
       expect(await screen.findByRole('heading', { name: CONFIRM })).toBeTruthy();
       expect(within(screen.getByRole('region', { name: 'Doanh nghiệp' })).getByText('Xưởng App Việt')).toBeTruthy();
-      await user.click(screen.getByRole('button', { name: 'Đúng rồi, xem từ khoá' }));
+      await user.click(screen.getByRole('button', { name: 'Đúng rồi, xem từ khóa' }));
       await screen.findByRole('heading', { name: KEYWORDS });
-      await user.type(screen.getByRole('textbox', { name: 'Thêm từ khoá' }), 'app bán hàng{Enter}');
+      await user.type(screen.getByRole('textbox', { name: 'Thêm từ khóa' }), 'app bán hàng{Enter}');
       second.unmount();
 
       renderWithApp(<OnboardingScreen ws={WS} />, { fetcher });
       await screen.findByRole('heading', { name: KEYWORDS });
-      expect(within(screen.getByRole('list', { name: 'Từ khoá' })).getByText('app bán hàng')).toBeTruthy();
+      expect(within(screen.getByRole('list', { name: 'Từ khóa' })).getByText('app bán hàng')).toBeTruthy();
       expect(writes(fetcher)).toEqual(['POST /industries/suggest/stream']);
     });
 
@@ -600,7 +600,7 @@ describe('NewWorkspaceOnboarding', () => {
     await analyze(user, 'xuongapp.example.com');
     await toKeywords(user);
     await user.click(screen.getByRole('button', { name: 'Bắt đầu tìm khách' }));
-    expect((await screen.findByRole('alert')).textContent).toContain('Chưa lưu được ngành và từ khoá.');
+    expect((await screen.findByRole('alert')).textContent).toContain('Chưa lưu được ngành và từ khóa.');
     await user.click(screen.getByRole('button', { name: 'Thử lại phần còn lại' }));
     await waitFor(() => expect(writes(fetcher).filter((w) => w === 'PUT /topics')).toHaveLength(2));
     expect(create).toHaveBeenCalledOnce();

@@ -170,7 +170,7 @@ describe('IntegrationsSettings', () => {
     };
     renderWithApp(<IntegrationsSettings ws={WS} />, { fetcher });
     const telegram = await region('Bot Telegram');
-    expect(within(await telegram.findByRole('alert')).getByText(/^Telegram không nhận token bot này nữa\./)).toBeTruthy();
+    expect(within(await telegram.findByRole('alert')).getByText(/^Telegram không nhận mã bot này nữa\./)).toBeTruthy();
     expect(telegram.queryByText(/401: Unauthorized/)).toBeNull();
     const discord = await region('Bot Discord');
     expect(within(await discord.findByRole('alert')).getByText(/^Bot Discord gặp lỗi\./)).toBeTruthy();

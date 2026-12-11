@@ -33,7 +33,6 @@ import {
   SOCIAL_PLATFORMS,
   WRITE_PLATFORMS,
   SOURCE_SORT_FIELDS,
-  TOPIC_KEYS,
   WORKSPACE_ROLES,
 } from '@gomfeed/contracts';
 import { createParser, parseAsBoolean, parseAsString, parseAsStringLiteral, throttle } from 'nuqs/server';
@@ -52,9 +51,8 @@ export const searchParser = parseAsString
   .withDefault('')
   .withOptions({ shallow: true, history: 'replace', limitUrlUpdates: throttle(300), clearOnDefault: true });
 
-// Absent means every channel or topic.
+// Absent means every channel.
 export const channelParser = parseAsStringLiteral(CHANNELS);
-export const topicParser = parseAsStringLiteral(TOPIC_KEYS);
 /** `industry`: only the posts that may be clients of the workspace's industry. */
 export const matchParser = parseAsStringLiteral(ITEM_MATCHES);
 
@@ -110,7 +108,6 @@ export const sourcesSearchParams = {
 export const itemsSearchParams = {
   q: searchParser,
   channel: channelParser,
-  topic: topicParser,
   match: matchParser,
   since: sinceParser,
   /** The source that read the items, from its row on Sources. */
@@ -171,14 +168,13 @@ export const ITEMS_TABLE = {
     columns: {
       postedAt: {},
       channel: { variant: 'select', enableSorting: false },
-      topic: { variant: 'select', enableSorting: false },
     },
   }),
   extras: { q: searchParser, match: matchParser, since: sinceParser, source: idFilterParser },
   map: {
     sortFields: ITEM_SORT_FIELDS,
     defaultSort: { field: 'firstSeenAt', dir: 'desc' },
-    filters: { channel: { kind: 'csv', values: CHANNELS }, topic: { kind: 'csv', values: TOPIC_KEYS } },
+    filters: { channel: { kind: 'csv', values: CHANNELS } },
     extras: {
       q: { values: isSearchText },
       match: { values: ITEM_MATCHES },

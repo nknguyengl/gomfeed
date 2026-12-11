@@ -4,6 +4,7 @@ import type { Lead } from '@gomfeed/contracts';
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 
+import { ErrorDetailsToggle } from '@/components/app/error-details';
 import { useErrorText } from '@/lib/error-text';
 import { formatDateTime } from '@/lib/format';
 import { isWebUrl } from '@/lib/web-url';
@@ -12,10 +13,9 @@ import { PostStateBadge } from './outreach-labels';
 
 const LINK_CLASS = 'text-link text-xs underline-offset-2 hover:underline';
 
-/** Where the lead's approved comment stands: its posting state, attempt, link or error. */
+/** Where the lead's approved comment stands: its posting state, attempt, link or error, with the error's code folded under "Details". */
 export function PostStatus({ ws, post }: { ws: string; post: NonNullable<Lead['post']> }) {
   const t = useTranslations('outreach.post');
-  const te = useTranslations('errors');
   const errorText = useErrorText();
   const format = useFormatter();
   return (
@@ -33,9 +33,10 @@ export function PostStatus({ ws, post }: { ws: string; post: NonNullable<Lead['p
         ) : null}
       </div>
       {post.error ? (
-        <p className="text-err text-xs" title={te('code', { code: post.error.code })}>
-          {errorText(post.error.code).text}
-        </p>
+        <div className="flex flex-col items-start gap-1">
+          <p className="text-err text-xs">{errorText(post.error.code).text}</p>
+          <ErrorDetailsToggle details={{ code: post.error.code }} />
+        </div>
       ) : null}
       {post.state === 'unknown' ? (
         <p className="text-xs">

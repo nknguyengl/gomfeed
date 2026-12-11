@@ -31,7 +31,7 @@ describe('CommandMenuButton', () => {
     renderButton();
     expect(screen.queryByRole('dialog')).toBeNull();
     await user.keyboard('{Control>}k{/Control}');
-    const dialog = await screen.findByRole('dialog', { name: 'Menu lệnh' });
+    const dialog = await screen.findByRole('dialog', { name: 'Tìm nhanh' });
     await user.click(within(dialog).getByRole('option', { name: 'Nhật ký hoạt động' }));
     expect(push).toHaveBeenCalledWith(`/w/${TEST_WORKSPACE_ID}/audit`);
     await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());

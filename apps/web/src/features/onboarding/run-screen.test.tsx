@@ -161,7 +161,7 @@ describe('RunScreen', () => {
     await act(() => vi.advanceTimersByTimeAsync(CLASSIFY_WAIT_MS));
     expect(await screen.findByRole('heading', { name: 'Chưa thấy khách trong lần đọc đầu' })).toBeTruthy();
     expect(screen.getByText(/Đã đọc 6 bài mới nhưng chưa bài nào khớp/)).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Thêm từ khoá' }).getAttribute('href')).toBe(`/w/${WS}/settings/topics`);
+    expect(screen.getByRole('link', { name: 'Thêm từ khóa' }).getAttribute('href')).toBe(`/w/${WS}/settings/topics`);
     expect(screen.getByRole('link', { name: 'Xem nguồn' }).getAttribute('href')).toBe(`/w/${WS}/sources`);
     expect(screen.getByRole('heading', { name: 'Bài vừa đọc' })).toBeTruthy();
   });
@@ -182,7 +182,7 @@ describe('RunScreen', () => {
     renderWithApp(<RunScreen ws={WS} sourceIds={[A, B]} />, { fetcher: runHub({ leads: false, missing: [B], found: 0 }) });
     await screen.findByRole('heading', { name: 'Chưa thấy khách trong lần đọc đầu' });
     const list = screen.getByRole('list', { name: 'Nguồn theo loại' });
-    expect(within(list).getByText('Không tìm thấy mục này, có thể nó đã bị xoá hoặc đổi địa chỉ. Kiểm tra lại tên hoặc đường dẫn.')).toBeTruthy();
+    expect(within(list).getByText('Không tìm thấy mục này, có thể nó đã bị xóa hoặc đổi địa chỉ. Kiểm tra lại tên hoặc đường dẫn.')).toBeTruthy();
     expect(within(list).getByText('Chưa có bài mới')).toBeTruthy();
     expect(within(list).getByText('Chưa đọc được')).toBeTruthy();
     expect(within(list).queryByText(/sẽ đọc lại/)).toBeNull();
@@ -206,7 +206,7 @@ describe('RunScreen', () => {
     expect(leadReads).toBe(before);
     // The outcome is announced, not only shown.
     expect(screen.getAllByRole('status').some((el) => el.textContent === 'Chưa đọc được nguồn nào')).toBe(true);
-    expect(screen.getByText('Lý do chính: Không tìm thấy mục này, có thể nó đã bị xoá hoặc đổi địa chỉ. Kiểm tra lại tên hoặc đường dẫn.')).toBeTruthy();
+    expect(screen.getByText('Lý do chính: Không tìm thấy mục này, có thể nó đã bị xóa hoặc đổi địa chỉ. Kiểm tra lại tên hoặc đường dẫn.')).toBeTruthy();
     expect(screen.queryByText('Chưa thấy khách trong lần đọc đầu')).toBeNull();
     const rows = within(screen.getByRole('list', { name: 'Nguồn theo loại' })).getAllByText('Chưa đọc được');
     expect(rows).toHaveLength(2);

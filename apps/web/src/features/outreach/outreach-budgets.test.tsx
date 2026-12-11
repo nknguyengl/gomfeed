@@ -49,9 +49,9 @@ describe('OutreachBudgets', () => {
     expect(sales.getByText('Sẵn sàng')).toBeTruthy();
 
     const x = rowOf('northside_ops');
-    expect(x.getByText('tuỳ chỉnh')).toBeTruthy();
-    expect(x.getByText(/^Khoá đến/)).toBeTruthy();
-    expect(x.getByText('Không tự đăng: bị khoá trong 7 ngày qua')).toBeTruthy();
+    expect(x.getByText('tùy chỉnh')).toBeTruthy();
+    expect(x.getByText(/^Khóa đến/)).toBeTruthy();
+    expect(x.getByText('Không tự đăng: bị khóa trong 7 ngày qua')).toBeTruthy();
 
     // During the ramp-up the account posts at half its limits.
     const threads = rowOf('studio.demo');

@@ -47,7 +47,7 @@ function VersionsList({ ws, itemId }: { ws: string; itemId: string }) {
 }
 
 /** The texts an edited item had before, read the first time they are opened and kept while the item stays picked. */
-export function ItemVersions({ ws, itemId, nativeId, count }: { ws: string; itemId: string; nativeId: string; count: number }) {
+export function ItemVersions({ ws, itemId, count }: { ws: string; itemId: string; count: number }) {
   const t = useTranslations('items.versions');
   const [open, setOpen] = useState(false);
   const [opened, setOpened] = useState(false);
@@ -67,7 +67,7 @@ export function ItemVersions({ ws, itemId, nativeId, count }: { ws: string; item
         <ChevronDownIcon data-icon="inline-start" aria-hidden className={cn('transition-transform', open ? 'rotate-180' : undefined)} />
         {t('toggle', { count })}
       </Button>
-      <section id={regionId} aria-label={t('label', { nativeId })} hidden={!open}>
+      <section id={regionId} aria-label={t('label')} hidden={!open}>
         {opened ? <VersionsList ws={ws} itemId={itemId} /> : null}
       </section>
     </div>

@@ -64,8 +64,11 @@ function sellerStrings(node: unknown, prefix = ''): [string, string][] {
   });
 }
 
-/** The back office and the Signal Room are read by operators, who keep the technical terms. */
-const OPERATOR_NAMESPACES = new Set(['admin', 'signals']);
+/**
+ * The back office and the Signal Room are read by operators, who keep the technical terms; the
+ * component kit is only served by a development server, to the people building the app.
+ */
+const OPERATOR_NAMESPACES = new Set(['admin', 'signals', 'kit']);
 
 /** The text a reader sees: ICU argument names such as `{job}` or `{count, plural, ...}` are code. */
 const visibleText = (message: string) => message.replace(/\{\s*\w+/g, '{');
@@ -83,7 +86,7 @@ describe('Vietnamese wording for sellers', () => {
 
   it('skips only the operator namespaces', () => {
     expect(strings.some(([path]) => path.startsWith('leads.'))).toBe(true);
-    expect(strings.some(([path]) => path.startsWith('admin.') || path.startsWith('signals.'))).toBe(false);
+    expect(strings.some(([path]) => path.startsWith('admin.') || path.startsWith('signals.') || path.startsWith('kit.'))).toBe(false);
   });
 });
 

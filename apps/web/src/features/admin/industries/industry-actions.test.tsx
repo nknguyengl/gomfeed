@@ -113,14 +113,14 @@ describe('IndustryProfileForm', () => {
     const { fetcher, writes } = systemWriteFetcher(() => hubJson(200, { industry: rowOf(APPROVED), changed: ['defaultExcludeKeywords'] }));
     renderWithApp(<IndustryProfileForm industry={APPROVED} onClose={() => {}} />, { fetcher });
     const form = within(screen.getByRole('form', { name: 'Sửa hồ sơ ngành' }));
-    const list = form.getByRole('list', { name: 'Từ khoá loại trừ mặc định' });
+    const list = form.getByRole('list', { name: 'Từ khóa loại trừ mặc định' });
     expect(within(list).getAllByRole('listitem').map((item) => item.textContent)).toEqual(APPROVED.defaultExcludeKeywords);
 
     await user.click(form.getByRole('button', { name: 'Bỏ nhận làm app' }));
-    await user.type(form.getByRole('textbox', { name: 'Từ khoá loại trừ mặc định' }), 'bên em nhận{Enter}');
+    await user.type(form.getByRole('textbox', { name: 'Từ khóa loại trừ mặc định' }), 'bên em nhận{Enter}');
     await user.click(form.getByRole('button', { name: 'Lưu hồ sơ' }));
     const dialog = within(await screen.findByRole('alertdialog'));
-    expect(dialog.getByText(/Thay đổi: từ khoá loại trừ mặc định\./)).toBeTruthy();
+    expect(dialog.getByText(/Thay đổi: từ khóa loại trừ mặc định\./)).toBeTruthy();
     await user.type(dialog.getByLabelText('Lý do'), 'loại bài tuyển dụng');
     await user.click(dialog.getByRole('button', { name: 'Lưu' }));
 

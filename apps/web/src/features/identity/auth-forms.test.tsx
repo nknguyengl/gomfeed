@@ -205,7 +205,7 @@ describe('social sign-in', () => {
   it.each([
     ['account_not_linked', 'Hãy đăng nhập bằng email và mật khẩu'],
     ['email_not_found', 'Facebook không cho biết email của bạn'],
-    ['access_denied', 'Bạn đã huỷ đăng nhập'],
+    ['access_denied', 'Bạn đã hủy đăng nhập'],
     ['<script>alert(1)</script>', 'Đăng nhập không thành công'],
   ])('reads ?error=%s on the sign-in page as words', (code, text) => {
     renderWithApp(<SignInForm next={NEXT} socialProviders={['google']} socialError={code} />);

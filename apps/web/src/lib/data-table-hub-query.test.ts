@@ -100,10 +100,10 @@ describe('toHubPageQuery', () => {
 describe('hubQueryFromUrl', () => {
   it('reads an items link the way the hub expects it, and ignores what it does not know', () => {
     const query = hubQueryFromUrl(
-      { page: '2', perPage: '20', sort: 'postedAt.desc', channel: 'bogus', topic: 'inArray.ai,tech', match: 'industry', since: '7d', source: 'nope', q: ' web ' },
+      { page: '2', perPage: '20', sort: 'postedAt.desc', channel: 'inArray.reddit,bogus,x', topic: 'inArray.ai,tech', match: 'industry', since: '7d', source: 'nope', q: ' web ' },
       ITEMS_TABLE,
     );
-    expect(query).toEqual({ page: 2, perPage: 20, sort: 'postedAt.desc', topic: 'ai,tech', match: 'industry', since: '7d', q: 'web' });
+    expect(query).toEqual({ page: 2, perPage: 20, sort: 'postedAt.desc', channel: 'reddit,x', match: 'industry', since: '7d', q: 'web' });
   });
 
   it('turns an old one-value link into the same filter', () => {

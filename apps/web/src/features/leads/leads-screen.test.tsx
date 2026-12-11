@@ -48,7 +48,7 @@ describe('LeadsScreen', () => {
     renderWithApp(<LeadsScreen ws={WS} />);
     await screen.findByRole('list', { name: 'Danh sách khách tiềm năng' });
     expect(cardNames()).toEqual(names(LEADS));
-    expect(within(list()).getAllByText('Bạn đang nhận')).toHaveLength(LEADS.filter((lead) => lead.assignee === ME).length);
+    expect(within(list()).getAllByText('Bạn đang xử lý')).toHaveLength(LEADS.filter((lead) => lead.assignee === ME).length);
     expect(screen.getByRole('status').textContent).toBe(`${LEADS.length} khách tiềm năng · Xếp theo điểm`);
   });
 
@@ -64,7 +64,7 @@ describe('LeadsScreen', () => {
     expect(read).toContain('assignee=me');
     expect(read).toContain('minScore=0.5');
     expect(filterTrigger('Trạng thái').textContent).toContain(VI.states.leadStatus.drafted);
-    expect(filterTrigger('Người nhận').textContent).toContain('Tôi nhận');
+    expect(filterTrigger('Người xử lý').textContent).toContain('Tôi đang xử lý');
     expect(filterTrigger('Điểm tối thiểu').textContent).toContain('Từ 50 điểm');
   });
 
@@ -94,7 +94,7 @@ describe('LeadsScreen', () => {
     expect(onUrlUpdate.mock.lastCall?.[0].queryString).toBe('?status=pending_approval');
     await waitFor(() => expect(cardNames()).toEqual(names(LEADS.filter((lead) => lead.status === 'pending_approval'))));
 
-    await chooseFilter(user, 'Người nhận', TEAMMATE_NAME);
+    await chooseFilter(user, 'Người xử lý', TEAMMATE_NAME);
     expect(onUrlUpdate.mock.lastCall?.[0].queryString).toBe(`?status=pending_approval&assignee=${TEAMMATE}`);
     await waitFor(() => expect(cardNames()).toEqual(names(LEADS.filter((l) => l.status === 'pending_approval' && l.assignee === TEAMMATE))));
 
@@ -159,7 +159,7 @@ describe('LeadsScreen', () => {
 
   it('keeps a former member and an unlisted score from the URL as their own options', async () => {
     renderWithApp(<LeadsScreen ws={WS} />, { searchParams: '?assignee=e0000000-0000-4000-8000-0000000000ee&minScore=0.65' });
-    await waitFor(() => expect(filterTrigger('Người nhận').textContent).toContain('Thành viên cũ'));
+    await waitFor(() => expect(filterTrigger('Người xử lý').textContent).toContain('Thành viên cũ'));
     expect(filterTrigger('Điểm tối thiểu').textContent).toContain('Từ 65 điểm');
   });
 
@@ -208,18 +208,18 @@ describe('LeadsScreen', () => {
     renderWithApp(<LeadsScreen ws={WS} />, { fetcher, searchParams: `?lead=${free.id}` });
 
     const panel = within(detail());
-    await panel.findByText('Chưa ai nhận khách này');
+    await panel.findByText('Chưa ai xử lý khách này');
     await user.click(panel.getByRole('button', { name: 'Nhận xử lý' }));
-    expect(toast).toHaveBeenCalledWith(`Bạn đã nhận khách ${author}`);
+    expect(toast).toHaveBeenCalledWith(`Bạn đã nhận xử lý khách ${author}`);
     const claim = fetcher.mock.calls.find(([path, init]) => path.endsWith('/claim') && init?.method === 'POST');
     expect(JSON.parse(String(claim?.[1]?.body))).toEqual({ version: free.version });
-    await panel.findByText('Bạn đang nhận khách này');
+    await panel.findByText('Bạn đang xử lý khách này');
     const card = within(list()).getByRole('button', { name: new RegExp(` ${author} `) });
-    await waitFor(() => expect(within(card).getByText('Bạn đang nhận')).toBeTruthy());
+    await waitFor(() => expect(within(card).getByText('Bạn đang xử lý')).toBeTruthy());
 
     await user.click(panel.getByRole('button', { name: 'Trả lại' }));
     expect(toast).toHaveBeenCalledWith(`Đã trả lại khách ${author}`);
-    await panel.findByText('Chưa ai nhận khách này');
+    await panel.findByText('Chưa ai xử lý khách này');
     expect(panel.getByRole('button', { name: 'Nhận xử lý' })).toBeTruthy();
   });
 
@@ -232,11 +232,11 @@ describe('LeadsScreen', () => {
     );
     renderWithApp(<LeadsScreen ws={WS} />, { fetcher, searchParams: `?lead=${free.id}` });
     const panel = within(detail());
-    await panel.findByText('Chưa ai nhận khách này');
+    await panel.findByText('Chưa ai xử lý khách này');
     const reads = () => fetcher.mock.calls.filter(([path]) => path.endsWith(`/leads/${free.id}`)).length;
     const before = reads();
     await user.click(panel.getByRole('button', { name: 'Nhận xử lý' }));
-    await waitFor(() => expect(toast).toHaveBeenCalledWith('Thông tin khách vừa đổi ở nơi khác và đã được tải lại. Thử lại nếu vẫn cần.'));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith('Có người vừa cập nhật khách này, trang đã tải lại. (Thử lại nếu vẫn cần.)'));
     expect(reads()).toBeGreaterThan(before);
     expect(panel.queryByRole('alert')).toBeNull();
   });
@@ -244,13 +244,13 @@ describe('LeadsScreen', () => {
   it('names the teammate who holds a lead; only an admin may release it', async () => {
     const held = leadWhere((lead) => lead.assignee === TEAMMATE && lead.status === 'pending_approval');
     const admin = renderWithApp(<LeadsScreen ws={WS} />, { searchParams: `?lead=${held.id}` });
-    await within(detail()).findByText(`${TEAMMATE_NAME} đang nhận khách này`);
+    await within(detail()).findByText(`${TEAMMATE_NAME} đang xử lý khách này`);
     expect(within(detail()).getByRole('button', { name: 'Trả lại' })).toBeTruthy();
     admin.unmount();
 
     renderWithApp(<LeadsScreen ws={WS} />, { ...withPermissions(MEMBER), searchParams: `?lead=${held.id}` });
     const panel = within(detail());
-    await panel.findByText(`${TEAMMATE_NAME} đang nhận khách này`);
+    await panel.findByText(`${TEAMMATE_NAME} đang xử lý khách này`);
     expect(panel.queryByRole('button', { name: 'Trả lại' })).toBeNull();
     expect(panel.queryByRole('button', { name: 'Nhận xử lý' })).toBeNull();
   });
@@ -258,7 +258,7 @@ describe('LeadsScreen', () => {
   it('offers no claim or release without lead:claim', async () => {
     const free = leadWhere((lead) => lead.assignee === null && lead.status === 'pending_approval');
     renderWithApp(<LeadsScreen ws={WS} />, { ...withPermissions(['workspace:read', 'lead:read']), searchParams: `?lead=${free.id}` });
-    await within(detail()).findByText('Chưa ai nhận khách này');
+    await within(detail()).findByText('Chưa ai xử lý khách này');
     expect(within(detail()).queryByRole('button', { name: 'Nhận xử lý' })).toBeNull();
   });
 
@@ -278,8 +278,12 @@ describe('LeadsScreen', () => {
     const failed = leadWhere((lead) => lead.post?.state === 'failed');
     const { unmount } = renderWithApp(<LeadsScreen ws={WS} />, { searchParams: `?lead=${failed.id}` });
     const status = await within(detail()).findByTestId('post-status');
-    expect(within(status).getByText('Thất bại')).toBeTruthy();
-    expect(within(status).getByTitle(`Mã lỗi: ${failed.post?.error?.code}`).textContent).toBe('Phiên đăng nhập đã hết hạn. Đăng nhập lại rồi thử lại.');
+    expect(within(status).getByText('Đăng lỗi')).toBeTruthy();
+    expect(within(status).getByText('Mạng xã hội đã đăng xuất tài khoản này trên máy chạy Gomfeed. Mở ứng dụng Gomfeed trên máy đó, đăng nhập lại rồi chạy lại.')).toBeTruthy();
+    // The code sits under "Details", out of the sentence.
+    expect(within(status).queryByText(`Mã lỗi: ${failed.post?.error?.code}`)).toBeNull();
+    await userEvent.setup().click(within(status).getByRole('button', { name: 'Chi tiết' }));
+    expect(within(status).getByText(`Mã lỗi: ${failed.post?.error?.code}`)).toBeTruthy();
     unmount();
 
     const unknown = leadWhere((lead) => lead.post?.state === 'unknown');
@@ -306,7 +310,7 @@ describe('LeadsScreen', () => {
     const user = userEvent.setup();
     renderWithApp(<LeadsScreen ws={WS} />, { searchParams: '?status=stale&assignee=me', onUrlUpdate });
     await screen.findByText('Không có khách tiềm năng nào khớp bộ lọc');
-    await user.click(screen.getByRole('button', { name: 'Xoá bộ lọc' }));
+    await user.click(screen.getByRole('button', { name: 'Xóa bộ lọc' }));
     expect(onUrlUpdate.mock.lastCall?.[0].queryString).toBe('');
     await waitFor(() => expect(cards()).toHaveLength(LEADS.length));
   });

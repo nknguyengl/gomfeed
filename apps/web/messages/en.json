@@ -1,6 +1,6 @@
 {
   "common": {
-    "appName": "Gom Feed",
+    "appName": "Gomfeed",
     "appDescription": "Collect social posts in one place, read them fast and pick out leads.",
     "search": "Search",
     "clearFilters": "Clear filters",
@@ -26,7 +26,7 @@
     "items": "Items",
     "leads": "Leads",
     "outreach": "Outreach",
-    "unknownPosts": "Unknown posts",
+    "unknownPosts": "Posts with unknown outcome",
     "replies": "Replies",
     "agents": "Agents",
     "accounts": "Accounts",
@@ -34,9 +34,9 @@
     "workspace": "Workspace",
     "leadSettings": "Lead settings",
     "outreachSettings": "Outreach settings",
-    "llm": "LLM",
-    "integrations": "Integrations",
-    "myLinks": "My links",
+    "llm": "AI",
+    "integrations": "Chat apps",
+    "myLinks": "My chats",
     "audit": "Audit log",
     "shortcutsFor": "Shortcuts for {name}",
     "shortcuts": {
@@ -48,7 +48,7 @@
       "month": "Posts from the last 30 days",
       "review": "Drafted leads",
       "pending": "Leads waiting for approval",
-      "posted": "Leads posted"
+      "posted": "Leads replied to"
     },
     "counts": {
       "failingSources": "{count, plural, one {# failing source} other {# failing sources}}",
@@ -100,20 +100,20 @@
     },
     "accountAlerts": {
       "label": "Account alerts",
-      "locked": "{known, select, yes {{handle}} other {An account}} was locked after a checkpoint: its pending comments were cancelled and their leads went back to drafted. Clear the checkpoint in its browser profile.",
-      "agent_offline": "The agent of {known, select, yes {{handle}} other {an account}} has been offline for 30 minutes while comments wait to be posted. Start the agent or move the account to another one.",
+      "locked": "{known, select, yes {The social network asks to verify {handle}} other {The social network asks to verify an account}}. Gomfeed cancelled its pending comments (the drafts are kept). Verify it in the browser on the computer running Gomfeed, then unlock it on the Accounts page.",
+      "agent_offline": "The computer that posts for {known, select, yes {{handle}} other {an account}} has been offline for 30 minutes and comments are waiting. Open the Gomfeed app on that computer, or move the account to another one.",
       "accounts": "Accounts",
       "dismiss": "Dismiss"
     },
     "command": {
       "open": "Search",
-      "title": "Command menu",
+      "title": "Quick search",
       "description": "Go to a page or change the theme",
-      "placeholder": "Type a page or command…",
+      "placeholder": "Type a page…",
       "empty": "No results found.",
       "general": "General"
     },
-    "workspaceDeleted": "The owner deleted this workspace"
+    "workspaceDeleted": "The owner deleted this workspace. Pick another one to go on."
   },
   "states": {
     "leadStatus": {
@@ -121,13 +121,13 @@
       "drafted": "Drafted",
       "pending_approval": "Pending approval",
       "approved": "Approved",
-      "dispatched": "Dispatched",
+      "dispatched": "Posting",
       "posted": "Posted",
-      "verified": "Verified",
+      "verified": "Seen on the page",
       "skipped": "Skipped",
-      "failed": "Failed",
-      "unknown": "Unknown",
-      "stale": "Stale"
+      "failed": "Posting failed",
+      "unknown": "Not sure it posted",
+      "stale": "Too old"
     },
     "leadStage": {
       "all": "All",
@@ -154,8 +154,8 @@
       "scheduled": "Scheduled",
       "posting": "Posting",
       "posted": "Posted",
-      "verified": "Verified",
-      "failed": "Failed",
+      "verified": "Seen on the page",
+      "failed": "Posting failed",
       "unknown": "Unknown outcome",
       "cancelled": "Cancelled"
     },
@@ -167,7 +167,7 @@
     "title": "Dashboard",
     "byChannel": {
       "title": "Items by channel",
-      "description": "Items collected, all time",
+      "description": "Posts collected so far",
       "open": "Open items",
       "bar": "{count, plural, one {# item} other {# items}}",
       "empty": "No items yet."
@@ -177,28 +177,28 @@
       "description": "The latest run of each source",
       "open": "Sources",
       "fresh": "{count, plural, =0 {Nothing new} other {# new}}",
-      "running": "running",
-      "ok": "ok",
+      "running": "Running",
+      "ok": "Read",
       "empty": "No source has run yet."
     },
     "attention": {
       "title": "Needs attention",
-      "description": "Accounts, agents and sources that block collection",
+      "description": "Accounts, computers and sources that hold up collecting",
       "count": "{count} open",
-      "agentName": "Agent {hostname}",
+      "agentName": "Computer {hostname}",
       "accountError": "The last run failed: {reason}",
       "accountLocked": "Locked until {time}.",
       "agentOffline": "Offline, last seen {time}.",
       "agentOfflineNever": "Offline, never connected.",
-      "agentRevoked": "Revoked; it takes no more jobs.",
-      "agentOutdated": "Version {version} is too old; update it to get jobs.",
+      "agentRevoked": "Removed from the workspace; this computer no longer reads or posts.",
+      "agentOutdated": "Gomfeed app {version} is too old. Update it so the computer keeps working.",
       "sourceFailing": "{count, plural, one {Failed once} other {Failed # times in a row}}. {reason}",
       "more": "{count, plural, other {# more}}",
       "empty": "Nothing needs you right now."
     },
     "empty": {
       "title": "No sources yet",
-      "description": "Pick your industry in setup so the system follows the sources that fit it, or add a Facebook group, a subreddit or a Threads keyword of your own."
+      "description": "Pick your industry so Gomfeed follows the sources that fit it, or add a Facebook group, a subreddit or a Threads keyword of your own."
     },
     "gettingStarted": {
       "title": "Getting started",
@@ -211,12 +211,12 @@
       "steps": {
         "industry": {
           "title": "Pick an industry",
-          "description": "Tell the system what you sell so it keeps the right posts.",
+          "description": "Tell Gomfeed what you sell so it keeps the right posts.",
           "action": "Set up"
         },
         "source": {
           "title": "Have sources to read",
-          "description": "The system assigns sources for your industry; you can add your own groups, pages or searches.",
+          "description": "Gomfeed assigns sources for your industry; you can add your own groups, pages or searches.",
           "action": "Add a source"
         },
         "run": {
@@ -225,39 +225,39 @@
           "action": "See sources"
         },
         "found": {
-          "title": "Find a first client",
+          "title": "Find a first lead",
           "description": "A post matching the industry, or a lead.",
           "addSources": "Add a source",
           "addKeywords": "Add keywords"
         },
         "agent": {
-          "title": "Install an agent",
+          "title": "Install the app on a computer",
           "description": "Needed to read closed groups and post replies with your account.",
-          "action": "Install"
+          "action": "Get the app"
         },
         "account": {
           "title": "Add a social account",
-          "description": "The account an agent replies with for you. Optional: you can post yourself and mark it posted.",
+          "description": "The account Gomfeed replies with for you. Optional: you can post yourself and mark it posted.",
           "action": "Add an account"
         },
         "reply": {
           "title": "Post a first reply",
-          "description": "Approve a draft for an agent to post, or post it yourself and mark it posted.",
+          "description": "Approve a draft for Gomfeed to post, or post it yourself and mark it posted.",
           "action": "Open leads"
         }
       }
     },
     "sourceHealth": {
-      "label": "Source health",
+      "label": "Source status",
       "title": "{count, plural, one {# source is failing} other {# sources are failing}}",
       "reason": "Main reason: {reason}",
       "open": "Open sources"
     },
     "radar": {
-      "openQueue": "Open queue",
+      "openQueue": "See leads to approve",
       "listening": {
         "live": "Listening",
-        "noAgent": "Agent offline",
+        "noAgent": "No computer connected",
         "noSource": "No source on",
         "offline": "Disconnected",
         "detail": "{sources, plural, one {# source} other {# sources}} on {channels, plural, one {# channel} other {# channels}}"
@@ -287,7 +287,7 @@
         "sixHours": "6 h",
         "day": "24 h",
         "offline": "Trying to reconnect…",
-        "noAgent": "No agent is online",
+        "noAgent": "No computer is connected",
         "noSource": "No source is on",
         "empty": "New leads show up at the centre.",
         "filteredEmpty": "No lead matches the filter.",
@@ -344,11 +344,11 @@
       },
       "announce": {
         "arrived": "New lead: {author} on {channel}{hot, select, yes {, hot lead} other {}}.",
-        "claimed": "Claimed {author}. The lead is in your queue."
+        "claimed": "You now handle {author}. The lead is in your list."
       },
       "why": {
         "title": "Why no leads yet?",
-        "caught": "The leads the radar caught in the last 24 hours were all skipped, went stale or are still being scored.",
+        "caught": "The leads the radar caught in the last 24 hours were all skipped, too old or still being scored.",
         "nothingRead": "The radar read no new post in the last 24 hours.",
         "noLead": "In the last 24 hours the radar read {items, plural, one {# post} other {# posts}}, {matches, plural, =0 {none in your industry} one {# in your industry} other {# in your industry}}, and none was a lead.",
         "noIndustry": "In the last 24 hours the radar read {items, plural, one {# post} other {# posts}}, but with no industry chosen it cannot screen for leads.",
@@ -378,7 +378,7 @@
         "leads": "{count, plural, one {# lead} other {# leads}}",
         "more": "{count, plural, one {+# more source} other {+# more sources}}",
         "empty": "No source is on.",
-        "system": "{count, plural, one {# system source} other {# system sources}}"
+        "system": "{count, plural, one {# Gomfeed source} other {# Gomfeed sources}}"
       },
       "activity": {
         "label": "Activity in the last 24 hours",
@@ -392,17 +392,17 @@
   },
   "sources": {
     "title": "Sources",
-    "description": "Where agents collect posts, and how often.",
+    "description": "The groups, pages and keywords Gomfeed reads, and how often.",
     "count": "{count, plural, one {# source} other {# sources}}",
     "toolbar": {
-      "enabled": "Enabled state",
+      "enabled": "On/off",
       "search": "Search sources"
     },
     "table": {
       "label": "Sources",
       "source": "Source",
       "reads": "Read with",
-      "every": "Every",
+      "every": "Read every",
       "enabled": "Enabled",
       "lastRun": "Last run",
       "items": "Items",
@@ -424,7 +424,7 @@
       "running": "running",
       "never": "never run",
       "failedInARow": "{count, plural, one {# failed run} other {# failed in a row}}",
-      "emptyInARow": "{count, plural, other {# empty runs in a row}}"
+      "emptyInARow": "{count, plural, one {# run in a row with nothing new} other {# runs in a row with nothing new}}"
     },
     "nextNow": "now",
     "itemsOf": "See the items from {name}",
@@ -435,20 +435,21 @@
     "empty": {
       "title": "No sources of your own yet",
       "description": "Add a Facebook group, a subreddit or a Threads keyword to collect posts. Public sources are read right away; sources that need a login are read by the Gomfeed app on your computer.",
-      "descriptionSystem": "The system follows the sources that fit your industry, so posts keep coming. Add sources of your own as you like: public ones are read right away, ones that need a login are read by the Gomfeed app on your computer.",
+      "descriptionSystem": "Gomfeed follows the sources that fit your industry, so posts keep coming. Add sources of your own as you like: public ones are read right away, ones that need a login are read by the Gomfeed app on your computer.",
       "addPublic": "Add a public source",
       "addAccount": "Add a source that needs a login"
     },
     "add": {
       "title": "Add source",
-      "description": "Agents pick it up on their next poll.",
+      "description": "Gomfeed starts reading the new source on its next round.",
       "kind": "Kind",
       "target": "Target",
       "targetPlaceholder": {
-        "group": "Group id or slug",
+        "group": "The end of the group link, e.g. hoichushop",
         "q": "Keyword to search",
         "user": "Username, without @",
-        "sub": "Subreddit, without r/"
+        "sub": "Subreddit, without r/",
+        "board": "The number in the board link, e.g. 17"
       },
       "reads": "Read with",
       "readsHint": {
@@ -456,14 +457,14 @@
         "account": "Read with a social account you added"
       },
       "submit": "Add source",
-      "added": "Added {name}. The agent picks it up on its next poll."
+      "added": "Added {name}. Gomfeed reads it on its next round."
     },
-    "runStarted": "Asked for a run of {name}. Its result shows in the last run.",
+    "runStarted": "Reading {name}. The result shows in the Last run column.",
     "runRefused": {
-      "CHECKPOINT": "The account is locked after a checkpoint. Clear the checkpoint in its browser profile, then unlock it on the Accounts page.",
-      "RATE_LIMITED": "The account reached its read limit. Try again later."
+      "CHECKPOINT": "The social network asks to verify the account. Verify it in the browser on the computer running Gomfeed, then unlock it on the Accounts page.",
+      "RATE_LIMITED": "The account reached its read limit. Try again later, or raise the read limit on the Accounts page."
     },
-    "collectingOff": "Collection has not started for this workspace yet: no read is scheduled until it is turned on. Sources can be prepared meanwhile.",
+    "collectingOff": "Collecting is not on for this workspace yet. Ask whoever set up Gomfeed for you to turn it on; meanwhile you can still add sources.",
     "deletedAccount": "deleted account",
     "runs": {
       "title": "Runs",
@@ -471,7 +472,7 @@
       "loading": "Loading runs…",
       "none": "No run yet.",
       "running": "running",
-      "counts": "fetched {fetched}, new {fresh}, updated {updated}",
+      "counts": "read {fetched}, {fresh} new, {updated} edited",
       "warnings": {
         "EMPTY_STREAK": "{count, plural, =0 {Several runs in a row found no posts} one {# run found no posts} other {# runs in a row found no posts}}: the source may have changed how its pages look. Try opening its address to check.",
         "SKIPPED_ITEMS": "{count, plural, one {# post was skipped because it has no link of its own.} other {# posts were skipped because they have no link of their own.}}",
@@ -497,7 +498,7 @@
         "required": "Required.",
         "wholeNumber": "Enter a whole number.",
         "chooseAccount": "Choose the account that reads this source.",
-        "invalid": "Not a valid value.",
+        "invalid": "Not right yet; check this field.",
         "atLeast": "At least {n}.",
         "atMost": "At most {n}.",
         "tooLong": "At most {n} characters.",
@@ -508,7 +509,7 @@
         "q": "Keyword",
         "user": "User",
         "sub": "Subreddit",
-        "timeline": "Timeline",
+        "timeline": "Feed",
         "order": "Order",
         "site": "Forum",
         "board": "Board number",
@@ -517,8 +518,8 @@
       "account": "Account",
       "noAccount": "No {channel} account yet",
       "chooseAccount": "Choose an account",
-      "unassigned": "{handle} (no agent yet)",
-      "every": "Every (minutes)",
+      "unassigned": "{handle} (no computer to read it yet)",
+      "every": "Read again every (minutes)",
       "everyHint": "From {min} to {max} minutes.",
       "maxItems": "Most items per run",
       "maxItemsHint": "At most {max}.",
@@ -537,21 +538,29 @@
           "guide": "Read the guide"
         },
         "offline": {
-          "text": "{hostname} is out of touch, last seen",
+          "text": "{hostname} is offline, last seen",
           "link": "See computers"
         },
         "ready": "Add a {channel} account"
+      },
+      "option": {
+        "recent": "Newest",
+        "top": "Top",
+        "for-you": "For you",
+        "following": "Following",
+        "otofun": "OTOFUN",
+        "voz": "VOZ"
       }
     },
     "edit": {
       "title": "Edit source",
       "submit": "Save changes",
       "saved": "Saved {name}.",
-      "reads": "Reads",
+      "reads": "How it reads",
       "fixed": "The kind, target and how it is read stay fixed; add a new source to change them."
     },
     "preview": {
-      "caption": "Each source is a group, subreddit or keyword the agent reads on a schedule.",
+      "caption": "Each source is a group, subreddit or keyword Gomfeed reads on a schedule.",
       "every": "every 30 min",
       "rows": {
         "a": "Saigon online shop owners",
@@ -563,16 +572,16 @@
       "items": "{count, plural, one {# post} other {# posts}}"
     },
     "system": {
-      "title": "The system follows {countText} sources for {industry}",
+      "title": "Gomfeed follows {countText} sources for {industry}",
       "lastDelivered": "Latest post",
-      "kinds": "System sources by kind",
+      "kinds": "Gomfeed sources by kind",
       "kindCount": "{count, plural, one {# source} other {# sources}}",
-      "note": "The system reads these sources itself and sends the matching posts to your workspace."
+      "note": "Gomfeed reads these sources itself and brings the posts that fit your industry into your workspace."
     }
   },
   "items": {
     "title": "Items",
-    "description": "Every post the agents collected, newest first.",
+    "description": "Every post Gomfeed collected from your sources, newest first.",
     "count": "{count, plural, one {# item} other {# items}}",
     "toolbar": {
       "since": "Time range",
@@ -589,23 +598,17 @@
       "channel": "Channel",
       "author": "Author",
       "text": "Text",
-      "topics": "Topics",
-      "open": "Open"
+      "open": "Open",
+      "match": "Industry match"
     },
-    "topics": {
-      "ai": "AI",
-      "tech": "Tech",
-      "politics": "Politics"
-    },
-    "unclassified": "Not classified",
     "openPost": "Open post by {author} on {channel}",
     "noMatch": {
       "title": "No item matches these filters",
-      "description": "Widen the time range or pick another topic."
+      "description": "Widen the time range or clear the filters."
     },
     "empty": {
       "title": "No items yet",
-      "description": "Posts land here after a source's first run.",
+      "description": "Posts land here after Gomfeed reads a source for the first time.",
       "action": "View sources"
     },
     "detail": {
@@ -615,8 +618,6 @@
       "channel": "Channel",
       "author": "Author",
       "posted": "Posted",
-      "nativeId": "Native id",
-      "topics": "Topics",
       "text": "Text",
       "none": "Pick an item to see its details",
       "noneDescription": "Its channel, author, posting time and full text show here.",
@@ -624,13 +625,13 @@
       "missingDescription": "It may sit on a page not loaded yet, or outside the chosen filters."
     },
     "versions": {
-      "toggle": "{count, plural, one {# earlier version} other {# earlier versions}}",
-      "label": "Earlier versions of {nativeId}",
+      "toggle": "{count, plural, one {# version before the author edited it} other {# versions before the author edited it}}",
+      "label": "Earlier versions of this post",
       "loading": "Loading the versions…",
       "none": "No earlier version was kept."
     },
     "preview": {
-      "caption": "Posts from your sources land here after each run.",
+      "caption": "Posts from your sources land here each time Gomfeed reads them.",
       "rows": {
         "a": {
           "author": "Minh Anh",
@@ -653,8 +654,8 @@
     "count": "{count, plural, one {# lead} other {# leads}}",
     "toolbar": {
       "status": "Status",
-      "assignee": "Holder",
-      "me": "Held by me",
+      "assignee": "Handler",
+      "me": "Handled by me",
       "unassigned": "Unassigned",
       "formerMember": "Former member",
       "aMember": "A member",
@@ -664,18 +665,18 @@
       "atLeast": "{score} or more"
     },
     "list": "Leads",
-    "claimedByYou": "Claimed by you",
+    "claimedByYou": "Handled by you",
     "shown": "{count, plural, one {# lead} other {# leads}}",
     "sorted": "Sorted by score",
     "loadMore": "Load more",
     "loadingMore": "Loading…",
     "noMatch": {
       "title": "No lead matches these filters",
-      "description": "New leads appear here as soon as they are scored."
+      "description": "Change or clear the filters to see more leads."
     },
     "empty": {
       "title": "No leads yet",
-      "description": "Every new post is scored; posts from people who look ready to buy show up here.",
+      "description": "Gomfeed scores every new post and brings people who look ready to buy here.",
       "action": "View items"
     },
     "detail": {
@@ -688,11 +689,11 @@
       "recentlyContacted": "Author contacted in the last 7 days",
       "notALead": "Not a lead",
       "holder": {
-        "none": "Nobody holds this lead",
-        "me": "You hold this lead",
-        "named": "{name} holds this lead",
-        "former": "A former member holds this lead",
-        "other": "Another member holds this lead"
+        "none": "Nobody handles this lead yet",
+        "me": "You handle this lead",
+        "named": "{name} handles this lead",
+        "former": "A former member handles this lead",
+        "other": "Another member handles this lead"
       },
       "claim": "Claim",
       "post": "Post",
@@ -711,18 +712,18 @@
       "draft": "Draft reply",
       "history": "History",
       "actor": {
-        "hub": "Gom Feed",
+        "hub": "Gomfeed",
         "me": "You",
         "member": "Another member"
       },
       "events": {
         "detected": "Detected",
         "scored": "Scored",
-        "drafted": "Draft written by the model",
+        "drafted": "AI wrote a draft",
         "claimed": "Claimed",
         "released": "Released",
         "assigned": "Assigned to a member",
-        "stale": "Went stale",
+        "stale": "Too old",
         "draft_edited": "Draft edited",
         "approved": "Approved",
         "skipped": "Skipped",
@@ -733,21 +734,21 @@
         "verified": "Comment found on the page",
         "post_failed": "Posting failed",
         "post_unknown": "Posting outcome unknown",
-        "unknown_resolved": "Posting outcome resolved",
+        "unknown_resolved": "Posting outcome known",
         "posted_manually": "Posted by hand"
       },
       "manualPost": {
         "title": "Posted by hand, replies not tracked",
-        "by": "{name} marked it posted {time}. Gom Feed does not check the comment on the page or track its replies.",
+        "by": "{name} marked it posted {time}. Gomfeed does not check the comment on the page or track its replies.",
         "me": "You",
         "formerMember": "A former member"
       },
-      "claimed": "You claimed {author}'s lead",
+      "claimed": "You now handle {author}'s lead",
       "released": "Released {author}'s lead",
       "release": "Release",
-      "claimTaken": "Another member claimed this lead just before you.",
-      "leadChanged": "The lead changed elsewhere and was reloaded. Try again if you still need to.",
-      "releaseConflict": "The lead changed elsewhere and was reloaded.",
+      "claimTaken": "Another member took this lead just before you.",
+      "leadChanged": "Someone just updated this lead, so the page reloaded. (Try again if you still need to.)",
+      "releaseConflict": "Someone just updated this lead, so the page reloaded. (Try again if you still need to.)",
       "contact": {
         "title": "Contact",
         "left": "The lead left a number: {phone}",
@@ -760,23 +761,23 @@
     "decision": {
       "label": "Draft reply to {author}",
       "draft": "Reply",
-      "noDraft": "No draft yet. The model drafts one once the lead scores above the threshold.",
+      "noDraft": "No draft yet. The AI only drafts for leads with a high enough score; you can write one below.",
       "placeholder": "No draft yet: write the reply to post.",
       "length": "{length}/{max} characters",
       "unsaved": "unsaved",
       "tooLong": "The reply is longer than {max} characters.",
       "restored": "Restored your unsaved text from this browser.",
-      "heldByOther": "{name} holds this lead: only they (or an admin) can edit or decide it.",
+      "heldByOther": "{name} handles this lead: only they or an admin can edit and approve it.",
       "formerMember": "A former member",
       "aMember": "A member",
       "postAs": "Post as",
       "accountsLoading": "Loading accounts…",
       "accountsFailed": "Could not load your accounts. {error}",
       "noAccount": "You have no {channel} account to post with.",
-      "noAccountManual": "You have no {channel} account for Gom Feed to post with. Copy the draft, post it on the post yourself, then mark it posted.",
-      "handOnly": "Gom Feed does not post on {channel}. Copy the draft, comment on the post yourself, then mark it posted.",
+      "noAccountManual": "You have no {channel} account for Gomfeed to post with. Copy the draft, post it on the post yourself, then mark it posted.",
+      "handOnly": "Gomfeed does not post on {channel}. Copy the draft, comment on the post yourself, then mark it posted.",
       "via": {
-        "own": "your agent",
+        "own": "your computer",
         "grant": "shared with you",
         "admin": "admin"
       },
@@ -795,7 +796,7 @@
       "excludeSaveFailed": "The exclude keywords were not saved. The lead is still skipped.",
       "excludeListFull": "The exclude keyword list already has {max} entries, so these were not added: {words}. The lead is still skipped.",
       "openSettings": "Open settings",
-      "postedManually": "Marked the lead of {author} posted",
+      "postedManually": "Marked your reply to {author} as posted",
       "manual": {
         "menu": "Post by hand",
         "copy": "Copy draft",
@@ -807,12 +808,12 @@
       },
       "skipDialog": {
         "title": "Skip this lead?",
-        "description": "Nobody will reply to this post. The reason goes to the audit log.",
+        "description": "Nobody will reply to this post. The reason is kept in the Activity log.",
         "reason": "Reason (optional)",
         "notALead": "Not a lead",
-        "notALeadHint": "This post becomes an example, so similar posts are skipped next time.",
+        "notALeadHint": "This post becomes an example, so Gomfeed skips similar posts next time.",
         "excludeKeywords": "Add exclude keywords (optional)",
-        "excludeKeywordsHint": "Posts containing these phrases are no longer screened. Pick phrases from the excerpt below.",
+        "excludeKeywordsHint": "Gomfeed skips posts with these phrases. Pick phrases from the excerpt below.",
         "excerpt": "Post excerpt",
         "excludeAdd": "Add an exclude keyword",
         "excludeAddButton": "Add",
@@ -821,9 +822,9 @@
         "confirm": "Skip lead"
       },
       "refusal": {
-        "BUDGET_EXHAUSTED": "This account has no free posting slot in the next {hours} hours (hourly or daily limit, or outside the posting hours). Pick another account or approve later.",
-        "DUPLICATE": "Not approved, to avoid spam: this post already got a comment, its author got one in the last {days} days, or a near-identical comment was posted recently. Reword the draft or skip the lead.",
-        "WRITES_OFF": "Not approved: posting is turned off on the agent of this account. Its owner can choose \"Turn on posting comments\" from the Gomfeed icon on that computer (or run \"gomfeed writes on\"), then approve again."
+        "BUDGET_EXHAUSTED": "This account has no posting slot left in the next {hours} hours. Pick another account or approve later.",
+        "DUPLICATE": "Not approved, so the account is not seen as spam: this post or its author got a reply in the last {days} days, or a near-identical comment was just posted. Reword the draft or skip the lead.",
+        "WRITES_OFF": "Not approved yet: the computer that posts for this account has posting turned off. On that computer, click the Gomfeed icon, choose \"Turn on posting comments\", then approve again."
       },
       "closed": "This lead is {status} now, so its draft can no longer change. Your unsaved text is below if you need it.",
       "unsavedLabel": "Your unsaved text",
@@ -833,18 +834,18 @@
       "dropAside": "Drop my text",
       "conflict": {
         "title": "The lead changed while you were editing",
-        "moved": "This lead changed elsewhere while you had unsaved text. Choose what happens to it.",
-        "refused": "Someone else changed or holds this lead. It was reloaded and your text is kept: review it and try again.",
+        "moved": "Someone updated this lead while you were typing. Choose to keep your text or load the latest.",
+        "refused": "Someone just updated or handles this lead. The page reloaded and your text is kept: review it and try again.",
         "keepMine": "Keep my text",
         "loadLatest": "Load latest draft",
         "discard": "Discard my text"
       },
       "meta": {
         "byMember": "Written by a member",
-        "unknownPrompt": "unknown prompt",
         "editedBy": "edited by {name}",
         "formerMember": "a former member",
-        "aMember": "a member"
+        "aMember": "a member",
+        "byAi": "Written by AI"
       }
     },
     "preview": {
@@ -867,7 +868,7 @@
   },
   "kit": {
     "title": "UI kit",
-    "description": "shadcn and ReUI components on the Gom Feed tokens.",
+    "description": "shadcn and ReUI components on the Gomfeed tokens.",
     "sample": "Collect posts from Facebook groups, Threads and Reddit in one place — read fast, pick out leads.",
     "toc": "Contents",
     "buttons": {
@@ -1040,12 +1041,12 @@
     "toolbar": {
       "reset": "Reset",
       "resetFilters": "Reset filters",
-      "true": "True",
-      "false": "False"
+      "true": "Yes",
+      "false": "No"
     },
     "column": {
-      "sortAsc": "Asc",
-      "sortDesc": "Desc",
+      "sortAsc": "Ascending",
+      "sortDesc": "Descending",
       "hide": "Hide"
     },
     "filter": {
@@ -1089,35 +1090,34 @@
   },
   "errors": {
     "title": "Could not load the data",
-    "code": "Error code: {code}",
-    "load": "Gomfeed could not answer. Try again in a moment.",
+    "load": "Gomfeed did not answer. Try again in a moment; if Gomfeed runs on your computer, check that it is still on.",
     "forbiddenTitle": "No access",
     "forbidden": "You do not have access to this page.",
     "home": "Go home",
     "codes": {
       "NEED_SETUP": {
         "short": "Needs setup",
-        "text": "This part is not set up yet, so it cannot run. Check the settings, or ask whoever set up Gomfeed for you if you are not sure what is missing."
+        "text": "This part is not set up yet, so it cannot run. Check the settings; if you are not sure what is missing, tell whoever set up Gomfeed for you."
       },
       "NEED_LOGIN": {
-        "short": "Sign in again",
-        "text": "The sign-in has expired. Sign in again, then retry."
+        "short": "Social login needed",
+        "text": "The social network signed this account out on the computer running Gomfeed. Open the Gomfeed app on that computer, sign in again, then run it again."
       },
       "CHECKPOINT": {
         "short": "Account locked",
-        "text": "The social network asks to verify the account. Verify it in the browser on the agent computer, then unlock it on the Accounts page."
+        "text": "The social network asks to verify the account. Verify it in the browser on the computer running Gomfeed, then unlock it on the Accounts page."
       },
       "RATE_LIMITED": {
-        "short": "Rate limited",
+        "short": "Too many tries",
         "text": "Too many requests in a short time. Wait a moment and try again."
       },
       "UPSTREAM_BROKEN": {
         "short": "Source page changed",
-        "text": "The source page changed how it shows posts, so it cannot be read yet. The next run reads it again; if it keeps failing, tell whoever set up Gomfeed for you."
+        "text": "The source page changed how it shows posts, so Gomfeed cannot read it yet. Gomfeed still reads it again on the next run; if it keeps failing, update the Gomfeed app or tell whoever set up Gomfeed for you."
       },
       "TIMEOUT": {
-        "short": "Timed out",
-        "text": "The source answered too slowly. It will retry on the next run."
+        "short": "Too slow to answer",
+        "text": "The source answered too slowly. Gomfeed reads it again on the next run."
       },
       "NOT_FOUND": {
         "short": "Not found",
@@ -1129,39 +1129,39 @@
       },
       "BROWSER_OFFLINE": {
         "short": "Browser closed",
-        "text": "Chrome or the account's browser profile is closed on the agent computer. Open it again so the agent can go on."
+        "text": "Chrome for this account is closed on the computer running Gomfeed. Open Chrome again (the account's own Chrome profile) to go on."
       },
       "INTERRUPTED": {
         "short": "Interrupted",
-        "text": "The run stopped halfway because the computer or the system restarted. The next run will try again."
+        "text": "The job stopped halfway, usually because the computer shut down or restarted. Sources are read again on the next run; for a comment, check the lead’s status."
       },
       "WRITE_UNKNOWN": {
         "short": "Not sure it posted",
         "text": "The comment was sent but its posting could not be confirmed. Open the post to check before sending again."
       },
       "AGENT_OFFLINE": {
-        "short": "Agent not connected",
-        "text": "No connected agent can do this. Open the Gomfeed app on your computer and try again."
+        "short": "No computer connected",
+        "text": "No connected computer can do this yet. Open the Gomfeed app on your computer and try again."
       },
       "WRITES_OFF": {
-        "short": "Posting off on the agent",
-        "text": "Posting is turned off in the agent on that computer. Choose \"Turn on posting comments\" from the Gomfeed icon on it if you want to send."
+        "short": "Posting off on the computer",
+        "text": "Posting is turned off on the computer running Gomfeed. On that computer, click the Gomfeed icon and choose \"Turn on posting comments\" if you want to send."
       },
       "LEASE_EXPIRED": {
-        "short": "Agent did not report",
-        "text": "An agent took the job but did not report back in time. It will be handed out again."
+        "short": "Computer did not report back",
+        "text": "The computer running Gomfeed took the job but did not report back in time, several times, usually because it slept or lost the network. Keep it on and online, then try again."
       },
       "VERSION_TOO_OLD": {
-        "short": "Agent needs an update",
-        "text": "This agent version is too old. Update the Gomfeed app on your computer to go on."
+        "short": "App needs an update",
+        "text": "The Gomfeed app on the computer is too old. Update it to the new version to go on."
       },
       "FORBIDDEN": {
         "short": "Not allowed",
-        "text": "Your role in this workspace does not allow this. Ask the workspace owner for access."
+        "text": "Your role does not allow this yet. Ask an owner or an admin for access."
       },
       "WORKSPACE_LLM_DISABLED": {
-        "short": "System model in use",
-        "text": "Gomfeed runs every workspace on its own AI model, so a workspace model cannot be set."
+        "short": "Shared AI in use",
+        "text": "This Gomfeed uses one shared AI for every workspace, so a separate AI cannot be chosen."
       },
       "BUDGET_EXHAUSTED": {
         "short": "No posting slot left",
@@ -1169,19 +1169,19 @@
       },
       "DUPLICATE": {
         "short": "Blocked as a duplicate",
-        "text": "This post, this author or a near-identical text got a reply recently. It is blocked so the account is not seen as spam."
+        "text": "This post, this author or a near-identical text got a reply recently. Gomfeed blocks it so the account is not seen as spam."
       },
       "CONFLICT": {
-        "short": "Changed elsewhere",
-        "text": "The data changed somewhere else in the meantime. Reload the page and try again."
+        "short": "Just changed",
+        "text": "Someone just changed this. Reload the page and try again."
       },
       "BUSY": {
-        "short": "System busy",
+        "short": "Gomfeed busy",
         "text": "Gomfeed could not be reached, or it is busy. Check the connection and try again in a moment."
       },
       "INTERNAL": {
-        "short": "System error",
-        "text": "Something went wrong in Gomfeed. Try again later; if it keeps failing, open Details and send them to whoever set up Gomfeed for you."
+        "short": "Gomfeed error",
+        "text": "Gomfeed ran into an error. Try again later; if it keeps failing, open Details, copy them and tell whoever set up Gomfeed for you."
       },
       "SITE_READING_DISABLED": {
         "short": "Website reading off",
@@ -1216,8 +1216,8 @@
         "text": "This workspace was deleted and can still be restored. Contact the workspace owner if needed."
       },
       "DAILY_LIMIT_REACHED": {
-        "short": "No calls left today",
-        "text": "No calls left for today. Try again tomorrow."
+        "short": "No suggestions left today",
+        "text": "Today’s industry suggestions are used up. Pick the industry yourself, or try again tomorrow."
       }
     },
     "other": {
@@ -1265,7 +1265,7 @@
     "tooMany": "At most {max} entries",
     "tooFew": "At least {min} entries",
     "excludeTooFewWords": "Each exclude keyword needs at least {count} words, like “we offer”. A single word would also keep out buyers' posts.",
-    "invalid": "Invalid value"
+    "invalid": "Not right yet; check this field"
   },
   "auth": {
     "fields": {
@@ -1275,7 +1275,7 @@
     },
     "signIn": {
       "title": "Sign in",
-      "description": "Use the email and password of your Gom Feed account.",
+      "description": "Use the email and password of your Gomfeed account.",
       "submit": "Sign in",
       "failed": "Sign-in failed",
       "noAccount": "No account yet?",
@@ -1304,7 +1304,7 @@
       "changeTimezone": "Change",
       "nameContinue": "Continue",
       "setupHeading": "Create a workspace",
-      "setupLead": "Where you and your colleagues follow potential clients. You can rename it later.",
+      "setupLead": "Where you and your colleagues follow leads. You can rename it later.",
       "createLink": "Create a new workspace",
       "backToList": "Back to your workspaces"
     },
@@ -1341,7 +1341,7 @@
       "signIn": "Sign in",
       "invalid": "This password reset link is invalid, expired or already used.",
       "requestNew": "Ask for a new link",
-      "askOperator": "Ask whoever runs this Gomfeed server for a new link."
+      "askOperator": "Ask whoever set up Gomfeed for you for a new link."
     },
     "errors": {
       "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL": "This email already has an account. Sign in or use another email.",
@@ -1376,7 +1376,7 @@
   },
   "agents": {
     "title": "Agents",
-    "description": "Machines that run a browser for Gom Feed: they read feeds and post comments with real accounts.",
+    "description": "Machines that run a browser for Gomfeed: they read feeds and post comments with real accounts.",
     "status": {
       "online": "Online",
       "offline": "Offline",
@@ -1402,7 +1402,7 @@
     "minVersion": "Agents below version {minVersion} get no jobs.",
     "empty": {
       "title": "No agent yet",
-      "description": "Enroll a machine so Gom Feed can read feeds and post comments through its browser."
+      "description": "Enroll a machine so Gomfeed can read feeds and post comments through its browser."
     },
     "table": {
       "label": "Agents",
@@ -1416,15 +1416,17 @@
       "enrolled": "Enrolled",
       "actions": "Actions"
     },
+    "advanced": {
+      "action": "Advanced",
+      "named": "Advanced options for {hostname}"
+    },
     "rotate": {
       "action": "Rotate",
-      "named": "Rotate {hostname}",
       "done": "{hostname} switches to a new secret on its next poll",
       "failed": "Could not rotate the key of {hostname}. {error}"
     },
     "revoke": {
       "action": "Revoke",
-      "named": "Revoke {hostname}",
       "title": "Revoke this agent?",
       "description": "{hostname} gets no more jobs; its pending jobs are cancelled and its accounts unassigned. This cannot be undone.",
       "done": "Revoked {hostname}"
@@ -1475,7 +1477,7 @@
       "copyToken": "Copy token only",
       "done": "Done",
       "back": "Back to agents",
-      "headlessTitle": "Computer without a browser",
+      "headlessFold": "Advanced: a computer without a browser",
       "headlessDescription": "Create a one-time token, run the command below on that computer after installing, and paste the token when it asks. The token enrolls one computer, once, within an hour."
     },
     "install": {
@@ -1743,7 +1745,7 @@
       "clear": "Clear selection",
       "select": "Select {handle}",
       "title": "{count, plural, one {Assign # account to an agent} other {Assign # accounts to an agent}}",
-      "hint": "Gom Feed picks a free profile of the agent for each platform. Accounts on another agent move to this one, with their pending jobs.",
+      "hint": "Gomfeed picks a free profile of the agent for each platform. Accounts on another agent move to this one, with their pending jobs.",
       "agent": "Agent",
       "noAgent": "No active agent to assign to yet.",
       "confirm": "Assign",
@@ -2093,9 +2095,9 @@
       },
       "industry": {
         "title": "Industry",
-        "none": "No industry yet. Describe what you sell to pick one; Gom Feed looks for leads only once the workspace has an industry.",
+        "none": "No industry yet. Describe what you sell to pick one; Gomfeed looks for leads only once the workspace has an industry.",
         "description": "What do you sell, which customers do you look for?",
-        "descriptionHint": "At least 10 characters. Gom Feed also reads the workspace’s latest posts.",
+        "descriptionHint": "At least 10 characters. Gomfeed also reads the workspace’s latest posts.",
         "suggest": "Suggest an industry",
         "suggesting": "Suggesting…",
         "matchTitle": "A matching industry",
@@ -2110,7 +2112,7 @@
     },
     "outreach": {
       "title": "Outreach settings",
-      "description": "When comments may be posted, and whether Gom Feed approves good leads on its own.",
+      "description": "When comments may be posted, and whether Gomfeed approves good leads on its own.",
       "loadFailed": "Could not load the outreach settings",
       "formLabel": "Outreach settings",
       "hours": "Posting hours (workspace time zone)",
@@ -2120,7 +2122,7 @@
       "pastMidnight": "Past midnight: from {start} until {end} the next day.",
       "hoursHint": "Approved comments wait for these hours; each account also keeps its own posting limits.",
       "autoPost": "Auto-post",
-      "tosWarning": "Posting comments without a person approving each one may break the terms of service of the platforms. They can lock or ban the accounts used. Gom Feed keeps every account within its posting limits, but cannot remove that risk.",
+      "tosWarning": "Posting comments without a person approving each one may break the terms of service of the platforms. They can lock or ban the accounts used. Gomfeed keeps every account within its posting limits, but cannot remove that risk.",
       "acceptTos": "I understand and accept this risk for this workspace",
       "tosAccepted": "Risk accepted by {who} · {at}",
       "you": "you",
@@ -2128,7 +2130,7 @@
       "formerMember": "a former member",
       "autoPostToggle": "Approve and post good leads automatically",
       "threshold": "Auto-post threshold (0–1)",
-      "thresholdHint": "Drafted leads scoring at least this much are approved by Gom Feed, with the same budget and anti-spam checks.",
+      "thresholdHint": "Drafted leads scoring at least this much are approved by Gomfeed, with the same budget and anti-spam checks.",
       "noAccounts": "No social account yet: auto-post needs one account per platform to post with.",
       "accountsLabel": "Auto-post accounts",
       "accountsHint": "At most one account per platform posts automatically. New accounts (ramp-up) and accounts locked in the last 7 days are skipped.",
@@ -2146,7 +2148,7 @@
       }
     },
     "integrations": {
-      "title": "Integrations",
+      "title": "Chat apps",
       "description": "Telegram and Discord bots send drafted lead cards to members to approve right in the chat. The Zalo bot only sends notices; leads are approved on the web.",
       "loadFailed": "Could not load the integrations",
       "tokenLabel": "Bot token",
@@ -2183,7 +2185,7 @@
       "zalo": {
         "region": "Zalo bot",
         "description": "Members who link Zalo get a notice for every new drafted lead with the platform, the score and a link to the web. Zalo only notifies: approving, editing and skipping happen on the web. Create a bot in the Zalo app (search for \"Zalo Bot Creator\"), then paste the bot token here.",
-        "limits": "The free Zalo Bot plan allows 50 users and 3,000 messages a month. Over the quota, Gom Feed stops sending and tries again every hour.",
+        "limits": "The free Zalo Bot plan allows 50 users and 3,000 messages a month. Over the quota, Gomfeed stops sending and tries again every hour.",
         "quotaHint": "Zalo refuses messages because the bot is over the quota of its plan. Waiting notices are sent once Zalo accepts them again.",
         "confirmTitle": "Disconnect Zalo?",
         "confirmBody": "The token is deleted and every member's Zalo link is removed. Members stop getting notices in Zalo.",
@@ -2241,7 +2243,7 @@
       "key": {
         "action": "Key",
         "title": "API key of {name}",
-        "description": "The key is write-only: Gom Feed never sends it back, only its last four characters.",
+        "description": "The key is write-only: Gomfeed never sends it back, only its last four characters.",
         "anthropicHint": "An Anthropic provider always needs a key; replace it instead of removing it.",
         "remove": "Remove key",
         "saved": "Saved the key of {name}",
@@ -2613,10 +2615,10 @@
   },
   "docs": {
     "title": "Guides",
-    "home": "Gom Feed, open the app",
+    "home": "Gomfeed, open the app",
     "login": "Sign in",
     "signUp": "Sign up",
-    "description": "How to sign up, find likely customers, set up a computer and answer them with Gom Feed."
+    "description": "How to sign up, find likely customers, set up a computer and answer them with Gomfeed."
   },
   "admin": {
     "title": "System admin",
@@ -3207,7 +3209,7 @@
       "group": "group",
       "feed": "feed",
       "search": "search",
-      "user": "user",
+      "user": "profile",
       "subreddit": "subreddit",
       "explore": "explore",
       "board": "board",

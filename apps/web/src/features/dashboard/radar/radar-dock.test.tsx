@@ -62,16 +62,16 @@ describe('RadarDock', () => {
       path.endsWith('/claim') ? Promise.resolve(Response.json({ error: { code: 'CONFLICT', message: 'Taken.' } }, { status: 409 })) : fake(path, init),
     );
     const dock = renderDock([free], { fetcher });
-    await user.click(dock.getByRole('button', { name: 'Nhận' }));
+    await user.click(dock.getByRole('button', { name: 'Nhận xử lý' }));
     const call = fetcher.mock.calls.find(([path]) => path.endsWith(`/leads/${free.id}/claim`));
     expect(JSON.parse(String(call?.[1]?.body))).toEqual({ version: free.version });
-    await waitFor(() => expect(toast).toHaveBeenCalledWith('Một thành viên khác vừa nhận khách này trước bạn.'));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith('Một thành viên khác vừa nhận xử lý khách này trước bạn.'));
   });
 
   it('leaves claiming to a member who may', () => {
     const free = DAY.find((lead) => lead.assignee === null && ['detected', 'drafted', 'pending_approval'].includes(lead.status))!;
     const dock = renderDock([free], withPermissions(['workspace:read', 'lead:read']));
-    expect(dock.queryByRole('button', { name: 'Nhận' })).toBeNull();
+    expect(dock.queryByRole('button', { name: 'Nhận xử lý' })).toBeNull();
     expect(dock.getByRole('button', { name: 'Trả lời' })).toBeTruthy();
   });
 

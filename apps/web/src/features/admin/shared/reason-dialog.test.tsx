@@ -36,11 +36,11 @@ describe('ReasonDialog', () => {
     const { user, dialog, writes } = await openRestore(() => hubJson(200, RESTORED));
     expect(dialog.getByText('Không gian được mở lại cho các thành viên, cùng dữ liệu còn giữ.')).toBeTruthy();
     expect(confirmButton(dialog)).toHaveProperty('disabled', true);
-    await fill(user, dialog, '  xoá nhầm  ');
+    await fill(user, dialog, '  xóa nhầm  ');
     await user.click(confirmButton(dialog));
 
     await waitFor(() => expect(toast).toHaveBeenCalledWith(`Đã khôi phục ${DELETED.name}`));
-    expect(writes).toEqual([{ method: 'POST', path: `/system/workspaces/${DELETED.id}/restore`, body: { reason: 'xoá nhầm' } }]);
+    expect(writes).toEqual([{ method: 'POST', path: `/system/workspaces/${DELETED.id}/restore`, body: { reason: 'xóa nhầm' } }]);
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
   });
 
@@ -54,7 +54,7 @@ describe('ReasonDialog', () => {
 
   it('shows a conflict inside the dialog and lets the admin try again', async () => {
     const { user, dialog } = await openRestore(() => hubFail(409, 'CONFLICT', 'The workspace is not deleted.'));
-    await fill(user, dialog, 'xoá nhầm');
+    await fill(user, dialog, 'xóa nhầm');
     await user.click(confirmButton(dialog));
     expect(await dialog.findByText('The workspace is not deleted.', { exact: false })).toBeTruthy();
     expect(confirmButton(dialog)).toHaveProperty('disabled', false);
@@ -64,7 +64,7 @@ describe('ReasonDialog', () => {
     const { user, dialog, writes } = await openRestore(() => {
       throw new TypeError('Failed to fetch');
     });
-    await fill(user, dialog, 'xoá nhầm');
+    await fill(user, dialog, 'xóa nhầm');
     await user.click(confirmButton(dialog));
 
     const link = await dialog.findByRole('link', { name: 'Mở nhật ký kiểm toán' });
@@ -80,7 +80,7 @@ describe('ReasonDialog', () => {
     ['a success whose body cannot be read', () => hubJson(200, { unexpected: true })],
   ])('treats %s as a write that may have landed', async (_case, answer) => {
     const { user, dialog, writes } = await openRestore(answer);
-    await fill(user, dialog, 'xoá nhầm');
+    await fill(user, dialog, 'xóa nhầm');
     await user.click(confirmButton(dialog));
 
     expect(await dialog.findByRole('link', { name: 'Mở nhật ký kiểm toán' })).toBeTruthy();
@@ -90,7 +90,7 @@ describe('ReasonDialog', () => {
 
   it('lets the admin try again after a server error the hub worded itself', async () => {
     const { user, dialog } = await openRestore(() => hubFail(500, 'INTERNAL', 'Database unavailable.'));
-    await fill(user, dialog, 'xoá nhầm');
+    await fill(user, dialog, 'xóa nhầm');
     await user.click(confirmButton(dialog));
     expect(await dialog.findByText('Database unavailable.', { exact: false })).toBeTruthy();
     expect(confirmButton(dialog)).toHaveProperty('disabled', false);

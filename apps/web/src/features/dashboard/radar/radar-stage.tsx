@@ -128,7 +128,7 @@ function QuietLabel({ sectors, href }: { sectors: readonly RadarSector[]; href: 
 }
 
 /**
- * The radar: the face, the sweep, a blip per lead around the Gom Feed mark, and the lit lead's
+ * The radar: the face, the sweep, a blip per lead around the Gomfeed mark, and the lit lead's
  * card. The sweep turns only while the radar listens, the tab shows and motion is welcome; when it
  * does not listen the face fades and says why.
  */

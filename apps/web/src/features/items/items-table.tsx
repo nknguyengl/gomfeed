@@ -1,6 +1,6 @@
 'use client';
 
-import { CHANNELS, type Item, TOPIC_KEYS } from '@gomfeed/contracts';
+import { CHANNELS, type Item } from '@gomfeed/contracts';
 import type { ColumnDef } from '@tanstack/react-table';
 import { ExternalLinkIcon } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
@@ -21,7 +21,6 @@ import { cn } from '@/lib/utils';
 import { isWebUrl } from '@/lib/web-url';
 
 import { authorOf } from './item-labels';
-import { ItemTopics } from './item-topics';
 
 export interface ItemsTableProps {
   items: Item[];
@@ -43,7 +42,7 @@ export interface ItemsTableProps {
   empty: (clearColumnFilters: () => void) => ReactNode;
 }
 
-/** One page of items; paging, the posted-at sort and the channel and topic filters live in the URL. */
+/** One page of items; paging, the posted-at sort and the channel filter live in the URL. */
 export function ItemsTable({ items, total, perPage, now, selectedId, onSelect, filters, search, filtered, onResetFilters, loading, empty }: ItemsTableProps) {
   const t = useTranslations('items');
   const channelName = useChannelName();
@@ -107,18 +106,12 @@ export function ItemsTable({ items, total, perPage, now, selectedId, onSelect, f
         ),
       },
       {
-        id: 'topic',
-        accessorFn: (item) => item.topics?.join(',') ?? '',
+        id: 'industryMatch',
+        accessorKey: 'industryMatch',
         header: ({ column }) => <DataTableColumnHeader column={column} />,
-        meta: { label: t('table.topics'), options: TOPIC_KEYS.map((value) => ({ value, label: t(`topics.${value}`) })) },
-        size: 144,
-        cell: ({ row: { original: item } }) => (
-          <span className="flex flex-wrap items-center gap-1.5">
-            {item.industryMatch ? <StatusBadge tone="ok">{t('toolbar.industryMatch')}</StatusBadge> : null}
-            {/* A matched post with no topics says so with its badge alone, not a dash beside it. */}
-            {item.industryMatch && item.topics?.length === 0 ? null : <ItemTopics topics={item.topics} />}
-          </span>
-        ),
+        meta: { label: t('table.match') },
+        size: 132,
+        cell: ({ row: { original: item } }) => (item.industryMatch ? <StatusBadge tone="ok">{t('toolbar.industryMatch')}</StatusBadge> : null),
       },
       {
         id: 'open',

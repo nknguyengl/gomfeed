@@ -32,7 +32,7 @@ describe('useErrorToast', () => {
     const success = vi.spyOn(toast, 'success');
     errorToast()(new HubError(409, 'AGENT_OFFLINE', 'No agent is online'));
     const [sentence] = error.mock.calls[0] ?? [];
-    expect(sentence).toBe('Không có agent nào đang kết nối để làm việc này. Mở ứng dụng Gomfeed trên máy tính rồi thử lại.');
+    expect(sentence).toBe('Chưa có máy nào đang kết nối để làm việc này. Mở ứng dụng Gomfeed trên máy tính rồi thử lại.');
     expect(action(error.mock.calls[0])?.label).toBe('Sao chép chi tiết');
 
     action(error.mock.calls[0])?.onClick();

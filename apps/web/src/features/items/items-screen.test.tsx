@@ -59,16 +59,17 @@ describe('ItemsScreen', () => {
     expect(screen.queryByRole('button', { name: 'Tải thêm' })).toBeNull();
   });
 
-  it('reads old one-value channel and topic links as column filters', async () => {
+  it('reads an old one-value channel link as a column filter and drops the topic of older links', async () => {
     const fetcher = vi.fn<HubFetcher>(createFakeFetcher());
     renderWithApp(<ItemsScreen ws={WS} />, { fetcher, searchParams: '?channel=reddit&topic=tech' });
     await loaded();
-    const expected = ITEMS.filter((item) => item.channel === 'reddit' && item.topics?.includes('tech'));
+    const expected = ITEMS.filter((item) => item.channel === 'reddit');
     expect(expected.length).toBeGreaterThan(0);
     await waitFor(() => expect(rows()).toHaveLength(Math.min(expected.length, PER_PAGE)));
     expect(lastItemsCall(fetcher).get('channel')).toBe('reddit');
-    expect(lastItemsCall(fetcher).get('topic')).toBe('tech');
-    expect(columnFilter(/Chủ đề.*Công nghệ/)).toBeTruthy();
+    expect(lastItemsCall(fetcher).has('topic')).toBe(false);
+    expect(columnFilter(/Kênh.*Reddit/)).toBeTruthy();
+    expect(screen.queryByRole('columnheader', { name: /Chủ đề/ })).toBeNull();
   });
 
   it('ignores a channel in the URL that the hub does not know', async () => {
@@ -197,7 +198,7 @@ describe('ItemsScreen', () => {
     expect(await screen.findByText('Không có bài nào khớp bộ lọc')).toBeTruthy();
     // A filter that matches nothing is no first use: no sample rows.
     expect(screen.queryByText('Ví dụ')).toBeNull();
-    await waitFor(() => expect(filterTrigger('Nguồn').textContent).toContain('Nguồn đã xoá'));
+    await waitFor(() => expect(filterTrigger('Nguồn').textContent).toContain('Nguồn đã xóa'));
   });
 
   it('reads the earlier versions of an edited post only once they are opened', async () => {
@@ -209,12 +210,12 @@ describe('ItemsScreen', () => {
     renderWithApp(<ItemsScreen ws={WS} />, { fetcher, searchParams: `?item=${item.id}` });
     await loaded();
     const read = () => fetcher.mock.calls.filter(([path]) => path.endsWith(`/items/${item.id}/versions`));
-    const toggle = within(detail()).getByRole('button', { name: `${item.versionCount} phiên bản trước` });
+    const toggle = within(detail()).getByRole('button', { name: `${item.versionCount} bản trước khi tác giả sửa` });
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     expect(read()).toHaveLength(0);
 
     await user.click(toggle);
-    const region = within(detail()).getByRole('region', { name: `Các phiên bản trước của ${item.nativeId}` });
+    const region = within(detail()).getByRole('region', { name: 'Các bản trước của bài này' });
     expect(await within(region).findAllByRole('listitem')).toHaveLength(versions.items.length);
     expect(within(region).getByText(versions.items[0]!.text)).toBeTruthy();
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
@@ -225,7 +226,7 @@ describe('ItemsScreen', () => {
     const plain = itemWhere((item) => item.versionCount === 0);
     renderWithApp(<ItemsScreen ws={WS} />, { searchParams: `?item=${plain.id}` });
     await loaded();
-    expect(within(detail()).queryByRole('button', { name: /phiên bản trước/ })).toBeNull();
+    expect(within(detail()).queryByRole('button', { name: /bản trước khi tác giả sửa/ })).toBeNull();
   });
 
   it('opens a post in the side panel and closes it again', async () => {
@@ -239,7 +240,8 @@ describe('ItemsScreen', () => {
 
     await user.click(screen.getByRole('button', { name: first.text }));
     expect(onUrlUpdate.mock.lastCall?.[0].queryString).toBe(`?item=${first.id}`);
-    expect(within(detail()).getByText(first.nativeId)).toBeTruthy();
+    expect(within(detail()).getByText(first.text)).toBeTruthy();
+    expect(within(detail()).queryByText(first.nativeId)).toBeNull();
     expect(within(detail()).getByRole('link', { name: 'Mở bài viết' }).getAttribute('href')).toBe(first.url);
     expect(rows()[0]?.getAttribute('aria-current')).toBe('true');
 
@@ -262,7 +264,7 @@ describe('ItemsScreen', () => {
 
       await user.click(screen.getByRole('button', { name: first.text }));
       const dialog = await screen.findByRole('dialog', { name: 'Chi tiết bài viết' });
-      expect(within(dialog).getByText(first.nativeId)).toBeTruthy();
+      expect(within(dialog).getByText(first.text)).toBeTruthy();
 
       await user.keyboard('{Escape}');
       expect(onUrlUpdate.mock.lastCall?.[0].queryString).toBe('');
@@ -272,11 +274,10 @@ describe('ItemsScreen', () => {
   });
 
   it('shows the missing fields of a post plainly', async () => {
-    const anonymous = itemWhere((item) => item.author === null && item.topics === null);
+    const anonymous = itemWhere((item) => item.author === null);
     renderWithApp(<ItemsScreen ws={WS} />, { searchParams: `?item=${anonymous.id}` });
     await loaded();
     expect(within(detail()).getByText('Ẩn danh')).toBeTruthy();
-    expect(within(detail()).getByText('Chưa phân loại')).toBeTruthy();
     const links = screen.getAllByRole('link', { name: `Mở bài của Ẩn danh trên ${channelName(anonymous.channel, 'Diễn đàn')}` });
     expect(links.every((link) => link.getAttribute('target') === '_blank' && link.getAttribute('rel') === 'noopener noreferrer')).toBe(true);
   });
@@ -288,11 +289,11 @@ describe('ItemsScreen', () => {
     renderWithApp(<ItemsScreen ws={WS} />);
     await loaded();
     await user.click(screen.getByRole('button', { name: first.text }));
-    expect(within(detail()).getByText(first.nativeId)).toBeTruthy();
+    expect(within(detail()).getByText(first.text)).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: 'Đến trang sau' }));
     await waitFor(() => expect(rows()).toHaveLength(ITEMS.length - PER_PAGE));
-    expect(within(detail()).getByText(first.nativeId)).toBeTruthy();
+    expect(within(detail()).getByText(first.text)).toBeTruthy();
     expect(within(detail()).queryByText('Không tìm thấy bài này trong danh sách hiện tại')).toBeNull();
   });
 
@@ -304,9 +305,9 @@ describe('ItemsScreen', () => {
 
   it('offers to clear filters that match nothing', async () => {
     const user = userEvent.setup();
-    renderWithApp(<ItemsScreen ws={WS} />, { searchParams: '?q=khong-co-bai-nay&topic=ai' });
+    renderWithApp(<ItemsScreen ws={WS} />, { searchParams: '?q=khong-co-bai-nay&channel=reddit' });
     expect(await screen.findByText('Không có bài nào khớp bộ lọc')).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: 'Xoá bộ lọc' }));
+    await user.click(screen.getByRole('button', { name: 'Xóa bộ lọc' }));
     await waitFor(() => expect(rows()).toHaveLength(PER_PAGE));
   });
 

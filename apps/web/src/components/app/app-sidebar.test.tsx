@@ -235,7 +235,7 @@ describe('AppSidebar', () => {
     await user.click(await screen.findByRole('menuitem', { name: 'Đăng xuất' }));
     await vi.waitFor(() =>
       expect(toastError).toHaveBeenCalledWith(
-        'Đăng xuất không thành công. Có lỗi phía Gomfeed. Thử lại sau; nếu vẫn lỗi, mở Chi tiết và gửi cho người cài Gomfeed cho bạn.',
+        'Đăng xuất không thành công. Gomfeed gặp lỗi. Thử lại sau; nếu vẫn lỗi, mở Chi tiết, chép lại rồi báo người cài Gomfeed cho bạn.',
         // The code stays out of the sentence; the toast's action copies it for a report.
         expect.objectContaining({ action: expect.objectContaining({ label: 'Sao chép chi tiết' }) }),
       ),

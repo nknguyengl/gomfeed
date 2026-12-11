@@ -46,7 +46,7 @@ describe('IndustryPicker', () => {
     expect(within(card).getByText(INDUSTRY.nameVi)).toBeTruthy();
     await user.click(within(card).getByRole('button', { name: 'Dùng ngành này' }));
     expect(toast).toHaveBeenCalledWith('Đã chọn ngành, lưu cài đặt để áp dụng');
-    expect(tagsOf('Từ khoá')).toEqual(INDUSTRY.defaultKeywords);
+    expect(tagsOf('Từ khóa')).toEqual(INDUSTRY.defaultKeywords);
     await user.click(screen.getByRole('button', { name: 'Lưu cài đặt' }));
     await waitFor(() => expect(toast).toHaveBeenCalledWith('Đã lưu cài đặt khách tiềm năng'));
     const [put] = bodiesOf(fetcher, 'PUT', '/topics');
@@ -67,10 +67,10 @@ describe('IndustryPicker', () => {
       return view;
     };
     const empty = await pick([]);
-    expect(tagsOf('Từ khoá loại trừ')).toEqual(INDUSTRY.defaultExcludeKeywords);
+    expect(tagsOf('Từ khóa loại trừ')).toEqual(INDUSTRY.defaultExcludeKeywords);
     empty.unmount();
     await pick(['bên em nhận']);
-    expect(tagsOf('Từ khoá loại trừ')).toEqual(['bên em nhận']);
+    expect(tagsOf('Từ khóa loại trừ')).toEqual(['bên em nhận']);
   });
 
   it('creates a new industry usable at once and keeps the saved keywords', async () => {
@@ -87,7 +87,7 @@ describe('IndustryPicker', () => {
     expect(bodiesOf(fetcher, 'POST', '/industries')).toEqual([{ profile: INDUSTRY_PROPOSAL }]);
     expect(screen.getByText(INDUSTRY_PROPOSAL.nameVi)).toBeTruthy();
     expect(screen.queryByText('Chờ duyệt')).toBeNull();
-    expect(tagsOf('Từ khoá')).toEqual(LEAD_SETTINGS.keywords);
+    expect(tagsOf('Từ khóa')).toEqual(LEAD_SETTINGS.keywords);
   });
 
   it('starts the description from the saved services and refuses one too short', async () => {

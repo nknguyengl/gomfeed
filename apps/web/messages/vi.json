@@ -1,13 +1,13 @@
 {
   "common": {
-    "appName": "Gom Feed",
+    "appName": "Gomfeed",
     "appDescription": "Gom bài đăng từ mạng xã hội về một chỗ, đọc nhanh và lọc ra khách tiềm năng.",
     "search": "Tìm kiếm",
-    "clearFilters": "Xoá bộ lọc",
+    "clearFilters": "Xóa bộ lọc",
     "allChannels": "Mọi kênh",
     "addSource": "Thêm nguồn",
     "retry": "Thử lại",
-    "cancel": "Huỷ",
+    "cancel": "Hủy",
     "open": "Mở",
     "close": "Đóng",
     "anonymous": "Ẩn danh",
@@ -26,7 +26,7 @@
     "items": "Bài viết",
     "leads": "Khách tiềm năng",
     "outreach": "Tiếp cận",
-    "unknownPosts": "Bài đăng chưa rõ",
+    "unknownPosts": "Bài chưa rõ kết quả",
     "replies": "Phản hồi",
     "agents": "Agent",
     "accounts": "Tài khoản",
@@ -34,9 +34,9 @@
     "workspace": "Không gian làm việc",
     "leadSettings": "Cài đặt khách tiềm năng",
     "outreachSettings": "Cài đặt tiếp cận",
-    "llm": "LLM",
-    "integrations": "Tích hợp",
-    "myLinks": "Liên kết của tôi",
+    "llm": "AI",
+    "integrations": "Thông báo qua chat",
+    "myLinks": "Chat của tôi",
     "audit": "Nhật ký hoạt động",
     "shortcutsFor": "Lối tắt cho {name}",
     "shortcuts": {
@@ -48,7 +48,7 @@
       "month": "Bài trong 30 ngày qua",
       "review": "Khách đã có nháp",
       "pending": "Khách chờ duyệt",
-      "posted": "Khách đã được trả lời"
+      "posted": "Khách đã trả lời"
     },
     "counts": {
       "failingSources": "{count} nguồn đang lỗi",
@@ -72,7 +72,7 @@
     "role": {
       "owner": "Chủ sở hữu",
       "admin": "Quản trị",
-      "operator": "Vận hành",
+      "operator": "Nhân viên",
       "viewer": "Chỉ xem"
     },
     "notifications": "Thông báo",
@@ -96,24 +96,24 @@
       "hint": "Cập nhật thời gian thực",
       "live": "Trực tiếp",
       "connecting": "Đang kết nối",
-      "reconnecting": "Đang nối lại"
+      "reconnecting": "Đang kết nối lại"
     },
     "accountAlerts": {
       "label": "Cảnh báo tài khoản",
-      "locked": "{known, select, yes {{handle}} other {Một tài khoản}} bị khoá sau một checkpoint: các bình luận đang chờ đã bị huỷ và khách tiềm năng của chúng quay về trạng thái có bản nháp. Hãy gỡ checkpoint trong hồ sơ trình duyệt của tài khoản.",
-      "agent_offline": "Agent của {known, select, yes {{handle}} other {một tài khoản}} đã ngoại tuyến 30 phút trong khi có bình luận chờ đăng. Hãy bật agent hoặc chuyển tài khoản sang agent khác.",
+      "locked": "{known, select, yes {Mạng xã hội đang yêu cầu xác minh {handle}} other {Mạng xã hội đang yêu cầu xác minh một tài khoản}}. Gomfeed đã hủy các bình luận chờ đăng (bản nháp vẫn còn). Xác minh trong trình duyệt trên máy chạy Gomfeed, rồi mở khóa ở trang Tài khoản.",
+      "agent_offline": "Máy đăng bài cho {known, select, yes {{handle}} other {một tài khoản}} đã mất kết nối 30 phút, bình luận đang phải chờ. Mở ứng dụng Gomfeed trên máy đó, hoặc chuyển tài khoản sang máy khác.",
       "accounts": "Tài khoản",
       "dismiss": "Ẩn"
     },
     "command": {
       "open": "Tìm kiếm",
-      "title": "Menu lệnh",
+      "title": "Tìm nhanh",
       "description": "Đi tới một trang hoặc đổi giao diện",
-      "placeholder": "Gõ tên trang hoặc lệnh…",
+      "placeholder": "Gõ tên trang…",
       "empty": "Không tìm thấy kết quả.",
       "general": "Chung"
     },
-    "workspaceDeleted": "Không gian làm việc này đã bị chủ sở hữu xóa"
+    "workspaceDeleted": "Chủ sở hữu đã xóa không gian làm việc này. Chọn không gian khác để tiếp tục."
   },
   "states": {
     "leadStatus": {
@@ -121,13 +121,13 @@
       "drafted": "Đã soạn nháp",
       "pending_approval": "Chờ duyệt",
       "approved": "Đã duyệt",
-      "dispatched": "Đang gửi",
+      "dispatched": "Đang đăng",
       "posted": "Đã đăng",
-      "verified": "Đã xác nhận",
+      "verified": "Đã thấy trên trang",
       "skipped": "Bỏ qua",
-      "failed": "Thất bại",
-      "unknown": "Chưa rõ",
-      "stale": "Quá hạn"
+      "failed": "Đăng lỗi",
+      "unknown": "Chưa rõ đã đăng chưa",
+      "stale": "Đã cũ"
     },
     "leadStage": {
       "all": "Tất cả",
@@ -154,10 +154,10 @@
       "scheduled": "Đã lên lịch",
       "posting": "Đang đăng",
       "posted": "Đã đăng",
-      "verified": "Đã xác minh",
-      "failed": "Thất bại",
+      "verified": "Đã thấy trên trang",
+      "failed": "Đăng lỗi",
       "unknown": "Chưa rõ kết quả",
-      "cancelled": "Đã huỷ"
+      "cancelled": "Đã hủy"
     },
     "preview": {
       "label": "Ví dụ"
@@ -167,7 +167,7 @@
     "title": "Tổng quan",
     "byChannel": {
       "title": "Bài viết theo kênh",
-      "description": "Tổng số bài đã gom, mọi lúc",
+      "description": "Tổng số bài đã gom từ trước tới nay",
       "open": "Mở bài viết",
       "bar": "{count, plural, other {# bài viết}}",
       "empty": "Chưa có bài viết nào."
@@ -183,22 +183,22 @@
     },
     "attention": {
       "title": "Cần chú ý",
-      "description": "Tài khoản, agent và nguồn đang chặn việc thu bài",
+      "description": "Tài khoản, máy và nguồn đang làm việc gom bài bị dừng",
       "count": "{count, plural, other {# mục}}",
-      "agentName": "Agent {hostname}",
+      "agentName": "Máy {hostname}",
       "accountError": "Lượt chạy gần nhất lỗi: {reason}",
-      "accountLocked": "Tạm khoá tới {time}.",
+      "accountLocked": "Tạm khóa tới {time}.",
       "agentOffline": "Ngoại tuyến, lần cuối thấy {time}.",
       "agentOfflineNever": "Ngoại tuyến, chưa từng kết nối.",
-      "agentRevoked": "Đã thu hồi, không nhận việc nữa.",
-      "agentOutdated": "Bản {version} đã cũ; cập nhật để nhận việc.",
+      "agentRevoked": "Đã gỡ khỏi không gian làm việc, máy này không đọc hay đăng bài nữa.",
+      "agentOutdated": "Ứng dụng Gomfeed bản {version} đã cũ. Cập nhật để máy tiếp tục làm việc.",
       "sourceFailing": "{count, plural, other {Lỗi # lần liên tiếp}}. {reason}",
       "more": "{count, plural, other {Còn # mục khác}}",
       "empty": "Không có gì cần xử lý."
     },
     "empty": {
       "title": "Chưa có nguồn nào",
-      "description": "Chọn ngành trong phần thiết lập để hệ thống tự theo dõi các nguồn hợp ngành, hoặc thêm nhóm Facebook, subreddit, từ khoá Threads của riêng bạn."
+      "description": "Chọn ngành để Gomfeed tự theo dõi nguồn hợp ngành, hoặc thêm nhóm Facebook, subreddit, từ khóa Threads của riêng bạn."
     },
     "gettingStarted": {
       "title": "Bắt đầu",
@@ -211,12 +211,12 @@
       "steps": {
         "industry": {
           "title": "Chọn ngành",
-          "description": "Cho hệ thống biết bạn bán gì để lọc bài đúng khách.",
+          "description": "Cho Gomfeed biết bạn bán gì để lọc bài đúng khách.",
           "action": "Thiết lập"
         },
         "source": {
           "title": "Có nguồn để đọc",
-          "description": "Hệ thống gán nguồn theo ngành; bạn có thể thêm nhóm, trang hoặc từ khoá riêng.",
+          "description": "Gomfeed gán nguồn theo ngành; bạn có thể thêm nhóm, trang hoặc từ khóa riêng.",
           "action": "Thêm nguồn"
         },
         "run": {
@@ -228,36 +228,36 @@
           "title": "Tìm thấy khách đầu tiên",
           "description": "Một bài khớp ngành hoặc một khách tiềm năng.",
           "addSources": "Thêm nguồn",
-          "addKeywords": "Thêm từ khoá"
+          "addKeywords": "Thêm từ khóa"
         },
         "agent": {
-          "title": "Cài agent",
+          "title": "Cài ứng dụng trên máy tính",
           "description": "Cần để đọc nhóm kín và đăng trả lời bằng tài khoản của bạn.",
-          "action": "Cài agent"
+          "action": "Tải ứng dụng"
         },
         "account": {
           "title": "Thêm tài khoản mạng xã hội",
-          "description": "Tài khoản để agent trả lời khách thay bạn. Không có cũng được: bạn tự đăng rồi đánh dấu đã đăng.",
+          "description": "Tài khoản để Gomfeed trả lời khách thay bạn. Không có cũng được: bạn tự đăng rồi đánh dấu đã đăng.",
           "action": "Thêm tài khoản"
         },
         "reply": {
           "title": "Đăng trả lời đầu tiên",
-          "description": "Duyệt một nháp để agent đăng, hoặc tự đăng rồi đánh dấu đã đăng.",
+          "description": "Duyệt một bản nháp để Gomfeed đăng, hoặc tự đăng rồi đánh dấu đã đăng.",
           "action": "Xem khách tiềm năng"
         }
       }
     },
     "sourceHealth": {
-      "label": "Sức khoẻ nguồn",
+      "label": "Tình trạng nguồn",
       "title": "{count, plural, other {# nguồn đang lỗi}}",
       "reason": "Lý do chính: {reason}",
       "open": "Xem nguồn"
     },
     "radar": {
-      "openQueue": "Mở hàng đợi",
+      "openQueue": "Xem khách chờ duyệt",
       "listening": {
         "live": "Đang nghe",
-        "noAgent": "Agent ngoại tuyến",
+        "noAgent": "Máy chưa kết nối",
         "noSource": "Chưa bật nguồn",
         "offline": "Mất kết nối",
         "detail": "{sources, plural, other {# nguồn}} trên {channels, plural, other {# kênh}}"
@@ -287,7 +287,7 @@
         "sixHours": "6 giờ",
         "day": "24 giờ",
         "offline": "Đang thử kết nối lại…",
-        "noAgent": "Chưa có agent nào trực tuyến",
+        "noAgent": "Chưa có máy nào đang kết nối",
         "noSource": "Chưa có nguồn nào đang bật",
         "empty": "Khách mới sẽ hiện ở tâm radar.",
         "filteredEmpty": "Không có khách nào khớp bộ lọc.",
@@ -301,7 +301,7 @@
         "good": "Đúng ý",
         "watch": "Đáng xem"
       },
-      "blip": "{author} trên {channel}, {age}, {tag, select, hot {khách nóng} good {đúng ý} other {đáng xem}}{holder, select, taken {, đã có người nhận} mine {, bạn đang giữ} other {}}",
+      "blip": "{author} trên {channel}, {age}, {tag, select, hot {khách nóng} good {đúng ý} other {đáng xem}}{holder, select, taken {, đã có người nhận xử lý} mine {, bạn đang xử lý} other {}}",
       "blipGroup": "{count, plural, other {# khách}} trên {channel}, mới nhất {age}{hot, plural, =0 {} other {, # khách nóng}}. Mở danh sách khách.",
       "feed": {
         "title": "Đang diễn ra",
@@ -337,18 +337,18 @@
         "reply": "Trả lời",
         "zalo": "Zalo",
         "zaloLabel": "Nhắn Zalo cho {author}",
-        "claim": "Nhận",
-        "claimed": "Đã nhận",
-        "heldBy": "{name} đang giữ",
-        "heldByOther": "Người khác đang giữ"
+        "claim": "Nhận xử lý",
+        "claimed": "Đang xử lý",
+        "heldBy": "{name} đang xử lý",
+        "heldByOther": "Người khác đang xử lý"
       },
       "announce": {
         "arrived": "Khách mới: {author} trên {channel}{hot, select, yes {, khách nóng} other {}}.",
-        "claimed": "Đã nhận {author}. Khách ở trong hàng đợi của bạn."
+        "claimed": "Đã nhận xử lý {author}. Khách nằm trong danh sách bạn đang xử lý."
       },
       "why": {
         "title": "Vì sao chưa có khách?",
-        "caught": "Khách radar bắt được trong 24 giờ qua đều đã bỏ qua, quá hạn hoặc đang chờ chấm điểm.",
+        "caught": "Khách radar bắt được trong 24 giờ qua đều đã bị bỏ qua, đã cũ hoặc đang chờ chấm điểm.",
         "nothingRead": "24 giờ qua radar chưa đọc được bài mới nào.",
         "noLead": "24 giờ qua radar đọc {items, plural, other {# bài}}, {matches, plural, =0 {chưa bài nào đúng ngành} other {# bài đúng ngành}}, chưa bài nào là khách tiềm năng.",
         "noIndustry": "24 giờ qua radar đọc {items, plural, other {# bài}}, nhưng chưa chọn ngành nên chưa lọc được khách.",
@@ -378,7 +378,7 @@
         "leads": "{count, plural, other {# khách}}",
         "more": "{count, plural, other {+# nguồn khác}}",
         "empty": "Chưa có nguồn nào đang bật.",
-        "system": "{count, plural, other {# nguồn hệ thống}}"
+        "system": "{count, plural, other {# nguồn Gomfeed theo dõi}}"
       },
       "activity": {
         "label": "Hoạt động 24 giờ qua",
@@ -392,17 +392,17 @@
   },
   "sources": {
     "title": "Nguồn",
-    "description": "Nơi agent thu bài và bao lâu thu một lần.",
+    "description": "Các nhóm, trang và từ khóa Gomfeed đọc, và bao lâu đọc một lần.",
     "count": "{count, plural, other {# nguồn}}",
     "toolbar": {
-      "enabled": "Trạng thái bật",
+      "enabled": "Bật/tắt",
       "search": "Tìm nguồn"
     },
     "table": {
       "label": "Danh sách nguồn",
       "source": "Nguồn",
       "reads": "Cách đọc",
-      "every": "Chu kỳ",
+      "every": "Đọc mỗi",
       "enabled": "Bật",
       "lastRun": "Lượt chạy gần nhất",
       "items": "Bài viết",
@@ -424,31 +424,32 @@
       "running": "đang chạy",
       "never": "chưa chạy",
       "failedInARow": "{count, plural, other {# lần lỗi liên tiếp}}",
-      "emptyInARow": "{count, plural, other {# lượt rỗng liên tiếp}}"
+      "emptyInARow": "{count, plural, other {# lượt liền không có bài mới}}"
     },
     "nextNow": "ngay bây giờ",
     "itemsOf": "Xem bài viết từ {name}",
     "noMatch": {
       "title": "Không có nguồn nào khớp bộ lọc",
-      "description": "Đổi trạng thái hoặc xoá ô tìm."
+      "description": "Đổi trạng thái hoặc xóa ô tìm."
     },
     "empty": {
       "title": "Chưa có nguồn riêng",
-      "description": "Thêm nhóm Facebook, subreddit hay từ khoá Threads để gom bài. Nguồn công khai đọc được ngay; nguồn cần đăng nhập được đọc bằng ứng dụng Gomfeed trên máy tính của bạn.",
-      "descriptionSystem": "Hệ thống đang tự theo dõi các nguồn hợp ngành của bạn, bài vẫn về đều. Thêm nguồn riêng tuỳ ý: nguồn công khai đọc được ngay, nguồn cần đăng nhập được đọc bằng ứng dụng Gomfeed trên máy tính của bạn.",
+      "description": "Thêm nhóm Facebook, subreddit hay từ khóa Threads để gom bài. Nguồn công khai đọc được ngay; nguồn cần đăng nhập được đọc bằng ứng dụng Gomfeed trên máy tính của bạn.",
+      "descriptionSystem": "Gomfeed đang tự theo dõi các nguồn hợp ngành của bạn, bài vẫn về đều. Thêm nguồn riêng tùy ý: nguồn công khai đọc được ngay, nguồn cần đăng nhập được đọc bằng ứng dụng Gomfeed trên máy tính của bạn.",
       "addPublic": "Thêm nguồn công khai",
       "addAccount": "Thêm nguồn cần đăng nhập"
     },
     "add": {
       "title": "Thêm nguồn",
-      "description": "Agent nhận nguồn mới ở lượt hỏi kế tiếp.",
+      "description": "Gomfeed bắt đầu đọc nguồn mới ở lượt kế tiếp.",
       "kind": "Loại nguồn",
       "target": "Mục tiêu",
       "targetPlaceholder": {
-        "group": "Id hoặc slug của nhóm",
-        "q": "Từ khoá cần tìm",
+        "group": "Phần cuối link nhóm, vd: hoichushop",
+        "q": "Từ khóa cần tìm",
         "user": "Tên người dùng, không có @",
-        "sub": "Tên subreddit, không có r/"
+        "sub": "Tên subreddit, không có r/",
+        "board": "Số trong link chuyên mục, vd: 17"
       },
       "reads": "Cách đọc",
       "readsHint": {
@@ -456,22 +457,22 @@
         "account": "Đọc bằng tài khoản mạng xã hội bạn đã thêm"
       },
       "submit": "Thêm nguồn",
-      "added": "Đã thêm {name}. Agent nhận nó ở lượt hỏi kế tiếp."
+      "added": "Đã thêm {name}. Gomfeed sẽ đọc nó ở lượt kế tiếp."
     },
-    "runStarted": "Đã giao lượt chạy {name}. Kết quả hiện ở lượt chạy gần nhất.",
+    "runStarted": "Đang đọc {name}. Kết quả hiện ở cột Lượt chạy gần nhất.",
     "runRefused": {
-      "CHECKPOINT": "Tài khoản bị khoá sau một lần mạng xã hội yêu cầu xác minh. Xác minh trong hồ sơ trình duyệt của nó, rồi mở khoá ở trang Tài khoản.",
-      "RATE_LIMITED": "Tài khoản đã chạm giới hạn đọc. Thử lại sau."
+      "CHECKPOINT": "Mạng xã hội đang yêu cầu xác minh tài khoản. Xác minh trong trình duyệt trên máy chạy Gomfeed, rồi mở khóa ở trang Tài khoản.",
+      "RATE_LIMITED": "Tài khoản đã chạm giới hạn đọc. Thử lại sau, hoặc nâng giới hạn đọc ở trang Tài khoản."
     },
-    "collectingOff": "Không gian làm việc này chưa bắt đầu thu bài: hệ thống chưa lên lịch lượt đọc nào cho tới khi nó được bật. Trong lúc chờ, bạn vẫn có thể chuẩn bị nguồn.",
-    "deletedAccount": "tài khoản đã xoá",
+    "collectingOff": "Không gian làm việc này chưa bật thu bài. Nhờ người cài Gomfeed cho bạn bật lên; trong lúc chờ, bạn vẫn thêm nguồn được.",
+    "deletedAccount": "tài khoản đã xóa",
     "runs": {
       "title": "Các lượt chạy",
       "label": "Các lượt chạy gần nhất",
       "loading": "Đang tải các lượt chạy…",
       "none": "Chưa có lượt chạy nào.",
       "running": "đang chạy",
-      "counts": "đọc {fetched}, mới {fresh}, cập nhật {updated}",
+      "counts": "đọc {fetched} bài, {fresh} bài mới, {updated} bài đã sửa",
       "warnings": {
         "EMPTY_STREAK": "{count, plural, =0 {Nhiều lượt chạy liền nhau không lấy được bài nào} other {# lượt chạy liền nhau không lấy được bài nào}}: có thể trang nguồn đã đổi cách hiển thị. Mở thử địa chỉ của nguồn để kiểm tra.",
         "SKIPPED_ITEMS": "{count, plural, other {# bài bị bỏ qua vì không có đường dẫn riêng.}}",
@@ -484,20 +485,20 @@
       "more": "Thao tác với {name}",
       "runs": "Các lượt chạy",
       "edit": "Sửa",
-      "delete": "Xoá"
+      "delete": "Xóa"
     },
     "delete": {
-      "title": "Xoá nguồn",
+      "title": "Xóa nguồn",
       "description": "{name} sẽ không được đọc nữa. Các bài nó đã thu vẫn giữ lại.",
-      "confirm": "Xoá nguồn",
-      "done": "Đã xoá {name}."
+      "confirm": "Xóa nguồn",
+      "done": "Đã xóa {name}."
     },
     "form": {
       "errors": {
         "required": "Bắt buộc.",
         "wholeNumber": "Nhập một số nguyên.",
         "chooseAccount": "Chọn tài khoản đọc nguồn này.",
-        "invalid": "Giá trị không hợp lệ.",
+        "invalid": "Chưa đúng, kiểm tra lại ô này.",
         "atLeast": "Ít nhất {n}.",
         "atMost": "Nhiều nhất {n}.",
         "tooLong": "Tối đa {n} ký tự.",
@@ -505,10 +506,10 @@
       },
       "param": {
         "group": "Nhóm",
-        "q": "Từ khoá",
+        "q": "Từ khóa",
         "user": "Người dùng",
         "sub": "Subreddit",
-        "timeline": "Timeline",
+        "timeline": "Bảng tin",
         "order": "Thứ tự",
         "site": "Diễn đàn",
         "board": "Số chuyên mục",
@@ -517,8 +518,8 @@
       "account": "Tài khoản",
       "noAccount": "Chưa có tài khoản {channel}",
       "chooseAccount": "Chọn tài khoản",
-      "unassigned": "{handle} (chưa gán agent)",
-      "every": "Mỗi (phút)",
+      "unassigned": "{handle} (chưa có máy để đọc)",
+      "every": "Đọc lại sau mỗi (phút)",
       "everyHint": "Từ {min} đến {max} phút.",
       "maxItems": "Số bài tối đa mỗi lượt",
       "maxItemsHint": "Tối đa {max}.",
@@ -541,17 +542,25 @@
           "link": "Xem các máy"
         },
         "ready": "Thêm tài khoản {channel}"
+      },
+      "option": {
+        "recent": "Mới nhất",
+        "top": "Nổi bật",
+        "for-you": "Dành cho bạn",
+        "following": "Đang theo dõi",
+        "otofun": "OTOFUN",
+        "voz": "VOZ"
       }
     },
     "edit": {
       "title": "Sửa nguồn",
       "submit": "Lưu thay đổi",
       "saved": "Đã lưu {name}.",
-      "reads": "Đọc",
+      "reads": "Cách đọc",
       "fixed": "Loại nguồn, mục tiêu và cách đọc không đổi được; muốn đổi thì thêm nguồn mới."
     },
     "preview": {
-      "caption": "Mỗi nguồn là một nhóm, subreddit hoặc từ khoá mà agent đọc theo lịch.",
+      "caption": "Mỗi nguồn là một nhóm, subreddit hoặc từ khóa mà Gomfeed đọc theo lịch.",
       "every": "mỗi 30 phút",
       "rows": {
         "a": "Hội chủ shop online Sài Gòn",
@@ -563,22 +572,22 @@
       "items": "{count, plural, other {# bài viết}}"
     },
     "system": {
-      "title": "Hệ thống đang theo dõi {countText} nguồn cho ngành {industry}",
+      "title": "Gomfeed đang theo dõi {countText} nguồn cho ngành {industry}",
       "lastDelivered": "Bài gần nhất",
-      "kinds": "Nguồn hệ thống theo loại",
+      "kinds": "Nguồn Gomfeed theo dõi, theo loại",
       "kindCount": "{count, plural, other {# nguồn}}",
-      "note": "Hệ thống tự đọc các nguồn này và gửi bài phù hợp vào workspace của bạn."
+      "note": "Gomfeed tự đọc các nguồn này và đưa bài hợp ngành vào không gian làm việc của bạn."
     }
   },
   "items": {
     "title": "Bài viết",
-    "description": "Mọi bài agent đã thu, mới nhất lên trước.",
+    "description": "Mọi bài Gomfeed đã gom từ nguồn của bạn, mới nhất trước.",
     "count": "{count, plural, other {# bài viết}}",
     "toolbar": {
       "since": "Khoảng thời gian",
       "search": "Tìm nội dung hoặc tác giả",
       "source": "Nguồn",
-      "deletedSource": "Nguồn đã xoá",
+      "deletedSource": "Nguồn đã xóa",
       "loadingSource": "Đang tải nguồn…",
       "match": "Bài khớp ngành",
       "industryMatch": "Có thể là khách"
@@ -589,23 +598,17 @@
       "channel": "Kênh",
       "author": "Tác giả",
       "text": "Nội dung",
-      "topics": "Chủ đề",
-      "open": "Mở"
+      "open": "Mở",
+      "match": "Đúng ngành"
     },
-    "topics": {
-      "ai": "AI",
-      "tech": "Công nghệ",
-      "politics": "Chính trị"
-    },
-    "unclassified": "Chưa phân loại",
     "openPost": "Mở bài của {author} trên {channel}",
     "noMatch": {
       "title": "Không có bài nào khớp bộ lọc",
-      "description": "Nới khoảng thời gian hoặc chọn chủ đề khác."
+      "description": "Nới khoảng thời gian hoặc xóa bộ lọc."
     },
     "empty": {
       "title": "Chưa có bài viết nào",
-      "description": "Bài sẽ về đây sau lượt chạy đầu tiên của một nguồn.",
+      "description": "Bài sẽ về đây sau khi Gomfeed đọc nguồn lần đầu.",
       "action": "Xem nguồn"
     },
     "detail": {
@@ -615,8 +618,6 @@
       "channel": "Kênh",
       "author": "Tác giả",
       "posted": "Đăng lúc",
-      "nativeId": "Native id",
-      "topics": "Chủ đề",
       "text": "Nội dung",
       "none": "Chọn một bài để xem chi tiết",
       "noneDescription": "Kênh, tác giả, thời điểm đăng và toàn bộ nội dung hiện ở đây.",
@@ -624,13 +625,13 @@
       "missingDescription": "Bài có thể nằm ở trang chưa tải hoặc không khớp bộ lọc đang chọn."
     },
     "versions": {
-      "toggle": "{count, plural, other {# phiên bản trước}}",
-      "label": "Các phiên bản trước của {nativeId}",
+      "toggle": "{count, plural, other {# bản trước khi tác giả sửa}}",
+      "label": "Các bản trước của bài này",
       "loading": "Đang tải các phiên bản…",
       "none": "Chưa lưu phiên bản nào trước đây."
     },
     "preview": {
-      "caption": "Bài từ các nguồn sẽ về đây sau mỗi lượt chạy.",
+      "caption": "Bài từ các nguồn sẽ về đây mỗi lần Gomfeed đọc nguồn.",
       "rows": {
         "a": {
           "author": "Minh Anh",
@@ -653,9 +654,9 @@
     "count": "{count, plural, other {# khách tiềm năng}}",
     "toolbar": {
       "status": "Trạng thái",
-      "assignee": "Người nhận",
-      "me": "Tôi nhận",
-      "unassigned": "Chưa ai nhận",
+      "assignee": "Người xử lý",
+      "me": "Tôi đang xử lý",
+      "unassigned": "Chưa ai xử lý",
       "formerMember": "Thành viên cũ",
       "aMember": "Một thành viên",
       "channel": "Kênh",
@@ -664,18 +665,18 @@
       "atLeast": "Từ {score} điểm"
     },
     "list": "Danh sách khách tiềm năng",
-    "claimedByYou": "Bạn đang nhận",
+    "claimedByYou": "Bạn đang xử lý",
     "shown": "{count, plural, other {# khách tiềm năng}}",
     "sorted": "Xếp theo điểm",
     "loadMore": "Tải thêm",
     "loadingMore": "Đang tải…",
     "noMatch": {
       "title": "Không có khách tiềm năng nào khớp bộ lọc",
-      "description": "Khách tiềm năng mới hiện ở đây ngay khi được chấm điểm."
+      "description": "Đổi hoặc xóa bộ lọc để xem thêm khách."
     },
     "empty": {
       "title": "Chưa có khách tiềm năng nào",
-      "description": "Mỗi bài mới đều được chấm điểm; bài của người có vẻ đang cần mua sẽ hiện ở đây.",
+      "description": "Gomfeed chấm điểm từng bài mới và đưa người có vẻ đang cần mua vào đây.",
       "action": "Xem bài viết"
     },
     "detail": {
@@ -683,16 +684,16 @@
       "none": "Chọn một khách tiềm năng để xem chi tiết",
       "noneDescription": "Bài viết, điểm, bản nháp và lịch sử của khách hiện ở đây.",
       "missing": "Không tìm thấy khách tiềm năng này",
-      "missingDescription": "Khách này có thể đã bị xoá, hoặc đường dẫn không đúng.",
+      "missingDescription": "Khách này có thể đã bị xóa, hoặc đường dẫn không đúng.",
       "posted": "Đăng {time}",
       "recentlyContacted": "Đã liên hệ tác giả trong 7 ngày",
       "notALead": "Không phải khách",
       "holder": {
-        "none": "Chưa ai nhận khách này",
-        "me": "Bạn đang nhận khách này",
-        "named": "{name} đang nhận khách này",
-        "former": "Một thành viên cũ đang giữ khách này",
-        "other": "Một thành viên khác đang nhận"
+        "none": "Chưa ai xử lý khách này",
+        "me": "Bạn đang xử lý khách này",
+        "named": "{name} đang xử lý khách này",
+        "former": "Một thành viên cũ đang xử lý khách này",
+        "other": "Một thành viên khác đang xử lý"
       },
       "claim": "Nhận xử lý",
       "post": "Bài viết",
@@ -711,43 +712,43 @@
       "draft": "Bản nháp trả lời",
       "history": "Lịch sử",
       "actor": {
-        "hub": "Hệ thống",
+        "hub": "Gomfeed",
         "me": "Bạn",
         "member": "Thành viên khác"
       },
       "events": {
         "detected": "Phát hiện",
         "scored": "Chấm điểm",
-        "drafted": "Mô hình viết nháp",
+        "drafted": "AI viết bản nháp",
         "claimed": "Nhận xử lý",
         "released": "Trả lại",
         "assigned": "Giao cho thành viên",
-        "stale": "Quá hạn",
+        "stale": "Đã cũ",
         "draft_edited": "Sửa nháp",
         "approved": "Duyệt",
         "skipped": "Bỏ qua",
-        "approval_revoked": "Huỷ duyệt do tài khoản bị xoá",
-        "dispatch_cancelled": "Huỷ lượt đăng",
+        "approval_revoked": "Hủy duyệt do tài khoản bị xóa",
+        "dispatch_cancelled": "Hủy lượt đăng",
         "dispatched": "Bắt đầu đăng",
         "posted": "Đã đăng",
         "verified": "Thấy bình luận trên trang",
         "post_failed": "Đăng thất bại",
         "post_unknown": "Không rõ đã đăng chưa",
-        "unknown_resolved": "Xác định kết quả đăng",
+        "unknown_resolved": "Đã rõ kết quả đăng",
         "posted_manually": "Đăng tay"
       },
       "manualPost": {
         "title": "Đăng tay, không theo dõi phản hồi",
-        "by": "{name} đánh dấu đã đăng {time}. Hệ thống không kiểm tra bình luận trên trang và không theo dõi phản hồi của nó.",
+        "by": "{name} đánh dấu đã đăng {time}. Gomfeed không kiểm tra bình luận trên trang và không theo dõi phản hồi của nó.",
         "me": "Bạn",
         "formerMember": "Một thành viên cũ"
       },
-      "claimed": "Bạn đã nhận khách {author}",
+      "claimed": "Bạn đã nhận xử lý khách {author}",
       "released": "Đã trả lại khách {author}",
       "release": "Trả lại",
-      "claimTaken": "Một thành viên khác vừa nhận khách này trước bạn.",
-      "leadChanged": "Thông tin khách vừa đổi ở nơi khác và đã được tải lại. Thử lại nếu vẫn cần.",
-      "releaseConflict": "Thông tin khách vừa đổi ở nơi khác và đã được tải lại.",
+      "claimTaken": "Một thành viên khác vừa nhận xử lý khách này trước bạn.",
+      "leadChanged": "Có người vừa cập nhật khách này, trang đã tải lại. (Thử lại nếu vẫn cần.)",
+      "releaseConflict": "Có người vừa cập nhật khách này, trang đã tải lại. (Thử lại nếu vẫn cần.)",
       "contact": {
         "title": "Liên hệ",
         "left": "Khách để lại số {phone}",
@@ -760,23 +761,23 @@
     "decision": {
       "label": "Bản nháp trả lời {author}",
       "draft": "Câu trả lời",
-      "noDraft": "Chưa có bản nháp. Mô hình viết nháp khi điểm của khách vượt ngưỡng.",
+      "noDraft": "Chưa có bản nháp. AI chỉ viết sẵn cho khách có điểm đủ cao; bạn có thể tự viết bên dưới.",
       "placeholder": "Chưa có bản nháp: viết câu trả lời sẽ đăng.",
       "length": "{length}/{max} ký tự",
       "unsaved": "chưa lưu",
       "tooLong": "Câu trả lời dài quá {max} ký tự.",
       "restored": "Đã khôi phục phần bạn gõ dở trên trình duyệt này.",
-      "heldByOther": "{name} đang nhận khách này: chỉ họ (hoặc quản trị viên) được sửa hay quyết định.",
+      "heldByOther": "{name} đang xử lý khách này: chỉ họ hoặc quản trị viên được sửa và duyệt.",
       "formerMember": "Một thành viên cũ",
       "aMember": "Một thành viên",
       "postAs": "Đăng bằng",
       "accountsLoading": "Đang tải tài khoản…",
       "accountsFailed": "Không tải được tài khoản. {error}",
       "noAccount": "Bạn chưa có tài khoản {channel} nào để đăng.",
-      "noAccountManual": "Bạn chưa có tài khoản {channel} nào để hệ thống đăng. Chép bản nháp, tự đăng lên bài viết rồi đánh dấu đã đăng.",
-      "handOnly": "Hệ thống không đăng lên {channel}. Chép bản nháp, tự bình luận trên bài viết rồi đánh dấu đã đăng.",
+      "noAccountManual": "Bạn chưa có tài khoản {channel} nào để Gomfeed đăng. Chép bản nháp, tự đăng lên bài viết rồi đánh dấu đã đăng.",
+      "handOnly": "Gomfeed không đăng lên {channel}. Chép bản nháp, tự bình luận trên bài viết rồi đánh dấu đã đăng.",
       "via": {
-        "own": "agent của bạn",
+        "own": "máy của bạn",
         "grant": "được chia sẻ",
         "admin": "quản trị"
       },
@@ -792,8 +793,8 @@
       "approved": "Đã duyệt câu trả lời cho {author}",
       "skipped": "Đã bỏ qua khách {author}",
       "notALead": "Đã ghi nhận: không phải khách",
-      "excludeSaveFailed": "Chưa lưu được từ khoá loại trừ. Khách vẫn đã được bỏ qua.",
-      "excludeListFull": "Danh sách từ khoá loại trừ đã đủ {max} cụm, chưa thêm được: {words}. Khách vẫn đã được bỏ qua.",
+      "excludeSaveFailed": "Chưa lưu được từ khóa loại trừ. Khách vẫn đã được bỏ qua.",
+      "excludeListFull": "Danh sách từ khóa loại trừ đã đủ {max} cụm, chưa thêm được: {words}. Khách vẫn đã được bỏ qua.",
       "openSettings": "Mở cài đặt",
       "postedManually": "Đã đánh dấu đã đăng trả lời cho {author}",
       "manual": {
@@ -807,23 +808,23 @@
       },
       "skipDialog": {
         "title": "Bỏ qua khách này?",
-        "description": "Sẽ không ai trả lời bài này. Lý do được ghi vào nhật ký.",
+        "description": "Sẽ không ai trả lời bài này. Lý do được lưu ở Nhật ký hoạt động.",
         "reason": "Lý do (không bắt buộc)",
         "notALead": "Không phải khách tiềm năng",
-        "notALeadHint": "Bài này sẽ là ví dụ để lần sau hệ thống bỏ qua các bài tương tự.",
-        "excludeKeywords": "Thêm từ khoá loại trừ (không bắt buộc)",
-        "excludeKeywordsHint": "Bài chứa các cụm này sẽ không được xét nữa. Nhìn đoạn trích bên dưới để chọn cụm.",
+        "notALeadHint": "Bài này sẽ là ví dụ để lần sau Gomfeed bỏ qua các bài tương tự.",
+        "excludeKeywords": "Thêm từ khóa loại trừ (không bắt buộc)",
+        "excludeKeywordsHint": "Gomfeed sẽ bỏ qua bài có các cụm này. Chọn cụm từ đoạn trích bên dưới.",
         "excerpt": "Đoạn trích bài",
-        "excludeAdd": "Thêm từ khoá loại trừ",
+        "excludeAdd": "Thêm từ khóa loại trừ",
         "excludeAddButton": "Thêm",
         "excludeRemove": "Bỏ {value}",
         "excludeNone": "Chưa thêm từ nào.",
         "confirm": "Bỏ qua khách"
       },
       "refusal": {
-        "BUDGET_EXHAUSTED": "Tài khoản này không còn lượt đăng trống trong {hours} giờ tới (giới hạn theo giờ, theo ngày hoặc ngoài giờ đăng). Chọn tài khoản khác hoặc duyệt sau.",
-        "DUPLICATE": "Không duyệt để tránh spam: bài này đã có bình luận, tác giả đã được liên hệ trong {days} ngày qua, hoặc một bình luận gần giống vừa được đăng. Viết lại bản nháp hoặc bỏ qua khách này.",
-        "WRITES_OFF": "Không duyệt: agent của tài khoản này đang tắt đăng bài. Chủ máy có thể chọn \"Bật đăng bình luận\" từ biểu tượng Gomfeed trên máy đó (hoặc chạy \"gomfeed writes on\") rồi duyệt lại."
+        "BUDGET_EXHAUSTED": "Tài khoản này đã hết lượt đăng trong {hours} giờ tới. Chọn tài khoản khác hoặc duyệt sau.",
+        "DUPLICATE": "Chưa duyệt để tài khoản không bị coi là spam: bài hoặc người viết này đã được trả lời trong {days} ngày qua, hoặc có bình luận gần giống vừa được đăng. Viết lại bản nháp hoặc bỏ qua khách này.",
+        "WRITES_OFF": "Chưa duyệt được: máy đăng bài cho tài khoản này đang tắt đăng bình luận. Trên máy đó, bấm biểu tượng Gomfeed, chọn \"Bật đăng bình luận\", rồi duyệt lại."
       },
       "closed": "Khách này giờ ở trạng thái {status} nên bản nháp không đổi được nữa. Phần bạn gõ dở ở dưới nếu cần.",
       "unsavedLabel": "Phần bạn gõ dở",
@@ -833,18 +834,18 @@
       "dropAside": "Bỏ bản của tôi",
       "conflict": {
         "title": "Thông tin khách đã đổi khi bạn đang sửa",
-        "moved": "Thông tin khách vừa đổi ở nơi khác trong lúc bạn có phần chưa lưu. Chọn việc cần làm với phần đó.",
-        "refused": "Một người khác vừa đổi hoặc đang giữ khách này. Thông tin đã được tải lại, phần bạn gõ vẫn còn: xem lại rồi thử lần nữa.",
+        "moved": "Có người vừa cập nhật khách này khi bạn đang gõ. Chọn giữ bản của bạn hay tải bản mới nhất.",
+        "refused": "Có người vừa cập nhật hoặc đang xử lý khách này. Trang đã tải lại, phần bạn gõ vẫn còn: xem lại rồi thử lần nữa.",
         "keepMine": "Giữ bản của tôi",
         "loadLatest": "Tải bản mới nhất",
         "discard": "Bỏ bản của tôi"
       },
       "meta": {
         "byMember": "Thành viên viết",
-        "unknownPrompt": "prompt không rõ",
         "editedBy": "{name} sửa",
         "formerMember": "thành viên cũ",
-        "aMember": "một thành viên"
+        "aMember": "một thành viên",
+        "byAi": "AI viết"
       }
     },
     "preview": {
@@ -867,7 +868,7 @@
   },
   "kit": {
     "title": "Bộ giao diện",
-    "description": "Component shadcn và ReUI theo token của Gom Feed.",
+    "description": "Component shadcn và ReUI theo token của Gomfeed.",
     "sample": "Gom bài đăng từ nhóm Facebook, Threads và Reddit về một chỗ — đọc nhanh, lọc ra khách tiềm năng.",
     "toc": "Mục lục",
     "buttons": {
@@ -959,7 +960,7 @@
       "description": "Điểm từ 75 trở lên nổi bật; chưa có điểm hiện gạch ngang."
     },
     "stats": {
-      "title": "Thẻ số liệu và danh sách khoá–giá trị",
+      "title": "Thẻ số liệu và danh sách khóa–giá trị",
       "itemsLabel": "Bài thu · 24 giờ",
       "itemsSub": "từ 11 nguồn",
       "channel": "Kênh",
@@ -969,7 +970,7 @@
     "states": {
       "title": "Rỗng, đang tải, lỗi",
       "emptyTitle": "Chưa có nguồn nào",
-      "emptyBody": "Thêm một nhóm Facebook hoặc từ khoá Threads để agent bắt đầu thu bài.",
+      "emptyBody": "Thêm một nhóm Facebook hoặc từ khóa Threads để agent bắt đầu thu bài.",
       "errorMessage": "Agent không phản hồi."
     },
     "overlays": {
@@ -1001,7 +1002,7 @@
       "empty": "<code>ui/empty.tsx</code>: nền chấm lưới 24px (<code>bg-dot-grid</code>).",
       "toast": "<code>ui/sonner.tsx</code>: toast theo DS, viên nền đảo màu ở góc phải dưới, chỉ có chữ, trượt vào từ bên phải, hiện 2,6 giây và thay toast đang hiện; vị trí và hiệu ứng trượt nằm trong <code>theme.css</code>.",
       "useMobile": "<code>hooks/use-mobile.ts</code>: breakpoint 901px của DS thay cho 768px, có test canh cùng giá trị với theme.",
-      "dataTable": "<code>components/data-table/*</code>, <code>ui/faceted.tsx</code>, <code>hooks/use-data-table.ts</code>, <code>lib/data-table-*.ts</code> (DiceUI): mọi nhãn qua next-intl (<code>table.*</code>), ngày qua <code>formatDate</code> của app với lịch tiếng Việt hoặc tiếng Anh, kích cỡ control của app, 50 dòng mỗi trang, tắt khoá <code>search</code> của hook. <code>data-table.tsx</code> thành <code>app/data-table/app-data-table.tsx</code>, thêm bấm mở dòng và tách dòng đang mở khỏi lựa chọn."
+      "dataTable": "<code>components/data-table/*</code>, <code>ui/faceted.tsx</code>, <code>hooks/use-data-table.ts</code>, <code>lib/data-table-*.ts</code> (DiceUI): mọi nhãn qua next-intl (<code>table.*</code>), ngày qua <code>formatDate</code> của app với lịch tiếng Việt hoặc tiếng Anh, kích cỡ control của app, 50 dòng mỗi trang, tắt khóa <code>search</code> của hook. <code>data-table.tsx</code> thành <code>app/data-table/app-data-table.tsx</code>, thêm bấm mở dòng và tách dòng đang mở khỏi lựa chọn."
     }
   },
   "dataGrid": {
@@ -1050,9 +1051,9 @@
     },
     "filter": {
       "label": "Lọc theo {title}",
-      "clear": "Xoá",
-      "clearNamed": "Xoá bộ lọc {title}",
-      "clearAll": "Xoá bộ lọc",
+      "clear": "Xóa",
+      "clearNamed": "Xóa bộ lọc {title}",
+      "clearAll": "Xóa bộ lọc",
       "noResults": "Không tìm thấy kết quả.",
       "selected": "Đã chọn {count}",
       "placeholder": "Chọn mục…",
@@ -1089,39 +1090,38 @@
   },
   "errors": {
     "title": "Không tải được dữ liệu",
-    "code": "Mã lỗi: {code}",
-    "load": "Hệ thống chưa trả lời được. Thử lại sau giây lát.",
+    "load": "Gomfeed chưa phản hồi. Thử lại sau giây lát; nếu Gomfeed chạy trên máy tính của bạn, kiểm tra máy còn bật.",
     "forbiddenTitle": "Không có quyền truy cập",
     "forbidden": "Bạn không có quyền xem trang này.",
     "home": "Về trang chủ",
     "codes": {
       "NEED_SETUP": {
         "short": "Cần thiết lập",
-        "text": "Phần này chưa được thiết lập nên chưa chạy được. Kiểm tra cài đặt, hoặc hỏi người cài Gomfeed cho bạn nếu không rõ cần làm gì."
+        "text": "Phần này chưa được thiết lập nên chưa chạy được. Kiểm tra cài đặt; nếu không rõ cần làm gì, báo người cài Gomfeed cho bạn."
       },
       "NEED_LOGIN": {
-        "short": "Cần đăng nhập lại",
-        "text": "Phiên đăng nhập đã hết hạn. Đăng nhập lại rồi thử lại."
+        "short": "Cần đăng nhập lại mạng xã hội",
+        "text": "Mạng xã hội đã đăng xuất tài khoản này trên máy chạy Gomfeed. Mở ứng dụng Gomfeed trên máy đó, đăng nhập lại rồi chạy lại."
       },
       "CHECKPOINT": {
-        "short": "Tài khoản bị khoá",
-        "text": "Mạng xã hội đang yêu cầu xác minh tài khoản. Mở trình duyệt trên máy chạy agent để xác minh, rồi mở khoá ở trang Tài khoản."
+        "short": "Tài khoản bị khóa",
+        "text": "Mạng xã hội đang yêu cầu xác minh tài khoản. Xác minh trong trình duyệt trên máy chạy Gomfeed, rồi mở khóa ở trang Tài khoản."
       },
       "RATE_LIMITED": {
-        "short": "Đang bị giới hạn",
+        "short": "Tạm dừng vì quá nhiều lượt",
         "text": "Có quá nhiều lượt trong thời gian ngắn. Đợi một lát rồi thử lại."
       },
       "UPSTREAM_BROKEN": {
         "short": "Trang nguồn đã đổi",
-        "text": "Trang nguồn đã đổi cách hiển thị nên chưa đọc được. Lượt sau sẽ đọc lại; nếu vẫn lỗi, báo người cài Gomfeed cho bạn."
+        "text": "Trang nguồn đã đổi cách hiển thị nên Gomfeed chưa đọc được. Gomfeed vẫn đọc lại ở lượt sau; nếu vẫn lỗi, cập nhật ứng dụng Gomfeed hoặc báo người cài Gomfeed cho bạn."
       },
       "TIMEOUT": {
-        "short": "Quá thời gian chờ",
-        "text": "Nguồn trả lời quá chậm. Hệ thống sẽ thử lại ở lượt sau."
+        "short": "Phản hồi quá chậm",
+        "text": "Nguồn phản hồi quá chậm. Gomfeed sẽ đọc lại ở lượt sau."
       },
       "NOT_FOUND": {
         "short": "Không tìm thấy",
-        "text": "Không tìm thấy mục này, có thể nó đã bị xoá hoặc đổi địa chỉ. Kiểm tra lại tên hoặc đường dẫn."
+        "text": "Không tìm thấy mục này, có thể nó đã bị xóa hoặc đổi địa chỉ. Kiểm tra lại tên hoặc đường dẫn."
       },
       "BAD_INPUT": {
         "short": "Thông tin chưa hợp lệ",
@@ -1129,39 +1129,39 @@
       },
       "BROWSER_OFFLINE": {
         "short": "Trình duyệt đang đóng",
-        "text": "Chrome hoặc hồ sơ trình duyệt của tài khoản đang đóng trên máy chạy agent. Mở lại để agent tiếp tục."
+        "text": "Chrome của tài khoản này đang đóng trên máy chạy Gomfeed. Mở lại Chrome (đúng hồ sơ Chrome của tài khoản) để tiếp tục."
       },
       "INTERRUPTED": {
         "short": "Bị gián đoạn",
-        "text": "Lượt chạy bị dừng giữa chừng vì máy hoặc hệ thống khởi động lại. Lượt sau sẽ chạy lại."
+        "text": "Việc bị dừng giữa chừng, thường vì máy tắt hoặc khởi động lại. Nguồn sẽ được đọc lại ở lượt sau; với bình luận, xem lại trạng thái của khách."
       },
       "WRITE_UNKNOWN": {
         "short": "Chưa rõ đã đăng chưa",
         "text": "Bình luận đã được gửi nhưng chưa xác nhận được là đã đăng. Mở bài viết để kiểm tra trước khi gửi lại."
       },
       "AGENT_OFFLINE": {
-        "short": "Agent chưa kết nối",
-        "text": "Không có agent nào đang kết nối để làm việc này. Mở ứng dụng Gomfeed trên máy tính rồi thử lại."
+        "short": "Máy chưa kết nối",
+        "text": "Chưa có máy nào đang kết nối để làm việc này. Mở ứng dụng Gomfeed trên máy tính rồi thử lại."
       },
       "WRITES_OFF": {
-        "short": "Agent đang tắt đăng bài",
-        "text": "Agent trên máy đang tắt chức năng đăng bài. Chọn \"Bật đăng bình luận\" từ biểu tượng Gomfeed trên máy đó nếu bạn muốn gửi."
+        "short": "Máy đang tắt đăng bài",
+        "text": "Máy chạy Gomfeed đang tắt đăng bài. Trên máy đó, bấm biểu tượng Gomfeed và chọn \"Bật đăng bình luận\" nếu bạn muốn gửi."
       },
       "LEASE_EXPIRED": {
-        "short": "Agent không kịp báo",
-        "text": "Agent đã nhận việc nhưng không báo kết quả kịp. Hệ thống sẽ giao lại việc này."
+        "short": "Máy không báo lại kịp",
+        "text": "Máy chạy Gomfeed nhận việc nhưng nhiều lần không báo lại kịp, thường do máy ngủ hoặc mất mạng. Giữ máy bật và có mạng rồi thử lại."
       },
       "VERSION_TOO_OLD": {
-        "short": "Agent cần cập nhật",
-        "text": "Phiên bản agent đã cũ. Cập nhật ứng dụng Gomfeed trên máy tính để tiếp tục."
+        "short": "Cần cập nhật ứng dụng",
+        "text": "Ứng dụng Gomfeed trên máy tính đã cũ. Cập nhật lên bản mới để tiếp tục."
       },
       "FORBIDDEN": {
         "short": "Không có quyền",
-        "text": "Vai trò của bạn chưa được phép làm thao tác này. Nhờ chủ sở hữu không gian làm việc cấp quyền."
+        "text": "Vai trò của bạn chưa được làm việc này. Nhờ chủ sở hữu hoặc quản trị viên cấp quyền."
       },
       "WORKSPACE_LLM_DISABLED": {
-        "short": "Dùng mô hình của hệ thống",
-        "text": "Gomfeed chạy mọi không gian làm việc bằng mô hình AI của hệ thống, nên không đặt được mô hình riêng."
+        "short": "Dùng AI chung",
+        "text": "Gomfeed này dùng một AI chung cho mọi không gian làm việc, nên không chọn AI riêng được."
       },
       "BUDGET_EXHAUSTED": {
         "short": "Hết lượt đăng",
@@ -1169,19 +1169,19 @@
       },
       "DUPLICATE": {
         "short": "Bị chặn vì trùng lặp",
-        "text": "Bài này, người viết này hoặc một câu gần giống đã được trả lời gần đây. Hệ thống chặn để tài khoản không bị coi là spam."
+        "text": "Bài này, người viết này hoặc một câu gần giống đã được trả lời gần đây. Gomfeed chặn để tài khoản không bị coi là spam."
       },
       "CONFLICT": {
-        "short": "Dữ liệu vừa đổi",
-        "text": "Dữ liệu vừa được đổi ở nơi khác. Tải lại trang rồi thử lại."
+        "short": "Vừa có người sửa",
+        "text": "Có người vừa sửa mục này. Tải lại trang rồi thử lại."
       },
       "BUSY": {
-        "short": "Hệ thống đang bận",
+        "short": "Gomfeed đang bận",
         "text": "Chưa kết nối được tới Gomfeed, hoặc hệ thống đang bận. Kiểm tra mạng rồi thử lại sau giây lát."
       },
       "INTERNAL": {
-        "short": "Lỗi hệ thống",
-        "text": "Có lỗi phía Gomfeed. Thử lại sau; nếu vẫn lỗi, mở Chi tiết và gửi cho người cài Gomfeed cho bạn."
+        "short": "Gomfeed gặp lỗi",
+        "text": "Gomfeed gặp lỗi. Thử lại sau; nếu vẫn lỗi, mở Chi tiết, chép lại rồi báo người cài Gomfeed cho bạn."
       },
       "SITE_READING_DISABLED": {
         "short": "Chưa đọc được website",
@@ -1196,8 +1196,8 @@
         "text": "Trang web không trả lời. Kiểm tra lại link, hoặc mô tả doanh nghiệp bằng lời."
       },
       "NOT_HTML": {
-        "short": "Link là tệp",
-        "text": "Link này là một tệp, không phải trang web. Dán link trang chủ hoặc mô tả bằng lời."
+        "short": "Link là file",
+        "text": "Link này là một file, không phải trang web. Dán link trang chủ hoặc mô tả bằng lời."
       },
       "TOO_LITTLE_TEXT": {
         "short": "Trang quá ít chữ",
@@ -1212,12 +1212,12 @@
         "text": "Tên vừa gõ không khớp. Gõ đúng tên không gian làm việc để xác nhận."
       },
       "WORKSPACE_DELETED": {
-        "short": "Không gian làm việc đã bị xoá",
-        "text": "Không gian làm việc này đã bị xoá nhưng vẫn khôi phục được. Liên hệ chủ sở hữu nếu cần."
+        "short": "Không gian làm việc đã bị xóa",
+        "text": "Không gian làm việc này đã bị xóa nhưng vẫn khôi phục được. Liên hệ chủ sở hữu nếu cần."
       },
       "DAILY_LIMIT_REACHED": {
-        "short": "Hết lượt hôm nay",
-        "text": "Đã dùng hết lượt của hôm nay. Thử lại vào ngày mai."
+        "short": "Hết lượt gợi ý hôm nay",
+        "text": "Đã dùng hết lượt gợi ý ngành hôm nay. Tự chọn ngành, hoặc thử lại vào ngày mai."
       }
     },
     "other": {
@@ -1264,8 +1264,8 @@
     },
     "tooMany": "Tối đa {max} mục",
     "tooFew": "Cần ít nhất {min} mục",
-    "excludeTooFewWords": "Mỗi từ khoá loại trừ cần ít nhất {count} từ, như «bên em nhận». Một từ đơn lẻ cũng chặn cả bài của khách.",
-    "invalid": "Giá trị không hợp lệ"
+    "excludeTooFewWords": "Mỗi từ khóa loại trừ cần ít nhất {count} từ, như «bên em nhận». Một từ đơn lẻ cũng chặn cả bài của khách.",
+    "invalid": "Chưa đúng, kiểm tra lại ô này"
   },
   "auth": {
     "fields": {
@@ -1275,7 +1275,7 @@
     },
     "signIn": {
       "title": "Đăng nhập",
-      "description": "Dùng email và mật khẩu tài khoản Gom Feed của bạn.",
+      "description": "Dùng email và mật khẩu tài khoản Gomfeed của bạn.",
       "submit": "Đăng nhập",
       "failed": "Đăng nhập không thành công",
       "noAccount": "Chưa có tài khoản?",
@@ -1341,7 +1341,7 @@
       "signIn": "Đăng nhập",
       "invalid": "Đường dẫn đặt lại mật khẩu không hợp lệ, đã hết hạn hoặc đã được dùng.",
       "requestNew": "Xin đường dẫn mới",
-      "askOperator": "Hãy nhờ người quản lý máy chủ Gomfeed này tạo đường dẫn mới."
+      "askOperator": "Nhờ người đã cài Gomfeed cho bạn tạo đường dẫn mới."
     },
     "errors": {
       "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL": "Email này đã có tài khoản. Hãy đăng nhập hoặc dùng email khác.",
@@ -1355,12 +1355,12 @@
       "TOKEN_EXPIRED": "Liên kết này đã hết hạn. Hãy xin một liên kết mới.",
       "USER_IS_ALREADY_A_MEMBER_OF_THIS_ORGANIZATION": "Người này đã là thành viên của không gian làm việc.",
       "USER_IS_ALREADY_INVITED_TO_THIS_ORGANIZATION": "Email này đã có lời mời đang chờ. Xem trong danh sách lời mời.",
-      "INVITATION_NOT_FOUND": "Không tìm thấy lời mời này. Có thể nó đã bị huỷ hoặc hết hạn; nhờ người mời gửi lại.",
+      "INVITATION_NOT_FOUND": "Không tìm thấy lời mời này. Có thể nó đã bị hủy hoặc hết hạn; nhờ người mời gửi lại.",
       "YOU_ARE_NOT_THE_RECIPIENT_OF_THE_INVITATION": "Lời mời này gửi cho một email khác. Đăng nhập bằng đúng email được mời.",
       "ORGANIZATION_ALREADY_EXISTS": "Tên này trùng với một không gian làm việc khác. Thử lại, hoặc đổi tên một chút.",
       "ORGANIZATION_SLUG_ALREADY_TAKEN": "Tên này trùng với một không gian làm việc khác. Thử lại, hoặc đổi tên một chút.",
       "ORGANIZATION_MEMBERSHIP_LIMIT_REACHED": "Không gian làm việc đã đủ số thành viên tối đa.",
-      "INVITATION_LIMIT_REACHED": "Đã đạt số lời mời tối đa. Huỷ bớt lời mời cũ rồi thử lại.",
+      "INVITATION_LIMIT_REACHED": "Đã đạt số lời mời tối đa. Hủy bớt lời mời cũ rồi thử lại.",
       "YOU_CANNOT_LEAVE_THE_ORGANIZATION_AS_THE_ONLY_OWNER": "Bạn là chủ sở hữu duy nhất nên chưa rời được. Cho người khác làm chủ sở hữu trước."
     },
     "social": {
@@ -1369,14 +1369,14 @@
       "errors": {
         "accountExists": "Email này đã có tài khoản. Hãy đăng nhập bằng email và mật khẩu.",
         "noEmail": "Facebook không cho biết email của bạn, nên không tạo được tài khoản. Hãy tiếp tục với Google hoặc đăng ký bằng email.",
-        "cancelled": "Bạn đã huỷ đăng nhập. Chọn lại một cách đăng nhập để tiếp tục.",
+        "cancelled": "Bạn đã hủy đăng nhập. Chọn lại một cách đăng nhập để tiếp tục.",
         "failed": "Đăng nhập không thành công. Thử lại, hoặc dùng email và mật khẩu."
       }
     }
   },
   "agents": {
     "title": "Agent",
-    "description": "Máy chạy trình duyệt cho Gom Feed: đọc feed và đăng bình luận bằng tài khoản thật.",
+    "description": "Máy chạy trình duyệt cho Gomfeed: đọc feed và đăng bình luận bằng tài khoản thật.",
     "status": {
       "online": "Trực tuyến",
       "offline": "Ngoại tuyến",
@@ -1394,7 +1394,7 @@
       "succeeded": "Thành công",
       "failed": "Thất bại",
       "unknown": "Không rõ",
-      "cancelled": "Đã huỷ"
+      "cancelled": "Đã hủy"
     },
     "outdated": "Cũ",
     "outdatedHint": "Dưới bản {minVersion}: không nhận việc cho tới khi cập nhật",
@@ -1402,7 +1402,7 @@
     "minVersion": "Agent dưới bản {minVersion} không nhận việc.",
     "empty": {
       "title": "Chưa có agent",
-      "description": "Đăng ký một máy để Gom Feed đọc feed và đăng bình luận qua trình duyệt của máy đó."
+      "description": "Đăng ký một máy để Gomfeed đọc feed và đăng bình luận qua trình duyệt của máy đó."
     },
     "table": {
       "label": "Danh sách agent",
@@ -1416,25 +1416,27 @@
       "enrolled": "Đăng ký",
       "actions": "Thao tác"
     },
+    "advanced": {
+      "action": "Nâng cao",
+      "named": "Tùy chọn nâng cao cho {hostname}"
+    },
     "rotate": {
-      "action": "Đổi khoá",
-      "named": "Đổi khoá {hostname}",
-      "done": "{hostname} sẽ đổi khoá ở lần hỏi việc tới",
-      "failed": "Không đổi khoá được cho {hostname}. {error}"
+      "action": "Đổi khóa",
+      "done": "{hostname} sẽ đổi khóa ở lần hỏi việc tới",
+      "failed": "Không đổi khóa được cho {hostname}. {error}"
     },
     "revoke": {
       "action": "Thu hồi",
-      "named": "Thu hồi {hostname}",
       "title": "Thu hồi agent?",
-      "description": "{hostname} sẽ không nhận việc nữa; việc đang chờ bị huỷ và các tài khoản trên máy này bị gỡ. Không thể hoàn tác.",
+      "description": "{hostname} sẽ không nhận việc nữa; việc đang chờ bị hủy và các tài khoản trên máy này bị gỡ. Không thể hoàn tác.",
       "done": "Đã thu hồi {hostname}"
     },
     "delete": {
-      "action": "Xoá",
-      "named": "Xoá {hostname}",
-      "title": "Xoá agent?",
-      "description": "{hostname} và toàn bộ lịch sử chạy việc của máy này sẽ bị xoá hẳn khỏi không gian làm việc. Bình luận đã đăng và khách tiềm năng vẫn giữ nguyên. Không thể hoàn tác.",
-      "done": "Đã xoá {hostname}",
+      "action": "Xóa",
+      "named": "Xóa {hostname}",
+      "title": "Xóa agent?",
+      "description": "{hostname} và toàn bộ lịch sử chạy việc của máy này sẽ bị xóa hẳn khỏi không gian làm việc. Bình luận đã đăng và khách tiềm năng vẫn giữ nguyên. Không thể hoàn tác.",
+      "done": "Đã xóa {hostname}",
       "busy": "Máy này còn bình luận chưa rõ đã đăng hay chưa, hoặc một việc vẫn đang chạy. Hãy xử lý ở mục Tiếp cận rồi thử lại."
     },
     "jobs": {
@@ -1475,7 +1477,7 @@
       "copyToken": "Chỉ chép token",
       "done": "Xong",
       "back": "Về danh sách agent",
-      "headlessTitle": "Máy không có trình duyệt",
+      "headlessFold": "Nâng cao: máy không có trình duyệt",
       "headlessDescription": "Tạo một token dùng một lần, cài xong thì chạy lệnh bên dưới trên máy đó và dán token khi được hỏi. Token đăng ký một máy, một lần, trong vòng một giờ."
     },
     "install": {
@@ -1528,7 +1530,7 @@
             }
           },
           "older": "Trên macOS 14 trở về trước, bạn cũng có thể nhấp chuột phải vào Gomfeed trong Applications rồi chọn Mở (Open).",
-          "why": "Gomfeed chưa mua chứng chỉ của Apple, nên macOS hỏi lại một lần. Ứng dụng được ký và kiểm tra bằng khoá riêng của Gomfeed."
+          "why": "Gomfeed chưa mua chứng chỉ của Apple, nên macOS hỏi lại một lần. Ứng dụng được ký và kiểm tra bằng khóa riêng của Gomfeed."
         },
         "windows": {
           "tab": "Windows",
@@ -1640,8 +1642,8 @@
     "unassigned": "Chưa gán",
     "health": {
       "ready": "Sẵn sàng",
-      "locked": "Khoá tới {until}",
-      "lockedHint": "Bị khoá sau một checkpoint",
+      "locked": "Khóa tới {until}",
+      "lockedHint": "Bị khóa sau một checkpoint",
       "strikes": "{count} lần checkpoint",
       "runsToday": "{count} lượt hôm nay",
       "lastError": "Lỗi gần nhất"
@@ -1699,17 +1701,17 @@
       "done": "Đã lưu {handle}"
     },
     "unlock": {
-      "action": "Mở khoá",
-      "named": "Mở khoá {handle}",
-      "done": "Đã mở khoá {handle}"
+      "action": "Mở khóa",
+      "named": "Mở khóa {handle}",
+      "done": "Đã mở khóa {handle}"
     },
     "remove": {
-      "action": "Xoá",
-      "named": "Xoá {handle}",
-      "title": "Xoá tài khoản?",
-      "description": "Tài khoản {platform} {handle} bị gỡ khỏi không gian làm việc. Việc đang chờ bị huỷ; việc đang chạy được yêu cầu dừng.",
-      "confirm": "Xoá tài khoản",
-      "done": "Đã xoá {handle}"
+      "action": "Xóa",
+      "named": "Xóa {handle}",
+      "title": "Xóa tài khoản?",
+      "description": "Tài khoản {platform} {handle} bị gỡ khỏi không gian làm việc. Việc đang chờ bị hủy; việc đang chạy được yêu cầu dừng.",
+      "confirm": "Xóa tài khoản",
+      "done": "Đã xóa {handle}"
     },
     "testRead": {
       "action": "Đọc thử",
@@ -1718,7 +1720,7 @@
       "description": "Xếp một lượt đọc feed lên hồ sơ trình duyệt của tài khoản. Lượt đọc hiện ở mục Việc gần đây của trang Agent.",
       "feed": "Feed",
       "group": "ID hoặc slug của nhóm",
-      "query": "Từ khoá tìm kiếm",
+      "query": "Từ khóa tìm kiếm",
       "timeline": "Dòng thời gian",
       "forYou": "Dành cho bạn",
       "following": "Đang theo dõi",
@@ -1743,7 +1745,7 @@
       "clear": "Bỏ chọn",
       "select": "Chọn {handle}",
       "title": "{count, plural, other {Gán # tài khoản cho agent}}",
-      "hint": "Gom Feed tự chọn hồ sơ còn trống của agent cho từng nền tảng. Tài khoản đang ở agent khác sẽ chuyển sang agent này, kèm các việc đang chờ.",
+      "hint": "Gomfeed tự chọn hồ sơ còn trống của agent cho từng nền tảng. Tài khoản đang ở agent khác sẽ chuyển sang agent này, kèm các việc đang chờ.",
       "agent": "Agent",
       "noAgent": "Chưa có agent nào đang hoạt động để gán.",
       "confirm": "Gán",
@@ -1758,7 +1760,7 @@
     },
     "filters": {
       "assigned": "Đã gán agent",
-      "locked": "Đang khoá"
+      "locked": "Đang khóa"
     },
     "noneMatch": "Không có tài khoản nào khớp bộ lọc."
   },
@@ -1781,17 +1783,17 @@
       "nextSlot": "Lượt trống kế tiếp",
       "state": "Trạng thái",
       "actions": "Thao tác",
-      "custom": "tuỳ chỉnh",
+      "custom": "tùy chỉnh",
       "default": "mặc định",
       "summary": "{perHour}/giờ · {perDay}/ngày · cách {gap} phút ±{jitter}",
       "noSlot": "Hết lượt trong 24 giờ",
-      "locked": "Khoá đến {until}",
+      "locked": "Khóa đến {until}",
       "rampUpUntil": "Nửa hạn mức đến {until}",
       "rampUpOff": "Đã tắt chạy đà",
       "noAutoPost": "Không tự đăng: {reason}",
       "autoPostBlock": {
         "ramp_up": "đang chạy đà",
-        "recent_lock": "bị khoá trong 7 ngày qua"
+        "recent_lock": "bị khóa trong 7 ngày qua"
       },
       "ready": "Sẵn sàng",
       "rampUp": "Chạy đà (nửa hạn mức trong {days} ngày đầu)",
@@ -1825,7 +1827,7 @@
     "history": {
       "title": "Lịch sử đăng",
       "label": "Lịch sử đăng",
-      "removedAccount": "Tài khoản đã xoá",
+      "removedAccount": "Tài khoản đã xóa",
       "accountOption": "{handle} ({platform})",
       "state": "Trạng thái",
       "account": "Tài khoản",
@@ -1835,7 +1837,7 @@
       "notBefore": "Không sớm hơn",
       "finished": "Xong",
       "error": "Lỗi",
-      "removed": "đã xoá",
+      "removed": "đã xóa",
       "lead": "Khách tiềm năng",
       "post": "Bài viết",
       "commentLink": "Bình luận",
@@ -1856,7 +1858,7 @@
       "back": "Về Tiếp cận",
       "list": "Danh sách bài chưa rõ kết quả",
       "label": "Bài chưa rõ trên {account}",
-      "removedAccount": "tài khoản đã xoá",
+      "removedAccount": "tài khoản đã xóa",
       "meta": "{platform} · lần {attempt} · duyệt bởi {approver}",
       "started": "Bắt đầu",
       "heartbeat": "Tín hiệu cuối",
@@ -2024,9 +2026,9 @@
         "loadFailed": "Không tải được lời mời",
         "expires": "Hết hạn",
         "empty": "Không có lời mời nào đang chờ.",
-        "cancel": "Huỷ lời mời",
-        "cancelNamed": "Huỷ lời mời gửi {email}",
-        "cancelled": "Đã huỷ lời mời gửi {email}",
+        "cancel": "Hủy lời mời",
+        "cancelNamed": "Hủy lời mời gửi {email}",
+        "cancelled": "Đã hủy lời mời gửi {email}",
         "noneMatch": "Không có lời mời nào khớp bộ lọc."
       },
       "noneMatch": "Không có thành viên nào khớp bộ lọc."
@@ -2036,14 +2038,14 @@
       "description": "Bài nào được xét là khách tiềm năng, chấm điểm và soạn trả lời ra sao, và khách đến tay ai.",
       "loadFailed": "Không tải được cài đặt khách tiềm năng",
       "formLabel": "Cài đặt khách tiềm năng",
-      "keywords": "Từ khoá",
+      "keywords": "Từ khóa",
       "keywordsHint": "Nhấn Enter để thêm; dán nhiều từ cách nhau bằng dấu phẩy hoặc xuống dòng. Bài có một trong các từ này được xét dù thuộc chủ đề nào; không phân biệt hoa thường và dấu.",
-      "keywordsAdd": "Thêm từ khoá",
-      "keywordsNone": "Chưa có từ khoá.",
-      "excludeKeywords": "Từ khoá loại trừ",
-      "excludeKeywordsHint": "Bài chứa một trong các cụm này không được xét là khách tiềm năng, dù khớp ngành hay từ khoá. Nên viết cụm hai từ trở lên, như «tuyển nhân viên», «bên em nhận».",
-      "excludeKeywordsAdd": "Thêm từ khoá loại trừ",
-      "excludeKeywordsNone": "Chưa có từ khoá loại trừ.",
+      "keywordsAdd": "Thêm từ khóa",
+      "keywordsNone": "Chưa có từ khóa.",
+      "excludeKeywords": "Từ khóa loại trừ",
+      "excludeKeywordsHint": "Bài chứa một trong các cụm này không được xét là khách tiềm năng, dù khớp ngành hay từ khóa. Nên viết cụm hai từ trở lên, như «tuyển nhân viên», «bên em nhận».",
+      "excludeKeywordsAdd": "Thêm từ khóa loại trừ",
+      "excludeKeywordsNone": "Chưa có từ khóa loại trừ.",
       "exclusions": {
         "label": "Số bài bị loại trong {hours} giờ qua",
         "count": "«{keyword}»: {posts, plural, other {# bài}} trong {hours} giờ qua",
@@ -2088,14 +2090,14 @@
       "errors": {
         "scoreRange": "Nhập một số từ 0 đến 1",
         "hoursRange": "Nhập số giờ nguyên từ 1 đến 720",
-        "keyword": "Từ khoá {n}: {message}",
+        "keyword": "Từ khóa {n}: {message}",
         "service": "Dịch vụ {n}: {message}"
       },
       "industry": {
         "title": "Ngành",
-        "none": "Chưa có ngành. Hãy mô tả bạn bán gì để chọn ngành; Gom Feed chỉ tìm khách tiềm năng khi không gian làm việc đã có ngành.",
+        "none": "Chưa có ngành. Hãy mô tả bạn bán gì để chọn ngành; Gomfeed chỉ tìm khách tiềm năng khi không gian làm việc đã có ngành.",
         "description": "Bạn bán gì, tìm khách hàng nào?",
-        "descriptionHint": "Ít nhất 10 ký tự. Gom Feed đọc thêm các bài đăng mới nhất của không gian làm việc.",
+        "descriptionHint": "Ít nhất 10 ký tự. Gomfeed đọc thêm các bài đăng mới nhất của không gian làm việc.",
         "suggest": "Gợi ý ngành",
         "suggesting": "Đang gợi ý…",
         "matchTitle": "Ngành có sẵn phù hợp",
@@ -2110,7 +2112,7 @@
     },
     "outreach": {
       "title": "Cài đặt tiếp cận",
-      "description": "Khi nào được đăng bình luận, và Gom Feed có tự duyệt khách điểm cao hay không.",
+      "description": "Khi nào được đăng bình luận, và Gomfeed có tự duyệt khách điểm cao hay không.",
       "loadFailed": "Không tải được cài đặt tiếp cận",
       "formLabel": "Cài đặt tiếp cận",
       "hours": "Giờ đăng (theo múi giờ không gian làm việc)",
@@ -2120,7 +2122,7 @@
       "pastMidnight": "Qua nửa đêm: từ {start} đến {end} hôm sau.",
       "hoursHint": "Bình luận đã duyệt chờ tới các giờ này; mỗi tài khoản vẫn giữ giới hạn đăng riêng.",
       "autoPost": "Tự đăng",
-      "tosWarning": "Đăng bình luận mà không có người duyệt từng cái có thể vi phạm điều khoản của nền tảng. Họ có thể khoá hoặc cấm tài khoản đang dùng. Gom Feed giữ mỗi tài khoản trong giới hạn đăng, nhưng không xoá được rủi ro đó.",
+      "tosWarning": "Đăng bình luận mà không có người duyệt từng cái có thể vi phạm điều khoản của nền tảng. Họ có thể khóa hoặc cấm tài khoản đang dùng. Gomfeed giữ mỗi tài khoản trong giới hạn đăng, nhưng không xóa được rủi ro đó.",
       "acceptTos": "Tôi hiểu và chấp nhận rủi ro này cho không gian làm việc này",
       "tosAccepted": "{who} đã chấp nhận rủi ro · {at}",
       "you": "Bạn",
@@ -2128,10 +2130,10 @@
       "formerMember": "Một thành viên cũ",
       "autoPostToggle": "Tự duyệt và đăng cho khách điểm cao",
       "threshold": "Ngưỡng tự đăng (0–1)",
-      "thresholdHint": "Khách đã có nháp với điểm từ mức này trở lên được Gom Feed tự duyệt, vẫn qua cùng kiểm tra ngân sách và chống spam.",
+      "thresholdHint": "Khách đã có nháp với điểm từ mức này trở lên được Gomfeed tự duyệt, vẫn qua cùng kiểm tra ngân sách và chống spam.",
       "noAccounts": "Chưa có tài khoản mạng xã hội: tự đăng cần một tài khoản cho mỗi nền tảng.",
       "accountsLabel": "Tài khoản tự đăng",
-      "accountsHint": "Mỗi nền tảng tối đa một tài khoản tự đăng. Tài khoản mới (đang làm nóng) và tài khoản bị khoá trong 7 ngày qua sẽ bị bỏ qua.",
+      "accountsHint": "Mỗi nền tảng tối đa một tài khoản tự đăng. Tài khoản mới (đang làm nóng) và tài khoản bị khóa trong 7 ngày qua sẽ bị bỏ qua.",
       "accountFor": "Tài khoản tự đăng cho {platform}",
       "none": "Không",
       "lastSaved": "Lưu lần cuối {at}",
@@ -2142,11 +2144,11 @@
       "errors": {
         "sameHours": "Giờ bắt đầu và kết thúc phải khác nhau",
         "thresholdRange": "Nhập một số từ 0 đến 1",
-        "tosRequired": "Hãy chấp nhận rủi ro trước: tự đăng có thể vi phạm quy định của nền tảng và khiến tài khoản bị khoá."
+        "tosRequired": "Hãy chấp nhận rủi ro trước: tự đăng có thể vi phạm quy định của nền tảng và khiến tài khoản bị khóa."
       }
     },
     "integrations": {
-      "title": "Tích hợp",
+      "title": "Thông báo qua chat",
       "description": "Bot Telegram và Discord gửi thẻ khách tiềm năng đã có nháp để thành viên duyệt ngay trong chat. Bot Zalo chỉ gửi thông báo, việc duyệt làm trên web.",
       "loadFailed": "Không tải được tích hợp",
       "tokenLabel": "Token bot",
@@ -2162,7 +2164,7 @@
         "description": "Thành viên liên kết chat Telegram sẽ nhận một thẻ cho mỗi khách tiềm năng đã có nháp và có thể duyệt, sửa hoặc bỏ qua ngay đó. Tạo bot bằng BotFather rồi dán token vào đây.",
         "conflict": "Đang được nhận ở nơi khác",
         "confirmTitle": "Ngắt kết nối Telegram?",
-        "confirmBody": "Token bị xoá và liên kết Telegram của mọi thành viên bị gỡ. Các thẻ đã gửi sẽ không còn dùng được.",
+        "confirmBody": "Token bị xóa và liên kết Telegram của mọi thành viên bị gỡ. Các thẻ đã gửi sẽ không còn dùng được.",
         "saved": "Đã lưu bot Telegram",
         "removed": "Đã ngắt kết nối Telegram"
       },
@@ -2171,28 +2173,28 @@
         "description": "Thành viên liên kết tài khoản Discord trong server của bạn sẽ nhận tin nhắn riêng kèm thẻ cho mỗi khách tiềm năng đã có nháp và có thể duyệt, sửa hoặc bỏ qua ngay đó. Tạo một application trong Discord developer portal, thêm bot, rồi dán token bot và ID server vào đây.",
         "noGuild": "Chưa ở trong server",
         "inGuild": "trong {guild}",
-        "notInGuildHint": "Bot chưa ở trong server, hoặc đã bị xoá khỏi đó. Thêm bot vào, rồi thành viên mới liên kết được.",
+        "notInGuildHint": "Bot chưa ở trong server, hoặc đã bị xóa khỏi đó. Thêm bot vào, rồi thành viên mới liên kết được.",
         "invite": "Thêm bot vào server",
         "guildId": "ID server",
         "guildInvalid": "Nhập ID server: chuột phải vào server trong Discord, rồi chọn Copy Server ID",
         "confirmTitle": "Ngắt kết nối Discord?",
-        "confirmBody": "Token bị xoá và liên kết Discord của mọi thành viên bị gỡ. Các thẻ đã gửi sẽ không còn dùng được.",
+        "confirmBody": "Token bị xóa và liên kết Discord của mọi thành viên bị gỡ. Các thẻ đã gửi sẽ không còn dùng được.",
         "saved": "Đã lưu bot Discord",
         "removed": "Đã ngắt kết nối Discord"
       },
       "zalo": {
         "region": "Bot Zalo",
         "description": "Thành viên liên kết Zalo sẽ nhận một thông báo cho mỗi khách tiềm năng mới đã có nháp, gồm nền tảng, điểm và link tới web. Zalo chỉ thông báo: duyệt, sửa hay bỏ qua đều làm trên web. Tạo bot trong app Zalo (tìm \"Zalo Bot Creator\"), rồi dán token bot vào đây.",
-        "limits": "Gói miễn phí của Zalo Bot giới hạn 50 người dùng và 3.000 tin mỗi tháng. Khi hết hạn mức, Gom Feed dừng gửi và thử lại sau mỗi giờ.",
+        "limits": "Gói miễn phí của Zalo Bot giới hạn 50 người dùng và 3.000 tin mỗi tháng. Khi hết hạn mức, Gomfeed dừng gửi và thử lại sau mỗi giờ.",
         "quotaHint": "Zalo đang từ chối tin vì bot đã vượt hạn mức của gói. Các thông báo chờ sẽ được gửi khi Zalo nhận lại.",
         "confirmTitle": "Ngắt kết nối Zalo?",
-        "confirmBody": "Token bị xoá và liên kết Zalo của mọi thành viên bị gỡ. Thành viên sẽ không nhận thông báo qua Zalo nữa.",
+        "confirmBody": "Token bị xóa và liên kết Zalo của mọi thành viên bị gỡ. Thành viên sẽ không nhận thông báo qua Zalo nữa.",
         "saved": "Đã lưu bot Zalo",
         "removed": "Đã ngắt kết nối Zalo"
       },
       "botError": {
-        "NEED_SETUP": "{platform} không nhận token bot này nữa. Lấy token mới của bot rồi dán vào ô Token bot bên dưới.",
-        "CONFLICT": "Có một nơi khác đang chạy bot này cùng lúc. Gomfeed sẽ tự thử lại; nếu vẫn báo, tạo token mới cho bot rồi lưu lại ở đây.",
+        "NEED_SETUP": "{platform} không nhận mã bot này nữa. Lấy mã bot mới rồi dán vào ô Mã bot bên dưới.",
+        "CONFLICT": "Có một nơi khác đang chạy bot này cùng lúc. Gomfeed sẽ tự thử lại; nếu vẫn báo, tạo mã bot mới rồi lưu lại ở đây.",
         "RATE_LIMITED": "{platform} đang giới hạn số tin bot được gửi. Gomfeed sẽ tự gửi tiếp khi {platform} cho phép.",
         "UNREACHABLE": "Gomfeed chưa kết nối được tới {platform}. Kiểm tra mạng của máy chạy Gomfeed; Gomfeed sẽ tự thử lại.",
         "FORBIDDEN": "{platform} chưa cho bot làm việc này. Kiểm tra bot vẫn ở trong server và có đủ quyền.",
@@ -2212,7 +2214,7 @@
       "edit": "Sửa",
       "editNamed": "Sửa {name}",
       "editTitle": "Sửa {name}",
-      "editDescription": "Loại nhà cung cấp không đổi được; khoá API đổi ở nút Khoá.",
+      "editDescription": "Loại nhà cung cấp không đổi được; khóa API đổi ở nút Khóa.",
       "form": {
         "addLabel": "Thêm nhà cung cấp LLM",
         "kind": "Loại",
@@ -2220,9 +2222,9 @@
         "baseUrl": "Base URL",
         "baseUrlHint": "Yêu cầu đi dưới đường dẫn của nó ({example}); không có query hay fragment.",
         "model": "Mô hình",
-        "apiKey": "Khoá API",
-        "apiKeyOptional": "Khoá API (không bắt buộc)",
-        "anthropicKey": "Anthropic cần khoá API",
+        "apiKey": "Khóa API",
+        "apiKeyOptional": "Khóa API (không bắt buộc)",
+        "anthropicKey": "Anthropic cần khóa API",
         "add": "Thêm nhà cung cấp"
       },
       "table": {
@@ -2232,27 +2234,27 @@
         "endpoint": "Endpoint",
         "anthropicApi": "API Anthropic",
         "model": "Mô hình",
-        "key": "Khoá",
+        "key": "Khóa",
         "keySet": "Đã đặt",
         "keyNone": "Không có",
         "actions": "Thao tác",
         "created": "Tạo lúc"
       },
       "key": {
-        "action": "Khoá",
-        "title": "Khoá API của {name}",
-        "description": "Khoá chỉ ghi: hệ thống không bao giờ gửi lại nó, chỉ hiện 4 ký tự cuối.",
-        "anthropicHint": "Nhà cung cấp Anthropic luôn cần khoá; hãy thay thay vì xoá.",
-        "remove": "Xoá khoá",
-        "saved": "Đã lưu khoá của {name}",
-        "removed": "Đã xoá khoá của {name}"
+        "action": "Khóa",
+        "title": "Khóa API của {name}",
+        "description": "Khóa chỉ ghi: hệ thống không bao giờ gửi lại nó, chỉ hiện 4 ký tự cuối.",
+        "anthropicHint": "Nhà cung cấp Anthropic luôn cần khóa; hãy nhập khóa mới thay vì xóa.",
+        "remove": "Xóa khóa",
+        "saved": "Đã lưu khóa của {name}",
+        "removed": "Đã xóa khóa của {name}"
       },
       "delete": {
-        "title": "Xoá nhà cung cấp?",
-        "description": "{name} và khoá của nó bị xoá. Tác vụ đang dùng nó quay về mô hình mặc định của hệ thống.",
-        "action": "Xoá",
-        "named": "Xoá {name}",
-        "done": "Đã xoá {name}"
+        "title": "Xóa nhà cung cấp?",
+        "description": "{name} và khóa của nó bị xóa. Tác vụ đang dùng nó quay về mô hình mặc định của hệ thống.",
+        "action": "Xóa",
+        "named": "Xóa {name}",
+        "done": "Đã xóa {name}"
       },
       "test": {
         "action": "Thử kết nối",
@@ -2261,7 +2263,7 @@
         "connected": "Đã kết nối",
         "latency": "{ms} ms",
         "error": {
-          "NEED_SETUP": "Nhà cung cấp không nhận khoá hoặc địa chỉ này. Kiểm tra lại khoá, địa chỉ và tên mô hình.",
+          "NEED_SETUP": "Nhà cung cấp không nhận khóa hoặc địa chỉ này. Kiểm tra lại khóa, địa chỉ và tên mô hình.",
           "TIMEOUT": "Nhà cung cấp trả lời quá lâu. Thử lại sau ít phút.",
           "RATE_LIMITED": "Nhà cung cấp đang giới hạn số lần gọi. Thử lại sau ít phút.",
           "UPSTREAM_BROKEN": "Nhà cung cấp trả lời không đúng cách. Thử lại sau; nếu vẫn lỗi, kiểm tra tên mô hình.",
@@ -2275,7 +2277,7 @@
         "formLabel": "Định tuyến LLM",
         "hubDefault": "Mặc định của hệ thống ({model})",
         "hubDefaultNone": "Mặc định của hệ thống (chưa cấu hình: tác vụ không chạy)",
-        "deletedProvider": "Nhà cung cấp đã xoá",
+        "deletedProvider": "Nhà cung cấp đã xóa",
         "save": "Lưu định tuyến",
         "saved": "Đã lưu định tuyến",
         "tasks": {
@@ -2301,9 +2303,9 @@
       "linkedChat": "Chat đã liên kết",
       "linked": "Đã liên kết",
       "since": "từ {at}",
-      "unlink": "Huỷ liên kết",
-      "unlinkNamed": "Huỷ liên kết {channel}",
-      "unlinked": "Đã huỷ liên kết {channel}",
+      "unlink": "Hủy liên kết",
+      "unlinkNamed": "Hủy liên kết {channel}",
+      "unlinked": "Đã hủy liên kết {channel}",
       "askAdmin": "Nhờ quản trị viên kết nối {channel}.",
       "cannotApprove": "Vai trò của bạn không duyệt được trả lời cho khách tiềm năng, nên thẻ {channel} không gửi tới bạn.",
       "yourCode": "Mã của bạn:",
@@ -2359,7 +2361,7 @@
     "actor": {
       "system": "Hệ thống",
       "agent": "Agent",
-      "deleted": "Người dùng đã xoá"
+      "deleted": "Người dùng đã xóa"
     },
     "empty": "Chưa có gì được ghi.",
     "noneMatch": "Không có mục nào khớp bộ lọc.",
@@ -2367,7 +2369,7 @@
   },
   "onboarding": {
     "title": "Bạn bán gì?",
-    "description": "Dán link website hoặc fanpage, hoặc tả bằng lời. Hệ thống đọc và đề xuất ngành, từ khoá và nguồn để tìm khách.",
+    "description": "Dán link website hoặc fanpage, hoặc tả bằng lời. Hệ thống đọc và đề xuất ngành, từ khóa và nguồn để tìm khách.",
     "loadFailed": "Không tải được thông tin để thiết lập",
     "runTitle": "Tìm khách",
     "setup": {
@@ -2392,7 +2394,7 @@
           "description": "Bán gì, khách là ai"
         },
         "sources": {
-          "title": "Từ khoá tìm khách",
+          "title": "Từ khóa tìm khách",
           "description": "Khách hay viết gì"
         },
         "firstRun": {
@@ -2412,13 +2414,13 @@
       },
       "confirm": {
         "title": "Hệ thống hiểu như vầy, đúng chưa?",
-        "leadWebsite": "{pages, plural, other {Đọc từ # trang của website.}} Kiểm tra lại trước khi xem từ khoá.",
-        "leadFanpage": "Đọc từ fanpage. Kiểm tra lại trước khi xem từ khoá.",
-        "leadDescription": "Dựa trên mô tả của bạn. Kiểm tra lại trước khi xem từ khoá."
+        "leadWebsite": "{pages, plural, other {Đọc từ # trang của website.}} Kiểm tra lại trước khi xem từ khóa.",
+        "leadFanpage": "Đọc từ fanpage. Kiểm tra lại trước khi xem từ khóa.",
+        "leadDescription": "Dựa trên mô tả của bạn. Kiểm tra lại trước khi xem từ khóa."
       },
       "sources": {
         "title": "Khách của bạn hay viết gì?",
-        "lead": "Ngoài bài đúng ngành, hệ thống xét thêm bài có các từ khoá này ở những nơi khách hay hỏi. Sửa cho đúng cách khách của bạn viết."
+        "lead": "Ngoài bài đúng ngành, hệ thống xét thêm bài có các từ khóa này ở những nơi khách hay hỏi. Sửa cho đúng cách khách của bạn viết."
       }
     },
     "input": {
@@ -2496,7 +2498,7 @@
       "edit": "Sửa hồ sơ",
       "editTitle": "Sửa hồ sơ",
       "save": "Lưu thay đổi",
-      "cancel": "Huỷ",
+      "cancel": "Hủy",
       "unnamed": "Doanh nghiệp của bạn",
       "addName": "Thêm tên"
     },
@@ -2509,22 +2511,22 @@
       "definition": "Cách AI nhận ra khách (tiếng Anh)"
     },
     "keywords": {
-      "title": "Từ khoá",
-      "toggle": "Từ khoá khách hay dùng · {count}",
+      "title": "Từ khóa",
+      "toggle": "Từ khóa khách hay dùng · {count}",
       "hint": "Bài có các từ này cũng được xét xem có phải khách không.",
-      "add": "Thêm từ khoá",
+      "add": "Thêm từ khóa",
       "addButton": "Thêm",
-      "remove": "Bỏ từ khoá {keyword}",
-      "none": "Chưa có từ khoá."
+      "remove": "Bỏ từ khóa {keyword}",
+      "none": "Chưa có từ khóa."
     },
     "excludeKeywords": {
-      "title": "Từ khoá loại trừ",
-      "toggle": "Từ khoá loại trừ · {count}",
-      "hint": "Bài có các cụm này sẽ không được xét, dù khớp từ khoá.",
-      "add": "Thêm từ khoá loại trừ",
+      "title": "Từ khóa loại trừ",
+      "toggle": "Từ khóa loại trừ · {count}",
+      "hint": "Bài có các cụm này sẽ không được xét, dù khớp từ khóa.",
+      "add": "Thêm từ khóa loại trừ",
       "addButton": "Thêm",
-      "remove": "Bỏ từ khoá loại trừ {keyword}",
-      "none": "Chưa có từ khoá loại trừ."
+      "remove": "Bỏ từ khóa loại trừ {keyword}",
+      "none": "Chưa có từ khóa loại trừ."
     },
     "sources": {
       "title": "Nơi hệ thống tìm",
@@ -2535,14 +2537,14 @@
       "catalog": "Hệ thống đọc sẵn các nguồn này cho ngành của bạn, bài mới tự về Tổng quan. Bạn vẫn có thể thêm nguồn riêng ở màn Nguồn."
     },
     "save": {
-      "next": "Đúng rồi, xem từ khoá",
+      "next": "Đúng rồi, xem từ khóa",
       "submit": "Bắt đầu tìm khách",
       "saving": "Đang lưu…",
       "retry": "Thử lại phần còn lại",
       "failed": {
         "workspace": "Chưa tạo được không gian làm việc.",
         "industry": "Chưa tạo được ngành mới.",
-        "settings": "Chưa lưu được ngành và từ khoá.",
+        "settings": "Chưa lưu được ngành và từ khóa.",
         "sources": "Chưa bật xong các nguồn của ngành."
       }
     },
@@ -2574,7 +2576,7 @@
         "title": "Cách tìm rộng hơn",
         "description": "{read, plural, =0 {Lần đọc này chưa có bài mới.} other {Đã đọc # bài mới nhưng chưa bài nào khớp.}} Phân loại vẫn chạy tiếp, bài khớp sẽ hiện trên Tổng quan.",
         "agent": "Nhóm Facebook kín cần cài agent đăng nhập mới đọc được.",
-        "keywords": "Thêm từ khoá",
+        "keywords": "Thêm từ khóa",
         "sources": "Xem nguồn"
       },
       "allFailed": "Chưa đọc được nguồn nào",
@@ -2613,10 +2615,10 @@
   },
   "docs": {
     "title": "Hướng dẫn",
-    "home": "Gom Feed, mở ứng dụng",
+    "home": "Gomfeed, mở ứng dụng",
     "login": "Đăng nhập",
     "signUp": "Tạo tài khoản",
-    "description": "Cách đăng ký, tìm khách tiềm năng, cài trên máy tính và trả lời khách bằng Gom Feed."
+    "description": "Cách đăng ký, tìm khách tiềm năng, cài trên máy tính và trả lời khách bằng Gomfeed."
   },
   "admin": {
     "title": "Quản trị hệ thống",
@@ -2644,7 +2646,7 @@
       "loadFailed": "Không đọc được danh sách không gian làm việc",
       "noneMatch": "Không có không gian nào khớp bộ lọc.",
       "empty": "Chưa có không gian làm việc nào.",
-      "purgeAfter": "Xoá hẳn sau {date}",
+      "purgeAfter": "Xóa hẳn sau {date}",
       "columns": {
         "name": "Tên",
         "state": "Trạng thái",
@@ -2654,7 +2656,7 @@
       },
       "state": {
         "active": "Đang dùng",
-        "deleted": "Đã xoá"
+        "deleted": "Đã xóa"
       }
     },
     "workspace": {
@@ -2719,7 +2721,7 @@
           "title": "Tài khoản mạng xã hội",
           "none": "Chưa có tài khoản.",
           "ok": "Bình thường",
-          "locked": "Khoá tới {time}",
+          "locked": "Khóa tới {time}",
           "strikes": "{count, plural, other {# lần checkpoint}}",
           "noAgent": "Chưa gán",
           "runs": "{used}/{cap}",
@@ -2799,8 +2801,8 @@
       "nameVi": "Tên tiếng Việt",
       "nameEn": "Tên tiếng Anh",
       "leadDefinition": "Định nghĩa lead",
-      "keywords": "Từ khoá mặc định",
-      "excludeKeywords": "Từ khoá loại trừ mặc định",
+      "keywords": "Từ khóa mặc định",
+      "excludeKeywords": "Từ khóa loại trừ mặc định",
       "scoreCriteria": "Tiêu chí chấm điểm",
       "serviceProfile": "Hồ sơ dịch vụ mặc định",
       "sources": {
@@ -3025,12 +3027,12 @@
         "serviceMatch": "Khớp dịch vụ",
         "detail": "Mức chi tiết"
       },
-      "keywords": "Từ khoá mặc định",
-      "keywordsAdd": "Thêm từ khoá",
-      "keywordsNone": "Chưa có từ khoá nào.",
-      "excludeKeywords": "Từ khoá loại trừ mặc định",
-      "excludeKeywordsAdd": "Thêm từ khoá loại trừ",
-      "excludeKeywordsNone": "Chưa có từ khoá loại trừ nào.",
+      "keywords": "Từ khóa mặc định",
+      "keywordsAdd": "Thêm từ khóa",
+      "keywordsNone": "Chưa có từ khóa nào.",
+      "excludeKeywords": "Từ khóa loại trừ mặc định",
+      "excludeKeywordsAdd": "Thêm từ khóa loại trừ",
+      "excludeKeywordsNone": "Chưa có từ khóa loại trừ nào.",
       "services": "Dịch vụ",
       "servicesAdd": "Thêm dịch vụ",
       "servicesNone": "Chưa có dịch vụ nào.",
@@ -3040,7 +3042,7 @@
       "tone": "Giọng văn",
       "notes": "Ghi chú",
       "save": "Lưu hồ sơ",
-      "cancel": "Huỷ",
+      "cancel": "Hủy",
       "confirmTitle": "Lưu hồ sơ ngành",
       "changes": "Thay đổi: {parts}. Mọi không gian dùng ngành này sẽ đọc hồ sơ mới.",
       "noChanges": "Hồ sơ không có gì thay đổi.",
@@ -3051,8 +3053,8 @@
         "nameEn": "tên tiếng Anh",
         "leadDefinition": "định nghĩa lead",
         "scoreCriteria": "tiêu chí chấm điểm",
-        "defaultKeywords": "từ khoá mặc định",
-        "defaultExcludeKeywords": "từ khoá loại trừ mặc định",
+        "defaultKeywords": "từ khóa mặc định",
+        "defaultExcludeKeywords": "từ khóa loại trừ mặc định",
         "defaultServiceProfile": "hồ sơ dịch vụ mặc định"
       }
     },
@@ -3207,7 +3209,7 @@
       "group": "nhóm",
       "feed": "bảng tin",
       "search": "tìm kiếm",
-      "user": "người dùng",
+      "user": "trang cá nhân",
       "subreddit": "subreddit",
       "explore": "khám phá",
       "board": "chuyên mục",

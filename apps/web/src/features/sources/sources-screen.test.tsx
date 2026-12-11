@@ -61,7 +61,7 @@ describe('SourcesScreen', () => {
     expect(rows()).toHaveLength(TOTAL);
     expect(screen.queryByRole('button', { name: 'Đến trang sau' })).toBeNull();
     expect(screen.getAllByText('chưa chạy').length).toBeGreaterThan(0);
-    expect(screen.getByText('Cần đăng nhập lại').closest('[title]')?.getAttribute('title')).toContain('NEED_LOGIN');
+    expect(screen.getByText('Cần đăng nhập lại mạng xã hội').closest('[title]')?.getAttribute('title')).toBe('Mạng xã hội đã đăng xuất tài khoản này trên máy chạy Gomfeed. Mở ứng dụng Gomfeed trên máy đó, đăng nhập lại rồi chạy lại.');
   });
 
   it('filters by the state and text in the URL', async () => {
@@ -77,7 +77,7 @@ describe('SourcesScreen', () => {
     renderWithApp(<SourcesScreen ws={WS} />, { onUrlUpdate });
     await findLoadedTable(TABLE);
 
-    await chooseFilter(user, 'Trạng thái bật', 'Đang tắt');
+    await chooseFilter(user, 'Bật/tắt', 'Đang tắt');
     expect(onUrlUpdate.mock.lastCall?.[0].queryString).toBe('?enabled=off');
     expect(rows().length).toBeGreaterThan(0);
   });
@@ -110,7 +110,7 @@ describe('SourcesScreen', () => {
     const user = userEvent.setup();
     renderWithApp(<SourcesScreen ws={WS} />, { searchParams: '?q=khong-co-nguon-nay' });
     expect(await screen.findByText('Không có nguồn nào khớp bộ lọc')).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: 'Xoá bộ lọc' }));
+    await user.click(screen.getByRole('button', { name: 'Xóa bộ lọc' }));
     await findLoadedTable(TABLE);
     expect(rows()).toHaveLength(TOTAL);
   });
@@ -120,15 +120,15 @@ describe('SourcesScreen', () => {
     await findLoadedTable(TABLE);
     expect((await screen.findAllByText('sales-01')).length).toBeGreaterThan(0);
     expect(screen.getByText('3 lần lỗi liên tiếp')).toBeTruthy();
-    expect(screen.getByText('6 lượt rỗng liên tiếp')).toBeTruthy();
+    expect(screen.getByText('6 lượt liền không có bài mới')).toBeTruthy();
     const link = screen.getByRole('link', { name: `Xem bài viết từ ${MAIN_GROUP}` });
     expect(link.getAttribute('href')).toBe(`/w/${WS}/items?source=${SOURCE_ID.facebookFreelance}`);
   });
 
   it('sums up what the system reads for the industry above the table, naming no source and switching none', async () => {
     renderWithApp(<SourcesScreen ws={WS} />);
-    const card = await screen.findByRole('region', { name: 'Hệ thống đang theo dõi 11 nguồn cho ngành Thiết kế web' });
-    const kinds = within(within(card).getByRole('list', { name: 'Nguồn hệ thống theo loại' })).getAllByRole('listitem');
+    const card = await screen.findByRole('region', { name: 'Gomfeed đang theo dõi 11 nguồn cho ngành Thiết kế web' });
+    const kinds = within(within(card).getByRole('list', { name: 'Nguồn Gomfeed theo dõi, theo loại' })).getAllByRole('listitem');
     expect(kinds.map((kind) => kind.textContent)).toEqual(['Facebook · nhóm6 nguồn', 'Reddit · subreddit3 nguồn', 'Threads · tìm kiếm2 nguồn']);
     expect(within(card).queryByRole('switch')).toBeNull();
     expect(within(card).queryByRole('link')).toBeNull();
@@ -174,7 +174,7 @@ describe('SourcesScreen', () => {
     renderWithApp(<SourcesScreen ws={WS} />, { fetcher });
     await findLoadedTable(TABLE);
     await user.click(screen.getByRole('button', { name: `Chạy ${MAIN_GROUP} ngay` }));
-    await waitFor(() => expect(toast).toHaveBeenCalledWith(`Đã giao lượt chạy ${MAIN_GROUP}. Kết quả hiện ở lượt chạy gần nhất.`));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(`Đang đọc ${MAIN_GROUP}. Kết quả hiện ở cột Lượt chạy gần nhất.`));
     expect(writes(fetcher)).toEqual([{ method: 'POST', path: `/w/${WS}/sources/${SOURCE_ID.facebookFreelance}/run`, body: {} }]);
   });
 
@@ -210,7 +210,7 @@ describe('SourcesScreen', () => {
     await user.click(screen.getByRole('button', { name: `Chạy ${MAIN_GROUP} ngay` }));
     const row = screen.getByRole('link', { name: `Xem bài viết từ ${MAIN_GROUP}` }).closest('tr')!;
     expect((await within(row).findByRole('alert')).textContent).toContain(
-      'Tài khoản bị khoá sau một lần mạng xã hội yêu cầu xác minh. Xác minh trong hồ sơ trình duyệt của nó, rồi mở khoá ở trang Tài khoản.',
+      'Mạng xã hội đang yêu cầu xác minh tài khoản. Xác minh trong trình duyệt trên máy chạy Gomfeed, rồi mở khóa ở trang Tài khoản.',
     );
     expect(toast).not.toHaveBeenCalled();
   });
@@ -236,13 +236,13 @@ describe('SourcesScreen', () => {
     renderWithApp(<SourcesScreen ws={WS} />, { fetcher });
     await findLoadedTable(TABLE);
     await user.click(screen.getByRole('button', { name: `Thao tác với ${MAIN_GROUP}` }));
-    await user.click(await screen.findByRole('menuitem', { name: 'Xoá' }));
-    const dialog = await screen.findByRole('alertdialog', { name: 'Xoá nguồn' });
+    await user.click(await screen.findByRole('menuitem', { name: 'Xóa' }));
+    const dialog = await screen.findByRole('alertdialog', { name: 'Xóa nguồn' });
     expect(within(dialog).getByText(`${MAIN_GROUP} sẽ không được đọc nữa. Các bài nó đã thu vẫn giữ lại.`)).toBeTruthy();
     expect(writes(fetcher)).toEqual([]);
 
-    await user.click(within(dialog).getByRole('button', { name: 'Xoá nguồn' }));
-    await waitFor(() => expect(toast).toHaveBeenCalledWith(`Đã xoá ${MAIN_GROUP}.`));
+    await user.click(within(dialog).getByRole('button', { name: 'Xóa nguồn' }));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(`Đã xóa ${MAIN_GROUP}.`));
     expect(writes(fetcher)).toEqual([{ method: 'DELETE', path: `/w/${WS}/sources/${SOURCE_ID.facebookFreelance}`, body: undefined }]);
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
   });
@@ -261,7 +261,7 @@ describe('SourcesScreen', () => {
 
     await user.type(within(sheet).getByRole('textbox', { name: 'Subreddit' }), 'forhire');
     await user.click(within(sheet).getByRole('button', { name: 'Thêm nguồn' }));
-    await waitFor(() => expect(toast).toHaveBeenCalledWith('Đã thêm Reddit · r/forhire. Agent nhận nó ở lượt hỏi kế tiếp.'));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith('Đã thêm Reddit · r/forhire. Gomfeed sẽ đọc nó ở lượt kế tiếp.'));
     expect(writes(fetcher)).toEqual([
       { method: 'POST', path: `/w/${WS}/sources`, body: expect.objectContaining({ channel: 'reddit', action: 'subreddit', params: { sub: 'forhire' }, backend: 'public' }) },
     ]);
@@ -276,13 +276,13 @@ describe('SourcesScreen', () => {
 
     await chooseOption(user, 'Loại nguồn', 'X · bảng tin');
     expect(within(sheet).queryByRole('textbox', { name: 'Subreddit' })).toBeNull();
-    expect(within(sheet).getByRole('combobox', { name: 'Timeline' })).toBeTruthy();
+    expect(within(sheet).getByRole('combobox', { name: 'Bảng tin' })).toBeTruthy();
     expect(within(sheet).queryByRole('radio')).toBeNull();
     expect(within(sheet).getByRole('combobox', { name: 'Tài khoản' })).toBeTruthy();
 
     await chooseOption(user, 'Loại nguồn', 'Facebook · nhóm');
-    expect(within(sheet).queryByRole('combobox', { name: 'Timeline' })).toBeNull();
-    expect(within(sheet).getByRole<HTMLInputElement>('textbox', { name: 'Nhóm' }).placeholder).toBe('Id hoặc slug của nhóm');
+    expect(within(sheet).queryByRole('combobox', { name: 'Bảng tin' })).toBeNull();
+    expect(within(sheet).getByRole<HTMLInputElement>('textbox', { name: 'Nhóm' }).placeholder).toBe('Phần cuối link nhóm, vd: hoichushop');
     expect(within(sheet).getAllByRole('radio')).toHaveLength(2);
   });
 
@@ -292,7 +292,7 @@ describe('SourcesScreen', () => {
     renderWithApp(<SourcesScreen ws={WS} />, { searchParams: `?edit=${SOURCE_ID.facebookFreelance}`, fetcher });
     const sheet = await screen.findByRole('dialog', { name: 'Sửa nguồn' });
     expect(within(sheet).getByText('Loại nguồn, mục tiêu và cách đọc không đổi được; muốn đổi thì thêm nguồn mới.')).toBeTruthy();
-    const every = within(sheet).getByRole('textbox', { name: 'Mỗi (phút)' });
+    const every = within(sheet).getByRole('textbox', { name: 'Đọc lại sau mỗi (phút)' });
     await user.clear(every);
     await user.type(every, '45');
     await user.click(within(sheet).getByRole('button', { name: 'Lưu thay đổi' }));
@@ -315,7 +315,7 @@ describe('SourcesScreen', () => {
     const fake = createFakeFetcher();
     const fetcher: HubFetcher = async (path, init) => (path.split('?')[0]!.endsWith('/sources') && (init?.method ?? 'GET') === 'GET' ? Response.json({ ...SOURCE_LIST, collecting: false, total: TOTAL, page: 1, perPage: 50 }) : fake(path, init));
     renderWithApp(<SourcesScreen ws={WS} />, { fetcher });
-    expect((await screen.findByText(/Không gian làm việc này chưa bắt đầu thu/)).textContent).toContain('vẫn có thể chuẩn bị nguồn');
+    expect((await screen.findByText(/Không gian làm việc này chưa bật thu bài/)).textContent).toContain('bạn vẫn thêm nguồn được');
   });
 
   it('shows the loading, error and empty states', async () => {
@@ -354,8 +354,8 @@ describe('SourcesScreen', () => {
   it('says posts still come from the system when the workspace has no source of its own', async () => {
     renderWithApp(<SourcesScreen ws={WS} />, { fetcher: noOwnSources(SYSTEM_SUMMARY) });
     expect(await screen.findByText('Chưa có nguồn riêng')).toBeTruthy();
-    expect(screen.getByText(/^Hệ thống đang tự theo dõi các nguồn hợp ngành của bạn/)).toBeTruthy();
-    expect(await screen.findByRole('region', { name: /^Hệ thống đang theo dõi 11 nguồn/ })).toBeTruthy();
+    expect(screen.getByText(/^Gomfeed đang tự theo dõi các nguồn hợp ngành của bạn/)).toBeTruthy();
+    expect(await screen.findByRole('region', { name: /^Gomfeed đang theo dõi 11 nguồn/ })).toBeTruthy();
   });
 
   describe('on a phone', () => {

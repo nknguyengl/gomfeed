@@ -59,11 +59,11 @@ describe('AccountsScreen', () => {
     const sales = rowOf('sales-01');
     expect(sales.getByText('Facebook bán hàng')).toBeTruthy();
     expect(sales.getByText('30 lượt/ngày, 07:00–23:00')).toBeTruthy();
-    expect(sales.getByText('Cần đăng nhập lại').getAttribute('title')).toContain('NEED_LOGIN');
+    expect(sales.getByText('Cần đăng nhập lại mạng xã hội').getAttribute('title')).toBe('Mạng xã hội đã đăng xuất tài khoản này trên máy chạy Gomfeed. Mở ứng dụng Gomfeed trên máy đó, đăng nhập lại rồi chạy lại.');
     await waitFor(() => expect(rowOf('sales-01').getByText(new RegExp(TEAMMATE_NAME))).toBeTruthy());
 
     const x = rowOf('northside_ops');
-    expect(x.getByText(/^Khoá tới/)).toBeTruthy();
+    expect(x.getByText(/^Khóa tới/)).toBeTruthy();
     expect(x.getByText('1 lần checkpoint')).toBeTruthy();
     expect(x.getByText('48 lượt/ngày, mọi giờ')).toBeTruthy();
     expect(rowOf('gomfeed_scout').getByText('Chưa ai')).toBeTruthy();
@@ -82,9 +82,9 @@ describe('AccountsScreen', () => {
     const fetcher = recording();
     renderWithApp(<Screen />, { fetcher });
     await findLoadedTable(TABLE);
-    expect(screen.getAllByRole('button', { name: /^Mở khoá/ })).toHaveLength(1);
-    await user.click(screen.getByRole('button', { name: 'Mở khoá northside_ops' }));
-    await waitFor(() => expect(toast).toHaveBeenCalledWith('Đã mở khoá northside_ops'));
+    expect(screen.getAllByRole('button', { name: /^Mở khóa/ })).toHaveLength(1);
+    await user.click(screen.getByRole('button', { name: 'Mở khóa northside_ops' }));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith('Đã mở khóa northside_ops'));
     expect(fetcher.mock.calls.some(([path, init]) => path.endsWith(`/accounts/${ACCOUNT_ID.xOps}/unlock`) && init?.method === 'POST')).toBe(true);
   });
 
@@ -176,10 +176,10 @@ describe('AccountsScreen', () => {
     const fetcher = recording();
     renderWithApp(<Screen />, { fetcher });
     await user.click(await screen.findByRole('button', { name: 'Thao tác khác với gomfeed_scout' }));
-    await user.click(await screen.findByRole('menuitem', { name: 'Xoá gomfeed_scout' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Xóa gomfeed_scout' }));
     const dialog = within(await screen.findByRole('alertdialog'));
-    await user.click(dialog.getByRole('button', { name: 'Xoá tài khoản' }));
-    await waitFor(() => expect(toast).toHaveBeenCalledWith('Đã xoá gomfeed_scout'));
+    await user.click(dialog.getByRole('button', { name: 'Xóa tài khoản' }));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith('Đã xóa gomfeed_scout'));
     expect(fetcher.mock.calls.some(([path, init]) => path.endsWith(`/accounts/${ACCOUNT_ID.redditMain}`) && init?.method === 'DELETE')).toBe(true);
   });
 
@@ -227,7 +227,7 @@ describe('AccountsScreen', () => {
     await user.click(within(bar).getByRole('button', { name: 'Gán agent' }));
 
     const dialog = await screen.findByRole('dialog', { name: 'Gán 2 tài khoản cho agent' });
-    expect(dialog.textContent).toContain('Gom Feed tự chọn hồ sơ còn trống');
+    expect(dialog.textContent).toContain('Gomfeed tự chọn hồ sơ còn trống');
     const confirm = within(dialog).getByRole('button', { name: 'Gán' });
     await waitFor(() => expect(confirm.hasAttribute('disabled')).toBe(false));
     await user.click(confirm);
@@ -304,8 +304,8 @@ describe('AccountsScreen', () => {
     expect(screen.getByRole('region', { name: 'Đã chọn 2 trên trang này' })).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: 'Thao tác khác với sales-01' }));
-    await user.click(await screen.findByRole('menuitem', { name: 'Xoá sales-01' }));
-    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Xoá tài khoản' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Xóa sales-01' }));
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Xóa tài khoản' }));
     await waitFor(() => expect(screen.queryByText('sales-01')).toBeNull());
     expect(screen.getByRole('region', { name: 'Đã chọn 1 trên trang này' })).toBeTruthy();
   });

@@ -33,9 +33,9 @@ describe('KeywordsStep', () => {
   it('opens the keywords to edit without a click', async () => {
     const user = userEvent.setup();
     const { onKeywords } = renderStep();
-    expect(screen.getByRole('heading', { name: 'Từ khoá khách hay dùng · 1' })).toBeTruthy();
-    expect(within(screen.getByRole('list', { name: 'Từ khoá' })).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['làm app']);
-    await user.type(screen.getByRole('textbox', { name: 'Thêm từ khoá' }), 'thuê dev{Enter}');
+    expect(screen.getByRole('heading', { name: 'Từ khóa khách hay dùng · 1' })).toBeTruthy();
+    expect(within(screen.getByRole('list', { name: 'Từ khóa' })).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['làm app']);
+    await user.type(screen.getByRole('textbox', { name: 'Thêm từ khóa' }), 'thuê dev{Enter}');
     expect(onKeywords).toHaveBeenCalledWith(['làm app', 'thuê dev']);
   });
 
@@ -86,12 +86,12 @@ describe('KeywordsStep', () => {
   it('folds the exclude keywords under their own line, editable apart from the keywords', async () => {
     const user = userEvent.setup();
     const { onKeywords, onExcludeKeywords } = renderStep();
-    expect(screen.queryByRole('list', { name: 'Từ khoá loại trừ' })).toBeNull();
-    await user.click(screen.getByRole('button', { name: /Từ khoá loại trừ · 1/ }));
-    expect(within(screen.getByRole('list', { name: 'Từ khoá loại trừ' })).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['tuyển dev']);
-    await user.type(screen.getByRole('textbox', { name: 'Thêm từ khoá loại trừ' }), 'bên em nhận{Enter}');
+    expect(screen.queryByRole('list', { name: 'Từ khóa loại trừ' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: /Từ khóa loại trừ · 1/ }));
+    expect(within(screen.getByRole('list', { name: 'Từ khóa loại trừ' })).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['tuyển dev']);
+    await user.type(screen.getByRole('textbox', { name: 'Thêm từ khóa loại trừ' }), 'bên em nhận{Enter}');
     expect(onExcludeKeywords).toHaveBeenCalledWith(['tuyển dev', 'bên em nhận']);
-    await user.click(screen.getByRole('button', { name: 'Bỏ từ khoá loại trừ tuyển dev' }));
+    await user.click(screen.getByRole('button', { name: 'Bỏ từ khóa loại trừ tuyển dev' }));
     expect(onExcludeKeywords).toHaveBeenLastCalledWith([]);
     expect(onKeywords).not.toHaveBeenCalled();
   });

@@ -49,7 +49,7 @@ describe('UnknownPosts', () => {
     expect(checked.getAllByRole('link', { name: /^Ảnh chụp của lượt chạy / }).map((link) => link.getAttribute('href'))).toEqual(CHECKED.artifacts.map((artifact) => `/api/w/${WS}/artifacts/${artifact.id}`));
     expect((checked.getByRole('button', { name: 'Đánh dấu chưa đăng' }) as HTMLButtonElement).disabled).toBe(false);
 
-    expect(unchecked.getByText('tài khoản đã xoá')).toBeTruthy();
+    expect(unchecked.getByText('tài khoản đã xóa')).toBeTruthy();
     expect(unchecked.getByText('Chưa kiểm tra trang lần nào.')).toBeTruthy();
     const notPosted = unchecked.getByRole('button', { name: 'Đánh dấu chưa đăng' }) as HTMLButtonElement;
     expect(notPosted.disabled).toBe(true);

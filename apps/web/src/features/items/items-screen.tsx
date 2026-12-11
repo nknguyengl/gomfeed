@@ -50,7 +50,7 @@ export function ItemsScreen({ ws }: { ws: string }) {
   const items = page?.items ?? NO_ITEMS;
   const selected = selectedId ? (items.find((item) => item.id === selectedId) ?? (picked?.id === selectedId ? picked : null)) : null;
   const { q, match, since, source } = extras.applied;
-  const filtered = Boolean(q.trim() || match || source || since !== 'all' || hubQuery.channel || hubQuery.topic);
+  const filtered = Boolean(q.trim() || match || source || since !== 'all' || hubQuery.channel);
 
   const select = useCallback(
     (item: Item) => {

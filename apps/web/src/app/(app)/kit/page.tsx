@@ -2,6 +2,7 @@ import { CHANNELS } from '@gomfeed/contracts';
 import { InboxIcon, InfoIcon, PlusIcon, Trash2Icon } from 'lucide-react';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
+import { notFound } from 'next/navigation';
 import { type ReactNode, Suspense } from 'react';
 
 import { ChannelChip } from '@/components/app/channel-chip';
@@ -74,8 +75,12 @@ const CHANNEL_OPTIONS = CHANNELS.map((channel) => ({ value: channel, label: chan
 
 const code = (chunks: ReactNode) => <code className="font-mono text-xs">{chunks}</code>;
 
-/** A showcase of the components as themed by the design tokens, in the current theme and language. */
+/**
+ * A showcase of the components as themed by the design tokens, in the current theme and language.
+ * It is a tool for building the app, so only a development server serves it.
+ */
 export default async function KitPage() {
+  if (process.env.NODE_ENV !== 'development') notFound();
   const t = await getTranslations('kit');
   const tCommon = await getTranslations('common');
   const sample = t('sample');

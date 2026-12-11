@@ -86,7 +86,7 @@ describe('LeadDecision', () => {
     await user.click(button('Lưu nháp'));
     expect(toast).toHaveBeenCalledWith('Đã lưu bản nháp');
     expect(bodyOf(fetcher, '/draft')).toEqual({ version: FREE.version, text: MINE });
-    await detail().findByText('Bạn đang nhận khách này');
+    await detail().findByText('Bạn đang xử lý khách này');
     expect(editor().value).toBe(MINE);
     expect(detail().queryByText(/chưa lưu/)).toBeNull();
     expect(readLocalDraft({ userId: TEST_ME.user.id, ws: WS, leadId: FREE.id })).toBeNull();
@@ -107,7 +107,7 @@ describe('LeadDecision', () => {
     const fetcher = vi.fn(createFakeFetcher());
     const user = await openWithTyping(fetcher, FREE);
     await user.click(button('Nhận xử lý'));
-    await detail().findByText('Bạn đang nhận khách này');
+    await detail().findByText('Bạn đang xử lý khách này');
     expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(editor().value).toBe(MINE);
     await user.click(button('Lưu nháp'));
@@ -145,7 +145,7 @@ describe('LeadDecision', () => {
       const user = await openWithTyping(racedHub(FREE, 'edit'), FREE);
       await user.click(button('Lưu nháp'));
       const dialog = await screen.findByRole('alertdialog');
-      expect(within(dialog).getByText(/Một người khác vừa đổi hoặc đang giữ khách này/)).toBeTruthy();
+      expect(within(dialog).getByText(/Có người vừa cập nhật hoặc đang xử lý khách này/)).toBeTruthy();
       return { user, dialog: within(dialog) };
     }
 
@@ -200,12 +200,12 @@ describe('LeadDecision', () => {
     );
     const user = await openWithTyping(fetcher, FREE);
     await user.click(button('Lưu nháp'));
-    const text = await detail().findByText(/Một người khác vừa đổi hoặc đang giữ khách này/);
+    const text = await detail().findByText(/Có người vừa cập nhật hoặc đang xử lý khách này/);
     expect(screen.queryByRole('alertdialog')).toBeNull();
     const alert = text.closest<HTMLElement>('[data-slot="alert"]');
     if (!alert) throw new Error('the warning should be an alert');
     await user.click(within(alert).getByRole('button', { name: 'Đóng' }));
-    expect(detail().queryByText(/Một người khác vừa đổi hoặc đang giữ khách này/)).toBeNull();
+    expect(detail().queryByText(/Có người vừa cập nhật hoặc đang xử lý khách này/)).toBeNull();
     expect(editor().value).toBe(MINE);
   });
 
@@ -237,7 +237,7 @@ describe('LeadDecision', () => {
     renderWithApp(<LeadsScreen ws={WS} />, { fetcher, searchParams: `?lead=${MY_PENDING.id}` });
     await waitFor(() => expect(button('Duyệt').disabled).toBe(false));
     await user.click(button('Duyệt'));
-    const alert = await detail().findByText(/không còn lượt đăng trống trong 24 giờ tới/);
+    const alert = await detail().findByText(/đã hết lượt đăng trong 24 giờ tới/);
     expect(alert.textContent).not.toMatch(/BUDGET_EXHAUSTED|\(Mã:/);
     expect(alert.textContent).not.toContain('No slot left');
     await user.click(detail().getByRole('button', { name: 'Chi tiết' }));
@@ -259,7 +259,7 @@ describe('LeadDecision', () => {
 
   describe('skipping a post that is not a lead', () => {
     const NOT_A_LEAD = 'Không phải khách tiềm năng';
-    const EXCLUDES = 'Thêm từ khoá loại trừ (không bắt buộc)';
+    const EXCLUDES = 'Thêm từ khóa loại trừ (không bắt buộc)';
     const settingsPuts = (fetcher: ReturnType<typeof vi.fn<HubFetcher>>) =>
       fetcher.mock.calls.filter(([path, init]) => path.endsWith('/topics') && init?.method === 'PUT').map(([, init]) => JSON.parse(String(init?.body)));
 
@@ -354,7 +354,7 @@ describe('LeadDecision', () => {
       await user.click(dialog.getByRole('button', { name: 'Bỏ qua khách' }));
       await waitFor(() =>
         expect(toast.error).toHaveBeenCalledWith(
-          'Chưa lưu được từ khoá loại trừ. Khách vẫn đã được bỏ qua.',
+          'Chưa lưu được từ khóa loại trừ. Khách vẫn đã được bỏ qua.',
           expect.objectContaining({ action: expect.objectContaining({ label: 'Mở cài đặt' }) }),
         ),
       );
@@ -375,7 +375,7 @@ describe('LeadDecision', () => {
       await user.click(dialog.getByRole('button', { name: 'Bỏ qua khách' }));
       await waitFor(() =>
         expect(toast.error).toHaveBeenCalledWith(
-          'Danh sách từ khoá loại trừ đã đủ 50 cụm, chưa thêm được: bên em nhận. Khách vẫn đã được bỏ qua.',
+          'Danh sách từ khóa loại trừ đã đủ 50 cụm, chưa thêm được: bên em nhận. Khách vẫn đã được bỏ qua.',
           expect.objectContaining({ action: expect.objectContaining({ label: 'Mở cài đặt' }) }),
         ),
       );
@@ -392,7 +392,7 @@ describe('LeadDecision', () => {
       await user.click(dialog.getByRole('checkbox', { name: NOT_A_LEAD }));
       await user.type(dialog.getByRole('textbox', { name: EXCLUDES }), 'bên em nhận{Enter}');
       await user.click(dialog.getByRole('button', { name: 'Bỏ qua khách' }));
-      expect(await detail().findByText(/Một người khác vừa đổi hoặc đang giữ khách này/)).toBeTruthy();
+      expect(await detail().findByText(/Có người vừa cập nhật hoặc đang xử lý khách này/)).toBeTruthy();
       await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
       expect(settingsPuts(fetcher)).toEqual([]);
       expect(toast).not.toHaveBeenCalled();
@@ -474,7 +474,7 @@ describe('LeadDecision', () => {
       writeText.mockRestore();
     });
 
-    it('on a channel Gom Feed only reads: no account, no approval, only posting by hand', async () => {
+    it('on a channel Gomfeed only reads: no account, no approval, only posting by hand', async () => {
       // The free lead, as if it were found on TikTok: every lead the hub returns carries that channel.
       const fake = createFakeFetcher();
       const onTiktok = (value: unknown): unknown => {
@@ -491,7 +491,7 @@ describe('LeadDecision', () => {
       });
       const user = userEvent.setup();
       renderWithApp(<LeadsScreen ws={WS} />, { fetcher, searchParams: `?lead=${FREE.id}` });
-      await detail().findByText(/Hệ thống không đăng lên TikTok/);
+      await detail().findByText(/Gomfeed không đăng lên TikTok/);
       expect(detail().queryByRole('button', { name: 'Duyệt' })).toBeNull();
       expect(detail().queryByRole('button', { name: 'Đăng tay' })).toBeNull();
       expect(detail().getByRole('link', { name: 'Mở bài viết' }).getAttribute('href')).toBe(FREE.item.url);
@@ -536,7 +536,7 @@ describe('LeadDecision', () => {
     if (!held) throw new Error('a lead a teammate holds');
     const member = OWNER_PERMISSIONS.filter((p) => p !== 'lead:configure');
     renderWithApp(<LeadsScreen ws={WS} />, { ...withPermissions(member), searchParams: `?lead=${held.id}` });
-    await detail().findByText(`${TEAMMATE_NAME} đang nhận khách này: chỉ họ (hoặc quản trị viên) được sửa hay quyết định.`);
+    await detail().findByText(`${TEAMMATE_NAME} đang xử lý khách này: chỉ họ hoặc quản trị viên được sửa và duyệt.`);
     expect(editor().readOnly).toBe(true);
     expect(button('Duyệt').disabled).toBe(true);
     expect(button('Bỏ qua').disabled).toBe(true);

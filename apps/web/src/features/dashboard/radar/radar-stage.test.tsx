@@ -100,7 +100,7 @@ describe('RadarStage', () => {
   it('says why it does not listen', () => {
     for (const [listening, text] of [
       [{ ...LIVE, state: 'offline' }, 'kết nối lại'],
-      [{ ...LIVE, state: 'idle', reason: 'noAgent' }, 'agent'],
+      [{ ...LIVE, state: 'idle', reason: 'noAgent' }, 'máy'],
       [{ ...LIVE, state: 'idle', reason: 'noSource' }, 'nguồn'],
     ] as const) {
       const stage = renderStage({ listening });

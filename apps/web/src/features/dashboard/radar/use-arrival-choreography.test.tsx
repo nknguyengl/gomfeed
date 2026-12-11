@@ -111,6 +111,6 @@ describe('useArrivalChoreography', () => {
     const view = renderWithApp(<Scene leads={[open, ...DAY]} />);
     view.rerender(<Scene leads={[{ ...open, assignee: ME }, ...DAY]} />);
     expect(animated(`.radar-blip[data-leads~="${NEW.id}"] .dot`)).toBe(1);
-    expect(screen.getByTestId('live').textContent).toBe('Đã nhận Chị Vy. Khách ở trong hàng đợi của bạn.');
+    expect(screen.getByTestId('live').textContent).toBe('Đã nhận xử lý Chị Vy. Khách nằm trong danh sách bạn đang xử lý.');
   });
 });

@@ -72,8 +72,8 @@ describe('GettingStartedCard', () => {
     const user = userEvent.setup();
     renderWithApp(<GettingStartedCard {...base} hasIndustry sources={SOURCE_LIST.items} counts={{ total: 4, posted: 0, postedManually: 0 }} />);
     // An industry, finished runs and a lead; some sources read through an agent, which is not installed.
-    expect(screen.getByText('Bước tiếp: Cài agent')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Cài agent' }).getAttribute('href')).toBe(`/w/${WS}/agents`);
+    expect(screen.getByText('Bước tiếp: Cài ứng dụng trên máy tính')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Tải ứng dụng' }).getAttribute('href')).toBe(`/w/${WS}/agents`);
     const toggle = screen.getByRole('button', { name: 'Xong 4/7 bước' });
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     await user.click(toggle);
@@ -86,7 +86,7 @@ describe('GettingStartedCard', () => {
   it('sends a workspace whose posts match nothing to its keywords', () => {
     renderWithApp(<GettingStartedCard {...base} hasIndustry sources={[{ ...ranSource, itemCount: 12 }]} />);
     expect(screen.getByText('Xong 3/6 bước')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Thêm từ khoá' }).getAttribute('href')).toBe(`/w/${WS}/settings/topics`);
+    expect(screen.getByRole('link', { name: 'Thêm từ khóa' }).getAttribute('href')).toBe(`/w/${WS}/settings/topics`);
   });
 
   it('sends a workspace that has read nothing yet to add sources, not to an empty list', () => {

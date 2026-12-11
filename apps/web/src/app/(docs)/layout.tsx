@@ -12,7 +12,7 @@ import { docsI18n } from '@/lib/docs-i18n';
 import '@gomfeed/web-kit/docs/docs.css';
 
 export async function generateMetadata(): Promise<Metadata> {
-  return { metadataBase: await requestOrigin(), title: { default: 'Gom Feed', template: '%s · Gom Feed' } };
+  return { metadataBase: await requestOrigin(), title: { default: 'Gomfeed', template: '%s · Gomfeed' } };
 }
 
 /**

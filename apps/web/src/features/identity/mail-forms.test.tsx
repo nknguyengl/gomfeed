@@ -62,7 +62,7 @@ describe('ResetPasswordForm', () => {
   it('on a hub without mail, sends a refused link back to the operator, not to the mail form', () => {
     renderWithApp(<ResetPasswordForm token={null} mail={false} />);
     expect(screen.getByRole('alert').textContent).toContain('không hợp lệ, đã hết hạn hoặc đã được dùng');
-    expect(screen.getByText('Hãy nhờ người quản lý máy chủ Gomfeed này tạo đường dẫn mới.')).toBeTruthy();
+    expect(screen.getByText('Nhờ người đã cài Gomfeed cho bạn tạo đường dẫn mới.')).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Xin đường dẫn mới' })).toBeNull();
   });
 

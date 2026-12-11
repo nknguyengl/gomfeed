@@ -106,7 +106,7 @@ export interface LeadDecisionProps {
  * that changes under unsaved text asks what to do with it, never overwrites it.
  *
  * Posting by hand (copy the draft, open the post, mark it posted) takes the place of Approve when
- * the member has no account on the lead's channel, or Gom Feed never posts on it (TikTok), and sits
+ * the member has no account on the lead's channel, or Gomfeed never posts on it (TikTok), and sits
  * in a secondary menu when they do.
  */
 export function LeadDecision({ ws, lead, me, members }: LeadDecisionProps) {
@@ -137,7 +137,7 @@ export function LeadDecision({ ws, lead, me, members }: LeadDecisionProps) {
   // The text last put on the clipboard: typing after copying asks for a fresh copy.
   const [copiedText, setCopiedText] = useState<string | null>(null);
 
-  // A channel Gom Feed only reads is answered by hand: no account can post on it.
+  // A channel Gomfeed only reads is answered by hand: no account can post on it.
   const handOnly = !isWritePlatform(lead.item.channel);
   const accounts = useQuery({ ...postAccountsQuery(fetcher, ws), enabled: canApprove && !handOnly });
   const usable = handOnly ? [] : (accounts.data?.items ?? []).filter((a) => a.platform === lead.item.channel);

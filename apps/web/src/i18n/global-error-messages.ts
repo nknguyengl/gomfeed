@@ -6,11 +6,11 @@ import type { AppLocale } from './config';
  */
 export const GLOBAL_ERROR_MESSAGES = {
   vi: {
-    errors: { title: 'Không tải được dữ liệu', code: 'Mã lỗi: {code}', load: 'Hệ thống chưa trả lời được. Thử lại sau giây lát.' },
+    errors: { title: 'Không tải được dữ liệu', load: 'Gomfeed chưa phản hồi. Thử lại sau giây lát; nếu Gomfeed chạy trên máy tính của bạn, kiểm tra máy còn bật.' },
     common: { retry: 'Thử lại' },
   },
   en: {
-    errors: { title: 'Could not load the data', code: 'Error code: {code}', load: 'Gomfeed could not answer. Try again in a moment.' },
+    errors: { title: 'Could not load the data', load: 'Gomfeed did not answer. Try again in a moment; if Gomfeed runs on your computer, check that it is still on.' },
     common: { retry: 'Try again' },
   },
 } satisfies Record<AppLocale, unknown>;

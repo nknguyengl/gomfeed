@@ -15,7 +15,6 @@ import {
   sinceCutoff,
   sinceParser,
   stageParser,
-  topicParser,
 } from './search-params';
 
 // What a component reads for a raw URL value: the parsed value, or the default when it does not parse.
@@ -28,12 +27,9 @@ describe('URL parsers', () => {
     expect(read(searchParser, undefined)).toBe('');
   });
 
-  it('keep only contract values for channel and topic', () => {
+  it('keep only contract values for channel', () => {
     expect(read(channelParser, 'facebook')).toBe('facebook');
     expect(read(channelParser, 'zalo')).toBeNull();
-    expect(read(topicParser, 'politics')).toBe('politics');
-    expect(read(topicParser, 'app_request')).toBeNull();
-    expect(read(topicParser, 'sports')).toBeNull();
   });
 
   it('fall back to the default for an unknown stage, since or enabled value', () => {

@@ -49,7 +49,7 @@ describe('RadarFeed', () => {
 
   it('says why it does not listen instead of what it listens to', () => {
     renderWithApp(<RadarFeed events={[]} listening={{ ...LIVE, state: 'idle', reason: 'noAgent' }} onOpen={vi.fn()} leadsHref={LEADS_HREF} />);
-    expect(screen.getByText('Chưa có agent nào trực tuyến')).toBeTruthy();
+    expect(screen.getByText('Chưa có máy nào đang kết nối')).toBeTruthy();
     expect(screen.getByText('Chưa có việc gì trong 24 giờ qua.')).toBeTruthy();
   });
 });

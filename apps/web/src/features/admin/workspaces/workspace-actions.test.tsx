@@ -21,11 +21,11 @@ describe('WorkspaceActions', () => {
     renderWithApp(<WorkspaceActions workspace={DELETED} />, { fetcher });
     await user.click(screen.getByRole('button', { name: 'Khôi phục' }));
     const dialog = within(await screen.findByRole('alertdialog'));
-    await user.type(dialog.getByLabelText('Lý do'), 'chủ không gian xoá nhầm');
+    await user.type(dialog.getByLabelText('Lý do'), 'chủ không gian xóa nhầm');
     await user.click(dialog.getByRole('button', { name: 'Khôi phục' }));
 
     await waitFor(() => expect(toast).toHaveBeenCalledWith(`Đã khôi phục ${DELETED.name}`));
-    expect(writes).toEqual([{ method: 'POST', path: `/system/workspaces/${DELETED.id}/restore`, body: { reason: 'chủ không gian xoá nhầm' } }]);
+    expect(writes).toEqual([{ method: 'POST', path: `/system/workspaces/${DELETED.id}/restore`, body: { reason: 'chủ không gian xóa nhầm' } }]);
   });
 
   it('offers nothing on a workspace that is not deleted', () => {

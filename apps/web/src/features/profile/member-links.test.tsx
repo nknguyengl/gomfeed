@@ -124,10 +124,10 @@ describe('MemberLinks', () => {
     renderWithApp(<MemberLinks ws={WS} />, { fetcher });
     const row = await screen.findByTestId('link-telegram');
     list = unlinked;
-    await user.click(within(row).getByRole('button', { name: 'Huỷ liên kết Telegram' }));
+    await user.click(within(row).getByRole('button', { name: 'Hủy liên kết Telegram' }));
     await waitFor(() => expect(screen.queryByTestId('link-telegram')).toBeNull());
     expect(callsTo(fetcher, '/me/links/telegram', 'DELETE')).toHaveLength(1);
-    expect(toast).toHaveBeenCalledWith('Đã huỷ liên kết Telegram');
+    expect(toast).toHaveBeenCalledWith('Đã hủy liên kết Telegram');
   });
 
   it('shows a refused code request', async () => {

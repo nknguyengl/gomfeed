@@ -45,7 +45,7 @@ describe('DashboardScreen', () => {
 
   it('says above the numbers how many sources fail and why, with the way to them', async () => {
     renderWithApp(<DashboardScreen ws={WS} />);
-    const banner = await screen.findByRole('alert', { name: 'Sức khoẻ nguồn' });
+    const banner = await screen.findByRole('alert', { name: 'Tình trạng nguồn' });
     expect(within(banner).getByText('2 nguồn đang lỗi')).toBeTruthy();
     expect(within(banner).getByText(/^Lý do chính: /)).toBeTruthy();
     expect(within(banner).getByRole('link', { name: 'Xem nguồn' }).getAttribute('href')).toBe(`/w/${WS}/sources`);
@@ -60,7 +60,7 @@ describe('DashboardScreen', () => {
     };
     renderWithApp(<DashboardScreen ws={WS} />, { fetcher: healthy });
     await screen.findByRole('region', { name: 'Tóm tắt 24 giờ' });
-    expect(screen.queryByRole('alert', { name: 'Sức khoẻ nguồn' })).toBeNull();
+    expect(screen.queryByRole('alert', { name: 'Tình trạng nguồn' })).toBeNull();
   });
 
   it('opens a lead from the dock in a sheet, and Escape gives focus back to the card', async () => {
@@ -86,7 +86,7 @@ describe('DashboardScreen', () => {
     expect(within(runs).getByText('Đang chạy')).toBeTruthy();
     expect(screen.getByRole('list', { name: 'Bài viết theo kênh' })).toBeTruthy();
     const attention = screen.getByRole('list', { name: 'Cần chú ý' });
-    expect(within(attention).getByText('Lượt chạy gần nhất lỗi: Phiên đăng nhập đã hết hạn. Đăng nhập lại rồi thử lại.')).toBeTruthy();
+    expect(within(attention).getByText('Lượt chạy gần nhất lỗi: Mạng xã hội đã đăng xuất tài khoản này trên máy chạy Gomfeed. Mở ứng dụng Gomfeed trên máy đó, đăng nhập lại rồi chạy lại.')).toBeTruthy();
     expect(within(attention).getByText(/^Còn \d+ mục khác$/)).toBeTruthy();
   });
 
@@ -125,7 +125,7 @@ describe('DashboardScreen', () => {
     const card = within(await screen.findByRole('list', { name: 'Nguồn đang nghe' }));
     // The workspace's own first, then one row per kind the system reads for its industry.
     expect(card.getAllByRole('listitem')).toHaveLength(Math.min(5, listening.length) + SYSTEM_SUMMARY.kinds.length);
-    expect(card.getByText('6 nguồn hệ thống')).toBeTruthy();
+    expect(card.getByText('6 nguồn Gomfeed theo dõi')).toBeTruthy();
     const strip = await screen.findByRole('slider', { name: 'Hoạt động 24 giờ qua' });
     expect(strip.querySelectorAll('.col')).toHaveLength(24);
     expect(strip.querySelectorAll('.col[data-lead]').length).toBeGreaterThan(0);
@@ -174,7 +174,7 @@ describe('DashboardScreen', () => {
     };
     renderWithApp(<DashboardScreen ws={WS} />, { fetcher: skipped });
     const why = (await screen.findByText('Vì sao chưa có khách?')).closest('section')!;
-    expect(within(why).getByText(/đều đã bỏ qua, quá hạn hoặc đang chờ chấm điểm/)).toBeTruthy();
+    expect(within(why).getByText(/đều đã bị bỏ qua, đã cũ hoặc đang chờ chấm điểm/)).toBeTruthy();
     expect(within(why).queryByText(/chưa bài nào là khách tiềm năng/)).toBeNull();
   });
 
@@ -192,7 +192,7 @@ describe('DashboardScreen', () => {
     renderWithApp(<DashboardScreen ws={WS} />, { fetcher });
     const card = within(await screen.findByRole('list', { name: 'Nguồn đang nghe' }));
     expect(card.getAllByRole('listitem')).toHaveLength(SYSTEM_SUMMARY.kinds.length);
-    expect(screen.getByRole('region', { name: 'Hệ thống đang theo dõi 11 nguồn cho ngành Thiết kế web' })).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Gomfeed đang theo dõi 11 nguồn cho ngành Thiết kế web' })).toBeTruthy();
     expect(screen.queryByText('Chưa có nguồn nào')).toBeNull();
     expect(screen.queryByText('Chưa bật nguồn')).toBeNull();
   });

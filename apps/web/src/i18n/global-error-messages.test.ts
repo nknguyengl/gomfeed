@@ -11,7 +11,7 @@ describe('global error messages', () => {
     ['en', en],
   ] as const)('match the %s message file', (locale, messages) => {
     const copy = GLOBAL_ERROR_MESSAGES[locale];
-    expect(copy.errors).toEqual({ title: messages.errors.title, code: messages.errors.code, load: messages.errors.load });
+    expect(copy.errors).toEqual({ title: messages.errors.title, load: messages.errors.load });
     expect(copy.common).toEqual({ retry: messages.common.retry });
   });
 });

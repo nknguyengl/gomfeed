@@ -3,7 +3,7 @@
 import { AgentStatus, type AgentSummary } from '@gomfeed/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
-import { BotIcon, Trash2Icon } from 'lucide-react';
+import { BotIcon, ChevronDownIcon, KeyRoundIcon, Trash2Icon, UnplugIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useCallback, useMemo, useState } from 'react';
 import { toast } from 'sonner';
@@ -18,6 +18,7 @@ import { Panel, PanelFoot } from '@/components/app/panel';
 import { RelativeTime } from '@/components/app/relative-time';
 import { DataTableColumnHeader } from '@/components/data-table/data-table-column-header';
 import { Button } from '@/components/ui/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { useHubFetcher, useNow } from '@/data/data-source-context';
 import { deleteAgent, revokeAgent, rotateAgent } from '@/data/hub/agents';
@@ -39,8 +40,8 @@ import { AgentsPreview } from './agents-preview';
 const NO_AGENTS: AgentSummary[] = [];
 
 /**
- * The workspace's agents, newest first, a page at a time, with Rotate and Revoke for `agent:manage`, and Delete once
- * revoked. Revoking also cancels the agent's jobs and unassigns its accounts, deleting removes its
+ * The workspace's agents, newest first, a page at a time, with Rotate and Revoke for `agent:manage` folded under
+ * "Advanced" (a seller rarely needs them), and Delete once revoked. Revoking also cancels the agent's jobs and unassigns its accounts, deleting removes its
  * jobs, so those lists are read again.
  */
 export function AgentsTable({ ws }: { ws: string }) {
@@ -98,20 +99,31 @@ export function AgentsTable({ ws }: { ws: string }) {
       }
       return (
         <span className={cn('flex items-center justify-end gap-2 whitespace-nowrap', className)}>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={rotating}
-            loading={agent.id === rotatingId}
-            onClick={() => rotateAgentNow(agent)}
-            aria-label={t('agents.rotate.named', { hostname: agent.hostname })}
-          >
-            {t('agents.rotate.action')}
-          </Button>
-          <Button type="button" variant="destructive" size="sm" onClick={() => setRevoking(agent)} aria-label={t('agents.revoke.named', { hostname: agent.hostname })}>
-            {t('agents.revoke.action')}
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button type="button" variant="outline" size="sm" loading={agent.id === rotatingId} aria-label={t('agents.advanced.named', { hostname: agent.hostname })} />
+              }
+            >
+              {t('agents.advanced.action')}
+              <ChevronDownIcon data-icon="inline-end" aria-hidden />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="min-w-40">
+              <DropdownMenuGroup>
+                <DropdownMenuItem disabled={rotating} onClick={() => rotateAgentNow(agent)}>
+                  <KeyRoundIcon aria-hidden />
+                  {t('agents.rotate.action')}
+                </DropdownMenuItem>
+              </DropdownMenuGroup>
+              <DropdownMenuSeparator />
+              <DropdownMenuGroup>
+                <DropdownMenuItem variant="destructive" onClick={() => setRevoking(agent)}>
+                  <UnplugIcon aria-hidden />
+                  {t('agents.revoke.action')}
+                </DropdownMenuItem>
+              </DropdownMenuGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </span>
       );
     },

@@ -22,7 +22,7 @@ describe('WorkspacesScreen', () => {
     const link = within(table()).getByRole('link', { name: 'Nhà Đất Thủ Đức' });
     expect(link.getAttribute('href')).toBe(`/admin/workspaces/${TEST_WORKSPACE_ID}`);
     const deleted = rows().find((row) => within(row).queryByText('Nội thất Gỗ Việt'))!;
-    expect(within(deleted).getByText('Đã xoá')).toBeTruthy();
+    expect(within(deleted).getByText('Đã xóa')).toBeTruthy();
   });
 
   it('asks the hub for the filters in the URL', async () => {
@@ -66,7 +66,7 @@ describe('WorkspaceDetail', () => {
 
     const accounts = within(screen.getByRole('table', { name: 'Tài khoản mạng xã hội' })).getAllByRole('row').slice(1);
     const locked = accounts.find((row) => within(row).queryByText(/nguyen\.sale/))!;
-    expect(within(locked).getByText(/^Khoá tới/)).toBeTruthy();
+    expect(within(locked).getByText(/^Khóa tới/)).toBeTruthy();
     expect(within(locked).getByText('2 lần checkpoint')).toBeTruthy();
     expect(within(locked).getByText('7/40')).toBeTruthy();
     expect(within(accounts.find((row) => within(row).queryByText(/gomfeed\.dev/))!).getByText('Chưa gán')).toBeTruthy();
@@ -81,7 +81,7 @@ describe('WorkspaceDetail', () => {
 
   it('says when the purge is due for a deleted workspace', async () => {
     renderWithApp(<WorkspaceDetail id={DELETED_WORKSPACE_ID} />);
-    expect(await screen.findByText(/^Xoá hẳn sau/)).toBeTruthy();
+    expect(await screen.findByText(/^Xóa hẳn sau/)).toBeTruthy();
   });
 
   it('has no page for a workspace the hub does not know', async () => {

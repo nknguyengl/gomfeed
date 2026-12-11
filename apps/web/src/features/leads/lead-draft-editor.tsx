@@ -164,7 +164,7 @@ export function DraftConflictDialog({ open, refused, onKeepMine, onLoadLatest, o
   );
 }
 
-/** Where the draft came from, the model and prompt or a member, and who edited it last. */
+/** Who wrote the draft, the AI or a member, and who edited it last. The model and prompt stay out of a seller's view. */
 export function DraftMeta({ draft, members }: { draft: LeadDraft; members: WorkspaceMembers }) {
   const t = useTranslations('leads.decision.meta');
   const format = useFormatter();
@@ -172,7 +172,7 @@ export function DraftMeta({ draft, members }: { draft: LeadDraft; members: Works
   const editor = draft.editedBy ? (members.nameOf(draft.editedBy) ?? t(members.loaded ? 'formerMember' : 'aMember')) : null;
   return (
     <p className="text-muted-foreground text-xs">
-      {draft.model ? `${draft.model} · ${draft.promptVersion ?? t('unknownPrompt')}` : t('byMember')}
+      {draft.model ? t('byAi') : t('byMember')}
       {' · '}
       <time dateTime={draft.draftedAt} title={formatDateTime(format, draft.draftedAt)}>
         {formatRelative(format, draft.draftedAt, now)}

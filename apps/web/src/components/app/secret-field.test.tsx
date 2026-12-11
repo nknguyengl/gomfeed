@@ -59,7 +59,7 @@ describe('SecretField', () => {
     await user.type(input, SECRET);
     await user.click(screen.getByRole('button', { name: 'Lưu' }));
 
-    await waitFor(() => expect(screen.getByText('Vai trò của bạn chưa được phép làm thao tác này. Nhờ chủ sở hữu không gian làm việc cấp quyền.')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Vai trò của bạn chưa được làm việc này. Nhờ chủ sở hữu hoặc quản trị viên cấp quyền.')).toBeTruthy());
     expect(screen.queryByText(/FORBIDDEN/)).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Chi tiết' }));
     expect(screen.getByText('Mã lỗi: FORBIDDEN')).toBeTruthy();

@@ -78,7 +78,7 @@ describe('validateDraft', () => {
   it('requires the required params and the enum options', () => {
     expect(validateDraft(valid({ params: { q: ' ', type: 'oldest' } }), ACCOUNTS)).toEqual({
       ok: false,
-      errors: { 'param.q': { key: 'required' }, 'param.type': { key: 'oneOf', values: { options: 'recent, top' } } },
+      errors: { 'param.q': { key: 'required' }, 'param.type': { key: 'oneOf', options: ['recent', 'top'] } },
     });
   });
 

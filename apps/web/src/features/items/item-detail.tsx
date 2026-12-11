@@ -13,7 +13,6 @@ import { formatDateTime } from '@/lib/format';
 import { isWebUrl } from '@/lib/web-url';
 
 import { authorOf } from './item-labels';
-import { ItemTopics } from './item-topics';
 import { ItemVersions } from './item-versions';
 
 function ItemBody({ ws, item }: { ws: string; item: Item }) {
@@ -48,15 +47,13 @@ function ItemBody({ ws, item }: { ws: string; item: Item }) {
                 '—'
               ),
             },
-            { key: 'nativeId', label: t('items.detail.nativeId'), value: <code className="font-mono text-xs break-all">{item.nativeId}</code> },
-            { key: 'topics', label: t('items.detail.topics'), value: <ItemTopics topics={item.topics} /> },
           ]}
         />
       </PanelSection>
       <PanelSection className="gap-2">
         <h3 className="text-muted-foreground text-xs font-medium">{t('items.detail.text')}</h3>
         <p className="text-sm leading-relaxed whitespace-pre-line">{item.text}</p>
-        {item.versionCount > 0 ? <ItemVersions key={item.id} ws={ws} itemId={item.id} nativeId={item.nativeId} count={item.versionCount} /> : null}
+        {item.versionCount > 0 ? <ItemVersions key={item.id} ws={ws} itemId={item.id} count={item.versionCount} /> : null}
       </PanelSection>
     </>
   );

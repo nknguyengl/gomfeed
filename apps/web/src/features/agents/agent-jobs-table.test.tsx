@@ -31,7 +31,7 @@ describe('AgentJobsTable', () => {
     expect(rows()).toHaveLength(AGENT_JOBS.items.length);
     expect(lastJobCall(fetcher).get('sort')).toBe('createdAt.desc');
     const failed = rows().find((row) => row.textContent?.includes('Thất bại'));
-    expect(failed?.textContent).toContain('Cần đăng nhập lại');
+    expect(failed?.textContent).toContain('Cần đăng nhập lại mạng xã hội');
     await waitFor(() => expect(rows().find((row) => row.textContent?.includes('Thất bại'))?.textContent).toContain('mac-mini-02'));
   });
 

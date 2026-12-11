@@ -65,34 +65,46 @@ describe('AgentsTable', () => {
   it('hides Rotate and Revoke from a member who cannot manage agents', async () => {
     renderWithApp(<AgentsTable ws={WS} />, withPermissions(['workspace:read']));
     await findLoadedTable('Danh sách agent');
-    expect(screen.queryByRole('button', { name: /^Thu hồi/ })).toBeNull();
-    expect(screen.queryByRole('button', { name: /^Đổi khoá/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Tùy chọn nâng cao/ })).toBeNull();
+  });
+
+  it('keeps Rotate and Revoke folded under Advanced until it is opened', async () => {
+    const user = userEvent.setup();
+    renderWithApp(<AgentsTable ws={WS} />);
+    await findLoadedTable('Danh sách agent');
+    expect(screen.queryByRole('menuitem')).toBeNull();
+    const advanced = rowOf('mac-mini-01').getByRole('button', { name: 'Tùy chọn nâng cao cho mac-mini-01' });
+    expect(advanced.textContent).toBe('Nâng cao');
+
+    await user.click(advanced);
+    const menu = await screen.findByRole('menu');
+    expect(within(menu).getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Đổi khóa', 'Thu hồi']);
   });
 
   it('offers only Delete on a revoked agent, and Delete on no live one', async () => {
     renderWithApp(<AgentsTable ws={WS} />);
     await findLoadedTable('Danh sách agent');
-    expect(rowOf('old-thinkpad').getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Xoá old-thinkpad']);
-    expect(rowOf('mac-mini-01').queryByRole('button', { name: /^Xoá/ })).toBeNull();
+    expect(rowOf('old-thinkpad').getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Xóa old-thinkpad']);
+    expect(rowOf('mac-mini-01').queryByRole('button', { name: /^Xóa/ })).toBeNull();
   });
 
   it('hides Delete from a member who cannot manage agents', async () => {
     renderWithApp(<AgentsTable ws={WS} />, withPermissions(['workspace:read']));
     await findLoadedTable('Danh sách agent');
-    expect(screen.queryByRole('button', { name: /^Xoá/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Xóa/ })).toBeNull();
   });
 
   it('deletes a revoked agent after a confirmation that names the lost job history, and reads the lists again', async () => {
     const user = userEvent.setup();
     const fetcher = vi.fn<HubFetcher>(createFakeFetcher());
     renderWithApp(<AgentsTable ws={WS} />, { fetcher });
-    await user.click(await screen.findByRole('button', { name: 'Xoá old-thinkpad' }));
+    await user.click(await screen.findByRole('button', { name: 'Xóa old-thinkpad' }));
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog.textContent).toContain('lịch sử chạy việc');
     const reads = agentReads(fetcher).length;
-    await user.click(within(dialog).getByRole('button', { name: 'Xoá' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Xóa' }));
 
-    await waitFor(() => expect(toast).toHaveBeenCalledWith('Đã xoá old-thinkpad'));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith('Đã xóa old-thinkpad'));
     expect(fetcher.mock.calls.some(([path, init]) => path.endsWith(`/agents/${AGENT_ID.oldLaptop}`) && init?.method === 'DELETE')).toBe(true);
     await waitFor(() => expect(agentReads(fetcher).length).toBeGreaterThan(reads));
   });
@@ -110,19 +122,20 @@ describe('AgentsTable', () => {
           )
         : base(path, init);
     renderWithApp(<AgentsTable ws={WS} />, { fetcher });
-    await user.click(await screen.findByRole('button', { name: 'Xoá old-thinkpad' }));
+    await user.click(await screen.findByRole('button', { name: 'Xóa old-thinkpad' }));
     const dialog = await screen.findByRole('alertdialog');
-    await user.click(within(dialog).getByRole('button', { name: 'Xoá' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Xóa' }));
 
     expect(await within(dialog).findByText(/Hãy xử lý ở mục Tiếp cận/)).toBeTruthy();
-    expect(toast).not.toHaveBeenCalledWith('Đã xoá old-thinkpad');
+    expect(toast).not.toHaveBeenCalledWith('Đã xóa old-thinkpad');
   });
 
   it('revokes after a confirmation and reads the agents again', async () => {
     const user = userEvent.setup();
     const fetcher = vi.fn<HubFetcher>(createFakeFetcher());
     renderWithApp(<AgentsTable ws={WS} />, { fetcher });
-    await user.click(await screen.findByRole('button', { name: 'Thu hồi mac-mini-02' }));
+    await user.click(await screen.findByRole('button', { name: 'Tùy chọn nâng cao cho mac-mini-02' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Thu hồi' }));
     const dialog = await screen.findByRole('alertdialog');
     const reads = agentReads(fetcher).length;
     await user.click(within(dialog).getByRole('button', { name: 'Thu hồi' }));
@@ -135,8 +148,9 @@ describe('AgentsTable', () => {
   it('rotates the secret and says when it takes effect', async () => {
     const user = userEvent.setup();
     renderWithApp(<AgentsTable ws={WS} />);
-    await user.click(await screen.findByRole('button', { name: 'Đổi khoá mac-mini-01' }));
-    await waitFor(() => expect(toast).toHaveBeenCalledWith('mac-mini-01 sẽ đổi khoá ở lần hỏi việc tới'));
+    await user.click(await screen.findByRole('button', { name: 'Tùy chọn nâng cao cho mac-mini-01' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Đổi khóa' }));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith('mac-mini-01 sẽ đổi khóa ở lần hỏi việc tới'));
   });
 
   it('names the agent whose key could not be rotated', async () => {
@@ -147,8 +161,9 @@ describe('AgentsTable', () => {
         ? Promise.resolve(new Response(JSON.stringify({ error: { code: 'FORBIDDEN', message: 'Not allowed.' } }), { status: 403, headers: { 'content-type': 'application/json' } }))
         : base(path, init);
     renderWithApp(<AgentsTable ws={WS} />, { fetcher });
-    await user.click(await screen.findByRole('button', { name: 'Đổi khoá mac-mini-01' }));
-    expect((await screen.findByRole('alert')).textContent).toMatch(/^Không đổi khoá được cho mac-mini-01\. /);
+    await user.click(await screen.findByRole('button', { name: 'Tùy chọn nâng cao cho mac-mini-01' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Đổi khóa' }));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/^Không đổi khóa được cho mac-mini-01\. /);
   });
 
   describe('on a phone', () => {
@@ -172,8 +187,8 @@ describe('AgentsTable', () => {
       expect(card.getByText('0.8.2')).toBeTruthy();
       expect(card.getByText('Cũ')).toBeTruthy();
       expect(card.getByText(/^Lần cuối thấy/)).toBeTruthy();
-      expect(card.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Đổi khoá DESKTOP-SALES-7', 'Thu hồi DESKTOP-SALES-7']);
-      expect((await cardOf('old-thinkpad')).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Xoá old-thinkpad']);
+      expect(card.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Tùy chọn nâng cao cho DESKTOP-SALES-7']);
+      expect((await cardOf('old-thinkpad')).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Xóa old-thinkpad']);
     });
 
     it('leaves the actions off a card for a member who cannot manage agents', async () => {

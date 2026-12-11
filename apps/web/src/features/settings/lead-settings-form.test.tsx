@@ -27,7 +27,7 @@ const tagsOf = (name: string) => within(screen.getByRole('list', { name })).getA
 describe('LeadSettingsForm', () => {
   it('shows the saved keywords, threshold and the rule of a source', async () => {
     renderWithApp(<LeadSettingsForm ws={WS} />);
-    const keywords = await screen.findByRole('list', { name: 'Từ khoá' });
+    const keywords = await screen.findByRole('list', { name: 'Từ khóa' });
     expect(within(keywords).getAllByRole('listitem').map((item) => item.textContent)).toEqual(LEAD_SETTINGS.keywords);
     expect(screen.getByRole('spinbutton', { name: 'Điểm tối thiểu (0–1)' })).toHaveProperty('value', '0.6');
     await waitFor(() => expect(screen.getByRole('combobox', { name: 'Người nhận khách từ Nhóm tuyển dụng chính' }).textContent).toContain('Lê Quốc Huy'));
@@ -83,7 +83,7 @@ describe('LeadSettingsForm', () => {
     const user = userEvent.setup();
     const fetcher = recording();
     renderWithApp(<LeadSettingsForm ws={WS} />, { fetcher });
-    const keywords = await screen.findByRole('textbox', { name: 'Từ khoá' });
+    const keywords = await screen.findByRole('textbox', { name: 'Từ khóa' });
     await user.type(keywords, 'x{Enter}');
     expect(screen.queryByRole('button', { name: 'Bỏ x' })).toBeNull();
     await user.type(screen.getByRole('textbox', { name: 'Khu vực phục vụ' }), 'Hà Nội');
@@ -97,7 +97,7 @@ describe('LeadSettingsForm', () => {
     const user = userEvent.setup();
     const fetcher = recording();
     renderWithApp(<LeadSettingsForm ws={WS} />, { fetcher });
-    const keywords = await screen.findByRole('textbox', { name: 'Từ khoá' });
+    const keywords = await screen.findByRole('textbox', { name: 'Từ khóa' });
     await user.type(keywords, 'app bán hàng{Enter}');
     expect(puts(fetcher)).toEqual([]);
     expect(keywords).toHaveProperty('value', '');
@@ -117,8 +117,8 @@ describe('LeadSettingsForm', () => {
 
   it('shows the saved exclude keywords and how many recent posts each kept out', async () => {
     renderWithApp(<LeadSettingsForm ws={WS} />);
-    await screen.findByRole('list', { name: 'Từ khoá loại trừ' });
-    expect(tagsOf('Từ khoá loại trừ')).toEqual(LEAD_SETTINGS.excludeKeywords);
+    await screen.findByRole('list', { name: 'Từ khóa loại trừ' });
+    expect(tagsOf('Từ khóa loại trừ')).toEqual(LEAD_SETTINGS.excludeKeywords);
     const counts = await screen.findByRole('list', { name: 'Số bài bị loại trong 72 giờ qua' });
     // A word that kept nothing out is left out of the list.
     expect(within(counts).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['«tuyển dev»: 12 bài trong 72 giờ qua']);
@@ -146,11 +146,11 @@ describe('LeadSettingsForm', () => {
     const user = userEvent.setup();
     const fetcher = recording();
     renderWithApp(<LeadSettingsForm ws={WS} />, { fetcher });
-    const excludes = await screen.findByRole('textbox', { name: 'Từ khoá loại trừ' });
+    const excludes = await screen.findByRole('textbox', { name: 'Từ khóa loại trừ' });
     await screen.findByRole('list', { name: 'Số bài bị loại trong 72 giờ qua' });
     await user.type(excludes, 'bên em nhận{Enter}');
     await user.click(screen.getByRole('button', { name: 'Bỏ nhận làm app' }));
-    expect(tagsOf('Từ khoá loại trừ')).toEqual(['tuyển dev', 'bên em nhận']);
+    expect(tagsOf('Từ khóa loại trừ')).toEqual(['tuyển dev', 'bên em nhận']);
     // The counts are still those of the saved list.
     expect(screen.getByText('Số bài sẽ cập nhật sau khi lưu.')).toBeTruthy();
     expect(countReads(fetcher)).toBe(1);
@@ -169,7 +169,7 @@ describe('LeadSettingsForm', () => {
     );
     renderWithApp(<LeadSettingsForm ws={WS} />, { fetcher });
     expect(await screen.findByText('Không tải được số bài bị loại.')).toBeTruthy();
-    await user.type(screen.getByRole('textbox', { name: 'Từ khoá loại trừ' }), 'bên em nhận{Enter}');
+    await user.type(screen.getByRole('textbox', { name: 'Từ khóa loại trừ' }), 'bên em nhận{Enter}');
     await user.click(screen.getByRole('button', { name: 'Lưu cài đặt' }));
     await waitFor(() => expect(toast).toHaveBeenCalledWith('Đã lưu cài đặt khách tiềm năng'));
   });
@@ -177,8 +177,8 @@ describe('LeadSettingsForm', () => {
   it('is read only without lead:configure', async () => {
     renderWithApp(<LeadSettingsForm ws={WS} />, withPermissions(['workspace:read', 'lead:read']));
     // Tags show without remove buttons or a field to add one; the fieldset disables the rest.
-    expect(await screen.findByRole('list', { name: 'Từ khoá' })).toBeTruthy();
-    expect(screen.queryByRole('textbox', { name: 'Từ khoá' })).toBeNull();
+    expect(await screen.findByRole('list', { name: 'Từ khóa' })).toBeTruthy();
+    expect(screen.queryByRole('textbox', { name: 'Từ khóa' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Bỏ thuê dev' })).toBeNull();
     expect(screen.getByRole('textbox', { name: 'Khu vực phục vụ' }).matches(':disabled')).toBe(true);
     expect(screen.queryByRole('button', { name: 'Lưu cài đặt' })).toBeNull();
@@ -188,8 +188,8 @@ describe('LeadSettingsForm', () => {
   it('shows the exclude keywords but not the counts without lead:configure', async () => {
     const fetcher = recording();
     renderWithApp(<LeadSettingsForm ws={WS} />, { fetcher, ...withPermissions(['workspace:read', 'lead:read']) });
-    expect(await screen.findByRole('list', { name: 'Từ khoá loại trừ' })).toBeTruthy();
-    expect(screen.queryByRole('textbox', { name: 'Từ khoá loại trừ' })).toBeNull();
+    expect(await screen.findByRole('list', { name: 'Từ khóa loại trừ' })).toBeTruthy();
+    expect(screen.queryByRole('textbox', { name: 'Từ khóa loại trừ' })).toBeNull();
     expect(screen.queryByRole('list', { name: /Số bài bị loại/ })).toBeNull();
     expect(countReads(fetcher)).toBe(0);
   });

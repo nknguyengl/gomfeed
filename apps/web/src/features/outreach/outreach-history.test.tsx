@@ -35,8 +35,8 @@ describe('OutreachHistory', () => {
 
     const failed = OUTREACH_POSTS.find((post) => post.state === 'failed');
     if (!failed?.error) throw new Error('a failed attempt with an error');
-    const failedRow = within(rows().find((row) => within(row).queryByTitle(new RegExp(failed.error!.code))) as HTMLElement);
-    expect(failedRow.getByText('Thất bại')).toBeTruthy();
+    const failedRow = within(rows().find((row) => within(row).queryByText('Đăng lỗi')) as HTMLElement);
+    expect(failedRow.queryByTitle(new RegExp(failed.error.code))).toBeNull();
     expect(failedRow.queryByTitle(new RegExp(failed.error.message))).toBeNull();
     expect(failedRow.getByRole('link', { name: 'Khách tiềm năng' }).getAttribute('href')).toBe(`/w/${WS}/leads?lead=${failed.leadId}`);
 
@@ -60,12 +60,12 @@ describe('OutreachHistory', () => {
     renderWithApp(<OutreachHistory ws={WS} />, { fetcher, onUrlUpdate, searchParams: '?page=2&perPage=10' });
     await loaded();
     await user.click(columnFilter('Trạng thái'));
-    await user.click(await screen.findByRole('option', { name: 'Đã huỷ' }));
+    await user.click(await screen.findByRole('option', { name: 'Đã hủy' }));
     await waitFor(() => expect(lastUrl(onUrlUpdate).get('state')).toBe('cancelled'));
     expect(lastUrl(onUrlUpdate).has('page')).toBe(false);
     expect(await screen.findByText('Không có lần đăng nào khớp bộ lọc.')).toBeTruthy();
 
-    await user.click(await screen.findByRole('option', { name: 'Thất bại' }));
+    await user.click(await screen.findByRole('option', { name: 'Đăng lỗi' }));
     await waitFor(() => expect(lastOutreachCall(fetcher).get('state')).toBe('cancelled,failed'));
   });
 
@@ -100,7 +100,7 @@ describe('OutreachHistory', () => {
   it('names an account the URL points at that no longer exists', async () => {
     renderWithApp(<OutreachHistory ws={WS} />, { searchParams: `?accountId=${ACCOUNT_ID.xOps.replace(/.$/, 'f')}` });
     await screen.findByText('Không có lần đăng nào khớp bộ lọc.');
-    await waitFor(() => expect(columnFilter(/^Tài khoản/).textContent).toContain('Tài khoản đã xoá'));
+    await waitFor(() => expect(columnFilter(/^Tài khoản/).textContent).toContain('Tài khoản đã xóa'));
   });
 
   it('says nothing was posted yet in an empty workspace', async () => {

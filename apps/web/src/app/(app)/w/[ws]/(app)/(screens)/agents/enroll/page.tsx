@@ -11,7 +11,7 @@ import { requestOrigin } from '@/data/request-origin';
 import { membersQuery } from '@/data/queries';
 import { getQueryClient } from '@/data/server-query-client';
 import { requirePermission } from '@/data/session';
-import { EnrollPanel } from '@/features/agents/enroll-panel';
+import { EnrollAdvanced } from '@/features/agents/enroll-advanced';
 import { InstallPanel } from '@/features/agents/install-panel';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -33,15 +33,7 @@ export default async function EnrollAgentPage({ params }: PageProps<'/w/[ws]/age
         {/* The install guide is wider, for the pictures beside its steps; the rest keeps the form width. */}
         <div className="flex max-w-240 flex-col gap-4">
           {origin ? <InstallPanel origin={origin.origin} os={os} /> : null}
-          <section className="flex max-w-2xl flex-col gap-3" aria-labelledby="enroll-headless-title">
-            <div className="flex flex-col gap-1">
-              <h2 id="enroll-headless-title" className="text-h2 font-semibold tracking-tight">
-                {t('headlessTitle')}
-              </h2>
-              <p className="text-muted-foreground text-sm">{t('headlessDescription')}</p>
-            </div>
-            <EnrollPanel ws={ws} />
-          </section>
+          <EnrollAdvanced ws={ws} />
           <p className="max-w-2xl text-sm">
             <Link href={`/w/${ws}/agents`} className="font-medium underline-offset-4 hover:underline">
               {t('back')}

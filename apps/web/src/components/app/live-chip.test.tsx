@@ -9,7 +9,7 @@ describe('StreamChip', () => {
   it.each([
     ['live', 'Trực tiếp'],
     ['connecting', 'Đang kết nối'],
-    ['reconnecting', 'Đang nối lại'],
+    ['reconnecting', 'Đang kết nối lại'],
   ] as const)('says %s in words, not only by colour', (status, text) => {
     renderWithApp(<StreamChip status={status} />);
     const chip = screen.getByRole('status');

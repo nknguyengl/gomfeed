@@ -67,10 +67,21 @@ function splitKind(kind: Kind): [Channel, string] {
 
 const NO_ACCOUNT = '';
 
-/** The words of a refused field. */
+/** The words of a refused field; a choice names its options by their labels. */
 function useIssueText() {
   const t = useTranslations('sources.form.errors');
-  return (issue: DraftIssue | undefined) => (issue ? ('values' in issue ? t(issue.key, issue.values) : t(issue.key)) : undefined);
+  const optionLabel = useOptionLabel();
+  return (issue: DraftIssue | undefined) => {
+    if (!issue) return undefined;
+    if ('options' in issue) return t(issue.key, { options: issue.options.map(optionLabel).join(', ') });
+    return 'values' in issue ? t(issue.key, issue.values) : t(issue.key);
+  };
+}
+
+/** The label of a catalog option, like `recent` or `for-you`; an option without one shows as it is. */
+function useOptionLabel() {
+  const t = useTranslations('sources.form.option');
+  return (value: string) => (t.has(value as 'recent') ? t(value as 'recent') : value);
 }
 
 /** The label of a catalog param: the X `type` is its timeline, any other `type` an order. */
@@ -175,6 +186,7 @@ function AddSourceForm({ ws, via, accounts, onDone }: { ws: string; via: 'accoun
   const issue = useIssueText();
   const sourceName = useSourceName();
   const paramLabel = useParamLabel();
+  const optionLabel = useOptionLabel();
   const [draft, setDraft] = useState<SourceDraft>(() => (via === 'account' ? accountDraft() : draftFor(...splitKind(DEFAULT_KIND))));
   const [errors, setErrors] = useState<DraftErrors>({});
   const create = useMutation({
@@ -219,7 +231,7 @@ function AddSourceForm({ ws, via, accounts, onDone }: { ws: string; via: 'accoun
             param.type === 'enum' ? (
               <OptionSelect
                 id={control.id}
-                options={(param.options ?? []).map((value) => ({ value, label: value }))}
+                options={(param.options ?? []).map((value) => ({ value, label: optionLabel(value) }))}
                 value={draft.params[param.name] ?? ''}
                 onValueChange={(value) => update({ params: { ...draft.params, [param.name]: value } })}
                 className="w-full"

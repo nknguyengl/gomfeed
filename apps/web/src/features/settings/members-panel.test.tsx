@@ -146,16 +146,16 @@ describe('MembersPanel', () => {
     const user = userEvent.setup();
     org.cancelInvitation.mockResolvedValue({});
     renderWithApp(<MembersPanel ws={WS} />);
-    await user.click(await screen.findByRole('button', { name: 'Huỷ lời mời gửi mai@example.com' }));
+    await user.click(await screen.findByRole('button', { name: 'Hủy lời mời gửi mai@example.com' }));
     await waitFor(() => expect(org.cancelInvitation).toHaveBeenCalledWith(INVITATION_ROWS[0]?.id));
-    expect(toast).toHaveBeenCalledWith('Đã huỷ lời mời gửi mai@example.com');
+    expect(toast).toHaveBeenCalledWith('Đã hủy lời mời gửi mai@example.com');
   });
 
   it('spins the cancel button of the invitation being cancelled', async () => {
     const user = userEvent.setup();
     org.cancelInvitation.mockReturnValueOnce(new Promise(() => {}));
     renderWithApp(<MembersPanel ws={WS} />);
-    const name = 'Huỷ lời mời gửi mai@example.com';
+    const name = 'Hủy lời mời gửi mai@example.com';
     await user.click(await screen.findByRole('button', { name }));
     await waitFor(() => expect(screen.getByRole('button', { name }).getAttribute('aria-busy')).toBe('true'));
     expect(screen.getByRole('button', { name }).getAttribute('aria-disabled')).toBe('true');

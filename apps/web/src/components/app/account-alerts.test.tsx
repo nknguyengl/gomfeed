@@ -33,8 +33,8 @@ describe('AccountAlerts', () => {
     const user = userEvent.setup();
     renderWithApp(<AccountAlerts />);
     const region = screen.getByRole('region', { name: 'Cảnh báo tài khoản' });
-    expect(await within(region).findByText(/^sales-01 \(facebook\) bị khoá sau một checkpoint/)).toBeTruthy();
-    expect(within(region).getByText(/^Agent của một tài khoản đã ngoại tuyến 30 phút/)).toBeTruthy();
+    expect(await within(region).findByText(/^Mạng xã hội đang yêu cầu xác minh sales-01 \(facebook\)\. Gomfeed đã hủy các bình luận chờ đăng/)).toBeTruthy();
+    expect(within(region).getByText(/^Máy đăng bài cho một tài khoản đã mất kết nối 30 phút/)).toBeTruthy();
     expect(within(region).getAllByRole('link', { name: 'Tài khoản' })[0]?.getAttribute('href')).toBe(`/w/${TEST_WORKSPACE_ID}/accounts`);
     await user.click(within(region).getAllByRole('button', { name: 'Ẩn' })[0]!);
     expect(events.dismiss).toHaveBeenCalledWith(events.alerts[0]);

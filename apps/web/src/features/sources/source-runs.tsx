@@ -18,24 +18,24 @@ import { useSourceName } from '@/lib/source-display';
 import { RUN_OUTCOME_TONE } from '@/lib/status-tone';
 import { errorDetailsOf } from '@/lib/describe-error';
 
-/** A failed run as a pill with a short label; the sentence and the raw code are in its tooltip. */
+/** A failed run as a pill with a short label; the sentence is in its tooltip. */
 export function RunErrorBadge({ code }: { code: string }) {
-  const t = useTranslations('errors');
   const { short, text } = useErrorText()(code);
   return (
-    <span title={`${text} ${t('code', { code })}`}>
+    <span title={text}>
       <StatusBadge tone={RUN_OUTCOME_TONE.error}>{short}</StatusBadge>
     </span>
   );
 }
 
-/** A failed run in words: the short label on the pill, what to do beside it, the raw code only in the tooltip. */
+/** A failed run in words: the short label on the pill, what to do beside it, the raw code folded under "Details". */
 export function RunError({ code }: { code: string }) {
   const { text } = useErrorText()(code);
   return (
     <div className="flex flex-col items-start gap-1">
       <RunErrorBadge code={code} />
       <span className="text-xs">{text}</span>
+      <ErrorDetailsToggle details={{ code }} />
     </div>
   );
 }

@@ -10,9 +10,9 @@ function renderDialog(props: Partial<ConfirmDialogProps> = {}) {
   const onOpenChange = vi.fn<(open: boolean) => void>();
   const onConfirm = vi.fn<() => void>();
   renderWithApp(
-    <ConfirmDialog open onOpenChange={onOpenChange} onConfirm={onConfirm} title="Xoá nguồn" description="Nguồn này sẽ không được đọc nữa." confirmLabel="Xoá" {...props} />,
+    <ConfirmDialog open onOpenChange={onOpenChange} onConfirm={onConfirm} title="Xóa nguồn" description="Nguồn này sẽ không được đọc nữa." confirmLabel="Xóa" {...props} />,
   );
-  return { onOpenChange, onConfirm, dialog: screen.getByRole('alertdialog', { name: 'Xoá nguồn' }) };
+  return { onOpenChange, onConfirm, dialog: screen.getByRole('alertdialog', { name: 'Xóa nguồn' }) };
 }
 
 describe('ConfirmDialog', () => {
@@ -20,9 +20,9 @@ describe('ConfirmDialog', () => {
     const user = userEvent.setup();
     const { dialog, onConfirm, onOpenChange } = renderDialog();
     expect(within(dialog).getByText('Nguồn này sẽ không được đọc nữa.')).toBeTruthy();
-    await user.click(within(dialog).getByRole('button', { name: 'Xoá' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Xóa' }));
     expect(onConfirm).toHaveBeenCalledOnce();
-    await user.click(within(dialog).getByRole('button', { name: 'Huỷ' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Hủy' }));
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
@@ -46,11 +46,11 @@ describe('ConfirmDialog', () => {
   it('cannot be left or confirmed again while the action runs', async () => {
     const user = userEvent.setup();
     const { dialog, onConfirm, onOpenChange } = renderDialog({ pending: true });
-    const confirm = within(dialog).getByRole('button', { name: 'Xoá' });
+    const confirm = within(dialog).getByRole('button', { name: 'Xóa' });
     expect(confirm.getAttribute('aria-busy')).toBe('true');
     expect(confirm.getAttribute('aria-disabled')).toBe('true');
     await user.click(confirm);
-    expect(within(dialog).getByRole<HTMLButtonElement>('button', { name: 'Huỷ' }).disabled).toBe(true);
+    expect(within(dialog).getByRole<HTMLButtonElement>('button', { name: 'Hủy' }).disabled).toBe(true);
     await user.keyboard('{Escape}');
     expect(onOpenChange).not.toHaveBeenCalled();
     expect(onConfirm).not.toHaveBeenCalled();

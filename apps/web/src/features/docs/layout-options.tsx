@@ -32,7 +32,7 @@ export async function docsLayoutOptions(): Promise<BaseLayoutProps> {
       title: (
         <span className="inline-flex items-center gap-2 font-semibold" aria-label={t('home')}>
           <BrandMark className="size-6" />
-          Gom Feed
+          Gomfeed
         </span>
       ),
     },

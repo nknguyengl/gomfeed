@@ -20,7 +20,7 @@ const GENERAL_VI = 'Có lỗi xảy ra. Thử lại sau giây lát.';
 describe('useDescribeError', () => {
   it('tells a hub refusal in the reader language, without its code', () => {
     renderWithApp(<Describe error={new HubError(403, 'FORBIDDEN', 'role viewer lacks lead:write')} />);
-    expect(said()).toBe('Vai trò của bạn chưa được phép làm thao tác này. Nhờ chủ sở hữu không gian làm việc cấp quyền.');
+    expect(said()).toBe('Vai trò của bạn chưa được làm việc này. Nhờ chủ sở hữu hoặc quản trị viên cấp quyền.');
     expect(said()).not.toContain('(Mã:');
     expect(said()).not.toContain('FORBIDDEN');
   });
@@ -43,7 +43,7 @@ describe('useDescribeError', () => {
 
   it('tells a better-auth refusal it does not know by its status, like a hub error', () => {
     renderWithApp(<Describe error={new AuthError({ status: 403, code: 'SOMETHING_NEW', message: 'raw' }, 'failed')} />);
-    expect(said()).toBe('Vai trò của bạn chưa được phép làm thao tác này. Nhờ chủ sở hữu không gian làm việc cấp quyền.');
+    expect(said()).toBe('Vai trò của bạn chưa được làm việc này. Nhờ chủ sở hữu hoặc quản trị viên cấp quyền.');
   });
 
   it.each([

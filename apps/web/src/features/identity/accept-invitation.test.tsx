@@ -21,7 +21,7 @@ describe('AcceptInvitation', () => {
     invites.getInvitation.mockResolvedValueOnce(INVITATION);
     renderWithApp(<AcceptInvitation invitationId="inv-1" email="b@example.com" />);
     const body = await screen.findByText(/mời bạn vào/);
-    expect(body.textContent).toBe('owner@example.com mời bạn vào Acme với vai trò Vận hành.');
+    expect(body.textContent).toBe('owner@example.com mời bạn vào Acme với vai trò Nhân viên.');
     expect(screen.getByText('Đang đăng nhập bằng b@example.com.')).toBeTruthy();
   });
 

@@ -38,11 +38,14 @@ export interface SourceDraft {
   label: string;
 }
 
-/** Why a field was refused: a key under `sources.form.errors` and the values its message needs. */
+/**
+ * Why a field was refused: a key under `sources.form.errors` and the values its message needs. A
+ * choice keeps its raw options, which the sheet shows by their labels.
+ */
 export type DraftIssue =
   | { key: 'required' | 'wholeNumber' | 'chooseAccount' | 'invalid' }
   | { key: 'atLeast' | 'atMost' | 'tooLong'; values: { n: number } }
-  | { key: 'oneOf'; values: { options: string } };
+  | { key: 'oneOf'; options: readonly string[] };
 
 export type DraftField = 'action' | 'backend' | 'socialAccountId' | 'everyMinutes' | 'maxItems' | 'label' | `param.${string}`;
 export type DraftErrors = Partial<Record<DraftField, DraftIssue>>;
@@ -112,7 +115,7 @@ export function validateDraft(draft: SourceDraft, accounts: readonly SocialAccou
       continue;
     }
     if (value.length > PARAM_MAX) errors[`param.${p.name}`] = { key: 'tooLong', values: { n: PARAM_MAX } };
-    else if (p.type === 'enum' && !(p.options ?? []).includes(value)) errors[`param.${p.name}`] = { key: 'oneOf', values: { options: (p.options ?? []).join(', ') } };
+    else if (p.type === 'enum' && !(p.options ?? []).includes(value)) errors[`param.${p.name}`] = { key: 'oneOf', options: p.options ?? [] };
     else params[p.name] = value;
   }
   // An account source is read by the agent, which takes fewer params than a source stores.

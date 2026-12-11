@@ -53,7 +53,7 @@ describe('LlmSettings', () => {
     expect(form.getByLabelText('Mô hình')).toHaveProperty('value', DEFAULT_ANTHROPIC_MODEL);
 
     await user.type(form.getByLabelText('Tên'), 'Claude');
-    const key = form.getByLabelText('Khoá API');
+    const key = form.getByLabelText('Khóa API');
     await user.type(key, SECRET);
     await user.click(form.getByRole('button', { name: 'Thêm nhà cung cấp' }));
 
@@ -72,7 +72,7 @@ describe('LlmSettings', () => {
     await chooseOption(user, form.getByLabelText('Loại'), 'Anthropic');
     await user.type(form.getByLabelText('Tên'), 'Claude');
     await user.click(form.getByRole('button', { name: 'Thêm nhà cung cấp' }));
-    expect(form.getByText('Anthropic cần khoá API')).toBeTruthy();
+    expect(form.getByText('Anthropic cần khóa API')).toBeTruthy();
 
     await chooseOption(user, form.getByLabelText('Loại'), 'OpenAI-compatible');
     await user.clear(form.getByLabelText('Mô hình'));
@@ -121,13 +121,13 @@ describe('LlmSettings', () => {
     const user = userEvent.setup();
     const fetcher = recording();
     const { queryClient } = renderWithApp(<LlmSettings ws={WS} />, { fetcher });
-    await user.click(await screen.findByRole('button', { name: 'Khoá API của Anthropic' }));
+    await user.click(await screen.findByRole('button', { name: 'Khóa API của Anthropic' }));
     const dialog = within(await screen.findByRole('dialog'));
     expect(dialog.getByTestId('secret-status').textContent).toContain('••••k9Qz');
-    expect(dialog.queryByRole('button', { name: 'Xoá khoá' })).toBeNull();
-    await user.type(dialog.getByLabelText('Khoá API'), 'sk-new-key-9999');
+    expect(dialog.queryByRole('button', { name: 'Xóa khóa' })).toBeNull();
+    await user.type(dialog.getByLabelText('Khóa API'), 'sk-new-key-9999');
     await user.click(dialog.getByRole('button', { name: 'Thay' }));
-    await waitFor(() => expect(toast).toHaveBeenCalledWith('Đã lưu khoá của Anthropic'));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith('Đã lưu khóa của Anthropic'));
     expect(bodiesOf(fetcher, `/llm/providers/${LLM_PROVIDER_ID.anthropic}`, 'PATCH')).toEqual([{ apiKey: 'sk-new-key-9999' }]);
     await waitFor(() => expect(cacheText(queryClient)).not.toContain('sk-new-key-9999'));
   });
@@ -145,10 +145,10 @@ describe('LlmSettings', () => {
     expect(bodiesOf(fetcher, `/llm/providers/${LLM_PROVIDER_ID.ollama}`, 'PATCH')).toEqual([{ model: 'llama3.1:8b' }]);
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
 
-    await user.click(screen.getByRole('button', { name: 'Xoá Anthropic' }));
+    await user.click(screen.getByRole('button', { name: 'Xóa Anthropic' }));
     const remove = within(await screen.findByRole('alertdialog'));
-    await user.click(remove.getByRole('button', { name: 'Xoá' }));
-    await waitFor(() => expect(toast).toHaveBeenCalledWith('Đã xoá Anthropic'));
+    await user.click(remove.getByRole('button', { name: 'Xóa' }));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith('Đã xóa Anthropic'));
     expect(fetcher.mock.calls.some(([path, init]) => path.endsWith(`/llm/providers/${LLM_PROVIDER_ID.anthropic}`) && init?.method === 'DELETE')).toBe(true);
   });
 });
