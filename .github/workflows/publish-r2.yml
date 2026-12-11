@@ -34,6 +34,8 @@ on:
 permissions:
   contents: read
 
+# One run at a time, so two releases never race for latest/download/. GitHub keeps one run waiting:
+# a third one cancels the waiting one, so run a cancelled tag again by hand.
 concurrency:
   group: publish-r2
   cancel-in-progress: false
@@ -69,11 +71,15 @@ jobs:
           info="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease,tagName)"
           [ "$(jq -r .isDraft <<<"$info")" = false ] || { echo "::error::$TAG is still a draft; publish it first"; exit 1; }
           prerelease="$(jq -r .isPrerelease <<<"$info")"
-          # The newest stable agent release takes latest/download/.
+          # The newest stable agent release takes latest/download/ and the self-update index. A version
+          # with a suffix (1.2.0-beta.1) is never stable, ticked as a prerelease or not: sort -V would
+          # rank it above 1.2.0.
           newest="$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases --limit 200 \
-            --json tagName --jq '.[].tagName | select(test("^v[0-9]")) | ltrimstr("v")' | sort -V | tail -n 1)"
+            --json tagName --jq '.[].tagName | select(test("^v[0-9]+\\.[0-9]+\\.[0-9]+$")) | ltrimstr("v")' \
+            | sort -V | tail -n 1)"
           latest=false
-          [ "$kind" = agent ] && [ "$prerelease" = false ] && [ "$version" = "$newest" ] && latest=true
+          [ "$kind" = agent ] && [ "$prerelease" = false ] && [[ "$version" != *-* ]] && [ "$version" = "$newest" ] \
+            && latest=true
           {
             echo "kind=$kind"
             echo "version=$version"
@@ -159,7 +165,15 @@ jobs:
           RCLONE_CONFIG_R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           RCLONE_CONFIG_R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
           RELEASE_DEST: ${{ vars.RELEASE_DEST }}
-        run: packaging/agent/publish-release.sh "$RUNNER_TEMP/release-source"
+          LATEST: ${{ steps.meta.outputs.latest }}
+        # Only the newest stable release replaces index.json; any other leaves it and adds its archives.
+        run: |
+          set -euo pipefail
+          if [ "$LATEST" = true ]; then
+            packaging/agent/publish-release.sh "$RUNNER_TEMP/release-source"
+          else
+            packaging/agent/publish-release.sh --archives-only "$RUNNER_TEMP/release-source"
+          fi
 
       - name: update latest/download/
         if: steps.meta.outputs.latest == 'true'

@@ -28,14 +28,14 @@ The URL is permanent once a build carries it: a member's agent keeps asking that
 |---|---|---|
 | `download/<tag>/<file>` | every asset of the release `<tag>` (`v<version>` or `server-v<version>`) | a year, never replaced |
 | `latest/download/<file>` | the newest stable `v*` release's assets; `SHA256SUMS.txt` is uploaded last | 60 s |
-| `index.json`, `index.json.sig`, `<version>/` | the agent's self-update files, uploaded by `publish-release.sh` ([layout](#layout)) | as above |
+| `index.json`, `index.json.sig`, `<version>/` | the agent's self-update files, uploaded by `publish-release.sh` ([layout](#layout)); only the newest stable `v*` release replaces the index, any other adds its `<version>/` folder (`--archives-only`) | as above |
 | `server-releases.json` | the published `server-v*` releases (`tag_name`, `draft`, `prerelease`, `body`, `published_at`), shaped as GitHub's release list; the desktop app's update check reads it | 60 s |
 
 The install scripts, the web app's `/download/*` links and the desktop app read `download/` and `latest/download/` the way they read GitHub Releases; only the base URL differs. `GOMFEED_DOWNLOAD_URL` replaces the host, and `GOMFEED_RELEASES_API` replaces the address of the app's release list.
 
 The workflow runs in the `release` environment, which holds the bucket's key: the secrets `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_ENDPOINT` (`https://<account id>.r2.cloudflarestorage.com`), and the variable `RELEASE_DEST` (`r2:<bucket>`). Give that key object read and write on this bucket only. Only the upload steps see it.
 
-Run it by hand with a tag (**Actions → publish-r2 → Run workflow**) to copy a release again after a failed run, or to copy one whose publishing started no run: a release published by a workflow's own token starts none, and the `release` event reads the workflow file from the tagged commit, so a tag made before `publish-r2.yml` existed starts none either. Running it again is safe: files already there with the same content are skipped, and a different file under a published name is refused.
+Run it by hand with a tag (**Actions → publish-r2 → Run workflow**) to copy a release again after a failed run, or to copy one whose publishing started no run: a release published by a workflow's own token starts none, and the `release` event reads the workflow file from the tagged commit, so a tag made before `publish-r2.yml` existed starts none either. Running it again is safe: files already there with the same content are skipped, and a different file under a published name is refused. Runs wait for each other, and GitHub keeps only one waiting: when a third release is published meanwhile, the waiting run shows as cancelled, so run that tag again by hand. A version with a suffix (`1.2.0-beta.1`) is never stable here, whether or not its release is marked as a prerelease.
 
 The sections below are for a host of your own, or for repairing the bucket from a machine when Actions cannot run.
 
