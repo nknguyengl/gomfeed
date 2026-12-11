@@ -2,7 +2,7 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <!-- A menu bar app: no Dock icon, no app menu. -->
+  <!-- No Dock icon at launch: the app adds one while its window shows (src/window.rs). -->
   <key>LSUIElement</key>
   <true/>
 </dict>

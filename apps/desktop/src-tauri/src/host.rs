@@ -95,12 +95,14 @@ const SERVER_MIN: (f64, f64) = (900.0, 600.0);
 /// Space kept free around a window shrunk to a small screen (the menu bar, the Dock, the taskbar).
 const SCREEN_MARGIN: f64 = 48.0;
 
-/// Sizes the window for the role: the server's control center is large, centred on its screen. The
-/// role question and the member wizard keep the size of `tauri.conf.json`.
+/// Sizes the window for the role: the server's control center is large, centred on its screen, under a
+/// title bar it draws itself on macOS. The role question and the member wizard keep the size of
+/// `tauri.conf.json`.
 pub fn fit_window(handle: &AppHandle, role: Role) {
     if role != Role::Server {
         return;
     }
+    crate::window::fit_chrome(handle, true);
     let Some(window) = handle.get_webview_window("main") else {
         return;
     };
@@ -955,6 +957,8 @@ pub async fn delete_server_data(
         exclusive(&handle, &app, |sup, _| sup.delete_data())?;
         app.forget_role()
             .map_err(|e| ServerError::io("forget the role", e))?;
+        // The role question comes back under the system's title bar.
+        crate::window::fit_chrome(&handle, false);
         *app.server_size.lock().unwrap() = None;
         app.request_refresh(false);
         Ok(())

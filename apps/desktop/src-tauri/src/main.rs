@@ -16,11 +16,11 @@ mod server;
 mod state;
 mod tray;
 mod version;
+mod window;
 mod wizard;
 
 use app::App;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{Manager, RunEvent, WindowEvent};
 use tauri_plugin_autostart::MacosLauncher;
 
@@ -46,10 +46,14 @@ fn main() {
         return;
     }
     let started_for_tray = std::env::args().any(|a| a == TRAY_ARG);
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    // Tauri's default menu quits at once on Cmd+Q; this one closes the window like its red button.
+    #[cfg(target_os = "macos")]
+    let builder = builder.menu(window::app_menu);
+    builder
         // First, so a second launch only brings the wizard forward.
         .plugin(tauri_plugin_single_instance::init(|handle, _argv, _cwd| {
-            tray::show_wizard(handle)
+            window::show_main(handle)
         }))
         .plugin(tauri_plugin_autostart::init(
             MacosLauncher::LaunchAgent,
@@ -111,7 +115,14 @@ fn main() {
             host::check_llm_key,
             host::import_env_file,
         ])
+        .on_menu_event(|handle, event| {
+            if event.id() == window::MENU_CLOSE {
+                window::close_from_menu(handle);
+            }
+        })
         .setup(move |tauri_app| {
+            // No Dock icon until the window shows (`window::show_main`): the policy the app launches
+            // with, which would otherwise be a regular app's.
             #[cfg(target_os = "macos")]
             tauri_app.set_activation_policy(tauri::ActivationPolicy::Accessory);
             let handle = tauri_app.handle().clone();
@@ -128,7 +139,7 @@ fn main() {
 
             if !app.in_applications {
                 // Only the "move to Applications" screen; no tray, no start-at-login.
-                tray::show_wizard(&handle);
+                window::show_main(&handle);
                 return Ok(());
             }
             let prefs = app
@@ -154,25 +165,10 @@ fn main() {
             Ok(())
         })
         .on_window_event(|window, event| {
-            if let WindowEvent::CloseRequested { api, .. } = event {
-                let app = window.state::<Arc<App>>();
-                // Closing the window answers "turn posting on?" with no.
-                app.writes_confirm(true);
-                if app.in_applications {
-                    // Closing the wizard hides it; the tray stays.
-                    api.prevent_close();
-                    let keep_running = app
-                        .config_dir
-                        .as_deref()
-                        .map(prefs::Prefs::load)
-                        .unwrap_or_default()
-                        .keep_running;
-                    if app.is_server() && !keep_running {
-                        ask_to_quit(window.app_handle(), &app);
-                    } else {
-                        let _ = window.hide();
-                    }
-                }
+            if let WindowEvent::CloseRequested { api, .. } = event
+                && window::request_close(window.app_handle())
+            {
+                api.prevent_close();
             }
         })
         .build(context)
@@ -182,6 +178,9 @@ fn main() {
             RunEvent::ExitRequested {
                 code: None, api, ..
             } if handle.state::<Arc<App>>().in_applications => api.prevent_exit(),
+            // A click on the Dock icon while the window is minimized brings it back.
+            #[cfg(target_os = "macos")]
+            RunEvent::Reopen { .. } => window::show_main(handle),
             // The server stops with the app: web, hub, then Postgres.
             RunEvent::Exit => {
                 let app = handle.state::<Arc<App>>();
@@ -201,36 +200,6 @@ fn main() {
                 }
             }
             _ => {}
-        });
-}
-
-/// Set while the "quit and stop the server?" question is open, so a second close does not ask again.
-static ASKING_TO_QUIT: AtomicBool = AtomicBool::new(false);
-
-/// With "keep running" off, closing the server's window quits the app, and the server with it, once
-/// the person agrees: nobody else can open Gomfeed afterwards.
-fn ask_to_quit(handle: &tauri::AppHandle, app: &App) {
-    use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
-    if ASKING_TO_QUIT.swap(true, Ordering::SeqCst) {
-        return;
-    }
-    let t = |key: &str| app.strings.get(key);
-    let handle_for_answer = handle.clone();
-    handle
-        .dialog()
-        .message(t("server.quitOnClose.body"))
-        .title(t("server.quitOnClose.title"))
-        .kind(MessageDialogKind::Warning)
-        .buttons(MessageDialogButtons::OkCancelCustom(
-            t("server.quitOnClose.quit"),
-            t("server.quitOnClose.cancel"),
-        ))
-        .show(move |quit| {
-            ASKING_TO_QUIT.store(false, Ordering::SeqCst);
-            if quit {
-                // An exit with a code is not held back for the tray; `RunEvent::Exit` stops the server.
-                handle_for_answer.exit(0);
-            }
         });
 }
 

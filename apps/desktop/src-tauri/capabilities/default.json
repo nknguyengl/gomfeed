@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "The app's window: its own commands and listening to its progress events, nothing else.",
+  "description": "The app's window: its own commands, listening to its progress events, and moving the window by the server role's top strip, nothing else.",
   "windows": [
     "main"
   ],
@@ -61,6 +61,8 @@
     "allow-save-server-prefs",
     "allow-check-llm-key",
     "allow-import-env-file",
-    "core:window:allow-close"
+    "core:window:allow-close",
+    "core:window:allow-start-dragging",
+    "core:window:allow-internal-toggle-maximize"
   ]
 }

@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { type Action, asUiError, type Bridge, type FinishResult, type Step, type UiError, type WizardState } from './lib/bridge';
 import { fill, guessLang, STRINGS, StringsContext, type Strings } from './lib/i18n';
+import { isMac } from './lib/platform';
 import {
   type Busy,
   ChromeStep,
@@ -282,7 +283,13 @@ export function Wizard({ bridge, onBack }: { bridge: Bridge; onBack?: () => void
 
   return (
     <StringsContext.Provider value={s}>
-      <Frame headline={headline} subline={subline} loading={!state && !shownError} version={state?.appVersion ?? null}>
+      <Frame
+        headline={headline}
+        subline={subline}
+        loading={!state && !shownError}
+        version={state?.appVersion ?? null}
+        overlay={isMac() && onBack !== undefined}
+      >
           {step === 'moveToApplications' ? (
             <div className="mt-4 flex flex-col gap-4">
               <MovePicture />

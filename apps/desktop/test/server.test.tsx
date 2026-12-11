@@ -351,6 +351,49 @@ describe('the server on this computer', () => {
     expect(screen.queryByText(en.server.services.hub)).toBeNull();
   });
 
+  it('groups the tabs under their labels in the order the arrows walk them', async () => {
+    const { bridge } = fakeBridge({ screen: 'server' }, [server({})]);
+    render(<Root bridge={bridge} />);
+    const nav = await screen.findByRole('navigation', { name: en.control.navLabel });
+    const g = en.control.navGroups;
+    const n = en.control.nav;
+    const order = [g.server, n.status, n.env, n.accounts, g.maintenance, n.update, n.backup, g.remote, n.share].map(
+      (name) => within(nav).getByText(name, { selector: 'p, span' }),
+    );
+    for (let i = 1; i < order.length; i++) {
+      expect(order[i - 1]!.compareDocumentPosition(order[i]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+    await openTab('accounts');
+    const accounts = within(nav).getByRole('button', { name: n.accounts });
+    accounts.focus();
+    fireEvent.keyDown(accounts, { key: 'ArrowDown' });
+    const update = within(nav).getByRole('button', { name: n.update });
+    expect(document.activeElement).toBe(update);
+    expect(update.getAttribute('aria-current')).toBe('page');
+  });
+
+  it('moves the window by the strip above the sidebar and by the page head on macOS only', async () => {
+    const agent = vi.spyOn(navigator, 'userAgent', 'get');
+    try {
+      for (const [ua, mac] of [
+        ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15', true],
+        ['Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Edg/131.0', false],
+      ] as const) {
+        agent.mockReturnValue(ua);
+        const { bridge } = fakeBridge({ screen: 'server' }, [server({})]);
+        render(<Root bridge={bridge} />);
+        const nav = await screen.findByRole('navigation', { name: en.control.navLabel });
+        const strip = nav.parentElement!.querySelector(':scope > [data-tauri-drag-region]');
+        const head = screen.getByRole('heading', { level: 1 }).closest('header')!;
+        expect(strip !== null).toBe(mac);
+        expect(head.getAttribute('data-tauri-drag-region')).toBe(mac ? 'deep' : null);
+        cleanup();
+      }
+    } finally {
+      agent.mockRestore();
+    }
+  });
+
   it('marks the update tab while a newer version waits, and keeps the server running while it downloads', async () => {
     const { bridge } = fakeBridge({ screen: 'server' }, [
       server({ updateAvailable: '0.3.0', task: 'download', starting: true, step: { step: 'download', got: 1, total: 2 } }),

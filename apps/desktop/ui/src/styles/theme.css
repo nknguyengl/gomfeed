@@ -138,6 +138,8 @@
   --color-brand: var(--brand);
   --color-link: var(--link);
   --color-surface-raised: var(--surface-raised);
+  --color-brand-subtle: var(--brand-subtle);
+  --color-nav-selected: var(--nav-selected);
   --color-border-hover: var(--border-hover);
   /* Status tones: the DS foreground and its tint, for badges and alert icons. */
   --color-ok: var(--ok);

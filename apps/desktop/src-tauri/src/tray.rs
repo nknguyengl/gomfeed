@@ -5,6 +5,7 @@ use crate::cli::{AgentStatus, DaemonAction};
 use crate::server::Phase;
 use crate::server::remote::ShareStep;
 use crate::state::TrayState;
+use crate::window;
 use std::sync::Arc;
 use std::sync::mpsc;
 use std::time::Duration;
@@ -223,7 +224,7 @@ fn on_writes(handle: &AppHandle, app: Arc<App>) {
         });
     } else {
         app.ask_writes_confirm();
-        show_wizard(handle);
+        window::show_main(handle);
     }
 }
 
@@ -279,7 +280,7 @@ pub fn start_poll(handle: AppHandle, app: Arc<App>, started_for_tray: bool) {
     std::thread::spawn(move || {
         let first = refresh(&handle, &app, true);
         if !started_for_tray || first.is_some_and(wants_wizard) {
-            show_wizard(&handle);
+            window::show_main(&handle);
         }
         let mut polls = 0u32;
         loop {
@@ -296,21 +297,11 @@ pub fn start_poll(handle: AppHandle, app: Arc<App>, started_for_tray: bool) {
     });
 }
 
-pub fn show_wizard(handle: &AppHandle) {
-    if let Some(window) = handle.get_webview_window("main") {
-        let _ = window.show();
-        let _ = window.unminimize();
-        let _ = window.set_focus();
-        // The window re-reads the state each time it is shown.
-        let _ = tauri::Emitter::emit(&window, "wizard-shown", ());
-    }
-}
-
 fn on_menu(handle: &AppHandle, event: MenuEvent) {
     let app = handle.state::<Arc<App>>().inner().clone();
     let id = event.id().as_ref().to_string();
     match id.as_str() {
-        "status" | "wizard" => show_wizard(handle),
+        "status" | "wizard" => window::show_main(handle),
         "hub" => {
             if let Some(url) = app.open_address() {
                 app::open_url(&url);

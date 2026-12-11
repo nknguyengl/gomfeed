@@ -24,6 +24,9 @@
     "serverQuit": "Thoát (Gomfeed trên máy này dừng theo)",
     "shareLost": "chia sẻ qua internet đã ngắt"
   },
+  "menu": {
+    "close": "Đóng Gomfeed"
+  },
   "app": {
     "title": "Cài đặt Gomfeed",
     "subtitle": "Vài bước để Gomfeed chạy trên máy tính này.",
@@ -689,8 +692,12 @@
     }
   },
   "control": {
-    "title": "Trung tâm điều khiển",
     "navLabel": "Trung tâm điều khiển máy chủ",
+    "navGroups": {
+      "server": "Máy chủ",
+      "maintenance": "Bảo trì",
+      "remote": "Truy cập từ xa"
+    },
     "nav": {
       "status": "Trạng thái máy chủ",
       "env": "Biến môi trường",

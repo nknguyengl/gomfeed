@@ -1,6 +1,7 @@
 import { createContext, type ReactNode, useContext, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Toaster } from '@/components/ui/sonner';
+import { isMac } from '../lib/platform';
 import { Sidebar, type NavBadge, type Tab } from './sidebar';
 
 /** Where a tab's body puts what it shows outside its scrolling part: head actions, a save bar. */
@@ -25,13 +26,16 @@ export function TabFoot({ children }: { children: ReactNode }) {
   return el ? createPortal(children, el) : null;
 }
 
-/** A tab's title, what it is for, and its actions at the right. */
+/**
+ * A tab's title, what it is for, and its actions at the right. It starts at the window's top: on macOS
+ * it stands in for the title bar, so it moves the window, except by its buttons.
+ */
 export function PageHead(props: { title: string; body: string; actions?: ReactNode }) {
   const { setActions } = useContext(SlotsContext);
   return (
-    <header className="flex flex-wrap items-end justify-between gap-4 px-8 pt-6 pb-4">
+    <header data-tauri-drag-region={isMac() ? 'deep' : undefined} className="flex flex-wrap items-end justify-between gap-4 px-8 pt-9 pb-4">
       <div className="flex min-w-0 flex-col gap-1">
-        <h1 className="text-h1 font-medium tracking-[-0.01em]">{props.title}</h1>
+        <h1 className="text-xl/snug font-medium tracking-[-0.01em]">{props.title}</h1>
         <p className="max-w-[64ch] text-sm text-muted-foreground">{props.body}</p>
       </div>
       <div className="flex shrink-0 items-center gap-2">
@@ -61,7 +65,7 @@ export function ControlShell(props: {
   return (
     <SlotsContext.Provider value={{ actions, foot, setActions, setFoot }}>
       {/* One row the window's height: the toasts stay out of the grid, or they would take a second. */}
-      <div className="grid h-svh grid-cols-[232px_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] overflow-hidden bg-background">
+      <div className="grid h-svh grid-cols-[256px_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] overflow-hidden bg-background">
       <Sidebar tab={props.tab} onTab={props.onTab} status={props.status} badges={props.badges} version={props.version} data={props.data} />
       <main className="grid min-h-0 min-w-0 grid-rows-[auto_minmax(0,1fr)_auto]">
         {props.head}

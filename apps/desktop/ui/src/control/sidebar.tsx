@@ -1,7 +1,8 @@
 import { ActivityIcon, ArchiveIcon, GlobeIcon, KeyRoundIcon, type LucideIcon, RefreshCwIcon, UsersIcon } from 'lucide-react';
-import { type KeyboardEvent, type ReactNode, useRef } from 'react';
+import { Fragment, type KeyboardEvent, type ReactNode, useRef } from 'react';
 import { cn } from '@/lib/utils';
 import { useStrings } from '../lib/i18n';
+import { isMac } from '../lib/platform';
 import { Pill, type Tone } from '../steps';
 
 export const TABS = ['status', 'env', 'accounts', 'update', 'backup', 'share'] as const;
@@ -30,9 +31,18 @@ export function Logo({ className = 'size-[26px]' }: { className?: string }) {
   );
 }
 
+/** The tabs in the sidebar's groups, in the order of `TABS`, so the arrows walk them as shown. */
+const NAV_GROUPS: { label: 'server' | 'maintenance' | 'remote'; tabs: Tab[] }[] = [
+  { label: 'server', tabs: ['status', 'env', 'accounts'] },
+  { label: 'maintenance', tabs: ['update', 'backup'] },
+  { label: 'remote', tabs: ['share'] },
+];
+
 /**
- * The control center's left column: the app's name and the server's state, one entry per tab, and the
- * version and the data kept at its foot. Up and down arrows move between the tabs.
+ * The control center's left column: a panel inset from the window's edge with the app's name and the
+ * server's state, the tabs in their groups, and the version and the data kept at its foot. On macOS
+ * the strip above the panel holds the window's traffic lights and moves the window. Up and down
+ * arrows move between the tabs.
  */
 export function Sidebar(props: {
   tab: Tab;
@@ -44,6 +54,7 @@ export function Sidebar(props: {
 }) {
   const s = useStrings().control;
   const items = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({});
+  const mac = isMac();
 
   const onKey = (e: KeyboardEvent, at: Tab) => {
     const step = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
@@ -54,60 +65,75 @@ export function Sidebar(props: {
     items.current[next]?.focus();
   };
 
-  return (
-    <nav aria-label={s.navLabel} className="flex min-h-0 flex-col gap-1 border-r border-subtle bg-surface-raised px-3 py-4">
-      <div className="flex flex-col gap-2 px-2 pt-1 pb-3">
-        <div className="flex items-center gap-2.5 text-h2 font-semibold">
-          <Logo />
-          Gomfeed
-        </div>
-        <div aria-live="polite">{props.status}</div>
-      </div>
-      <p className="px-2 pt-2 pb-1.5 text-xs text-subtle">{s.title}</p>
-      {TABS.map((tab) => {
-        const Icon = ICONS[tab];
-        const badge = props.badges[tab];
-        const current = props.tab === tab;
-        return (
-          <button
-            key={tab}
-            ref={(el) => {
-              items.current[tab] = el;
-            }}
-            type="button"
-            aria-current={current ? 'page' : undefined}
-            tabIndex={current ? 0 : -1}
-            onClick={() => props.onTab(tab)}
-            onKeyDown={(e) => onKey(e, tab)}
-            className={cn(
-              'flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-sidebar-foreground transition-colors duration-150 ease-(--ease) outline-none hover:bg-accent hover:text-foreground focus-visible:focus-mark-inset',
-              current && 'bg-card font-medium text-foreground shadow-card hover:bg-card',
-            )}
-          >
-            <Icon className="size-4 shrink-0" aria-hidden />
-            <span className="min-w-0 flex-1 truncate">{s.nav[tab]}</span>
-            {/* A space, so the name reads "Sharing On", not "SharingOn"; the flex row ignores it. */}
-            {badge && ' '}
-            {badge && (
-              <Pill tone={badge.tone} dot={false}>
-                {badge.text}
-              </Pill>
-            )}
-          </button>
-        );
-      })}
-      <dl className="mt-auto flex flex-col gap-2.5 border-t border-subtle px-2 pt-3 text-xs text-muted-foreground">
-        <div className="flex justify-between gap-2">
-          <dt>{s.foot.version}</dt>
-          <dd className="font-mono tabular-nums">{props.version}</dd>
-        </div>
-        {props.data && (
-          <div className="flex justify-between gap-2">
-            <dt>{s.foot.data}</dt>
-            <dd className="tabular-nums">{props.data}</dd>
-          </div>
+  const item = (tab: Tab) => {
+    const Icon = ICONS[tab];
+    const badge = props.badges[tab];
+    const current = props.tab === tab;
+    return (
+      <button
+        key={tab}
+        ref={(el) => {
+          items.current[tab] = el;
+        }}
+        type="button"
+        aria-current={current ? 'page' : undefined}
+        tabIndex={current ? 0 : -1}
+        onClick={() => props.onTab(tab)}
+        onKeyDown={(e) => onKey(e, tab)}
+        className={cn(
+          'flex h-9 w-full shrink-0 items-center gap-2.5 rounded-md px-2.5 text-left text-sidebar-foreground transition-colors duration-150 ease-(--ease) outline-none hover:bg-brand-subtle hover:text-foreground focus-visible:focus-mark-inset',
+          current && 'bg-nav-selected font-medium text-foreground hover:bg-nav-selected',
         )}
-      </dl>
-    </nav>
+      >
+        <Icon className="size-4 shrink-0" aria-hidden />
+        <span className="min-w-0 flex-1 truncate">{s.nav[tab]}</span>
+        {/* A space, so the name reads "Sharing On", not "SharingOn"; the flex row ignores it. */}
+        {badge && ' '}
+        {badge && (
+          <Pill tone={badge.tone} dot={false}>
+            {badge.text}
+          </Pill>
+        )}
+      </button>
+    );
+  };
+
+  return (
+    <div className={cn('flex min-h-0 flex-col pb-3 pl-3', !mac && 'pt-3')}>
+      {/* The window's title bar on macOS: the traffic lights sit here, and it moves the window. */}
+      {mac && <div data-tauri-drag-region className="h-11 shrink-0" />}
+      <nav
+        aria-label={s.navLabel}
+        className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto rounded-lg bg-surface-raised px-2.5 py-3 shadow-[inset_0_0_0_1px_var(--border-subtle)]"
+      >
+        <div className="flex items-center gap-3 px-2 pt-1.5 pb-3.5">
+          <Logo className="size-9" />
+          <div className="flex min-w-0 flex-col items-start gap-1">
+            <span className="text-h2 leading-[1.2] font-semibold">Gomfeed</span>
+            <div aria-live="polite">{props.status}</div>
+          </div>
+        </div>
+        {NAV_GROUPS.map((group) => (
+          <Fragment key={group.label}>
+            <p role="presentation" className="px-2.5 pt-3.5 pb-1.5 text-xs text-subtle">
+              {s.navGroups[group.label]}
+            </p>
+            {group.tabs.map(item)}
+          </Fragment>
+        ))}
+        <dl className="mt-auto flex flex-col gap-2 border-t border-subtle px-2 pt-3 pb-1 text-xs text-muted-foreground">
+          <div className="flex justify-between gap-2">
+            <dt>{s.foot.version}</dt>
+            <dd className="font-mono tabular-nums">{props.version}</dd>
+          </div>
+          {props.data && (
+            <div className="flex justify-between gap-2">
+              <dt>{s.foot.data}</dt>
+              <dd className="tabular-nums">{props.data}</dd>
+            </div>
+          )}
+        </dl>
+      </nav>
+    </div>
   );
 }

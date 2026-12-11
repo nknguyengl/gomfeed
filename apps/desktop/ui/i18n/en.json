@@ -24,6 +24,9 @@
     "serverQuit": "Quit (Gomfeed on this computer stops too)",
     "shareLost": "sharing on the internet stopped"
   },
+  "menu": {
+    "close": "Close Gomfeed"
+  },
   "app": {
     "title": "Set up Gomfeed",
     "subtitle": "A few steps to get Gomfeed running on this computer.",
@@ -689,8 +692,12 @@
     }
   },
   "control": {
-    "title": "Control center",
     "navLabel": "Server control center",
+    "navGroups": {
+      "server": "Server",
+      "maintenance": "Maintenance",
+      "remote": "Remote access"
+    },
     "nav": {
       "status": "Server status",
       "env": "Environment",

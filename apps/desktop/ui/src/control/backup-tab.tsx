@@ -32,6 +32,7 @@ import {
   type UiError,
 } from '../lib/bridge';
 import { fill, type Strings, useStrings } from '../lib/i18n';
+import { isWindows } from '../lib/platform';
 import { ErrorPanel, Pill, type Tone } from '../steps';
 import { DockerCard } from './docker-card';
 import { RestoreDialog } from './restore-dialog';
@@ -78,7 +79,7 @@ function changes(saved: Draft, draft: Draft): number {
 const draftOf = (s: BackupSettings): Draft => ({ schedule: s.schedule, keep: s.keep, withConfig: s.withConfig });
 
 /** The file manager's name on this computer. */
-const revealLabel = (b: Strings['server']['backup']) => (navigator.userAgent.includes('Windows') ? b.revealWindows : b.revealMac);
+const revealLabel = (b: Strings['server']['backup']) => (isWindows() ? b.revealWindows : b.revealMac);
 
 /** What a restore says once done: the keys that no longer read are the one thing left to fix. */
 function sayRestored(b: Strings['server']['backup'], restored: Restored, done: string) {

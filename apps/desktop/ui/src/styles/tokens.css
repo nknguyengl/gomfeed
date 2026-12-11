@@ -40,6 +40,8 @@
   --brand-subtle: rgb(28 26 23 / 0.05);
   --brand-ring: rgb(28 26 23 / 0.18);
   --link: var(--brand);
+  /* The selected entry of a sidebar on --surface-raised: an ink tint that stays visible on it. */
+  --nav-selected: rgb(28 26 23 / 0.09);
 
   /* Status tones: foreground on a tinted background, always next to a word */
   --ok: #166534;
@@ -109,6 +111,7 @@
   --brand-subtle: rgb(243 240 235 / 0.08);
   --brand-ring: rgb(243 240 235 / 0.3);
   --link: var(--brand);
+  --nav-selected: rgb(243 240 235 / 0.13);
 
   --ok: #4ade80;
   --ok-bg: rgb(74 222 128 / 0.15);

@@ -29,10 +29,22 @@ export function Buttons({ children }: { children: ReactNode }) {
   return <div className="flex flex-wrap items-center gap-2">{children}</div>;
 }
 
-/** The window's page: a headline and the line under it, the content, and the app's version at the foot. */
-export function Frame(props: { headline: string; subline: string; loading: boolean; version: string | null; children?: ReactNode }) {
+/**
+ * The window's page: a headline and the line under it, the content, and the app's version at the foot.
+ * `overlay` is for a page shown under the server window's see-through title bar on macOS: a strip
+ * clear of the window buttons, by which the window moves.
+ */
+export function Frame(props: {
+  headline: string;
+  subline: string;
+  loading: boolean;
+  version: string | null;
+  overlay?: boolean;
+  children?: ReactNode;
+}) {
   return (
     <main className="flex h-svh flex-col overflow-hidden bg-background">
+      {props.overlay && <div data-tauri-drag-region className="h-8 flex-none" />}
       <div className="flex min-h-0 flex-1 flex-col px-7 pt-5">
         <header className="min-h-[58px] flex-none" aria-live="polite">
           <h1 className="flex items-center gap-2.5 text-h1 font-semibold tracking-tight text-balance tabular-nums">
