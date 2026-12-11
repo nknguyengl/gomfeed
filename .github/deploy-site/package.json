@@ -1,0 +1,8 @@
+{
+  "name": "gomfeed-site-deploy",
+  "private": true,
+  "description": "The wrangler that deploy-site.yml runs, pinned with its whole tree in package-lock.json; outside the pnpm workspace so no other job installs it",
+  "devDependencies": {
+    "wrangler": "4.173.1"
+  }
+}

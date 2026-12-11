@@ -41,9 +41,14 @@ pnpm --filter site test:out   # every link in out/ must be a file the site serve
 - the guides;
 - the install scripts.
 
-It can also be run by hand. It tests, builds, checks the links, then runs `wrangler deploy` with [`apps/site/wrangler.jsonc`](../apps/site/wrangler.jsonc). The CI `site` job runs the same checks on every push.
+It can also be run by hand from `main`. It has two jobs:
 
-The workflow reads `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` from the `site` environment of the GitHub repository. The token needs two permissions:
+- `build` installs the workspace, tests, exports the site and checks its links, with no secret;
+- `deploy` receives only the exported files, and runs `wrangler deploy` with [`apps/site/wrangler.jsonc`](../apps/site/wrangler.jsonc). It uses the wrangler pinned in [`.github/deploy-site/package-lock.json`](../.github/deploy-site/package-lock.json), so the token never runs next to the workspace's dependencies.
+
+The CI `site` job runs the same checks on every push.
+
+The deploy job reads `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` from the `site` environment of the GitHub repository, which deploys from `main` only. The token needs two permissions:
 
 - Account · Workers Scripts · Edit;
 - Zone gomfeed.com · Workers Routes · Edit.
