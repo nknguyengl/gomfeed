@@ -213,7 +213,12 @@ fn parse_text(text: &str, source: Source, modified: i64) -> Vec<Line> {
             })
         })
         .collect();
-    let first = resolved.iter().flatten().next().copied().unwrap_or(modified);
+    let first = resolved
+        .iter()
+        .flatten()
+        .next()
+        .copied()
+        .unwrap_or(modified);
     let mut last = first;
     parsed
         .into_iter()
@@ -352,9 +357,15 @@ fn supervisor_level(text: &str) -> Level {
         .any(|w| t.contains(w))
     {
         Level::Error
-    } else if ["restarting it", "starting it again", "not running", "stopped answering", "ended"]
-        .iter()
-        .any(|w| t.contains(w))
+    } else if [
+        "restarting it",
+        "starting it again",
+        "not running",
+        "stopped answering",
+        "ended",
+    ]
+    .iter()
+    .any(|w| t.contains(w))
     {
         Level::Warn
     } else {
@@ -667,14 +678,23 @@ mod tests {
                 "calling with sk-proj-AbCdEf0123456789xyz now",
                 "sk-proj-AbCdEf0123456789xyz",
             ),
-            ("resend key re_9xYzAbCdEf12345678 rejected", "re_9xYzAbCdEf12345678"),
-            ("Authorization: Bearer abc.def.ghijklmnop", "abc.def.ghijklmnop"),
+            (
+                "resend key re_9xYzAbCdEf12345678 rejected",
+                "re_9xYzAbCdEf12345678",
+            ),
+            (
+                "Authorization: Bearer abc.def.ghijklmnop",
+                "abc.def.ghijklmnop",
+            ),
             (
                 "postgres://gomfeed_app:s3cretPassw0rd@127.0.0.1:5432/db",
                 "s3cretPassw0rd",
             ),
             (r#"{"apiKey":"zzzzzzzzzzzz"}"#, "zzzzzzzzzzzz"),
-            ("HUB_KEK=0123456789abcdefdeadbeef", "0123456789abcdefdeadbeef"),
+            (
+                "HUB_KEK=0123456789abcdefdeadbeef",
+                "0123456789abcdefdeadbeef",
+            ),
             ("auth password=hunter2hunter2 ok", "hunter2hunter2"),
         ];
         for (line, secret) in cases {

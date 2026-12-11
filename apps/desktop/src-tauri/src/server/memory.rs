@@ -142,7 +142,10 @@ mod tests {
                 pid: me,
                 tree: false,
             },
-            Probe { pid: me, tree: true },
+            Probe {
+                pid: me,
+                tree: true,
+            },
             Probe {
                 pid: u32::MAX - 7,
                 tree: false,

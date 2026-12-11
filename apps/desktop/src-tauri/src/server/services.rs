@@ -186,7 +186,11 @@ pub fn hub_env(
 
 /// Lets the hub take calls from one more origin, such as the web app's address on the local network.
 pub fn trust_origin(env: &mut Env, origin: &str) {
-    match env.iter_mut().rev().find(|(k, _)| k == "HUB_TRUSTED_ORIGINS") {
+    match env
+        .iter_mut()
+        .rev()
+        .find(|(k, _)| k == "HUB_TRUSTED_ORIGINS")
+    {
         Some((_, v)) => {
             let mut list = v.clone();
             list.push(",");
@@ -413,7 +417,15 @@ mod tests {
         let paths = Paths::new("/data");
         let s = secrets();
         let origin = "http://127.0.0.1:4000";
-        let mut hub = hub_env(&layout, &paths, &s, &Integrations::default(), 5555, origin, None);
+        let mut hub = hub_env(
+            &layout,
+            &paths,
+            &s,
+            &Integrations::default(),
+            5555,
+            origin,
+            None,
+        );
         assert_eq!(lookup(&hub, "HUB_TRUSTED_ORIGINS"), Some(origin));
         trust_origin(&mut hub, "http://192.168.1.20:4000");
         assert_eq!(

@@ -60,7 +60,10 @@ impl RotatingLog {
     /// Appends one line. Errors are dropped: a full disk must not stop the service it logs.
     pub fn line(&mut self, text: &str) {
         let text = if self.stamped {
-            format!("{} {text}", super::logs::utc_stamp(std::time::SystemTime::now()))
+            format!(
+                "{} {text}",
+                super::logs::utc_stamp(std::time::SystemTime::now())
+            )
         } else {
             text.to_string()
         };
