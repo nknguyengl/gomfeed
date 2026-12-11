@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { hourIn, nextReadOpening, readRefusal, withinHours } from '../../src/modules/accounts/domain/account-rules.ts';
 import { redditFeedUrl, rsshubPathOf, withLimit } from '../../src/modules/collect/domain/rsshub-routes.ts';
-import { canonicalParams, checkSourceSpec, EMPTY_STREAK_THRESHOLD, isEdit, memberReadMessage, planNextRun } from '../../src/modules/collect/domain/source-rules.ts';
+import {
+  canonicalParams,
+  checkSourceSpec,
+  EMPTY_STREAK_THRESHOLD,
+  emptyStreakWarning,
+  isEdit,
+  memberReadMessage,
+  planNextRun,
+  runWarningsOf,
+} from '../../src/modules/collect/domain/source-rules.ts';
 
 describe('source spec', () => {
   it('normalizes params: trimmed, defaults filled, empty optional ones dropped', () => {
@@ -87,6 +96,26 @@ describe('planNextRun', () => {
     expect(plan).toMatchObject({ emptyCount: EMPTY_STREAK_THRESHOLD, emptyStreak: true });
     expect(planNextRun({ everyMinutes: 60, failCount: 0, emptyCount: 0 }, { ...run, hadItemsBefore: false }, at).emptyCount).toBe(0);
     expect(planNextRun({ everyMinutes: 60, failCount: 0, emptyCount: 5 }, { ...run, fetched: 1 }, at).emptyCount).toBe(0);
+  });
+});
+
+describe('run warnings', () => {
+  it('an empty streak is a code with the count, never a sentence', () => {
+    expect(emptyStreakWarning(4)).toEqual({ code: 'EMPTY_STREAK', n: 4 });
+  });
+
+  it('turns warnings stored as sentences into codes and keeps other sentences as they are', () => {
+    expect(
+      runWarningsOf([
+        'EMPTY_STREAK: 3 empty runs in a row, the route or page layout may have changed',
+        'skipped item without id: https://example.com/a',
+        'EMPTY_STREAK',
+        'skipped item without id: ',
+        '2 bài không có ngày đăng',
+      ]),
+    ).toEqual([{ code: 'SKIPPED_ITEMS', n: 2 }, { code: 'EMPTY_STREAK', n: 3 }, { code: 'EMPTY_STREAK' }, '2 bài không có ngày đăng']);
+    expect(runWarningsOf([])).toEqual([]);
+    expect(runWarningsOf(['EMPTY_STREAKS are rare'])).toEqual(['EMPTY_STREAKS are rare']);
   });
 });
 

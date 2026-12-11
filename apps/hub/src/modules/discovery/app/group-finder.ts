@@ -157,7 +157,7 @@ export class GroupFinder implements GroupSearchRunner {
           break;
         }
         this.logger.warn({ engine: engine.name, code: answer.code, message: answer.message }, 'discovery: search failed');
-        if (answer.code === 'BLOCKED') usable = usable.filter((e) => e !== engine);
+        if (answer.code === 'RATE_LIMITED') usable = usable.filter((e) => e !== engine);
         if (requests >= budget) break;
       }
       if (usable.length === 0) {

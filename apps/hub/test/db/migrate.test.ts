@@ -6,7 +6,7 @@ import { sql } from 'drizzle-orm';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { BackfillError, runBackfill } from '../../src/platform/db/migrate-data.ts';
-import { DEFAULT_CUSTOM_FOLDER, NewerDatabaseError, runMigrations } from '../../src/platform/db/migrate.ts';
+import { DEFAULT_CUSTOM_FOLDER, DEFAULT_MIGRATIONS_FOLDER, NewerDatabaseError, runMigrations } from '../../src/platform/db/migrate.ts';
 import { createSystemDb } from '../../src/platform/db/with-system.ts';
 import {
   bootstrapRoles,
@@ -18,6 +18,7 @@ import {
 } from './helpers.ts';
 
 const RACE_DB = 'hub_migrate_race';
+const CODES_DB = 'hub_migrate_codes';
 
 let su: pg.Client;
 let systemPool: pg.Pool;
@@ -140,6 +141,105 @@ describe('hub migrate', () => {
     });
     const data = await dumpData(inject('containerId'), dumps[0]!);
     expect(data).toContain(workspace);
+  });
+});
+
+describe('error codes migration', () => {
+  /** A copy of the migrations up to (not including) `tag`, as a database still on that release has them. */
+  async function migrationsBefore(tag: string): Promise<string> {
+    const folder = path.join(scratch, `before-${tag}`);
+    await cp(DEFAULT_MIGRATIONS_FOLDER, folder, { recursive: true });
+    const journalFile = path.join(folder, 'meta', '_journal.json');
+    const journal = JSON.parse(await readFile(journalFile, 'utf8')) as { entries: { idx: number; tag: string }[] };
+    const cut = journal.entries.findIndex((entry) => entry.tag === tag);
+    expect(cut).toBeGreaterThan(0);
+    for (const entry of journal.entries.slice(cut)) await rm(path.join(folder, `${entry.tag}.sql`));
+    await writeFile(journalFile, JSON.stringify({ ...journal, entries: journal.entries.slice(0, cut) }));
+    return folder;
+  }
+
+  it('turns stored warning sentences and search failures into codes across workspaces, with FORCE RLS kept', async () => {
+    await su.query(`drop database if exists ${CODES_DB}`);
+    await su.query(`create database ${CODES_DB}`);
+    const superUrl = new URL(inject('superUrl'));
+    superUrl.pathname = `/${CODES_DB}`;
+    await bootstrapRoles(superUrl.toString());
+    const ownerUrl = withCredentials(inject('superUrl'), 'hub_owner', TEST_PASSWORDS.hub_owner, CODES_DB);
+    const dumps: string[] = [];
+    const backup = containerBackup(inject('containerId'), dumps);
+    await runMigrations({ connectionString: ownerUrl, backupDir: scratch, backup, migrationsFolder: await migrationsBefore('0002_error_codes') });
+
+    const db = new pg.Client({ connectionString: superUrl.toString() });
+    await db.connect();
+    try {
+      const legacy = [
+        ['EMPTY_STREAK: 4 empty runs in a row, the route or page layout may have changed'],
+        ['skipped item without id: https://example.com/a', 'skipped item without id: ', '2 bài không có ngày đăng'],
+        ['EMPTY_STREAK'],
+        [],
+      ];
+      const runIds: string[] = [];
+      for (const [i, warnings] of legacy.entries()) {
+        // Each run in its own workspace: the owner sees none of them under FORCE RLS.
+        const workspace = randomUUID();
+        await db.query(`insert into organization (id, name, slug, created_at) values ($1, $2, $3, now())`, [workspace, `Codes ${i}`, `codes-${workspace}`]);
+        const { rows: source } = await db.query<{ id: string }>(
+          `insert into sources (workspace_id, channel, action, backend, every_minutes) values ($1, 'facebook', 'group', 'public', 60) returning id`,
+          [workspace],
+        );
+        const { rows: run } = await db.query<{ id: string }>(`insert into runs (workspace_id, source_id, warnings) values ($1, $2, $3) returning id`, [
+          workspace,
+          source[0]!.id,
+          JSON.stringify(warnings),
+        ]);
+        runIds.push(run[0]!.id);
+      }
+      const { rows: industry } = await db.query<{ id: string }>(
+        `insert into industries (name_vi, name_en, lead_definition, score_criteria, default_keywords, default_service_profile)
+         values ('Ngành', 'Industry', 'x', '{}', '{}', '{}') returning id`,
+      );
+      for (const code of ['BLOCKED', 'OFF_TARGET', 'FAILED', null]) {
+        await db.query(`insert into group_searches (industry_id, query, engine, ok, result_count, error_code) values ($1, $2, 'bing', $3, 0, $4)`, [
+          industry[0]!.id,
+          `q ${code}`,
+          code === null,
+          code,
+        ]);
+      }
+
+      const applied = await runMigrations({ connectionString: ownerUrl, backupDir: scratch, backup });
+      expect(applied.appliedMigrations).toHaveLength(1);
+      expect(dumps).toHaveLength(2);
+
+      const { rows: runs } = await db.query<{ id: string; warnings: unknown }>(`select id, warnings from runs`);
+      const warningsOf = new Map(runs.map((run) => [run.id, run.warnings]));
+      expect(runIds.map((id) => warningsOf.get(id))).toEqual([
+        [{ code: 'EMPTY_STREAK', n: 4 }],
+        [{ code: 'SKIPPED_ITEMS', n: 2 }, '2 bài không có ngày đăng'],
+        [{ code: 'EMPTY_STREAK' }],
+        [],
+      ]);
+      const { rows: searches } = await db.query<{ query: string; error_code: string | null }>(`select query, error_code from group_searches order by query collate "C"`);
+      expect(searches).toEqual([
+        { query: 'q BLOCKED', error_code: 'RATE_LIMITED' },
+        { query: 'q FAILED', error_code: 'UPSTREAM_BROKEN' },
+        { query: 'q OFF_TARGET', error_code: 'NOT_FOUND' },
+        { query: 'q null', error_code: null },
+      ]);
+      const { rows: force } = await db.query<{ relname: string; relforcerowsecurity: boolean }>(
+        `select relname, relforcerowsecurity from pg_class where relname in ('runs', 'group_searches') and relkind = 'r' order by relname`,
+      );
+      expect(force).toEqual([
+        { relname: 'group_searches', relforcerowsecurity: true },
+        { relname: 'runs', relforcerowsecurity: true },
+      ]);
+      const { rows: columns } = await db.query<{ table_name: string; is_nullable: string }>(
+        `select table_name, is_nullable from information_schema.columns where column_name = 'last_error_code' and table_name like '%\_bots' order by table_name`,
+      );
+      expect(columns).toEqual(['discord_bots', 'telegram_bots', 'zalo_bots'].map((table_name) => ({ table_name, is_nullable: 'YES' })));
+    } finally {
+      await db.end();
+    }
   });
 });
 

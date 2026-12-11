@@ -102,8 +102,8 @@ async function audits(ws: Workspace, like: string) {
 }
 
 async function botRow(ws: Workspace) {
-  const { rows } = await su.query<{ status: string; guild_name: string | null; last_error: string | null; updated_at: Date }>(
-    'select status, guild_name, last_error, updated_at from discord_bots where workspace_id = $1',
+  const { rows } = await su.query<{ status: string; guild_name: string | null; last_error: string | null; last_error_code: string | null; updated_at: Date }>(
+    'select status, guild_name, last_error, last_error_code, updated_at from discord_bots where workspace_id = $1',
     [ws.id],
   );
   return rows[0];
@@ -398,6 +398,7 @@ describe('discord integration settings', () => {
       guildName: bot.guildName,
       tokenLast4: bot.token.slice(-4),
       lastError: null,
+      lastErrorCode: null,
     });
     const invite = new URL(integration.inviteUrl!);
     expect(invite.origin + invite.pathname).toBe('https://discord.com/oauth2/authorize');
@@ -598,6 +599,7 @@ describe('discord cards', () => {
     await until(async () => (await botRow(ws))?.status === 'unauthorized');
     const row = (await botRow(ws))!;
     expect(row.last_error).toContain('4004');
+    expect(row.last_error_code).toBe('NEED_SETUP');
     expect(row.last_error).not.toContain(bot.token);
     await until(() => !bots().workspaces.includes(ws.id));
     // No new session: the rejected token is not tried again until an admin saves one.
@@ -654,6 +656,7 @@ describe('discord cards', () => {
       return integration.lastError === null ? undefined : integration;
     });
     expect(waiting.status).toBe('ok');
+    expect(waiting.lastErrorCode).toBe('UPSTREAM_BROKEN');
     expect(waiting.lastError).toMatch(/^4013: .+ \(connecting again at \d{4}-\d{2}-\d{2}T[\d:.]+Z\)$/);
     expect(new Date(/at (\S+)\)$/.exec(waiting.lastError!)![1]!).getTime()).toBeGreaterThan(Date.now() - 1000);
 
@@ -663,6 +666,7 @@ describe('discord cards', () => {
     await configure(ws, bot);
     expect(fake.sessions(bot.token).identifies).toBe(identifies + 1);
     await until(async () => (await botRow(ws))?.last_error === null);
+    expect((await botRow(ws))?.last_error_code).toBeNull();
   });
 
   it('a long rate limit fails the call instead of holding the sync, and every bot still answers in time', async () => {

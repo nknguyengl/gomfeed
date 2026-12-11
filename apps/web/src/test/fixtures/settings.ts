@@ -149,6 +149,7 @@ export const TELEGRAM_INTEGRATION: TelegramIntegration = TelegramIntegration.par
   tokenLast4: 'x7Yw',
   status: 'ok',
   lastError: null,
+  lastErrorCode: null,
   updatedAt: ago(60 * 24 * 4),
 });
 
@@ -159,6 +160,7 @@ export const TELEGRAM_NONE: TelegramIntegration = TelegramIntegration.parse({
   tokenLast4: null,
   status: null,
   lastError: null,
+  lastErrorCode: null,
   updatedAt: null,
 });
 
@@ -172,6 +174,7 @@ export const DISCORD_INTEGRATION: DiscordIntegration = DiscordIntegration.parse(
   guildName: null,
   tokenLast4: 'Ab3d',
   lastError: null,
+  lastErrorCode: null,
   updatedAt: ago(60 * 5),
   inviteUrl: 'https://discord.com/oauth2/authorize?client_id=112233445566778899&scope=bot%20applications.commands&permissions=0',
 });
@@ -185,6 +188,7 @@ export const DISCORD_NONE: DiscordIntegration = DiscordIntegration.parse({
   guildName: null,
   tokenLast4: null,
   lastError: null,
+  lastErrorCode: null,
   updatedAt: null,
   inviteUrl: null,
 });
@@ -197,6 +201,7 @@ export const ZALO_INTEGRATION: ZaloIntegration = ZaloIntegration.parse({
   tokenLast4: 'Zq8k',
   status: 'quota',
   lastError: 'Zalo 429: Too many requests',
+  lastErrorCode: 'RATE_LIMITED',
   updatedAt: ago(60 * 24),
 });
 
@@ -207,6 +212,7 @@ export const ZALO_NONE: ZaloIntegration = ZaloIntegration.parse({
   tokenLast4: null,
   status: null,
   lastError: null,
+  lastErrorCode: null,
   updatedAt: null,
 });
 

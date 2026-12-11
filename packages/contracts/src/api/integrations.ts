@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ErrorCode } from '../errors.ts';
 import { Timestamp } from './common.ts';
 
 export const TELEGRAM_BOT_STATUSES = ['ok', 'unauthorized', 'conflict'] as const;
@@ -16,8 +17,10 @@ export const TelegramIntegration = z.strictObject({
   botUsername: z.string().nullable(),
   tokenLast4: z.string().nullable(),
   status: TelegramBotStatus.nullable(),
-  /** Last error from Telegram (tokens removed); null while the bot runs fine. */
+  /** Last error from Telegram as Telegram worded it (tokens removed), shown only under the details; null while the bot runs fine. */
   lastError: z.string().nullable(),
+  /** What the last error means, for the sentence shown to the member; null while the bot runs fine and on errors recorded before codes. */
+  lastErrorCode: ErrorCode.nullable(),
   updatedAt: Timestamp.nullable(),
 });
 export type TelegramIntegration = z.infer<typeof TelegramIntegration>;
@@ -69,8 +72,10 @@ export const DiscordIntegration = z.strictObject({
   guildId: DiscordSnowflake.nullable(),
   guildName: z.string().nullable(),
   tokenLast4: z.string().nullable(),
-  /** Last error from Discord (tokens removed); null while the bot runs fine. */
+  /** Last error from Discord as Discord worded it (tokens removed), shown only under the details; null while the bot runs fine. */
   lastError: z.string().nullable(),
+  /** What the last error means, for the sentence shown to the member; null while the bot runs fine and on errors recorded before codes. */
+  lastErrorCode: ErrorCode.nullable(),
   updatedAt: Timestamp.nullable(),
   /** OAuth2 link to add the bot to the guild (scope bot + applications.commands, permissions 0). */
   inviteUrl: z.string().url().nullable(),
@@ -111,8 +116,10 @@ export const ZaloIntegration = z.strictObject({
   botName: z.string().nullable(),
   tokenLast4: z.string().nullable(),
   status: ZaloBotStatus.nullable(),
-  /** Last error from Zalo (tokens removed); null while the bot runs fine. */
+  /** Last error from Zalo as Zalo worded it (tokens removed), shown only under the details; null while the bot runs fine. */
   lastError: z.string().nullable(),
+  /** What the last error means, for the sentence shown to the member; null while the bot runs fine and on errors recorded before codes. */
+  lastErrorCode: ErrorCode.nullable(),
   updatedAt: Timestamp.nullable(),
 });
 export type ZaloIntegration = z.infer<typeof ZaloIntegration>;

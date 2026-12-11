@@ -13,10 +13,11 @@ import type { Secrets } from '../../../../platform/secrets.ts';
 import { leadSettings } from '../../../leads/system.ts';
 import { ZALO_NOTIFY_CHANNEL, ZALO_SECRET } from '../../app/zalo-integration.ts';
 import { zaloBots } from '../../schema.ts';
+import { botFailureCode, type BotFailure } from '../chat/bot-failure.ts';
 import { BotUnauthorized, CARD_EVENTS, type SyncControl } from '../chat/chat-transport.ts';
 import { LeaderLock, settlesWithin } from '../chat/leader-lock.ts';
 import type { ZaloLanguage } from './notice-render.ts';
-import { zaloClient, zaloErrorCode, zaloErrorText } from './zalo-api.ts';
+import { zaloClient, zaloErrorCode, zaloErrorText, ZaloNetworkError } from './zalo-api.ts';
 import { ZaloCards, ZaloQuota } from './zalo-channel.ts';
 import { ZaloUpdates, type RunningZaloBot } from './zalo-updates.ts';
 
@@ -317,7 +318,7 @@ export class ZaloBots implements OnApplicationBootstrap, OnModuleDestroy {
         failed = true;
         // During a quota pause the time of the quota hit is kept: a restart works out its end from it.
         const overQuota = entry.quotaUntil > Date.now();
-        await this.setStatus(entry, overQuota ? 'quota' : 'ok', detail, overQuota);
+        await this.setStatus(entry, overQuota ? 'quota' : 'ok', { code: pollFailureCode(err), detail }, overQuota);
         await this.wait(entry, this.restartMs);
       }
     }
@@ -351,7 +352,7 @@ export class ZaloBots implements OnApplicationBootstrap, OnModuleDestroy {
     if (entry.stopped) return;
     this.logger.warn({ workspaceId: entry.workspaceId, error: detail }, 'zalo: the bot token was rejected');
     await this.stopBot(entry, false);
-    await this.setStatus(entry, 'unauthorized', detail);
+    await this.setStatus(entry, 'unauthorized', { code: 'NEED_SETUP', detail });
   }
 
   /**
@@ -359,15 +360,15 @@ export class ZaloBots implements OnApplicationBootstrap, OnModuleDestroy {
    * from is touched: a token saved since (same bot id, later `updated_at`) keeps its own status, so
    * a late refusal of the old token cannot stop the new one.
    */
-  private async setStatus(entry: Running, status: ZaloStatus, lastError: string | null, keepErrorAt = false): Promise<void> {
+  private async setStatus(entry: Running, status: ZaloStatus, failure: BotFailure | null, keepErrorAt = false): Promise<void> {
     try {
       await this.tenantDb.withTenant(entry.workspaceId, async (tx) => {
-        const changed = or(ne(zaloBots.status, status), lastError === null ? isNotNull(zaloBots.lastError) : sql`true`);
-        const lastErrorAt = lastError === null ? null : keepErrorAt ? sql`coalesce(${zaloBots.lastErrorAt}, now())` : sql`now()`;
+        const changed = or(ne(zaloBots.status, status), failure === null ? isNotNull(zaloBots.lastError) : sql`true`);
+        const lastErrorAt = failure === null ? null : keepErrorAt ? sql`coalesce(${zaloBots.lastErrorAt}, now())` : sql`now()`;
         const sameRow = sql`date_trunc('milliseconds', ${zaloBots.updatedAt}) = ${new Date(entry.updatedAt)}`;
         await tx
           .update(zaloBots)
-          .set({ status, lastError, lastErrorAt })
+          .set({ status, lastError: failure?.detail ?? null, lastErrorCode: failure?.code ?? null, lastErrorAt })
           .where(and(eq(zaloBots.botId, entry.botId), sameRow, changed));
       });
     } catch (err) {
@@ -432,7 +433,7 @@ export class ZaloBots implements OnApplicationBootstrap, OnModuleDestroy {
   private async overQuota(entry: Running, detail: string): Promise<void> {
     entry.quotaUntil = Date.now() + this.quotaMs;
     this.logger.warn({ workspaceId: entry.workspaceId, error: detail }, 'zalo: over the bot quota, sending again in an hour');
-    await this.setStatus(entry, 'quota', detail);
+    await this.setStatus(entry, 'quota', { code: 'RATE_LIMITED', detail });
     entry.syncAgain = false;
     setTimeout(() => this.requestSync(entry, 0), this.quotaMs).unref();
   }
@@ -478,4 +479,11 @@ export class ZaloBots implements OnApplicationBootstrap, OnModuleDestroy {
 async function languageOf(tx: Tx): Promise<ZaloLanguage> {
   const [row] = await tx.select({ language: leadSettings.language }).from(leadSettings);
   return row?.language === 'en' ? 'en' : 'vi';
+}
+
+/** What a failed poll means: Zalo's own error code when it answered, otherwise unreachable or failing. */
+function pollFailureCode(err: unknown): BotFailure['code'] {
+  const code = zaloErrorCode(err);
+  if (code !== null) return botFailureCode(code);
+  return err instanceof ZaloNetworkError ? 'UNREACHABLE' : 'UPSTREAM_BROKEN';
 }

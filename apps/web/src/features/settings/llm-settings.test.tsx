@@ -92,7 +92,11 @@ describe('LlmSettings', () => {
     await waitFor(() => expect(screen.getAllByTestId('llm-test-result')).toHaveLength(2));
     const [ok, failed] = screen.getAllByTestId('llm-test-result');
     expect(ok?.textContent).toBe('Đã kết nối840 ms');
-    expect(failed?.textContent).toMatch(/^Thất bại \(UPSTREAM_BROKEN\): The provider refused the key\./);
+    expect(failed?.textContent).toMatch(/^Nhà cung cấp trả lời không đúng cách\. .*· 120 ms/);
+    expect(failed?.textContent).not.toContain('The provider refused the key.');
+    await user.click(within(failed!).getByRole('button', { name: 'Chi tiết' }));
+    expect(within(failed!).getByText(/The provider refused the key\./)).toBeTruthy();
+    expect(within(failed!).getByText(/UPSTREAM_BROKEN/)).toBeTruthy();
   });
 
   it('routes a task to a provider and back to the hub default', async () => {

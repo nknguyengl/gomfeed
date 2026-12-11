@@ -471,7 +471,12 @@
       "loading": "Loading runs…",
       "none": "No run yet.",
       "running": "running",
-      "counts": "fetched {fetched}, new {fresh}, updated {updated}"
+      "counts": "fetched {fetched}, new {fresh}, updated {updated}",
+      "warnings": {
+        "EMPTY_STREAK": "{count, plural, =0 {Several runs in a row found no posts} one {# run found no posts} other {# runs in a row found no posts}}: the source may have changed how its pages look. Try opening its address to check.",
+        "SKIPPED_ITEMS": "{count, plural, one {# post was skipped because it has no link of its own.} other {# posts were skipped because they have no link of their own.}}",
+        "unknown": "This run left a warning. Open Details to see it."
+      }
     },
     "actions": {
       "run": "Run now",
@@ -2156,7 +2161,6 @@
         "region": "Telegram bot",
         "description": "Members who link their Telegram chat get a card for every drafted lead and can approve, edit or skip it from there. Create a bot with BotFather and paste its token here.",
         "conflict": "Polled elsewhere",
-        "lastError": "Last error from Telegram: {error}",
         "confirmTitle": "Disconnect Telegram?",
         "confirmBody": "The token is deleted and every member's Telegram link is removed. Cards already sent stop working.",
         "saved": "Telegram bot saved",
@@ -2171,7 +2175,6 @@
         "invite": "Add the bot to the server",
         "guildId": "Server ID",
         "guildInvalid": "Enter the server ID: right-click the server in Discord, then Copy Server ID",
-        "lastError": "Last error from Discord: {error}",
         "confirmTitle": "Disconnect Discord?",
         "confirmBody": "The token is deleted and every member's Discord link is removed. Cards already sent stop working.",
         "saved": "Discord bot saved",
@@ -2182,11 +2185,19 @@
         "description": "Members who link Zalo get a notice for every new drafted lead with the platform, the score and a link to the web. Zalo only notifies: approving, editing and skipping happen on the web. Create a bot in the Zalo app (search for \"Zalo Bot Creator\"), then paste the bot token here.",
         "limits": "The free Zalo Bot plan allows 50 users and 3,000 messages a month. Over the quota, Gom Feed stops sending and tries again every hour.",
         "quotaHint": "Zalo refuses messages because the bot is over the quota of its plan. Waiting notices are sent once Zalo accepts them again.",
-        "lastError": "Last error from Zalo: {error}",
         "confirmTitle": "Disconnect Zalo?",
         "confirmBody": "The token is deleted and every member's Zalo link is removed. Members stop getting notices in Zalo.",
         "saved": "Zalo bot saved",
         "removed": "Zalo disconnected"
+      },
+      "botError": {
+        "NEED_SETUP": "{platform} no longer accepts this bot token. Get a new token for the bot and paste it into the Bot token field below.",
+        "CONFLICT": "Something else is running this bot at the same time. Gomfeed will try again by itself; if this stays, create a new token for the bot and save it here.",
+        "RATE_LIMITED": "{platform} is limiting how many messages the bot can send. Gomfeed will carry on sending when {platform} allows it.",
+        "UNREACHABLE": "Gomfeed could not reach {platform}. Check the network of the computer running Gomfeed; Gomfeed will try again by itself.",
+        "FORBIDDEN": "{platform} does not let the bot do this yet. Check that the bot is still in the server and has the permissions it needs.",
+        "UPSTREAM_BROKEN": "{platform} reported a problem while running the bot. Gomfeed will try again by itself; if it stays, open Details and send them to whoever set up Gomfeed for you.",
+        "other": "The {platform} bot ran into a problem. If it stays, open Details and send them to whoever set up Gomfeed for you."
       }
     },
     "llm": {
@@ -2249,8 +2260,14 @@
         "running": "Testing…",
         "connected": "Connected",
         "latency": "{ms} ms",
-        "failed": "Failed",
-        "failedCode": "Failed ({code})"
+        "error": {
+          "NEED_SETUP": "The provider does not accept this key or address. Check the key, the address and the model name.",
+          "TIMEOUT": "The provider took too long to answer. Try again in a few minutes.",
+          "RATE_LIMITED": "The provider is limiting how often it can be called. Try again in a few minutes.",
+          "UPSTREAM_BROKEN": "The provider answered in a way Gomfeed could not read. Try again later; if it stays, check the model name.",
+          "BAD_INPUT": "The model answered, but not in the format Gomfeed needs. Try another model.",
+          "other": "Could not connect to the provider. Open Details to see why."
+        }
       },
       "routing": {
         "title": "Routing",

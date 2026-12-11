@@ -171,7 +171,7 @@ describe('hub import-sqlite', () => {
       [workspaceId],
     );
     expect(runs).toEqual([
-      { job_id: null, error_code: null, error_message: null, warnings: ['EMPTY_STREAK'], closed_at_start: false },
+      { job_id: null, error_code: null, error_message: null, warnings: [{ code: 'EMPTY_STREAK' }], closed_at_start: false },
       { job_id: null, error_code: 'CHECKPOINT', error_message: 'checkpoint', warnings: [], closed_at_start: false },
       { job_id: null, error_code: 'INTERRUPTED', error_message: 'unfinished in the legacy collector', warnings: [], closed_at_start: true },
     ]);

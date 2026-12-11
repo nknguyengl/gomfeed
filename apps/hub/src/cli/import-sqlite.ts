@@ -27,6 +27,7 @@ import {
   legacyIdMap,
   lockItemRevs,
   runs,
+  runWarningsOf,
   sources,
   storableText,
   storableDeep,
@@ -576,7 +577,7 @@ export async function importLegacy(tenantDb: TenantDb, legacy: LegacySnapshot, o
         updated: r.updated ?? 0,
         errorCode: finishedAt ? legacyErrorCode(r.error_code) : (legacyErrorCode(r.error_code) ?? 'INTERRUPTED'),
         errorMessage: finishedAt ? r.error_message : (r.error_message ?? 'unfinished in the legacy collector'),
-        warnings: warnings.success ? warnings.data : [],
+        warnings: warnings.success ? runWarningsOf(warnings.data) : [],
       };
       const id = mapped('runs', r.id);
       const updated = id ? await tx.update(runs).set(outcome).where(eq(runs.id, id)).returning({ id: runs.id }) : [];

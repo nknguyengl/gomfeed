@@ -1,3 +1,4 @@
+import type { ErrorCode } from '@gomfeed/contracts';
 import { sql } from 'drizzle-orm';
 import { bigint, check, foreignKey, index, integer, pgTable, text, timestamp, uniqueIndex, uuid, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import { organizationRef } from '../../platform/db/organization-ref.ts';
@@ -23,7 +24,9 @@ export const telegramBots = pgTable(
     botId: bigint('bot_id', { mode: 'bigint' }).notNull().unique(),
     username: text('username').notNull(),
     status: text('status').default('ok').notNull(),
+    /** The chat app's own words, shown only under the details; `last_error_code` says what it means. */
     lastError: text('last_error'),
+    lastErrorCode: text('last_error_code').$type<ErrorCode>(),
     lastErrorAt: timestamp('last_error_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
@@ -56,7 +59,9 @@ export const discordBots = pgTable(
     guildId: text('guild_id').notNull(),
     guildName: text('guild_name'),
     status: text('status').default('ok').notNull(),
+    /** The chat app's own words, shown only under the details; `last_error_code` says what it means. */
     lastError: text('last_error'),
+    lastErrorCode: text('last_error_code').$type<ErrorCode>(),
     lastErrorAt: timestamp('last_error_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
@@ -86,7 +91,9 @@ export const zaloBots = pgTable(
     botId: text('bot_id').notNull().unique(),
     name: text('name').notNull(),
     status: text('status').default('ok').notNull(),
+    /** The chat app's own words, shown only under the details; `last_error_code` says what it means. */
     lastError: text('last_error'),
+    lastErrorCode: text('last_error_code').$type<ErrorCode>(),
     lastErrorAt: timestamp('last_error_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),

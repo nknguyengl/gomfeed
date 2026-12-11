@@ -324,6 +324,7 @@ describe('zalo notices', () => {
       return current.status === 'quota' ? current : undefined;
     });
     expect(quota.lastError).toContain('429');
+    expect(quota.lastErrorCode).toBe('RATE_LIMITED');
     const attempts = () => fake.sent(bot.token).filter((c) => c.method === 'sendMessage' && String(c.body.text).includes(lead.id));
     expect(attempts()).toHaveLength(1);
     // Sweeps go on during the quota without trying again.
@@ -342,12 +343,16 @@ describe('zalo notices', () => {
     const ws = await newWorkspace('zl-poll-error');
     const bot = await configure(ws);
     fake.failNext(bot.token, 'getUpdates', { error_code: 502, description: 'Bad Gateway' });
-    await until(async () => ((await integrationOf(ws)).lastError ?? '').includes('Bad Gateway'));
+    const failing = await until(async () => {
+      const current = await integrationOf(ws);
+      return (current.lastError ?? '').includes('Bad Gateway') ? current : undefined;
+    });
+    expect(failing.lastErrorCode).toBe('UPSTREAM_BROKEN');
     const integration = await until(async () => {
       const current = await integrationOf(ws);
       return current.lastError === null ? current : undefined;
     });
-    expect(integration.status).toBe('ok');
+    expect(integration).toMatchObject({ status: 'ok', lastErrorCode: null });
   });
 
   it('stops the bot on 401 and keeps the token out of the recorded error', async () => {
@@ -361,6 +366,7 @@ describe('zalo notices', () => {
       return current.status === 'unauthorized' ? current : undefined;
     });
     expect(integration.lastError).toBeTruthy();
+    expect(integration.lastErrorCode).toBe('NEED_SETUP');
     expect(integration.lastError).not.toContain(secretOf(bot.token));
     await until(() => !fake.polls(bot.token).open);
     expect(bots().workspaces).not.toContain(ws.id);

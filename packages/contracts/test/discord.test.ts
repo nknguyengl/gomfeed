@@ -23,7 +23,7 @@ describe('discord contracts', () => {
   it('describes an integration without a token', () => {
     const empty = {
       configured: false, status: null, botUsername: null, applicationId: null, guildId: null, guildName: null,
-      tokenLast4: null, lastError: null, updatedAt: null, inviteUrl: null,
+      tokenLast4: null, lastError: null, lastErrorCode: null, updatedAt: null, inviteUrl: null,
     };
     expect(DiscordIntegration.parse(empty)).toEqual(empty);
     const set = {
@@ -34,6 +34,8 @@ describe('discord contracts', () => {
     expect(DiscordIntegration.parse(set).status).toBe('no_guild');
     expect(DiscordIntegration.safeParse({ ...set, token }).success).toBe(false);
     expect(DiscordIntegration.safeParse({ ...set, status: 'conflict' }).success).toBe(false);
+    expect(DiscordIntegration.parse({ ...set, lastError: 'Missing Access', lastErrorCode: 'FORBIDDEN' }).lastErrorCode).toBe('FORBIDDEN');
+    expect(DiscordIntegration.safeParse({ ...set, lastErrorCode: 'MISSING_ACCESS' }).success).toBe(false);
   });
 
   it('creates Discord link codes without a deep link', () => {

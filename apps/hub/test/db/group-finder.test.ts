@@ -140,7 +140,7 @@ describe('a search run', () => {
     const industryId = await dueIndustry('fallback');
     const tag = randomUUID().slice(0, 6);
     queries = [`cần tìm ${tag}`, `nhờ tư vấn ${tag}`];
-    first.fallback = { ok: false, code: 'BLOCKED', message: 'challenge page' };
+    first.fallback = { ok: false, code: 'RATE_LIMITED', message: 'challenge page' };
     second.answers.set(queries[0]!, { ok: true, keys: [`second-${tag}`] });
 
     const summary = await run();
@@ -149,7 +149,7 @@ describe('a search run', () => {
     expect(first.asked).toEqual([queries[0]]);
     expect(second.asked).toEqual(queries);
     expect((await searches(industryId)).map((s) => [s.engine, s.ok, s.error_code])).toEqual([
-      ['first-engine', false, 'BLOCKED'],
+      ['first-engine', false, 'RATE_LIMITED'],
       ['second-engine', true, null],
       ['second-engine', true, null],
     ]);
@@ -161,8 +161,8 @@ describe('a search run', () => {
     const tag = randomUUID().slice(0, 6);
     queries = [`một ${tag}`, `hai ${tag}`, `ba ${tag}`];
     first.answers.set(queries[0]!, { ok: true, keys: [`kept-${tag}`] });
-    first.answers.set(queries[1]!, { ok: false, code: 'BLOCKED', message: 'HTTP 202' });
-    second.fallback = { ok: false, code: 'BLOCKED', message: 'captcha' };
+    first.answers.set(queries[1]!, { ok: false, code: 'RATE_LIMITED', message: 'HTTP 202' });
+    second.fallback = { ok: false, code: 'RATE_LIMITED', message: 'captcha' };
     const send = vi.spyOn(hub.app.get(GroupNotices), 'send');
 
     const summary = await run();
@@ -186,11 +186,11 @@ describe('a search run', () => {
   it('leaves an engine whose results ignore the site restriction for the next one, without blocking it', async () => {
     const industryId = await dueIndustry('off-target');
     queries = [`lạc đề ${randomUUID().slice(0, 6)}`];
-    first.fallback = { ok: false, code: 'OFF_TARGET', message: 'no result on facebook.com' };
+    first.fallback = { ok: false, code: 'NOT_FOUND', message: 'no result on facebook.com' };
 
     await run();
     expect((await searches(industryId)).map((s) => [s.engine, s.error_code])).toEqual([
-      ['first-engine', 'OFF_TARGET'],
+      ['first-engine', 'NOT_FOUND'],
       ['second-engine', null],
     ]);
     expect(await lastSearched(industryId)).not.toBeNull();
@@ -273,7 +273,7 @@ describe('a run started now', () => {
   it('says every engine is blocking', async () => {
     const industryId = await dueIndustry('now-blocked');
     for (const engine of ['first-engine', 'second-engine']) {
-      await systemPool.query(`insert into group_searches (industry_id, query, engine, ok, result_count, error_code) values ($1, $2, $3, false, 0, 'BLOCKED')`, [
+      await systemPool.query(`insert into group_searches (industry_id, query, engine, ok, result_count, error_code) values ($1, $2, $3, false, 0, 'RATE_LIMITED')`, [
         industryId,
         `chặn ${engine}`,
         engine,

@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { HubFetcher } from '@/data/hub/fetcher';
 import { createFakeFetcher } from '@/test/fake-fetcher';
-import { DISCORD_INTEGRATION, ZALO_INTEGRATION } from '@/test/fixtures/settings';
+import { DISCORD_INTEGRATION, TELEGRAM_INTEGRATION, ZALO_INTEGRATION } from '@/test/fixtures/settings';
 import { cacheText } from '@/test/cache-text';
 import { renderWithApp } from '@/test/render';
 import { TEST_WORKSPACE_ID } from '@/test/workspace';
@@ -142,6 +142,39 @@ describe('IntegrationsSettings', () => {
     await waitFor(() => expect(zalo.getByTestId('zalo-bot-status').textContent).toBe('Đang chạy'));
     expect(document.body.innerHTML).not.toContain(ZALO_TOKEN);
     await waitFor(() => expect(cacheText(queryClient)).not.toContain(ZALO_TOKEN));
+  });
+
+  it("says a bot's last failure in plain words, with the platform's own message only under Details", async () => {
+    const user = userEvent.setup();
+    renderWithApp(<IntegrationsSettings ws={WS} />);
+    const zalo = await region('Bot Zalo');
+    const alert = within(zalo.getByRole('alert'));
+    expect(alert.getByText('Zalo đang giới hạn số tin bot được gửi. Gomfeed sẽ tự gửi tiếp khi Zalo cho phép.')).toBeTruthy();
+    expect(zalo.queryByText(/Zalo 429/)).toBeNull();
+    await user.click(alert.getByRole('button', { name: 'Chi tiết' }));
+    expect(await alert.findByText(/Zalo 429: Too many requests/)).toBeTruthy();
+    expect(alert.getByText(/RATE_LIMITED/)).toBeTruthy();
+  });
+
+  it('reads a failure stored before codes by the bot status, and anything else as a general sentence', async () => {
+    const fake = createFakeFetcher();
+    const fetcher: HubFetcher = async (path, init) => {
+      const answer = (body: object) => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
+      if ((init?.method ?? 'GET') === 'GET' && path.endsWith('/integrations/telegram')) {
+        return answer({ ...TELEGRAM_INTEGRATION, status: 'unauthorized', lastError: '401: Unauthorized', lastErrorCode: null });
+      }
+      if ((init?.method ?? 'GET') === 'GET' && path.endsWith('/integrations/discord')) {
+        return answer({ ...DISCORD_INTEGRATION, status: 'ok', lastError: 'gateway closed 4013', lastErrorCode: null });
+      }
+      return fake(path, init);
+    };
+    renderWithApp(<IntegrationsSettings ws={WS} />, { fetcher });
+    const telegram = await region('Bot Telegram');
+    expect(within(await telegram.findByRole('alert')).getByText(/^Telegram không nhận token bot này nữa\./)).toBeTruthy();
+    expect(telegram.queryByText(/401: Unauthorized/)).toBeNull();
+    const discord = await region('Bot Discord');
+    expect(within(await discord.findByRole('alert')).getByText(/^Bot Discord gặp lỗi\./)).toBeTruthy();
+    expect(discord.queryByText(/4013/)).toBeNull();
   });
 
   it('disconnects the Zalo bot only after a confirmation', async () => {

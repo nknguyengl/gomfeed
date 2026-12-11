@@ -56,7 +56,7 @@ describe('rsshub mapping', () => {
       'facebook', 'group', { group: 'g' }, 10,
     );
     expect(res.items).toEqual([expect.objectContaining({ nativeId: '111', text: 'Cần làm web\ngấp', author: 'Người Dùng A', postedAt: '2026-11-23T01:00:00.000Z' })]);
-    expect(res.warnings).toHaveLength(1);
+    expect(res.warnings).toEqual([{ code: 'SKIPPED_ITEMS', n: 1 }]);
   });
 
   it('threads and bluesky: id from link', async () => {
@@ -114,7 +114,7 @@ describe('opencli feed rows', () => {
       { id: null, author: 'userB', text: 'no id', url: '' },
     ]);
     expect(res.items).toEqual([expect.objectContaining({ channel: 'x', nativeId: '2100000000000000001', author: 'userA', text: 'Sửa đồ nhựa hỏng', postedAt: '2026-11-22T23:43:06.000Z' })]);
-    expect(res.warnings).toHaveLength(1);
+    expect(res.warnings).toEqual([{ code: 'SKIPPED_ITEMS', n: 1 }]);
   });
 
   it('facebook feed: ids from group posts, pfbid, videos and reels', () => {
@@ -129,7 +129,7 @@ describe('opencli feed rows', () => {
     ]);
     expect(res.items.map((i) => i.nativeId)).toEqual(['4700000000000001', 'pfbid02xoLKuN', '29700000000000001', '1234567890']);
     expect(res.items[0]).toMatchObject({ author: 'Người A', postedAt: '2026-11-23T11:47:00.000Z' });
-    expect(res.warnings).toHaveLength(1);
+    expect(res.warnings).toEqual([{ code: 'SKIPPED_ITEMS', n: 1 }]);
   });
 
   it('instagram explore: shortcode id from /p/ and /reel/, null author and time allowed', () => {
@@ -143,7 +143,7 @@ describe('opencli feed rows', () => {
       ['DAbCdEf-Gh1', 'shop_a', '2026-10-28T06:56:39.000Z'],
       ['Dd_x1', null, null],
     ]);
-    expect(res.warnings).toHaveLength(1);
+    expect(res.warnings).toEqual([{ code: 'SKIPPED_ITEMS', n: 1 }]);
   });
 
   it('threads feed: the same post code id as the RSSHub link', () => {
@@ -162,7 +162,7 @@ describe('opencli feed rows', () => {
       { url: video, text: 'x' },
     ]);
     expect(res.items).toEqual([expect.objectContaining({ channel: 'tiktok', nativeId: '7400000000000000101', url: video, author: 'nguoi_a', postedAt: '2026-12-08T03:00:00.000Z' })]);
-    expect(res.warnings).toHaveLength(2);
+    expect(res.warnings).toEqual([{ code: 'SKIPPED_ITEMS', n: 2 }]);
     expect(mapRsshubItems('tiktok', [{ guid: 'tiktok:1', link: video, description: 'x' }]).items).toEqual([]);
   });
 
@@ -172,7 +172,7 @@ describe('opencli feed rows', () => {
       { id: 'bad', url: 'https://www.reddit.com/r/x/comments/zz/' },
     ]);
     expect(res.items).toEqual([expect.objectContaining({ channel: 'reddit', nativeId: 't3_1abc234', text: 'Tiêu đề\nnội dung', postedAt: '2026-11-23T07:42:26.327Z' })]);
-    expect(res.warnings).toHaveLength(1);
+    expect(res.warnings).toEqual([{ code: 'SKIPPED_ITEMS', n: 1 }]);
   });
 });
 
@@ -291,7 +291,7 @@ describe('forum boards', () => {
     ]);
     expect(items.items[0]!.text).toBe('Xin kinh nghiệm mua xe lần đầu\nNhà em cần mua xe 7 chỗ tầm 800 triệu\nCác cụ tư vấn giúp em với');
     expect(items.items[1]!.text.split('\n')[0]).toBe('Mazda CX-5 & Tucson: chọn xe nào?');
-    expect(items.warnings).toEqual([expect.stringContaining('skipped item without id')]);
+    expect(items.warnings).toEqual([{ code: 'SKIPPED_ITEMS', n: 1 }]);
   });
 
   it('falls back to the XenForo thread guid when the link has no id', () => {

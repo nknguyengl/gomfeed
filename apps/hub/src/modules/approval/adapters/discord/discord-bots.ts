@@ -22,6 +22,7 @@ import { HUB_CONFIG, LOGGER, SECRETS } from '../../../../platform/nest/tokens.ts
 import type { Secrets } from '../../../../platform/secrets.ts';
 import { DISCORD_NOTIFY_CHANNEL, DISCORD_SECRET } from '../../app/discord-integration.ts';
 import { discordBots } from '../../schema.ts';
+import { botFailureCode, type BotFailure } from '../chat/bot-failure.ts';
 import { BotUnauthorized, CARD_EVENTS, type SyncControl } from '../chat/chat-transport.ts';
 import { LeaderLock, settlesWithin } from '../chat/leader-lock.ts';
 import { DiscordCards, type DiscordBotHandle } from './discord-cards.ts';
@@ -383,14 +384,14 @@ export class DiscordBots implements OnApplicationBootstrap, OnModuleDestroy {
     } catch (err) {
       if (entry.stopped) return;
       if (discordStatus(err) === 401) await this.unauthorized(entry, discordErrorText(err, entry.token));
-      else await this.failed(entry, discordErrorText(err, entry.token));
+      else await this.failed(entry, { code: botFailureCode(discordStatus(err)), detail: discordErrorText(err, entry.token) });
       return;
     }
     if (entry.stopped) return;
     const limit = info.session_start_limit;
     if (limit.remaining < SESSION_START_FLOOR) {
       const detail = `Discord allows only ${limit.remaining} more gateway sessions until the daily reset; waiting for it`;
-      await this.failed(entry, detail, Math.max(limit.reset_after, restartDelay(this.failuresOf(entry) + 1, this.restartMs)));
+      await this.failed(entry, { code: 'RATE_LIMITED', detail }, Math.max(limit.reset_after, restartDelay(this.failuresOf(entry) + 1, this.restartMs)));
       return;
     }
     const gateway = new WebSocketManager({ token: entry.token, intents: GatewayIntentBits.Guilds, rest: entry.rest, shardCount: 1 });
@@ -408,7 +409,7 @@ export class DiscordBots implements OnApplicationBootstrap, OnModuleDestroy {
     gateway.connect().catch(async (err: unknown) => {
       if (entry.stopped) return;
       if (discordStatus(err) === 401) await this.unauthorized(entry, discordErrorText(err, entry.token));
-      else await this.failed(entry, discordErrorText(err, entry.token));
+      else await this.failed(entry, { code: botFailureCode(discordStatus(err)), detail: discordErrorText(err, entry.token) });
     });
   }
 
@@ -416,7 +417,7 @@ export class DiscordBots implements OnApplicationBootstrap, OnModuleDestroy {
     if (entry.stopped) return;
     // The library resumes on the URL READY names: with Discord's own API root it must be Discord's.
     if (this.apiRoot === DEFAULT_DISCORD_API_ROOT && !isDiscordGateway(data.resume_gateway_url)) {
-      await this.failed(entry, 'Discord named a resume gateway outside discord.gg');
+      await this.failed(entry, { code: 'UPSTREAM_BROKEN', detail: 'Discord named a resume gateway outside discord.gg' });
       return;
     }
     // A session Discord closes for good right after READY must not reset the reconnect wait.
@@ -484,7 +485,7 @@ export class DiscordBots implements OnApplicationBootstrap, OnModuleDestroy {
       const code = discordCode(err);
       if (status === 401) throw new BotUnauthorized(discordErrorText(err, entry.token), 'Discord');
       if (status === 403 || code === DiscordCode.MissingAccess || code === DiscordCode.UnknownGuild) {
-        await this.setStatus(entry, 'no_guild', discordErrorText(err, entry.token));
+        await this.setStatus(entry, 'no_guild', { code: 'FORBIDDEN', detail: discordErrorText(err, entry.token) });
         return;
       }
       this.logger.warn({ workspaceId: entry.workspaceId, error: discordErrorText(err, entry.token) }, 'discord: registering the guild commands failed');
@@ -508,7 +509,7 @@ export class DiscordBots implements OnApplicationBootstrap, OnModuleDestroy {
       await this.unauthorized(entry, `${code}: Discord rejected the bot token`);
       return;
     }
-    await this.failed(entry, `${code}: Discord closed the gateway and refuses to resume it`);
+    await this.failed(entry, { code: 'UPSTREAM_BROKEN', detail: `${code}: Discord closed the gateway and refuses to resume it` });
   }
 
   /** Discord rejected the token: the bot stops until an admin saves a token again. */
@@ -516,24 +517,23 @@ export class DiscordBots implements OnApplicationBootstrap, OnModuleDestroy {
     if (entry.stopped) return;
     this.logger.warn({ workspaceId: entry.workspaceId, error: detail }, 'discord: the bot token was rejected');
     await this.stopBot(entry, false);
-    await this.setStatus(entry, 'unauthorized', detail);
+    await this.setStatus(entry, 'unauthorized', { code: 'NEED_SETUP', detail });
   }
 
-  /** The gateway failed in a way the library does not recover from: connect again later, waiting longer each time. */
   /**
    * The gateway failed in a way the library does not recover from: connect again later, waiting
    * longer each time. Until then the settings page shows the error and when the bot tries again.
    */
-  private async failed(entry: Running, detail: string, waitMs?: number): Promise<void> {
+  private async failed(entry: Running, failure: BotFailure, waitMs?: number): Promise<void> {
     if (entry.stopped) return;
     const failures = this.failuresOf(entry) + 1;
     this.failures.set(entry.workspaceId, { count: failures, updatedAt: entry.updatedAt });
     const delayMs = waitMs ?? restartDelay(failures, this.restartMs);
-    this.logger.warn({ workspaceId: entry.workspaceId, error: detail, failures, delayMs }, 'discord: gateway stopped');
+    this.logger.warn({ workspaceId: entry.workspaceId, error: failure.detail, failures, delayMs }, 'discord: gateway stopped');
     // Before the bot stops running: a reconcile meanwhile sees the wait and leaves the bot alone.
     this.scheduleRestart(entry, delayMs);
     await this.stopBot(entry, false);
-    await this.setStatus(entry, null, retryNote(detail, Date.now() + delayMs));
+    await this.setStatus(entry, null, { code: failure.code, detail: retryNote(failure.detail, Date.now() + delayMs) });
   }
 
   /** Failures in a row of the bot as it runs now (those of an earlier token or guild do not count). */
@@ -563,7 +563,7 @@ export class DiscordBots implements OnApplicationBootstrap, OnModuleDestroy {
    * The bot's health for the settings page (`status` null: unchanged); only the row of this
    * application is touched, never `updated_at`.
    */
-  private async setStatus(entry: Running, status: BotStatus | null, lastError: string | null, guildName?: string): Promise<void> {
+  private async setStatus(entry: Running, status: BotStatus | null, failure: BotFailure | null, guildName?: string): Promise<void> {
     try {
       await this.tenantDb.withTenant(entry.workspaceId, async (tx) => {
         await tx
@@ -571,8 +571,9 @@ export class DiscordBots implements OnApplicationBootstrap, OnModuleDestroy {
           .set({
             ...(status === null ? {} : { status }),
             ...(guildName === undefined ? {} : { guildName }),
-            lastError,
-            lastErrorAt: lastError === null ? null : sql`now()`,
+            lastError: failure?.detail ?? null,
+            lastErrorCode: failure?.code ?? null,
+            lastErrorAt: failure === null ? null : sql`now()`,
           })
           .where(and(eq(discordBots.applicationId, entry.applicationId), eq(discordBots.guildId, entry.guildId)));
       });

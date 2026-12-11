@@ -5,6 +5,7 @@ import {
   DiscordBotToken,
   type DiscordIntegration,
   DiscordSnowflake,
+  type ErrorCode,
   type TelegramBotStatus,
   TelegramBotToken,
   type TelegramIntegration,
@@ -49,6 +50,32 @@ const TELEGRAM_STATUS: Record<TelegramBotStatus, StatusKey> = { ok: 'running', u
 const DISCORD_STATUS: Record<DiscordBotStatus, StatusKey> = { ok: 'running', unauthorized: 'tokenRejected', no_guild: 'discord.noGuild' };
 
 const ZALO_STATUS: Record<ZaloBotStatus, StatusKey> = { ok: 'running', unauthorized: 'tokenRejected', quota: 'quota' };
+
+/** The bot failures with a sentence of their own; any other code gets the general one. */
+const BOT_ERROR_KEYS = ['NEED_SETUP', 'CONFLICT', 'RATE_LIMITED', 'UNREACHABLE', 'FORBIDDEN', 'UPSTREAM_BROKEN'] as const;
+type BotErrorCode = (typeof BOT_ERROR_KEYS)[number];
+
+const isBotErrorCode = (code: ErrorCode): code is BotErrorCode => (BOT_ERROR_KEYS as readonly ErrorCode[]).includes(code);
+
+/**
+ * Which sentence a bot's last failure gets. A failure recorded before codes has none: a refused
+ * token still reads as one by the bot's status, anything else as the general sentence.
+ */
+function botErrorKey(code: ErrorCode | null, status: string | null): BotErrorCode | 'other' {
+  if (code === null) return status === 'unauthorized' ? 'NEED_SETUP' : 'other';
+  return isBotErrorCode(code) ? code : 'other';
+}
+
+/** A bot's last failure in plain words; the platform's own message only under "Details". */
+function BotErrorAlert({ platform, bot }: { platform: string; bot: { status: string | null; lastError: string | null; lastErrorCode: ErrorCode | null } }) {
+  const t = useTranslations('settings.integrations.botError');
+  if (!bot.lastError) return null;
+  return (
+    <FormAlert details={{ ...(bot.lastErrorCode ? { code: bot.lastErrorCode } : {}), detail: bot.lastError }}>
+      {t(botErrorKey(bot.lastErrorCode, bot.status), { platform })}
+    </FormAlert>
+  );
+}
 
 /** A new or removed bot also drops or changes every member's link of that channel. */
 const refreshLinks = (qc: QueryClient, fetcher: HubFetcher, ws: string) => qc.invalidateQueries({ queryKey: memberLinksQuery(fetcher, ws).queryKey }, { cancelRefetch: false });
@@ -185,7 +212,7 @@ function TelegramBot({ ws, bot }: { ws: string; bot: TelegramIntegration }) {
   return (
     <BotCard name="Telegram" logo="telegram" region={t('telegram.region')} description={t('telegram.description')}>
       {bot.configured ? <BotLine testId="telegram-bot" username={bot.botUsername} status={bot.status ? [TELEGRAM_STATUS[bot.status], BOT_STATUS_TONE[bot.status]] : null} /> : null}
-      {bot.configured && bot.lastError ? <FormAlert>{t('telegram.lastError', { error: bot.lastError })}</FormAlert> : null}
+      {bot.configured ? <BotErrorAlert platform="Telegram" bot={bot} /> : null}
       <SecretField
         label={t('tokenLabel')}
         status={{ configured: bot.configured, last4: bot.tokenLast4, updatedAt: bot.updatedAt }}
@@ -272,7 +299,7 @@ function DiscordBot({ ws, bot }: { ws: string; bot: DiscordIntegration }) {
           ) : null}
         </div>
       ) : null}
-      {bot.configured && bot.lastError ? <FormAlert>{t('discord.lastError', { error: bot.lastError })}</FormAlert> : null}
+      {bot.configured ? <BotErrorAlert platform="Discord" bot={bot} /> : null}
       <FormField label={t('discord.guildId')}>
         {(control) => (
           <Input
@@ -354,7 +381,7 @@ function ZaloBot({ ws, bot }: { ws: string; bot: ZaloIntegration }) {
       <p className="text-muted-foreground text-xs">{t('zalo.limits')}</p>
       {bot.configured ? <BotLine testId="zalo-bot" name={bot.botName} status={bot.status ? [ZALO_STATUS[bot.status], BOT_STATUS_TONE[bot.status]] : null} /> : null}
       {bot.configured && bot.status === 'quota' ? <span className="text-muted-foreground text-xs">{t('zalo.quotaHint')}</span> : null}
-      {bot.configured && bot.lastError ? <FormAlert>{t('zalo.lastError', { error: bot.lastError })}</FormAlert> : null}
+      {bot.configured ? <BotErrorAlert platform="Zalo" bot={bot} /> : null}
       <SecretField
         label={t('tokenLabel')}
         status={{ configured: bot.configured, last4: bot.tokenLast4, updatedAt: bot.updatedAt }}

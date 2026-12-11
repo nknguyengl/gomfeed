@@ -471,7 +471,12 @@
       "loading": "Đang tải các lượt chạy…",
       "none": "Chưa có lượt chạy nào.",
       "running": "đang chạy",
-      "counts": "đọc {fetched}, mới {fresh}, cập nhật {updated}"
+      "counts": "đọc {fetched}, mới {fresh}, cập nhật {updated}",
+      "warnings": {
+        "EMPTY_STREAK": "{count, plural, =0 {Nhiều lượt chạy liền nhau không lấy được bài nào} other {# lượt chạy liền nhau không lấy được bài nào}}: có thể trang nguồn đã đổi cách hiển thị. Mở thử địa chỉ của nguồn để kiểm tra.",
+        "SKIPPED_ITEMS": "{count, plural, other {# bài bị bỏ qua vì không có đường dẫn riêng.}}",
+        "unknown": "Lượt chạy này có một cảnh báo. Mở Chi tiết để xem."
+      }
     },
     "actions": {
       "run": "Chạy ngay",
@@ -2156,7 +2161,6 @@
         "region": "Bot Telegram",
         "description": "Thành viên liên kết chat Telegram sẽ nhận một thẻ cho mỗi khách tiềm năng đã có nháp và có thể duyệt, sửa hoặc bỏ qua ngay đó. Tạo bot bằng BotFather rồi dán token vào đây.",
         "conflict": "Đang được nhận ở nơi khác",
-        "lastError": "Lỗi gần nhất từ Telegram: {error}",
         "confirmTitle": "Ngắt kết nối Telegram?",
         "confirmBody": "Token bị xoá và liên kết Telegram của mọi thành viên bị gỡ. Các thẻ đã gửi sẽ không còn dùng được.",
         "saved": "Đã lưu bot Telegram",
@@ -2171,7 +2175,6 @@
         "invite": "Thêm bot vào server",
         "guildId": "ID server",
         "guildInvalid": "Nhập ID server: chuột phải vào server trong Discord, rồi chọn Copy Server ID",
-        "lastError": "Lỗi gần nhất từ Discord: {error}",
         "confirmTitle": "Ngắt kết nối Discord?",
         "confirmBody": "Token bị xoá và liên kết Discord của mọi thành viên bị gỡ. Các thẻ đã gửi sẽ không còn dùng được.",
         "saved": "Đã lưu bot Discord",
@@ -2182,11 +2185,19 @@
         "description": "Thành viên liên kết Zalo sẽ nhận một thông báo cho mỗi khách tiềm năng mới đã có nháp, gồm nền tảng, điểm và link tới web. Zalo chỉ thông báo: duyệt, sửa hay bỏ qua đều làm trên web. Tạo bot trong app Zalo (tìm \"Zalo Bot Creator\"), rồi dán token bot vào đây.",
         "limits": "Gói miễn phí của Zalo Bot giới hạn 50 người dùng và 3.000 tin mỗi tháng. Khi hết hạn mức, Gom Feed dừng gửi và thử lại sau mỗi giờ.",
         "quotaHint": "Zalo đang từ chối tin vì bot đã vượt hạn mức của gói. Các thông báo chờ sẽ được gửi khi Zalo nhận lại.",
-        "lastError": "Lỗi gần nhất từ Zalo: {error}",
         "confirmTitle": "Ngắt kết nối Zalo?",
         "confirmBody": "Token bị xoá và liên kết Zalo của mọi thành viên bị gỡ. Thành viên sẽ không nhận thông báo qua Zalo nữa.",
         "saved": "Đã lưu bot Zalo",
         "removed": "Đã ngắt kết nối Zalo"
+      },
+      "botError": {
+        "NEED_SETUP": "{platform} không nhận token bot này nữa. Lấy token mới của bot rồi dán vào ô Token bot bên dưới.",
+        "CONFLICT": "Có một nơi khác đang chạy bot này cùng lúc. Gomfeed sẽ tự thử lại; nếu vẫn báo, tạo token mới cho bot rồi lưu lại ở đây.",
+        "RATE_LIMITED": "{platform} đang giới hạn số tin bot được gửi. Gomfeed sẽ tự gửi tiếp khi {platform} cho phép.",
+        "UNREACHABLE": "Gomfeed chưa kết nối được tới {platform}. Kiểm tra mạng của máy chạy Gomfeed; Gomfeed sẽ tự thử lại.",
+        "FORBIDDEN": "{platform} chưa cho bot làm việc này. Kiểm tra bot vẫn ở trong server và có đủ quyền.",
+        "UPSTREAM_BROKEN": "{platform} báo lỗi khi chạy bot. Gomfeed sẽ tự thử lại; nếu lỗi vẫn còn, mở Chi tiết và gửi cho người cài Gomfeed cho bạn.",
+        "other": "Bot {platform} gặp lỗi. Nếu lỗi vẫn còn, mở Chi tiết và gửi cho người cài Gomfeed cho bạn."
       }
     },
     "llm": {
@@ -2249,8 +2260,14 @@
         "running": "Đang thử…",
         "connected": "Đã kết nối",
         "latency": "{ms} ms",
-        "failed": "Thất bại",
-        "failedCode": "Thất bại ({code})"
+        "error": {
+          "NEED_SETUP": "Nhà cung cấp không nhận khoá hoặc địa chỉ này. Kiểm tra lại khoá, địa chỉ và tên mô hình.",
+          "TIMEOUT": "Nhà cung cấp trả lời quá lâu. Thử lại sau ít phút.",
+          "RATE_LIMITED": "Nhà cung cấp đang giới hạn số lần gọi. Thử lại sau ít phút.",
+          "UPSTREAM_BROKEN": "Nhà cung cấp trả lời không đúng cách. Thử lại sau; nếu vẫn lỗi, kiểm tra tên mô hình.",
+          "BAD_INPUT": "Mô hình trả lời nhưng không theo định dạng Gomfeed cần. Thử một mô hình khác.",
+          "other": "Không kết nối được tới nhà cung cấp. Mở Chi tiết để xem lý do."
+        }
       },
       "routing": {
         "title": "Định tuyến",

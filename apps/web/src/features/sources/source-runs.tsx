@@ -1,9 +1,10 @@
 'use client';
 
-import type { Source, SourceRun } from '@gomfeed/contracts';
+import { RunWarning, type Source, type SourceRun } from '@gomfeed/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { useFormatter, useTranslations } from 'next-intl';
 
+import { ErrorDetailsToggle } from '@/components/app/error-details';
 import { ErrorState } from '@/components/app/error-state';
 import { StatusBadge } from '@/components/app/status-badge';
 import { Button } from '@/components/ui/button';
@@ -39,6 +40,25 @@ export function RunError({ code }: { code: string }) {
   );
 }
 
+/**
+ * A warning a run left, in words. Runs from before warnings had codes kept a sentence, and a newer
+ * hub may send a code this page does not know: both get the general sentence, the stored text
+ * only under "Details".
+ */
+function RunWarningLine({ warning }: { warning: SourceRun['warnings'][number] }) {
+  const t = useTranslations('sources.runs.warnings');
+  const known = RunWarning.safeParse(warning);
+  if (known.success) {
+    return <span className="text-warn text-xs">{t(known.data.code, { count: known.data.n ?? 0 })}</span>;
+  }
+  return (
+    <div className="text-warn flex flex-col items-start gap-1 text-xs">
+      <span>{t('unknown')}</span>
+      <ErrorDetailsToggle details={{ detail: typeof warning === 'string' ? warning : JSON.stringify(warning) }} />
+    </div>
+  );
+}
+
 /** One run: when, then its counts or its error, then the warnings it left. */
 export function RunOutcome({ run }: { run: SourceRun }) {
   const t = useTranslations('sources.runs');
@@ -56,10 +76,9 @@ export function RunOutcome({ run }: { run: SourceRun }) {
       ) : (
         <StatusBadge tone={RUN_OUTCOME_TONE.ok}>{t('counts', { fetched: run.fetched, fresh: run.new, updated: run.updated })}</StatusBadge>
       )}
-      {run.warnings.map((warning) => (
-        <span key={warning} className="text-warn text-xs">
-          {warning}
-        </span>
+      {run.warnings.map((warning, index) => (
+        // By position: two warnings may be alike, and a run's warnings never reorder.
+        <RunWarningLine key={index} warning={warning} />
       ))}
     </div>
   );

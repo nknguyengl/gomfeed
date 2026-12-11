@@ -1,4 +1,4 @@
-import { type ErrorCode, SourceList, SystemSourceSummary } from '@gomfeed/contracts';
+import { type ErrorCode, SourceList, type SourceRun, SystemSourceSummary } from '@gomfeed/contracts';
 
 import { ACCOUNT_ID } from './accounts';
 import { ago, ahead, fixtureId, ID_PREFIX } from './workspace';
@@ -22,7 +22,7 @@ export const SOURCE_ID = {
 let runNumber = 0;
 
 /** The latest run of a source: finished `minutesAgo`, or still going when `running`. */
-function run(minutesAgo: number, outcome: { new?: number; error?: [ErrorCode, string]; running?: boolean; warnings?: string[]; jobId?: boolean }) {
+function run(minutesAgo: number, outcome: { new?: number; error?: [ErrorCode, string]; running?: boolean; warnings?: SourceRun['warnings']; jobId?: boolean }) {
   runNumber += 1;
   const fresh = outcome.new ?? 0;
   return {
@@ -149,7 +149,7 @@ export const SOURCE_LIST: SourceList = SourceList.parse({
       everyMinutes: 15,
       enabled: true,
       nextRunAt: ahead(6),
-      lastRun: run(9, { new: 12, jobId: false, warnings: ['2 bài không có ngày đăng'] }),
+      lastRun: run(9, { new: 12, jobId: false, warnings: [{ code: 'SKIPPED_ITEMS', n: 2 }] }),
       itemCount: 2018,
       createdAt: ago(60 * 24 * 60),
     },

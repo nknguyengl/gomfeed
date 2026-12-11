@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { CATALOG_SOURCE_KINDS, Channel, type SourceParams } from '@gomfeed/contracts';
+import { CATALOG_SOURCE_KINDS, Channel, type RunWarning, type SourceParams } from '@gomfeed/contracts';
 import { and, eq, isNotNull, sql } from 'drizzle-orm';
 import { POOL_DB, type PoolDb } from '../../../platform/db/with-pool.ts';
 import type { Tx } from '../../../platform/db/with-tenant.ts';
@@ -35,7 +35,7 @@ export interface PoolRead {
 export interface FinishedPoolRead extends UpsertCounts {
   fetched: number;
   /** The empty-streak warning when the feed stopped producing posts; null otherwise. */
-  warning: string | null;
+  warning: RunWarning | null;
 }
 
 /** Claims up to `limit` due feeds that a live catalog lists. */

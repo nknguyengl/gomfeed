@@ -1,3 +1,4 @@
+import type { ErrorCode } from '@gomfeed/contracts';
 import { parseBing, parseDuckDuckGo, parseSerper, type SearchPage } from '../domain/group-search-parse.ts';
 
 /** How long one search request may take. */
@@ -9,11 +10,15 @@ export const SEARCH_TIMEOUT_MS = 8_000;
  */
 const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
 
+/**
+ * Why an engine gave no answer: `RATE_LIMITED` a challenge or a refusal (the engine is stopped for
+ * a day), `NOT_FOUND` results that are not Facebook pages, `UNREACHABLE` no answer at all,
+ * `UPSTREAM_BROKEN` an error or a page that cannot be read. All but the first: try the next engine.
+ */
+export type SearchFailureCode = Extract<ErrorCode, 'RATE_LIMITED' | 'NOT_FOUND' | 'UNREACHABLE' | 'UPSTREAM_BROKEN'>;
+
 /** What an engine answered for one query. */
-export type SearchAnswer =
-  | { ok: true; keys: string[] }
-  /** BLOCKED: a challenge or a refusal, the engine is stopped for a day; the others: try the next engine. */
-  | { ok: false; code: 'BLOCKED' | 'OFF_TARGET' | 'FAILED'; message: string };
+export type SearchAnswer = { ok: true; keys: string[] } | { ok: false; code: SearchFailureCode; message: string };
 
 /** A free web search that lists the Facebook groups a query finds. */
 export interface GroupSearchEngine {
@@ -46,24 +51,24 @@ async function ask(
       headers: { 'user-agent': USER_AGENT, 'accept-language': 'vi-VN,vi;q=0.9', accept: 'text/html', ...init.headers },
     });
   } catch (err) {
-    return { ok: false, code: 'FAILED', message: err instanceof Error ? err.message : String(err) };
+    return { ok: false, code: 'UNREACHABLE', message: err instanceof Error ? err.message : String(err) };
   }
   if (blockStatuses.has(response.status)) {
     await response.body?.cancel();
-    return { ok: false, code: 'BLOCKED', message: `HTTP ${response.status}` };
+    return { ok: false, code: 'RATE_LIMITED', message: `HTTP ${response.status}` };
   }
   if (!response.ok) {
     await response.body?.cancel();
-    return { ok: false, code: 'FAILED', message: `HTTP ${response.status}` };
+    return { ok: false, code: 'UPSTREAM_BROKEN', message: `HTTP ${response.status}` };
   }
   let page: SearchPage;
   try {
     page = parse(await response.text());
   } catch (err) {
-    return { ok: false, code: 'FAILED', message: err instanceof Error ? err.message : String(err) };
+    return { ok: false, code: 'UPSTREAM_BROKEN', message: err instanceof Error ? err.message : String(err) };
   }
-  if (page.kind === 'blocked') return { ok: false, code: 'BLOCKED', message: 'challenge page' };
-  if (page.kind === 'off_target') return { ok: false, code: 'OFF_TARGET', message: 'no result on facebook.com' };
+  if (page.kind === 'blocked') return { ok: false, code: 'RATE_LIMITED', message: 'challenge page' };
+  if (page.kind === 'off_target') return { ok: false, code: 'NOT_FOUND', message: 'no result on facebook.com' };
   return { ok: true, keys: page.keys };
 }
 

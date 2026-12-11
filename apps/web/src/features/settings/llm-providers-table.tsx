@@ -1,6 +1,6 @@
 'use client';
 
-import { LLM_PROVIDER_KINDS, type LlmProvider, type LlmTestResult } from '@gomfeed/contracts';
+import { type ErrorCode, LLM_PROVIDER_KINDS, type LlmProvider, type LlmTestResult } from '@gomfeed/contracts';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { KeyRoundIcon, PlayIcon, Trash2Icon } from 'lucide-react';
@@ -9,6 +9,7 @@ import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
 import { ConfirmDialog } from '@/components/app/confirm-dialog';
+import { ErrorDetailsToggle } from '@/components/app/error-details';
 import { AppDataTable } from '@/components/app/data-table/app-data-table';
 import { TableToolbar } from '@/components/app/data-table/table-toolbar';
 import { ErrorState } from '@/components/app/error-state';
@@ -121,6 +122,15 @@ function DeleteProviderDialog({ ws, provider, onClose }: { ws: string; provider:
   );
 }
 
+/** The failures of a connection test with a sentence of their own; any other code gets the general one. */
+const TEST_FAILURES = ['NEED_SETUP', 'TIMEOUT', 'RATE_LIMITED', 'UPSTREAM_BROKEN', 'BAD_INPUT'] as const;
+type TestFailure = (typeof TEST_FAILURES)[number];
+const isTestFailure = (code: ErrorCode): code is TestFailure => (TEST_FAILURES as readonly ErrorCode[]).includes(code);
+
+/**
+ * A connection test's outcome. A failure is a plain sentence by its code; the provider's own
+ * answer is only under "Details", for whoever entered the key (it never repeats the key).
+ */
 function TestResultView({ result }: { result: LlmTestResult }) {
   const t = useTranslations('settings.llm.test');
   if (result.ok)
@@ -131,9 +141,12 @@ function TestResultView({ result }: { result: LlmTestResult }) {
       </span>
     );
   return (
-    <span data-testid="llm-test-result" className="text-destructive text-xs">
-      {result.errorCode ? t('failedCode', { code: result.errorCode }) : t('failed')}
-      {result.message ? `: ${result.message}` : ''} <span className="text-muted-foreground tabular-nums">· {t('latency', { ms: result.latencyMs })}</span>
+    <span data-testid="llm-test-result" className="text-destructive flex flex-col items-start gap-1 text-xs">
+      <span>
+        {t(`error.${result.errorCode && isTestFailure(result.errorCode) ? result.errorCode : 'other'}`)}{' '}
+        <span className="text-muted-foreground tabular-nums">· {t('latency', { ms: result.latencyMs })}</span>
+      </span>
+      <ErrorDetailsToggle details={{ ...(result.errorCode ? { code: result.errorCode } : {}), ...(result.message ? { detail: result.message } : {}) }} />
     </span>
   );
 }

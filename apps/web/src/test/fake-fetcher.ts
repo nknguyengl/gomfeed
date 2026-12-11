@@ -672,11 +672,11 @@ const SETTINGS_ROUTES: Route[] = [
     path: '/integrations/zalo',
     full: (_id, _params, { body }) =>
       parsed(PutZaloIntegration, body, ({ token }) =>
-        json(200, { ...ZALO_INTEGRATION, botId: token.split(':')[0], status: 'ok', lastError: null, tokenLast4: token.slice(-4), updatedAt: new Date().toISOString() }),
+        json(200, { ...ZALO_INTEGRATION, botId: token.split(':')[0], status: 'ok', lastError: null, lastErrorCode: null, tokenLast4: token.slice(-4), updatedAt: new Date().toISOString() }),
       ),
     empty: (_id, _params, { body }) =>
       parsed(PutZaloIntegration, body, ({ token }) =>
-        json(200, { ...ZALO_INTEGRATION, botId: token.split(':')[0], status: 'ok', lastError: null, tokenLast4: token.slice(-4), updatedAt: new Date().toISOString() }),
+        json(200, { ...ZALO_INTEGRATION, botId: token.split(':')[0], status: 'ok', lastError: null, lastErrorCode: null, tokenLast4: token.slice(-4), updatedAt: new Date().toISOString() }),
       ),
   },
   { method: 'DELETE', path: '/integrations/zalo', full: noContent, empty: noContent },

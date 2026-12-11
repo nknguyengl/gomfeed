@@ -12,10 +12,11 @@ import { HUB_CONFIG, LOGGER, SECRETS } from '../../../../platform/nest/tokens.ts
 import type { Secrets } from '../../../../platform/secrets.ts';
 import { TELEGRAM_NOTIFY_CHANNEL, TELEGRAM_SECRET } from '../../app/telegram-integration.ts';
 import { telegramBots } from '../../schema.ts';
+import { botFailureCode, type BotFailure } from '../chat/bot-failure.ts';
 import { BotUnauthorized, CARD_EVENTS, type SyncControl } from '../chat/chat-transport.ts';
 import { CardSync } from './card-sync.ts';
 import { LeaderLock, settlesWithin } from './leader-lock.ts';
-import { telegramBot, telegramErrorCode, telegramErrorText } from './telegram-api.ts';
+import { isTelegramNetworkError, telegramBot, telegramErrorCode, telegramErrorText } from './telegram-api.ts';
 import { TelegramUpdates, type RunningBot } from './telegram-updates.ts';
 import { workspaceLive } from '../../../../platform/db/workspace-live.ts';
 
@@ -346,7 +347,9 @@ export class TelegramBots implements OnApplicationBootstrap, OnModuleDestroy {
     }
     await this.detach(entry);
     this.logger.warn({ workspaceId: entry.workspaceId, error: detail }, code === 409 ? 'telegram: another poll holds this bot' : 'telegram: polling stopped');
-    await this.setStatus(entry, code === 409 ? 'conflict' : 'ok', detail);
+    // A failure that is neither the Bot API's answer nor the network is Telegram's side failing.
+    const failure = { code: code === null && !isTelegramNetworkError(err) ? 'UPSTREAM_BROKEN' : botFailureCode(code), detail } satisfies BotFailure;
+    await this.setStatus(entry, code === 409 ? 'conflict' : 'ok', failure);
     this.scheduleRestart(entry.workspaceId);
   }
 
@@ -356,7 +359,7 @@ export class TelegramBots implements OnApplicationBootstrap, OnModuleDestroy {
     this.logger.warn({ workspaceId: entry.workspaceId, error: detail }, 'telegram: the bot token was rejected');
     // Not waiting for the polling loop: this may run inside it (an update's handler, its end).
     await this.stopBot(entry, false);
-    await this.setStatus(entry, 'unauthorized', detail);
+    await this.setStatus(entry, 'unauthorized', { code: 'NEED_SETUP', detail });
   }
 
   private scheduleRestart(workspaceId: string): void {
@@ -378,13 +381,13 @@ export class TelegramBots implements OnApplicationBootstrap, OnModuleDestroy {
   }
 
   /** The bot's health for the settings page; only the row of this bot is touched, never `updated_at`. */
-  private async setStatus(entry: Running, status: 'ok' | 'unauthorized' | 'conflict', lastError: string | null): Promise<void> {
+  private async setStatus(entry: Running, status: 'ok' | 'unauthorized' | 'conflict', failure: BotFailure | null): Promise<void> {
     try {
       await this.tenantDb.withTenant(entry.workspaceId, async (tx) => {
-        const changed = or(ne(telegramBots.status, status), lastError === null ? isNotNull(telegramBots.lastError) : sql`true`);
+        const changed = or(ne(telegramBots.status, status), failure === null ? isNotNull(telegramBots.lastError) : sql`true`);
         await tx
           .update(telegramBots)
-          .set({ status, lastError, lastErrorAt: lastError === null ? null : sql`now()` })
+          .set({ status, lastError: failure?.detail ?? null, lastErrorCode: failure?.code ?? null, lastErrorAt: failure === null ? null : sql`now()` })
           .where(and(eq(telegramBots.botId, entry.botId), changed));
       });
     } catch (err) {

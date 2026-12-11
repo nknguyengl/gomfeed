@@ -336,6 +336,7 @@ describe('telegram integration settings', () => {
       tokenLast4: bot.token.slice(-4),
       status: 'ok',
       lastError: null,
+      lastErrorCode: null,
     });
     // Sweeps keep going; the token is not read again while the bot is unchanged.
     await afterSweeps();
@@ -631,6 +632,7 @@ describe('telegram cards', () => {
       return current.status === 'unauthorized' ? current : undefined;
     });
     expect(integration.lastError).toBeTruthy();
+    expect(integration.lastErrorCode).toBe('NEED_SETUP');
     expect(integration.lastError).not.toContain(bot.token.split(':')[1]!);
     await until(() => !fake.polls(bot.token).open);
     const polled = fake.polls(bot.token).calls;
@@ -646,14 +648,20 @@ describe('telegram cards', () => {
   it('reports a second poll of the bot as a conflict, polls again after a while, and clears it once the poll holds', async () => {
     const ws = await newWorkspace('tg-conflict');
     const bot = await configure(ws);
-    const status = async () => ((await call(ws.owner, ws, 'GET', '/integrations/telegram').then((r) => r.json())) as TelegramIntegration).status;
+    const integration = async () => (await call(ws.owner, ws, 'GET', '/integrations/telegram').then((r) => r.json())) as TelegramIntegration;
+    const status = async () => (await integration()).status;
     fake.failNext(bot.token, 'getUpdates', { error_code: 409, description: 'Conflict: terminated by other getUpdates request; make sure that only one bot instance is running' });
-    await until(async () => (await status()) === 'conflict');
+    const conflicted = await until(async () => {
+      const current = await integration();
+      return current.status === 'conflict' ? current : undefined;
+    });
+    expect(conflicted).toMatchObject({ lastErrorCode: 'CONFLICT', lastError: expect.stringContaining('409') });
     const polled = fake.polls(bot.token).calls;
     await until(() => fake.polls(bot.token).calls > polled && fake.polls(bot.token).open);
     // Polling again is not proof the other poll is gone: the status stays a conflict for a while.
     expect(await status()).toBe('conflict');
     await until(async () => (await status()) === 'ok');
+    expect(await integration()).toMatchObject({ lastError: null, lastErrorCode: null });
     expect(bots().workspaces).toContain(ws.id);
     expect(await ask(bot, newChat(), 'hello')).toBe(MESSAGES.help);
   });

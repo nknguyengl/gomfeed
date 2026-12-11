@@ -5,6 +5,7 @@ import { POOL_DB, type PoolDb } from '../../../platform/db/with-pool.ts';
 import type { Tx } from '../../../platform/db/with-tenant.ts';
 import { poolLlmCalls } from '../../collect/index.ts';
 import type { LlmCallRecord } from '../../llm/index.ts';
+import type { SearchFailureCode } from '../adapters/group-search-engines.ts';
 import {
   GROUP_FEED_PROBES_PER_WEEK,
   GROUP_HUB_CAP,
@@ -475,7 +476,7 @@ export class GroupStore {
   async blockedEngines(): Promise<Set<string>> {
     return this.db.withPool(async (tx) => {
       const { rows } = await tx.execute<{ engine: string }>(sql`
-        select distinct engine from group_searches where error_code = 'BLOCKED' and searched_at > now() - interval '1 day'`);
+        select distinct engine from group_searches where error_code = 'RATE_LIMITED' and searched_at > now() - interval '1 day'`);
       return new Set(rows.map((r) => r.engine));
     });
   }
@@ -490,7 +491,7 @@ export class GroupStore {
     });
   }
 
-  async recordSearch(row: { industryId: string; query: string; engine: string; resultCount: number; ok: boolean; errorCode: string | null }): Promise<void> {
+  async recordSearch(row: { industryId: string; query: string; engine: string; resultCount: number; ok: boolean; errorCode: SearchFailureCode | null }): Promise<void> {
     await this.db.withPool(async (tx) => {
       await tx.execute(sql`
         insert into group_searches (industry_id, query, engine, result_count, ok, error_code)

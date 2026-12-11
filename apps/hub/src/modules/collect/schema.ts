@@ -18,7 +18,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import type { SourceParams } from '@gomfeed/contracts';
+import type { RunWarning, SourceParams } from '@gomfeed/contracts';
 import { organizationRef } from '../../platform/db/organization-ref.ts';
 import { poolPolicy } from '../../platform/db/pool-policy.ts';
 import { tenantPolicy } from '../../platform/db/tenant-policy.ts';
@@ -199,7 +199,8 @@ export const runs = pgTable(
     updated: integer('updated').default(0).notNull(),
     errorCode: text('error_code'),
     errorMessage: text('error_message'),
-    warnings: jsonb('warnings').$type<string[]>().default([]).notNull(),
+    /** Codes since warnings had them; a plain string is a warning stored before, shown as an unknown one. */
+    warnings: jsonb('warnings').$type<(RunWarning | string)[]>().default([]).notNull(),
   },
   (t) => [
     foreignKey({ columns: [t.workspaceId, t.sourceId], foreignColumns: [sources.workspaceId, sources.id] }).onDelete('cascade'),

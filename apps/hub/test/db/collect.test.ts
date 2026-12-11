@@ -484,7 +484,7 @@ describe('rsshub runs', () => {
       expect.objectContaining({ severity: 'info', channel: 'facebook', payload: { scope: 'workspace', workspaceId: ws.id, channel: 'facebook', ok: true, new: 2 } }),
     ]);
     const runs = await ws.owner.browser.getJson<SourceRunList>(`/api/w/${ws.id}/sources/${source}/runs`);
-    expect(runs.items[0]).toMatchObject({ fetched: 2, new: 2, warnings: [expect.stringContaining('skipped item without id')] });
+    expect(runs.items[0]).toMatchObject({ fetched: 2, new: 2, warnings: [{ code: 'SKIPPED_ITEMS', n: 1 }] });
     const [listed] = (await ws.owner.browser.getJson<SourceList>(`/api/w/${ws.id}/sources`)).items;
     expect(listed).toMatchObject({ itemCount: 2, lastRun: expect.objectContaining({ fetched: 2 }) });
     expect((await items(ws)).items.map((i) => i.text).sort()).toEqual(['Bài thứ hai', 'Cần làm app']);

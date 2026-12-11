@@ -18,12 +18,14 @@ describe('zalo contracts', () => {
   });
 
   it('describes an integration without a token', () => {
-    const empty = { configured: false, botId: null, botName: null, tokenLast4: null, status: null, lastError: null, updatedAt: null };
+    const empty = { configured: false, botId: null, botName: null, tokenLast4: null, status: null, lastError: null, lastErrorCode: null, updatedAt: null };
     expect(ZaloIntegration.parse(empty)).toEqual(empty);
     const set = { ...empty, configured: true, botId: '1234567890123456789', botName: 'Gom Feed', tokenLast4: 'aBaB', status: 'quota', updatedAt: '2026-12-08T00:00:00.000Z' };
     expect(ZaloIntegration.parse(set).status).toBe('quota');
     expect(ZaloIntegration.safeParse({ ...set, token }).success).toBe(false);
     expect(ZaloIntegration.safeParse({ ...set, status: 'conflict' }).success).toBe(false);
+    expect(ZaloIntegration.parse({ ...set, lastError: 'Zalo 429: Too many requests', lastErrorCode: 'RATE_LIMITED' }).lastErrorCode).toBe('RATE_LIMITED');
+    expect(ZaloIntegration.safeParse({ ...set, lastErrorCode: 'QUOTA' }).success).toBe(false);
   });
 
   it('creates Zalo link codes without a deep link', () => {

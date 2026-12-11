@@ -109,6 +109,18 @@ const EveryMinutes = z.number().int().min(5).max(7 * 24 * 60);
 const MaxItems = z.number().int().min(1).max(100);
 const Label = z.string().trim().min(1).max(100);
 
+/** What a run warns about: a source that read nothing several runs in a row, or items dropped for lack of an id. */
+export const RUN_WARNING_CODES = ['EMPTY_STREAK', 'SKIPPED_ITEMS'] as const;
+export const RunWarningCode = z.enum(RUN_WARNING_CODES);
+export type RunWarningCode = z.infer<typeof RunWarningCode>;
+
+/** A warning left by a run; `n` counts the empty runs in a row or the skipped items. */
+export const RunWarning = z.strictObject({
+  code: RunWarningCode,
+  n: z.number().int().min(0).optional(),
+});
+export type RunWarning = z.infer<typeof RunWarning>;
+
 export const SourceRun = z.strictObject({
   id: RunId,
   startedAt: Timestamp,
@@ -120,7 +132,8 @@ export const SourceRun = z.strictObject({
   updated: z.number().int().min(0),
   errorCode: ErrorCode.nullable(),
   errorMessage: z.string().nullable(),
-  warnings: z.array(z.string()),
+  /** Warnings by code; a plain string is a warning stored before codes, shown as an unknown warning. */
+  warnings: z.array(z.union([RunWarning, z.string()])),
 });
 export type SourceRun = z.infer<typeof SourceRun>;
 

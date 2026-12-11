@@ -58,7 +58,7 @@ export class ZaloIntegrations {
   async get(): Promise<ZaloIntegration> {
     const tx = this.tenant.tx;
     const [bot] = await tx.select().from(zaloBots);
-    if (!bot) return { configured: false, botId: null, botName: null, tokenLast4: null, status: null, lastError: null, updatedAt: null };
+    if (!bot) return { configured: false, botId: null, botName: null, tokenLast4: null, status: null, lastError: null, lastErrorCode: null, updatedAt: null };
     const [secret] = await tx.select({ last4: secretRows.last4 }).from(secretRows).where(eq(secretRows.name, ZALO_SECRET));
     return ZaloIntegration.parse({
       configured: true,
@@ -67,6 +67,7 @@ export class ZaloIntegrations {
       tokenLast4: secret?.last4 ?? null,
       status: bot.status,
       lastError: bot.lastError,
+      lastErrorCode: bot.lastErrorCode,
       updatedAt: bot.updatedAt.toISOString(),
     });
   }
@@ -105,7 +106,7 @@ export class ZaloIntegrations {
             .values({ workspaceId, botId, name })
             .onConflictDoUpdate({
               target: zaloBots.workspaceId,
-              set: { botId, name, status: 'ok', lastError: null, lastErrorAt: null, updatedAt: sql`now()` },
+              set: { botId, name, status: 'ok', lastError: null, lastErrorCode: null, lastErrorAt: null, updatedAt: sql`now()` },
             });
           if (replaced) await this.purge(tx);
           await recordAudit(tx, {

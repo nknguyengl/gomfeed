@@ -1,5 +1,5 @@
 // Feed entries (RSSHub DataItems, OpenCLI rows) → collected items. Pure: ids, text and dates only.
-import type { Channel } from '@gomfeed/contracts';
+import type { Channel, RunWarning } from '@gomfeed/contracts';
 
 /** One RSSHub route item, as the library returns it. */
 export interface DataItem {
@@ -23,10 +23,13 @@ export interface CollectedItem {
   raw: unknown;
 }
 
+/** Entries dropped from a read for lack of an id, as one warning; none when `count` is 0. */
+const skippedItemsWarnings = (count: number): RunWarning[] => (count > 0 ? [{ code: 'SKIPPED_ITEMS', n: count }] : []);
+
 export interface MappedFeed {
   items: CollectedItem[];
-  /** One per entry that could not be stored (no usable id). */
-  warnings: string[];
+  /** Entries that could not be stored (no usable id), counted in one warning. */
+  warnings: RunWarning[];
 }
 
 /**
@@ -170,16 +173,16 @@ const RSSHUB_IDS: Record<Channel, (it: DataItem) => string | null> = {
 /** RSSHub items of a channel's route → items; entries without an id or link become warnings. */
 export function mapRsshubItems(channel: Channel, data: readonly DataItem[]): MappedFeed {
   const items: CollectedItem[] = [];
-  const warnings: string[] = [];
+  let skipped = 0;
   for (const it of data) {
     const nativeId = RSSHUB_IDS[channel](it);
     if (!nativeId || !it.link) {
-      warnings.push(`skipped item without id: ${String(it.link ?? it.guid ?? it.title ?? '').slice(0, 120)}`);
+      skipped++;
       continue;
     }
     items.push(storable({ channel, nativeId, url: it.link, author: authorOf(it), text: textOf(it), postedAt: isoDate(it.pubDate), raw: it }));
   }
-  return { items, warnings };
+  return { items, warnings: skippedItemsWarnings(skipped) };
 }
 
 const OPENCLI_IDS: Record<Channel, (r: Record<string, unknown>, url: string) => string | null> = {
@@ -198,17 +201,17 @@ const OPENCLI_IDS: Record<Channel, (r: Record<string, unknown>, url: string) => 
 /** OpenCLI rows `{url, author, text, posted_at | created_at}` of a `read.feed` → items. */
 export function mapFeedRows(channel: Channel, rows: readonly Record<string, unknown>[]): MappedFeed {
   const items: CollectedItem[] = [];
-  const warnings: string[] = [];
+  let skipped = 0;
   for (const r of rows) {
     const url = str(r.url) ?? '';
     const nativeId = url ? OPENCLI_IDS[channel](r, url) : null;
     if (!nativeId) {
-      warnings.push(`skipped item without id: ${url || String(r.text ?? '').slice(0, 120)}`);
+      skipped++;
       continue;
     }
     items.push(
       storable({ channel, nativeId, url, author: str(r.author), text: String(r.text ?? ''), postedAt: isoOrNull(r.posted_at ?? r.created_at), raw: r }),
     );
   }
-  return { items, warnings };
+  return { items, warnings: skippedItemsWarnings(skipped) };
 }

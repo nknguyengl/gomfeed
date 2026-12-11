@@ -88,6 +88,7 @@ export class DiscordIntegrations {
         guildName: null,
         tokenLast4: null,
         lastError: null,
+        lastErrorCode: null,
         updatedAt: null,
         inviteUrl: null,
       };
@@ -102,6 +103,7 @@ export class DiscordIntegrations {
       guildName: bot.guildName,
       tokenLast4: secret?.last4 ?? null,
       lastError: bot.lastError,
+      lastErrorCode: bot.lastErrorCode,
       updatedAt: bot.updatedAt.toISOString(),
       inviteUrl: inviteUrl(bot.applicationId, bot.guildId),
     });
@@ -166,7 +168,7 @@ export class DiscordIntegrations {
             .values({ workspaceId, ...fields })
             .onConflictDoUpdate({
               target: discordBots.workspaceId,
-              set: { ...fields, lastError: null, lastErrorAt: null, updatedAt: sql`now()` },
+              set: { ...fields, lastError: null, lastErrorCode: null, lastErrorAt: null, updatedAt: sql`now()` },
             });
           if (replaced) await this.purge(tx);
           await recordAudit(tx, {

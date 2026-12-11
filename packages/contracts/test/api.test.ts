@@ -10,6 +10,7 @@ import {
   Me,
   SystemMe,
   PublicConfig,
+  SourceRun,
   SupportUrl,
   ReadLimits,
   ReplyQuery,
@@ -26,6 +27,18 @@ describe('api schemas', () => {
   it('parses the error envelope and rejects unknown codes', () => {
     expect(ErrorBody.parse({ error: { code: 'BUSY', message: 'later' } }).error.code).toBe('BUSY');
     expect(ErrorBody.safeParse({ error: { code: 'NOPE', message: '' } }).success).toBe(false);
+  });
+
+  it('carries run warnings by code and still reads the warnings stored as plain text', () => {
+    const run = {
+      id: '0c0c0c0c-0000-4000-8000-00000000000c', startedAt: '2026-12-11T00:00:00.000Z', finishedAt: '2026-12-11T00:01:00.000Z',
+      jobId: null, fetched: 0, new: 0, updated: 0, errorCode: null, errorMessage: null,
+    };
+    const warnings = [{ code: 'EMPTY_STREAK', n: 3 }, { code: 'SKIPPED_ITEMS', n: 2 }, 'an old warning'];
+    expect(SourceRun.parse({ ...run, warnings }).warnings).toEqual(warnings);
+    expect(SourceRun.safeParse({ ...run, warnings: [{ code: 'SOMETHING_ELSE' }] }).success).toBe(false);
+    expect(SourceRun.safeParse({ ...run, warnings: [{ code: 'EMPTY_STREAK', n: -1 }] }).success).toBe(false);
+    expect(SourceRun.safeParse({ ...run, warnings: [{ code: 'EMPTY_STREAK', text: 'x' }] }).success).toBe(false);
   });
 
   it('parses /api/public-config', () => {

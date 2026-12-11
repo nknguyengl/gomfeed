@@ -113,8 +113,6 @@ describe('UI code conventions', () => {
     const allowed = new Set([
       // Operators read the hub's own words next to the plain sentence.
       'features/admin/admin-error.ts',
-      // The model provider's answer to a key test, read by whoever entered the key.
-      'features/settings/llm-providers-table.tsx',
       // An ActionError's message is a sentence the screen built from the catalog.
       'features/sources/source-card.tsx',
     ]);

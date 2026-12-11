@@ -84,20 +84,20 @@ describe('asking an engine', () => {
 
   it('stops Serper on a bad key, no credit or its rate limit, and fails on other trouble', async () => {
     for (const status of [401, 402, 403, 429]) {
-      expect(await serperEngine('k', answering(status, '{}')).search('q')).toMatchObject({ ok: false, code: 'BLOCKED', message: `HTTP ${status}` });
+      expect(await serperEngine('k', answering(status, '{}')).search('q')).toMatchObject({ ok: false, code: 'RATE_LIMITED', message: `HTTP ${status}` });
     }
-    expect(await serperEngine('k', answering(500, 'oops')).search('q')).toMatchObject({ ok: false, code: 'FAILED' });
-    expect(await serperEngine('k', answering(200, '<html>')).search('q')).toMatchObject({ ok: false, code: 'FAILED' });
+    expect(await serperEngine('k', answering(500, 'oops')).search('q')).toMatchObject({ ok: false, code: 'UPSTREAM_BROKEN' });
+    expect(await serperEngine('k', answering(200, '<html>')).search('q')).toMatchObject({ ok: false, code: 'UPSTREAM_BROKEN' });
   });
 
-  it('reads a refusal as blocked and other trouble as failed', async () => {
+  it('reads a refusal as rate limited, results off Facebook as not found and other trouble by its kind', async () => {
     for (const status of [202, 403, 429]) {
-      expect(await duckDuckGoEngine(answering(status, '')).search('q')).toMatchObject({ ok: false, code: 'BLOCKED' });
+      expect(await duckDuckGoEngine(answering(status, '')).search('q')).toMatchObject({ ok: false, code: 'RATE_LIMITED' });
     }
-    expect(await duckDuckGoEngine(answering(200, fixture('search-duckduckgo-challenge.html'))).search('q')).toMatchObject({ ok: false, code: 'BLOCKED' });
-    expect(await bingEngine(answering(200, fixture('search-bing-off-target.html'))).search('q')).toMatchObject({ ok: false, code: 'OFF_TARGET' });
-    expect(await bingEngine(answering(500, 'oops')).search('q')).toMatchObject({ ok: false, code: 'FAILED', message: 'HTTP 500' });
+    expect(await duckDuckGoEngine(answering(200, fixture('search-duckduckgo-challenge.html'))).search('q')).toMatchObject({ ok: false, code: 'RATE_LIMITED' });
+    expect(await bingEngine(answering(200, fixture('search-bing-off-target.html'))).search('q')).toMatchObject({ ok: false, code: 'NOT_FOUND' });
+    expect(await bingEngine(answering(500, 'oops')).search('q')).toMatchObject({ ok: false, code: 'UPSTREAM_BROKEN', message: 'HTTP 500' });
     const offline: FetchFn = () => Promise.reject(new Error('getaddrinfo ENOTFOUND'));
-    expect(await bingEngine(offline).search('q')).toMatchObject({ ok: false, code: 'FAILED' });
+    expect(await bingEngine(offline).search('q')).toMatchObject({ ok: false, code: 'UNREACHABLE' });
   });
 });

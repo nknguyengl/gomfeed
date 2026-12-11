@@ -1,5 +1,15 @@
 // Source validation against the channel catalog, the run schedule (backoff, jitter, empty streak) and the edit rule.
-import { CHANNEL_CATALOG, feedOfSource, SIGNAL_LABEL_MAX, type ActionSpec, type Backend, type Channel, type ErrorCode, type SourceParams } from '@gomfeed/contracts';
+import {
+  CHANNEL_CATALOG,
+  feedOfSource,
+  SIGNAL_LABEL_MAX,
+  type ActionSpec,
+  type Backend,
+  type Channel,
+  type ErrorCode,
+  type RunWarning,
+  type SourceParams,
+} from '@gomfeed/contracts';
 import { rsshubPathOf } from './rsshub-routes.ts';
 
 export type SpecCheck = { ok: true; params: SourceParams } | { ok: false; message: string };
@@ -71,7 +81,6 @@ const BACKOFF_CODES: readonly ErrorCode[] = ['UPSTREAM_BROKEN', 'TIMEOUT', 'NOT_
 const MAX_BACKOFF_MINUTES = 24 * 60;
 const JITTER = 0.2;
 export const EMPTY_STREAK_THRESHOLD = 3;
-export const EMPTY_STREAK_WARNING = 'EMPTY_STREAK';
 
 export interface SchedulePlan {
   nextRunAt: Date;
@@ -121,8 +130,28 @@ export function planNextRun(
   return { nextRunAt, failCount: 0, emptyCount, emptyStreak: emptyCount >= EMPTY_STREAK_THRESHOLD };
 }
 
-export const emptyStreakWarning = (emptyCount: number): string =>
-  `${EMPTY_STREAK_WARNING}: ${emptyCount} empty runs in a row, the route or page layout may have changed`;
+/** The source read nothing `emptyCount` runs in a row: its route or the page layout may have changed. */
+export const emptyStreakWarning = (emptyCount: number): RunWarning => ({ code: 'EMPTY_STREAK', n: emptyCount });
+
+const LEGACY_EMPTY_STREAK = /^EMPTY_STREAK(?:$|:\s*(\d{1,9})?)/;
+const LEGACY_SKIPPED = 'skipped item without id';
+
+/**
+ * Warnings stored as sentences before they had codes, as codes: the empty streak (with its count
+ * when the sentence has it) and the skipped entries, one warning for all of them. A sentence of
+ * any other kind is kept as it is and shown as an unknown warning.
+ */
+export function runWarningsOf(legacy: readonly string[]): (RunWarning | string)[] {
+  const warnings: (RunWarning | string)[] = [];
+  let skipped = 0;
+  for (const text of legacy) {
+    const streak = LEGACY_EMPTY_STREAK.exec(text);
+    if (streak) warnings.push(streak[1] === undefined ? { code: 'EMPTY_STREAK' } : emptyStreakWarning(Number(streak[1])));
+    else if (text.startsWith(LEGACY_SKIPPED)) skipped++;
+    else warnings.push(text);
+  }
+  return skipped > 0 ? [{ code: 'SKIPPED_ITEMS', n: skipped }, ...warnings] : warnings;
+}
 
 /**
  * Whether a re-read text is an edit worth a new rev. Partial reads do not count: an empty text, or

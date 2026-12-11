@@ -16,12 +16,15 @@ describe('telegram contracts', () => {
   });
 
   it('describes an integration without a token', () => {
-    const empty = { configured: false, botId: null, botUsername: null, tokenLast4: null, status: null, lastError: null, updatedAt: null };
+    const empty = { configured: false, botId: null, botUsername: null, tokenLast4: null, status: null, lastError: null, lastErrorCode: null, updatedAt: null };
     expect(TelegramIntegration.parse(empty)).toEqual(empty);
     const set = { ...empty, configured: true, botId: '123456789', botUsername: 'my_bot', tokenLast4: 'AAAA', status: 'ok', updatedAt: '2026-11-26T00:00:00.000Z' };
     expect(TelegramIntegration.parse(set).status).toBe('ok');
     expect(TelegramIntegration.safeParse({ ...set, token }).success).toBe(false);
     expect(TelegramIntegration.safeParse({ ...set, status: 'broken' }).success).toBe(false);
+    const failing = { ...set, status: 'conflict', lastError: 'Telegram 409: Conflict', lastErrorCode: 'CONFLICT' };
+    expect(TelegramIntegration.parse(failing).lastErrorCode).toBe('CONFLICT');
+    expect(TelegramIntegration.safeParse({ ...failing, lastErrorCode: 'Conflict' }).success).toBe(false);
   });
 
   it('creates link codes for the known chat apps only', () => {
