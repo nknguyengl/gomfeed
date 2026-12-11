@@ -68,6 +68,17 @@ function run(cmd: string, args: string[], env: NodeJS.ProcessEnv, input?: string
   });
 }
 
+describe('the install scripts', () => {
+  it('download from the release host by default and link to the docs on GitHub', () => {
+    const sh = readFileSync(join(INSTALL_DIR, 'install.sh'), 'utf8');
+    const ps1 = readFileSync(join(INSTALL_DIR, 'install.ps1'), 'utf8');
+    expect(sh).toContain("DEFAULT_DOWNLOAD_URL='https://releases.gomfeed.com'");
+    expect(ps1).toContain("} else { 'https://releases.gomfeed.com' }");
+    expect(sh).toContain("DOCS_URL='https://github.com/nknguyengl/gomfeed/blob/main/docs/agent-install.md'");
+    for (const text of [sh, ps1]) expect(text).not.toContain('gomfeed/releases');
+  });
+});
+
 describe.runIf(process.platform === 'darwin')('install.sh', () => {
   const platform = process.arch === 'arm64' ? 'darwin-arm64' : 'darwin-x64';
 

@@ -14,7 +14,7 @@
 #
 # Environment:
 #   GOMFEED_VERSION        the version to install (default: the latest release)
-#   GOMFEED_DOWNLOAD_URL   where the releases are (default: https://github.com/nknguyengl/gomfeed/releases);
+#   GOMFEED_DOWNLOAD_URL   where the releases are (default: https://releases.gomfeed.com);
 #                          zips are read from <url>/download/v<version>/ and <url>/latest/download/
 #
 # Only functions are defined until the last line, so a download cut short runs nothing. Settings such as
@@ -142,7 +142,7 @@ function Uninstall-Gomfeed([string]$DataDir, [string]$App) {
 }
 
 function Install-Gomfeed([string]$DataDir, [string]$App) {
-  $base = if ($env:GOMFEED_DOWNLOAD_URL) { $env:GOMFEED_DOWNLOAD_URL.TrimEnd('/') } else { 'https://github.com/nknguyengl/gomfeed/releases' }
+  $base = if ($env:GOMFEED_DOWNLOAD_URL) { $env:GOMFEED_DOWNLOAD_URL.TrimEnd('/') } else { 'https://releases.gomfeed.com' }
   $platform = 'win32-x64'
   $versionPattern = '^\d{1,4}\.\d{1,4}\.\d{1,6}(-[0-9A-Za-z.-]{1,32})?\z'
   $exe = Join-Path $App 'gomfeed.exe'

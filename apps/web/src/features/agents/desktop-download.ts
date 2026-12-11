@@ -13,8 +13,11 @@ export const DOWNLOAD_ASSETS = {
 } as const;
 export type DownloadName = keyof typeof DOWNLOAD_ASSETS;
 
-/** Where the releases are when GOMFEED_DOWNLOAD_URL is not set; the install scripts use the same default. */
-export const DEFAULT_DOWNLOAD_URL = 'https://github.com/nknguyengl/gomfeed/releases';
+/**
+ * Where the releases are when GOMFEED_DOWNLOAD_URL is not set; the install scripts use the same default.
+ * The host mirrors each published GitHub Release under the same paths.
+ */
+export const DEFAULT_DOWNLOAD_URL = 'https://releases.gomfeed.com';
 
 export const isDownloadName = (value: string): value is DownloadName => Object.hasOwn(DOWNLOAD_ASSETS, value);
 

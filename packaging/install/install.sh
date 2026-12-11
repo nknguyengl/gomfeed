@@ -13,14 +13,14 @@
 #
 # Environment:
 #   GOMFEED_VERSION        the version to install (default: the latest release)
-#   GOMFEED_DOWNLOAD_URL   where the releases are (default: https://github.com/nknguyengl/gomfeed/releases);
+#   GOMFEED_DOWNLOAD_URL   where the releases are (default: https://releases.gomfeed.com);
 #                          archives are read from <url>/download/v<version>/ and <url>/latest/download/
 #   GOMFEED_BIN_DIR        where to link `gomfeed` (default: ~/.local/bin)
 #
 # Everything runs from `main` on the last line, so a download cut short runs nothing.
 set -eu
 
-DEFAULT_DOWNLOAD_URL='https://github.com/nknguyengl/gomfeed/releases'
+DEFAULT_DOWNLOAD_URL='https://releases.gomfeed.com'
 DOCS_URL='https://github.com/nknguyengl/gomfeed/blob/main/docs/agent-install.md'
 PATH_MARKER='# Added by Gomfeed installer'
 

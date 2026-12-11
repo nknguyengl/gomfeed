@@ -11,12 +11,12 @@ describe('GET /download/[os]', () => {
     vi.stubEnv('GOMFEED_DOWNLOAD_URL', '');
     const mac = await get('mac');
     expect(mac.status).toBe(302);
-    expect(mac.headers.get('location')).toBe('https://github.com/nknguyengl/gomfeed/releases/latest/download/Gomfeed-universal.dmg');
+    expect(mac.headers.get('location')).toBe('https://releases.gomfeed.com/latest/download/Gomfeed-universal.dmg');
     expect((await get('windows')).headers.get('location')).toBe(
-      'https://github.com/nknguyengl/gomfeed/releases/latest/download/Gomfeed-Setup-x64.exe',
+      'https://releases.gomfeed.com/latest/download/Gomfeed-Setup-x64.exe',
     );
     expect((await get('checksums')).headers.get('location')).toBe(
-      'https://github.com/nknguyengl/gomfeed/releases/latest/download/SHA256SUMS.txt',
+      'https://releases.gomfeed.com/latest/download/SHA256SUMS.txt',
     );
   });
 
