@@ -14,9 +14,9 @@ description: How to approve, edit and skip leads and post replies, including pos
 
 ## The lead list
 
-**Leads** lists posts that look like someone wants to hire, each with a score from 0 to 100. A score of 75 and above is a hot lead, highlighted so you handle it first. Filter by **Status**, **Holder**, **Minimum score**, **Channel** and **Time range**. On a phone, the filters sit behind the **Filters** button. When a lead passes the score threshold, Gomfeed drafts a reply. In the settings the same score is entered on a 0–1 scale (75 is 0.75).
+**Leads** lists posts that look like someone wants to hire, each with a score in percent, from 0% to 100%. A score of 75% and above is a hot lead, highlighted so you handle it first. Filter by **Status**, **Handler**, **Minimum score**, **Channel** and **Time range**. On a phone, the filters sit behind the **Filters** button. When a lead's score reaches the [**Minimum score to draft a reply (%)**](/docs/sources-and-topics#tune-which-posts-count-as-leads), Gomfeed drafts a reply.
 
-When working as a team, claim a lead before editing or approving it. A lead someone has claimed can be edited or decided only by them (or an admin).
+When working as a team, press **Claim** before editing or approving a lead. A lead someone is handling can be edited or decided only by them (or an admin).
 
 ## Approve a lead
 
@@ -33,7 +33,7 @@ What you have typed is kept in this browser. If someone else changed the lead wh
 
 ## Post by hand
 
-If you have no agent or account to post with yet, choose **Post by hand**. Leads from TikTok are always posted by hand, as Gomfeed only reads TikTok:
+If you have no computer running Gomfeed or account to post with yet, choose **Post by hand**. Leads from TikTok are always posted by hand, as Gomfeed only reads TikTok:
 
 1. **Copy draft**.
 2. **Open post** and paste the reply yourself.
@@ -47,7 +47,7 @@ To keep your accounts safe, Gomfeed may refuse an approval:
 
 - **No posting slot left**: the account has hit its hourly or daily posting limit, or it is outside the posting hours. Pick another account or approve later.
 - **Blocked as a duplicate**: to avoid spam, Gomfeed refuses when the post already has a comment, its author was contacted recently, or a near-identical comment was just posted. Reword the draft or skip the lead.
-- **Posting off on the agent**: the owner of the computer chooses **Turn on posting comments** from the Gomfeed icon on it (or runs `gomfeed writes on`), then approves again.
+- **Posting off on the computer**: the owner of the computer chooses **Turn on posting comments** from the Gomfeed icon on it (or runs `gomfeed writes on`), then approves again.
 
 Each lead is posted only once, even if approved several times.
 
@@ -61,10 +61,10 @@ Anyone who answers under a comment posted through Gomfeed shows up in **Replies*
 
 In **Settings** › **Outreach settings**, set the **Posting hours** in the workspace time zone, from 8 to 22 by default.
 
-You can also turn on **Approve and post good leads automatically**. Drafted leads scoring at least the **Auto-post threshold** (0.85 by default) are approved and posted without anyone pressing a button.
+You can also turn on **Approve and post good leads automatically**. Drafted leads scoring at least the **Minimum score to auto-post (%)** (85% by default) are approved and posted without anyone pressing a button.
 
 <Callout type="warn" title="The risk of auto-posting">
 Posting comments without a person approving each one may break the terms of service of the platforms, and the accounts can be locked. Gomfeed keeps every account within its posting limits but cannot remove that risk. You must tick **I understand and accept this risk for this workspace** before turning it on.
 </Callout>
 
-Pick at most one account per platform in **Auto-post accounts**. With none picked, nothing is auto-posted. New accounts (ramp-up) and accounts locked in the last 7 days are skipped.
+Pick at most one account per platform in **Auto-post accounts**. With none picked, nothing is auto-posted. New accounts (posting half their limits) and accounts locked in the last 7 days are skipped.

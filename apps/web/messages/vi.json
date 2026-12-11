@@ -2062,7 +2062,7 @@
       "minScore": "Điểm tối thiểu để soạn trả lời (%)",
       "minScoreHint": "Điểm càng cao, Gomfeed càng kén. Ví dụ 60%. Khách dưới mức này vẫn được giữ nhưng không có bản nháp.",
       "staleAfterHours": "Coi là quá hạn sau (giờ)",
-      "staleAfterHoursHint": "Khách chưa duyệt mà bài đăng cũ hơn mức này sẽ chuyển sang Quá hạn.",
+      "staleAfterHoursHint": "Khách chưa duyệt mà bài đăng cũ hơn mức này sẽ chuyển sang Đã cũ.",
       "language": "Ngôn ngữ phân tích",
       "languageHint": "Ngôn ngữ của lý do vì sao một bài là khách tiềm năng và vì sao nó được chấm điểm như vậy. Áp dụng cho khách tiềm năng tìm được từ lúc lưu.",
       "languages": {

@@ -9,20 +9,21 @@ Zalo only notifies: each new drafted lead sends a message with the platform, the
 
 ## Admins: connect the bot
 
-Go to **Settings** › **Integrations**. Only owners and admins see this page.
+Go to **Settings** › **Chat apps**. Only owners and admins see this page.
 
 **Telegram**
 
 1. Create a bot with BotFather in Telegram and copy its token.
 2. Paste the token in **Bot token** under Telegram bot and save.
 
-If the status reads **Polled elsewhere**, another program is using this token. Create a separate bot for Gomfeed.
+If the status says the bot is used by another program, another program is using this token. Create a separate bot for Gomfeed.
 
 **Discord**
 
 1. Create an application in the Discord developer portal, add a bot to it and copy the token.
-2. Enter the token and the **Server ID**: right-click the server in Discord, then choose **Copy Server ID**.
-3. Press **Add the bot to the server**.
+2. Turn on Developer Mode in Discord: open **User Settings** › **Advanced** and turn on **Developer Mode**.
+3. Enter the token and the **Server ID**: right-click the server in Discord, then choose **Copy Server ID**.
+4. Press **Add the bot to the server**.
 
 **Zalo**
 
@@ -35,10 +36,10 @@ Disconnecting deletes the token and removes every member's link. Cards already s
 
 ## Members: link your chat
 
-Go to **My links**:
+Go to **My chats**:
 
 - **Telegram**: press **Get Telegram link code**, then press **Open in Telegram** and send the code to the bot before it expires.
-- **Discord**: press **Get Discord link code**, then run the command shown on the page in the workspace's Discord server. Cards arrive as direct messages from the bot, so allow direct messages from server members in the server's privacy settings.
+- **Discord**: press **Get Discord link code**, then in the workspace's Discord server, type the line shown on the page exactly into the chat box and send it. Cards arrive as direct messages from the bot, so allow direct messages from server members in the server's privacy settings.
 - **Zalo**: press **Get Zalo link code**, then in Zalo open a private chat with the workspace's bot and send it the code.
 
 If Telegram shows **Bot blocked**, send `/start` to the bot again. If Discord shows **DMs closed**, allow direct messages from server members, then press a button on a card the bot sent you or link again with a new code. You can **Unlink** at any time.

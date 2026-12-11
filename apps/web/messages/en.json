@@ -2062,7 +2062,7 @@
       "minScore": "Minimum score to draft a reply (%)",
       "minScoreHint": "Higher is stricter, e.g. 60%. Leads below it are kept but get no draft.",
       "staleAfterHours": "Stale after (hours)",
-      "staleAfterHoursHint": "A lead not yet approved whose post is older than this becomes stale.",
+      "staleAfterHoursHint": "A lead not yet approved whose post is older than this is marked Too old.",
       "language": "Analysis language",
       "languageHint": "The language of the reasons why a post is a lead and why it got its score. Applies to leads found from when you save.",
       "languages": {

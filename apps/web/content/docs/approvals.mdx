@@ -9,38 +9,39 @@ Zalo chỉ thông báo: mỗi khách tiềm năng mới đã có nháp gửi m�
 
 ## Quản trị viên: kết nối bot
 
-Vào **Cài đặt** › **Tích hợp**. Chỉ chủ sở hữu và quản trị viên thấy mục này.
+Vào **Cài đặt** › **Thông báo qua chat**. Chỉ chủ sở hữu và quản trị viên thấy mục này.
 
 **Telegram**
 
-1. Tạo một bot bằng BotFather trong Telegram và chép token của bot.
-2. Dán token vào ô **Token bot** trong phần Bot Telegram và lưu.
+1. Tạo một bot bằng BotFather trong Telegram và chép mã bot.
+2. Dán mã vào ô **Mã bot (token)** trong phần Bot Telegram và lưu.
 
-Nếu trạng thái là **Đang được nhận ở nơi khác**, token này đang được một chương trình khác dùng. Hãy tạo một bot riêng cho Gomfeed.
+Nếu trạng thái báo bot này đang chạy ở chương trình khác, nghĩa là mã bot đang được một chương trình khác dùng. Hãy tạo một bot riêng cho Gomfeed.
 
 **Discord**
 
-1. Tạo một ứng dụng trong Discord Developer Portal, thêm bot và chép token.
-2. Nhập token và **ID server**: chuột phải vào server trong Discord, rồi chọn **Copy Server ID**.
-3. Bấm **Thêm bot vào server**.
+1. Tạo một ứng dụng trong Discord Developer Portal, thêm bot và chép mã bot.
+2. Bật chế độ nhà phát triển trong Discord: vào **Cài đặt người dùng** › **Nâng cao**, bật **Chế độ nhà phát triển**.
+3. Nhập mã bot và **ID server**: chuột phải vào server trong Discord, rồi chọn **Sao chép ID máy chủ**.
+4. Bấm **Thêm bot vào server**.
 
 **Zalo**
 
-1. Trong app Zalo, tìm "Zalo Bot Creator" để tạo bot và chép token của bot.
-2. Dán token vào phần Bot Zalo và lưu.
+1. Trong app Zalo, tìm "Zalo Bot Creator" để tạo bot và chép mã bot.
+2. Dán mã vào phần Bot Zalo và lưu.
 
 Gói miễn phí của Zalo Bot giới hạn 50 người dùng và 3.000 tin mỗi tháng. Khi hết hạn mức, Gomfeed dừng gửi và thử lại sau mỗi giờ.
 
-Khi ngắt kết nối, token bị xoá và liên kết của mọi thành viên bị gỡ. Các thẻ đã gửi sẽ không còn dùng được.
+Khi ngắt kết nối, mã bot bị xóa và liên kết của mọi thành viên bị gỡ. Các thẻ đã gửi sẽ không còn dùng được.
 
 ## Thành viên: liên kết chat của bạn
 
-Vào **Liên kết của tôi**:
+Vào **Chat của tôi**:
 
 - **Telegram**: bấm **Lấy mã liên kết Telegram**, rồi bấm **Mở trong Telegram** và gửi mã cho bot trước khi mã hết hạn.
-- **Discord**: bấm **Lấy mã liên kết Discord** rồi chạy lệnh hiện trên trang trong server Discord của không gian làm việc. Thẻ tới qua tin nhắn riêng từ bot, nên bạn cần cho phép tin nhắn riêng từ thành viên server trong cài đặt quyền riêng tư của server.
+- **Discord**: bấm **Lấy mã liên kết Discord**, rồi trong server Discord của không gian làm việc, gõ đúng dòng hiện trên trang vào ô chat và gửi. Thẻ tới qua tin nhắn riêng từ bot, nên bạn cần cho phép tin nhắn riêng từ thành viên server trong cài đặt quyền riêng tư của server.
 - **Zalo**: bấm **Lấy mã liên kết Zalo**, rồi trong Zalo mở chat riêng với bot của không gian làm việc và gửi mã đó.
 
-Nếu Telegram hiện **Đã chặn bot**, hãy gửi lại `/start` cho bot. Nếu Discord hiện **Đóng tin nhắn riêng**, hãy cho phép tin nhắn riêng từ thành viên server, rồi bấm một nút trên thẻ bot đã gửi hoặc liên kết lại bằng mã mới. Bạn có thể **Huỷ liên kết** bất cứ lúc nào.
+Nếu Telegram hiện **Đã chặn bot**, hãy gửi lại `/start` cho bot. Nếu Discord hiện **Đóng tin nhắn riêng**, hãy cho phép tin nhắn riêng từ thành viên server, rồi bấm một nút trên thẻ bot đã gửi hoặc liên kết lại bằng mã mới. Bạn có thể **Hủy liên kết** bất cứ lúc nào.
 
 Vai trò **Chỉ xem** không duyệt được bản nháp, nên thành viên có vai trò này không nhận thẻ.

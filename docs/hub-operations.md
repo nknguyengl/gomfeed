@@ -396,7 +396,7 @@ To stop discovery:
 
 ## Zalo bots
 
-A workspace admin can add a Zalo bot in Settings → Integrations next to Telegram and Discord. Zalo only notifies: a linked member gets one message for each new drafted lead, with the platform, the score and the link `/w/<ws>/leads/<id>`, and a message when a reply comes in. The author, the post, the draft and the reply text are never sent to Zalo. Leads are approved on the web.
+A workspace admin can add a Zalo bot in Settings → Chat apps next to Telegram and Discord. Zalo only notifies: a linked member gets one message for each new drafted lead, with the platform, the score and the link `/w/<ws>/leads/<id>`, and a message when a reply comes in. The author, the post, the draft and the reply text are never sent to Zalo. Leads are approved on the web.
 
 - **Creating the bot.** In the Zalo app, open Zalo Bot Creator, create a bot and copy its token (`<bot id>:<secret>`). The admin pastes it on the settings page; the hub checks it with `getMe` and keeps it encrypted as the secret `zalo.bot`. The token never appears in logs or in `last_error`.
 - **Linking.** A member gets a code in Profile → Links and sends `/link <code>` to the bot in a private chat (Zalo has no link that carries the code). The bot answers with what it sends and how to stop (`/unlink`).

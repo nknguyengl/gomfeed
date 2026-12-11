@@ -1,11 +1,11 @@
 ---
-title: Install the computer agent
+title: Install the Gomfeed app on a computer
 description: Install the Gomfeed app on macOS or Windows to read private groups and post comments with your own accounts.
 ---
 
-The agent is a small program that runs on your computer. It opens Chrome to read feeds and post comments with your real social accounts.
+The Gomfeed app is a small program that runs on your computer. It opens Chrome to read feeds and post comments with your real social accounts.
 
-You **do not need** the agent if you post replies yourself. It is only needed to post from your computer, read private groups, or read X, Instagram and personal feeds.
+You **do not need** the app if you post replies yourself. It is only needed to post from your computer, read private groups, or read X, Instagram and personal feeds.
 
 Only owners and admins can add computers and social accounts.
 
@@ -24,23 +24,23 @@ In Gomfeed, open **Agents** and press **Add a computer**. It works best to open 
 
 After that, Gomfeed runs in the background whenever the computer is on, and stays in the menu bar (Mac) or the system tray (Windows) even when you close the window. From that icon you can **Pause** or **Resume**, turn posting comments on or off, **Open Chrome to sign in to social networks** to sign in to a network again, or **Open setup** to go through the steps again. **Quit** only closes the icon; Gomfeed keeps running in the background.
 
-The agent runs under the person who approves the computer, and stops working if they leave the workspace.
+The computer runs Gomfeed under the person who approves it, and stops working if they leave the workspace.
 
-<Callout title="Computer without a browser">
-In **Add a computer**, **Computer without a browser** creates an enrollment token. The token is shown once, enrolls one computer, and expires within an hour. This route uses the command line; see the end of this page.
+<Callout title="A server without a screen">
+On the **Add a computer** page, open the **Advanced: a server without a screen (for technical users)** fold and press **Create code** to get a **Sign-up code**. The code is shown once, works for one computer, and expires within an hour. This route uses the command line; see the end of this page.
 </Callout>
 
 ## Add social accounts
 
-Open **Accounts**, press **Add account**, pick the platform, then assign the account to an agent profile. An unassigned account gets no jobs. In the **May post** column, choose which members may post comments with that account.
+Open **Accounts**, press **Add account**, pick the platform, then assign the account to a browser profile on a computer. An unassigned account gets no jobs. In the **May post** column, choose which members may post comments with that account.
 
-To assign several accounts at once, tick the boxes at the start of their rows, press **Assign agent** and pick the computer. Gomfeed picks a free profile of that computer for each platform, one account of each platform per profile. Any account it could not assign, for example because the computer has no free profile left for that platform, is listed with the reason.
+To assign several accounts at once, tick the boxes at the start of their rows, press **Assign computer** and pick the computer. Gomfeed picks a free profile of that computer for each platform, one account of each platform per profile. Any account it could not assign, for example because the computer has no free profile left for that platform, is listed with the reason.
 
-The login sessions stay in the agent's Chrome on your computer. The agent uses its own Chrome profile and never touches yours. Gomfeed never takes your social media passwords.
+The login sessions stay in the Chrome the Gomfeed app uses on your computer. The app uses its own Chrome profile and never touches yours. Gomfeed never takes your social media passwords.
 
 ## Allow posting comments
 
-By default the agent only reads. To let it post approved comments from this computer, click the Gomfeed icon in the menu bar (Mac) or the system tray (Windows), choose **Turn on posting comments**, read the warning, then click **Turn on posting comments** again. To stop, choose **Turn off posting comments** in the same place: it takes effect at once, without asking. The item shows only once Gomfeed is signed in.
+By default the computer only reads. To let it post approved comments from this computer, click the Gomfeed icon in the menu bar (Mac) or the system tray (Windows), choose **Turn on posting comments**, read the warning, then click **Turn on posting comments** again. To stop, choose **Turn off posting comments** in the same place: it takes effect at once, without asking. The item shows only once Gomfeed is signed in.
 
 In **Agents**, each computer shows **Posting on** or **Posting off**. With a command-line install, use `gomfeed writes on` and `gomfeed writes off` (see the command table below).
 
@@ -60,11 +60,11 @@ curl -fsSL https://gomfeed.example.com/install.sh | sh
 irm https://gomfeed.example.com/install.ps1 | iex
 ```
 
-**2. Set up.** Run `gomfeed setup --url https://gomfeed.example.com`. It opens Gomfeed so you can approve the computer, opens Chrome so you can log in to the social networks, and starts the agent in the background. If the computer says `gomfeed` is not found, open a new terminal window and run it again.
+**2. Set up.** Run `gomfeed setup --url https://gomfeed.example.com`. It opens Gomfeed so you can approve the computer, opens Chrome so you can log in to the social networks, and starts Gomfeed in the background. If the computer says `gomfeed` is not found, open a new terminal window and run it again.
 
 | Command | What it does |
 | --- | --- |
-| `gomfeed status` | Shows the agent's state on this computer |
+| `gomfeed status` | Shows the state of Gomfeed on this computer |
 | `gomfeed doctor` | Checks the connection, Chrome and the logins |
 | `gomfeed profile open <name>` | Opens a profile's Chrome window to log in again |
 | `gomfeed writes on`, `off`, `status` | Turns posting comments on or off, or shows it |
@@ -74,8 +74,10 @@ To remove a command-line install:
 - macOS: `curl -fsSL https://gomfeed.example.com/install.sh | sh -s -- --uninstall`
 - Windows: download [install.ps1](/install.ps1), then run `powershell -ExecutionPolicy Bypass -File install.ps1 -Uninstall`
 
-Uninstalling keeps the login, the logs and the agent's Chrome profiles, and prints where they are so you can delete them yourself.
+Uninstalling keeps the login, the logs and the Chrome profiles Gomfeed uses, and prints where they are so you can delete them yourself.
 
 ## Stop using a computer
 
-Revoke the computer in **Agents** so its accounts are unassigned. A revoked computer stays in the list; press **Delete** to remove it for good, with its job history. Comments already posted and leads are kept. If the computer still has a comment nobody has marked as posted or not, or a job still running, resolve it in **Outreach** first.
+In **Agents**, open the computer's **Advanced** menu and choose **Revoke** so its accounts are unassigned. A revoked computer stays in the list; press **Delete** to remove it for good, with its task history. Comments already posted and leads are kept. If the computer is still working on a task, or has a comment with an unclear result, settle it under **Comments with unclear result** in **Outreach** first.
+
+The same **Advanced** menu has **Reset connection key**, which changes the key the computer uses to connect to Gomfeed; the computer uses the new key the next time it connects.

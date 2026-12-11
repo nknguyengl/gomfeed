@@ -88,7 +88,7 @@ Options, shared with `gomfeed login`:
 
 ### Machines without a browser
 
-Browser login works on macOS and Windows. On Linux, or on a machine where nobody can approve in a browser, an admin copies a one-time `enr_` token in the web app: Agents, **Add a computer**, then **Computer without a browser**. The token expires after an hour. Then:
+Browser login works on macOS and Windows. On Linux, or on a machine where nobody can approve in a browser, an admin copies a one-time `enr_` token in the web app: Agents, **Add a computer**, then the **Advanced: a server without a screen (for technical users)** fold and **Create code** (the page calls the token a sign-up code). The token expires after an hour. Then:
 
 ```sh
 gomfeed login --url <url> --token

@@ -187,7 +187,7 @@ Filters and the open row live in the URL, so a link or a reload shows the same s
 
 - A value the parser does not know reads as the default, never as an error. Defaults are left out of the URL.
 - Search (`q`) replaces the history entry and updates the URL at most every 300ms.
-- Channel, backend and topic take their values from the contracts; absent means all.
+- Channel and match take their values from the contracts; absent means all.
 - `since` keeps a preset (`24h`, `7d`, `30d`, `all`). The cut-off is computed when the list is read.
 - The open row (`item`, `lead`) and the add-source sheet (`new`) push a history entry, so Back closes them. The open row accepts only a uuid, lowercased; anything else reads as no selection.
 - Leads filter by stage (`all`, `review`, `pending`, `posted`, `closed`). `src/lib/lead-stage.ts` maps each stage to contract statuses; a test checks that each status sits in exactly one stage.
