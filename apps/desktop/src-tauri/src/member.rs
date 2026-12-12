@@ -200,12 +200,7 @@ pub async fn set_paused(state: AppState<'_>, paused: bool) -> Result<(), UiError
     } else {
         DaemonAction::Start
     };
-    let result = blocking(move || {
-        installed_cli(&app)?
-            .daemon(action)
-            .map_err(UiError::from)
-    })
-    .await;
+    let result = blocking(move || installed_cli(&app)?.daemon(action).map_err(UiError::from)).await;
     state.request_refresh(false);
     result
 }
