@@ -280,5 +280,3 @@ The payload is not notarized; that waits for a Developer ID, as for the desktop 
 ## Windows signing (later) [#windows-signing]
 
 Authenticode with `signtool`, with the key in an HSM or a cloud signing service, for the launcher, `gomfeed.exe` and the desktop app's installer. Like Apple signing, it would come on top of the project key. Tauri signs the installer when `bundle.windows.signCommand` is set.
-
-What is not verified yet about releasing is in [Known gaps](/docs/developers/known-gaps#releases).
