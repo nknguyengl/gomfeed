@@ -113,7 +113,8 @@ function show(bridge: Bridge) {
 
 async function openTab(name: string) {
   const nav = await screen.findByRole('navigation', { name: en.control.navLabel });
-  fireEvent.click(within(nav).getByRole('button', { name }));
+  // The Maintenance group shows once the window knows this is not the server's computer.
+  fireEvent.click(await within(nav).findByRole('button', { name }));
   return screen.findByRole('heading', { level: 1 });
 }
 

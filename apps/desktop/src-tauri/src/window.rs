@@ -94,6 +94,7 @@ pub fn close_agent(handle: &AppHandle) {
 }
 
 /// A click on the Dock icon: the main window, unless it is put away and the agent's window is open.
+#[cfg(target_os = "macos")]
 pub fn reopen(handle: &AppHandle) {
     let main_away = handle
         .get_webview_window(MAIN)
@@ -126,10 +127,12 @@ pub fn hide_main(handle: &AppHandle) {
 }
 
 /// One window as the Dock sees it: its label, whether it shows, whether it is minimized.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 type DockWindow<'a> = (&'a str, bool, bool);
 
 /// Gomfeed is in the Dock while one of its windows shows or sits minimized there, but `going`, which is
 /// being hidden or closed.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 fn in_dock<'a>(windows: impl IntoIterator<Item = DockWindow<'a>>, going: Option<&str>) -> bool {
     windows
         .into_iter()
