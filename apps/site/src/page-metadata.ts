@@ -1,15 +1,14 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 
-import { LOCALES, localePath, type SiteLocale } from './site-config';
+import { DEFAULT_LOCALE, LOCALES, localePath, shareImagePath, type SiteLocale } from './site-config';
 
-const OG_IMAGE = { url: '/landing/og.jpg', width: 1200, height: 630 };
 const OG_LOCALE: Record<SiteLocale, string> = { vi: 'vi_VN', en: 'en_US' };
 
-/** The share card every page carries, described in the page's language. */
+/** The share card every page of a language carries (src/app/og), described in that language. */
 export async function shareImage(locale: SiteLocale) {
   const t = await getTranslations({ locale, namespace: 'landing.meta' });
-  return { ...OG_IMAGE, alt: t('ogAlt') };
+  return { url: shareImagePath(locale), type: 'image/png', width: 1200, height: 630, alt: t('ogAlt') };
 }
 
 /** The share card's frame around a page's own title, description and address. */
@@ -26,6 +25,15 @@ export async function shareMetadata(
 }
 
 /**
+ * The same page in every language, and the Vietnamese one for readers of any other language
+ * (`x-default`). `path` is the page's address without a language, as `localePath` takes it.
+ */
+export function languageAlternates(path: string): Record<SiteLocale | 'x-default', string> {
+  const languages = Object.fromEntries(LOCALES.map((l) => [l, localePath(l, path)])) as Record<SiteLocale, string>;
+  return { ...languages, 'x-default': localePath(DEFAULT_LOCALE, path) };
+}
+
+/**
  * A page of the site in one language: its title, description and share card, its canonical
  * address and the same page in the other languages. `path` starts and ends with a slash.
  */
@@ -39,7 +47,7 @@ export async function pageMetadata(
   return {
     title: absoluteTitle ? { absolute: text.title } : text.title,
     description: text.description,
-    alternates: { canonical: url, languages: Object.fromEntries(LOCALES.map((l) => [l, localePath(l, path)])) },
+    alternates: { canonical: url, languages: languageAlternates(path) },
     ...(await shareMetadata(locale, { ...text, url })),
   };
 }

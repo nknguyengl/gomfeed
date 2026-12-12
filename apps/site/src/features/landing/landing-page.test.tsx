@@ -70,7 +70,15 @@ describe('the landing page', () => {
 
   it('links its own pages by path, so the same files work on any host', () => {
     const { container } = renderWithSite(<LandingPage />);
+    // Structured data is the one place schema.org asks for full addresses.
+    for (const script of container.querySelectorAll('script[type="application/ld+json"]')) script.remove();
     expect(container.innerHTML).not.toContain('https://gomfeed.com');
+  });
+
+  it('describes the app to search engines in the page language', () => {
+    const { container } = renderWithSite(<LandingPage />, { locale: 'en' });
+    const data = JSON.parse(container.querySelector('script[type="application/ld+json"]')?.textContent ?? '{}');
+    expect(data['@graph']).toEqual([expect.objectContaining({ '@type': 'SoftwareApplication', inLanguage: 'en', image: 'https://gomfeed.com/og/en.png' })]);
   });
 
   it('keeps the pictures of the app out of the reading order, with one label each', () => {

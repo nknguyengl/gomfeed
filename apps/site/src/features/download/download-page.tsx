@@ -4,6 +4,7 @@ import { DESKTOP_OSES, DOWNLOAD_ASSETS, installCommand, latestAssetUrl } from '@
 import { LinkButton } from '../../components/link-button';
 import { localePath, SITE_URL } from '../../site-config';
 import { RELEASES_URL, SOURCE_URL } from '../../site-links';
+import { JsonLd, softwareApplication } from '../../structured-data';
 import { ActionArrow } from '../landing/landing-icons';
 import { LandingFooter } from '../landing/landing-footer';
 import { LandingNav } from '../landing/landing-nav';
@@ -23,9 +24,11 @@ export const SETUP_COMMAND = 'gomfeed setup --url https://gomfeed.example.com';
 export function DownloadPage() {
   const t = useTranslations('download');
   const locale = useLocale();
+  const app = useTranslations('landing.meta');
   const copy = { copyLabel: t('cli.copy'), copiedLabel: t('cli.copied') };
   return (
     <div className="landing">
+      <JsonLd graph={[softwareApplication(locale, app('description'))]} />
       <LandingNav onHome={false} />
       <main id="top" tabIndex={-1} className="lp-dl">
         <section className="lp-dl-section" aria-labelledby="download-h">
@@ -96,7 +99,7 @@ export function DownloadPage() {
           </div>
         </section>
       </main>
-      <LandingFooter onHome={false} />
+      <LandingFooter onHome={false} path="/download/" />
     </div>
   );
 }

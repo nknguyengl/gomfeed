@@ -1,20 +1,25 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { BrandMark } from '@gomfeed/web-kit/brand-mark';
 
+import { localePath, otherLocale, type SiteLocale } from '../../site-config';
 import { docsHref, downloadHref, homeHref, ISSUES_URL, LICENSE_URL, sectionHref, SOURCE_URL } from '../../site-links';
 import { DownloadButton, OtherSystemsLink } from '../download/download-button';
 import { FooterLines } from './footer-lines';
 import { FooterPause } from './footer-pause';
 import { downloadLabels } from './landing-download';
 
+/** The other language's name, in that language, as its link says it. */
+const LANGUAGE_NAMES: Record<SiteLocale, string> = { vi: 'Tiếng Việt', en: 'English' };
+
 /**
  * The closing call to action and the site links: the sections, the download, the guides, the
- * source code, its license and its issue tracker. Off the front page (`onHome` false) the
- * section links lead back to it.
+ * source code, its license and its issue tracker, and this page (`path`) in the other language.
+ * Off the front page (`onHome` false) the section links lead back to it.
  */
-export function LandingFooter({ onHome = true }: { onHome?: boolean }) {
+export function LandingFooter({ onHome = true, path = '/' }: { onHome?: boolean; path?: string }) {
   const t = useTranslations('landing');
   const locale = useLocale();
+  const other = otherLocale(locale);
   const download = downloadHref(locale);
   const section = (id: string) => sectionHref(locale, id, onHome);
   const columns = [
@@ -87,6 +92,11 @@ export function LandingFooter({ onHome = true }: { onHome?: boolean }) {
               <span>{t('footer.copyright')}</span>
               <nav aria-label={t('footer.linksLabel')}>
                 <a href={LICENSE_URL}>{t('footer.license')}</a>
+              </nav>
+              <nav aria-label={t('footer.languageLabel')}>
+                <a href={localePath(other, path)} hrefLang={other} lang={other}>
+                  {LANGUAGE_NAMES[other]}
+                </a>
               </nav>
             </div>
             <span>{t('footer.trademark')}</span>

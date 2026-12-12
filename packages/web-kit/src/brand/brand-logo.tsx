@@ -168,3 +168,16 @@ export function BrandLogo({ name, className }: { name: BrandName; className?: st
     </svg>
   );
 }
+
+/**
+ * A logo as a plain svg of a fixed size, drawn without React state, for renderers with no
+ * stylesheet such as the share images next/og draws. One-colour marks take `color`.
+ */
+export function BrandLogoSvg({ name, size, color }: { name: BrandName; size: number; color: string }) {
+  const mark: Mark = MARKS[name];
+  return (
+    <svg width={size} height={size} viewBox={mark.viewBox} style={{ color }}>
+      {mark.draw(name)}
+    </svg>
+  );
+}

@@ -18,3 +18,12 @@ export const isSiteLocale = (value: unknown): value is SiteLocale =>
 export function localePath(locale: SiteLocale, path: string): string {
   return locale === DEFAULT_LOCALE ? path : `/${locale}${path}`;
 }
+
+/** The site's other language: where a page's language link leads. */
+export const otherLocale = (locale: SiteLocale): SiteLocale => (locale === 'vi' ? 'en' : 'vi');
+
+/** A page's full address, as the static host serves it: with its trailing slash (`/docs/faq` → `https://gomfeed.com/docs/faq/`). */
+export const pageUrl = (path: string) => `${SITE_URL}${path.endsWith('/') ? path : `${path}/`}`;
+
+/** The share picture of a language's pages, made at build from its messages (src/app/og). */
+export const shareImagePath = (locale: SiteLocale) => `/og/${locale}.png`;

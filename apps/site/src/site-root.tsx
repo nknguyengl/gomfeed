@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { fontVariables } from '@gomfeed/web-kit/fonts';
 
 import { SITE_URL, type SiteLocale } from './site-config';
+import { JsonLd, siteGraph } from './structured-data';
 
 import '@gomfeed/web-kit/styles/theme.css';
 
@@ -22,6 +23,7 @@ export function SiteRoot({ locale, children }: { locale: SiteLocale; children: R
   return (
     <html lang={locale} className={fontVariables}>
       <body>
+        <JsonLd graph={siteGraph()} />
         <NextIntlClientProvider locale={locale} messages={null}>
           {children}
         </NextIntlClientProvider>

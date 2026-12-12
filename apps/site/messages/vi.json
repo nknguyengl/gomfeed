@@ -2,8 +2,9 @@
   "landing": {
     "meta": {
       "title": "Gomfeed: tìm khách đang hỏi mua thứ bạn bán",
-      "description": "Ứng dụng mã nguồn mở cho Mac và Windows. Gomfeed đọc Facebook, TikTok, Threads, YouTube và nhiều nguồn khác ngay trên máy của bạn, chấm điểm từng bài và viết sẵn câu trả lời. Bạn duyệt rồi mới đăng.",
-      "ogAlt": "Bài đăng từ Facebook, TikTok, Threads, YouTube và nhiều nguồn khác chảy về Gomfeed rồi thành danh sách khách tiềm năng"
+      "description": "Ứng dụng mã nguồn mở cho Mac và Windows: đọc Facebook, TikTok, Threads, YouTube ngay trên máy, chấm điểm từng bài, viết sẵn câu trả lời để bạn duyệt rồi đăng.",
+      "ogAlt": "Gomfeed: Tìm khách đang hỏi mua thứ bạn bán. Bài đăng từ Facebook, TikTok, Threads và YouTube chảy về Gomfeed rồi thành khách tiềm năng có điểm",
+      "ogTagline": "Ứng dụng mã nguồn mở cho Mac và Windows"
     },
     "skip": "Tới nội dung",
     "home": "Gomfeed, về đầu trang",
@@ -302,13 +303,19 @@
       "source": "Mã nguồn",
       "license": "Giấy phép Apache-2.0",
       "linksLabel": "Mã nguồn và hỗ trợ",
+      "languageLabel": "Ngôn ngữ",
       "download": "Tải về",
       "issues": "Báo lỗi, góp ý"
     }
   },
   "docs": {
     "home": "Gomfeed, về trang chủ",
-    "download": "Tải ứng dụng"
+    "download": "Tải ứng dụng",
+    "otherLanguage": "Read this guide in English",
+    "meta": {
+      "titleTemplate": "%s · Hướng dẫn Gomfeed",
+      "rootTitle": "Hướng dẫn dùng Gomfeed"
+    }
   },
   "download": {
     "meta": {

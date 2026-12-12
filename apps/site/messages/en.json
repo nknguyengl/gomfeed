@@ -2,8 +2,9 @@
   "landing": {
     "meta": {
       "title": "Gomfeed: find customers asking to buy what you sell",
-      "description": "An open-source app for Mac and Windows. Gomfeed reads Facebook, TikTok, Threads, YouTube and more on your own computer, scores every post and drafts a reply. You approve before anything is posted.",
-      "ogAlt": "Posts from Facebook, TikTok, Threads, YouTube and more flow into Gomfeed and become a list of likely customers"
+      "description": "An open-source app for Mac and Windows. Gomfeed reads Facebook, TikTok, Threads and YouTube on your computer, scores each post and drafts a reply you approve.",
+      "ogAlt": "Gomfeed: Find customers asking to buy what you sell. Posts from Facebook, TikTok, Threads and YouTube flow into Gomfeed and come out as scored likely customers",
+      "ogTagline": "Open-source app for Mac and Windows"
     },
     "skip": "Skip to content",
     "home": "Gomfeed, back to top",
@@ -302,13 +303,19 @@
       "source": "Source code",
       "license": "Apache-2.0 license",
       "linksLabel": "Source code and support",
+      "languageLabel": "Language",
       "download": "Download",
       "issues": "Report a problem"
     }
   },
   "docs": {
     "home": "Gomfeed, home",
-    "download": "Download the app"
+    "download": "Download the app",
+    "otherLanguage": "Đọc hướng dẫn này bằng tiếng Việt",
+    "meta": {
+      "titleTemplate": "%s · Gomfeed guide",
+      "rootTitle": "Gomfeed user guide"
+    }
   },
   "download": {
     "meta": {

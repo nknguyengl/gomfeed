@@ -11,8 +11,8 @@ const APP = path.join(import.meta.dirname, 'app');
 const localeDir = (locale: string) => path.join(APP, locale === DEFAULT_LOCALE ? `(${locale})` : locale);
 const read = (locale: string, file: string) => readFileSync(path.join(localeDir(locale), file), 'utf8');
 
-/** The search index sits beside the language folders: one file holds both languages. */
-const SHARED_ROUTES = ['search.json'];
+/** Beside the language folders: the search index holding both languages, llms.txt and the share images, one per language. */
+const SHARED_ROUTES = ['search.json', 'llms.txt', 'og'];
 /** The files for every language: robots.txt, the sitemap listing both, and the one 404 page. */
 const SHARED_FILES = ['robots.ts', 'sitemap.ts', 'global-not-found.tsx'];
 

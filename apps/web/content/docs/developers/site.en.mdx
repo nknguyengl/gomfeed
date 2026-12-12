@@ -23,7 +23,9 @@ Vietnamese is at the root and English is under `/en`. The language comes from th
 | `/download/`, `/en/download/` | The desktop app for macOS and Windows, the agent's install commands, and a link to running your own server (`src/features/download/`). |
 | `/docs/…`, `/en/docs/…` | The guides. Search is served from the exported `search.json`. |
 | `/install.sh`, `/install.ps1` | The agent install scripts, copied from `packaging/install/` at build (`scripts/copy-install-scripts.ts`) and served as plain text (`public/_headers`). |
-| `/robots.txt`, `/sitemap.xml` | Every page in both languages. |
+| `/robots.txt`, `/sitemap.xml` | Every page in both languages, each with its address in the other language. |
+| `/llms.txt` | The site for language models ([llmstxt.org](https://llmstxt.org)), in English: the front and download pages, then every English guide with its description (`src/app/llms.txt/route.ts`). |
+| `/og/vi.png`, `/og/en.png` | The share image of each language, drawn at build from the messages (`src/features/share/og-card.tsx`). |
 | any other path | `out/404.html` with a 404 status (`src/app/global-not-found.tsx`). |
 
 Every address ends with `/` (`trailingSlash`), because `out/download/index.html` answers `/download/`.
@@ -39,12 +41,26 @@ The download buttons link to `https://releases.gomfeed.com/latest/download/<file
 - **The guides.** `src/lib/docs-source.ts` compiles the web app's own MDX (`apps/web/content/docs`), so a self-hosted server and gomfeed.com show the same text. A guide links to another guide by its `/docs/...` path, which both hosts serve, and names no host. The standard: [Writing guides](/docs/developers/writing-guides).
 - **The web kit.** The brand, the theme, the docs layout and the download names come from [`packages/web-kit`](https://github.com/nknguyengl/gomfeed/tree/main/packages/web-kit), which both apps use.
 
+## Search engines [#search-engines]
+
+Every page carries what a search engine or a link preview reads:
+
+- **Title and description.** The landing and download texts come from `apps/site/messages/{vi,en}.json` (`landing.meta`, `download.meta`). A guide's title is its frontmatter `title` followed by "· Gomfeed guide". When two guides share a title, give one a `seoTitle` in its frontmatter: it replaces `title` in the browser tab and in search results only, and the sidebar keeps `title`.
+- **Languages.** Each page names its address in the other language and `x-default` (the Vietnamese page), in the HTML and in the sitemap. The footer of the front and download pages, and the top of each guide, link to the same page in the other language.
+- **Structured data.** A JSON-LD block (`src/structured-data.tsx`): the organisation and the site on every page, the app on the front and download pages, and on a guide an article with its breadcrumbs.
+- **Dates.** The sitemap and a guide's article give the date of the guide's last commit (`src/lib/guide-dates.ts`). A shallow clone has no such date, so the build job of the deploy fetches the full history.
+- **Share image.** `/og/<language>.png`, 1200×630, uses Geist from `apps/site/assets/fonts` (static TrueType, with its OFL licence), because the image renderer reads no woff2.
+
+`public/_headers` also sends security headers on every response: HSTS, `nosniff`, `Referrer-Policy`, and a ban on framing the site.
+
+`test:out` checks the exported files: every link is served, the structured data of each page parses, `llms.txt` links every English guide, and each share image is a 1200×630 PNG.
+
 ## Run it locally [#run-it]
 
 ```sh
 pnpm --filter site dev        # http://127.0.0.1:3300
 pnpm --filter site build      # exports to apps/site/out
-pnpm --filter site test:out   # every link in out/ must be a file the site serves
+pnpm --filter site test:out   # links, structured data, llms.txt and share images in out/
 ```
 
 ## Deploy [#deploy]

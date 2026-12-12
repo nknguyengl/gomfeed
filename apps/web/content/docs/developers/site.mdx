@@ -23,7 +23,9 @@ Tiếng Việt ở gốc, tiếng Anh dưới `/en`. Ngôn ngữ chỉ lấy t�
 | `/download/`, `/en/download/` | Ứng dụng máy tính cho macOS và Windows, lệnh cài agent, và link tới cách chạy máy chủ riêng (`src/features/download/`). |
 | `/docs/…`, `/en/docs/…` | Hướng dẫn. Tìm kiếm được phục vụ từ file `search.json` đã xuất. |
 | `/install.sh`, `/install.ps1` | Script cài agent, chép từ `packaging/install/` lúc build (`scripts/copy-install-scripts.ts`) và phục vụ dạng văn bản thuần (`public/_headers`). |
-| `/robots.txt`, `/sitemap.xml` | Mọi trang ở cả hai ngôn ngữ. |
+| `/robots.txt`, `/sitemap.xml` | Mọi trang ở cả hai ngôn ngữ, mỗi trang kèm địa chỉ của nó ở ngôn ngữ kia. |
+| `/llms.txt` | Site dành cho mô hình ngôn ngữ ([llmstxt.org](https://llmstxt.org)), bằng tiếng Anh: trang giới thiệu, trang tải về, rồi mọi hướng dẫn tiếng Anh kèm mô tả (`src/app/llms.txt/route.ts`). |
+| `/og/vi.png`, `/og/en.png` | Ảnh chia sẻ của mỗi ngôn ngữ, vẽ lúc build từ messages (`src/features/share/og-card.tsx`). |
 | mọi đường dẫn khác | `out/404.html` với mã 404 (`src/app/global-not-found.tsx`). |
 
 Mọi địa chỉ kết thúc bằng `/` (`trailingSlash`), vì `out/download/index.html` trả lời `/download/`.
@@ -39,12 +41,26 @@ Nút tải về trỏ tới `https://releases.gomfeed.com/latest/download/<file>
 - **Hướng dẫn.** `src/lib/docs-source.ts` biên dịch chính các file MDX của web app (`apps/web/content/docs`), nên máy chủ tự cài và gomfeed.com hiện cùng nội dung. Một hướng dẫn trỏ tới hướng dẫn khác bằng đường dẫn `/docs/...`, cả hai nơi đều phục vụ, và không nêu host nào. Chuẩn viết: [Viết hướng dẫn](/docs/developers/writing-guides).
 - **Web kit.** Thương hiệu, theme, bố cục hướng dẫn và tên file tải về đến từ [`packages/web-kit`](https://github.com/nknguyengl/gomfeed/tree/main/packages/web-kit), cả hai ứng dụng cùng dùng.
 
+## Công cụ tìm kiếm [#search-engines]
+
+Mỗi trang mang những gì công cụ tìm kiếm hay bản xem trước link đọc:
+
+- **Tiêu đề và mô tả.** Chữ của trang giới thiệu và trang tải về nằm trong `apps/site/messages/{vi,en}.json` (`landing.meta`, `download.meta`). Tiêu đề một hướng dẫn là `title` trong frontmatter, theo sau là "· Hướng dẫn Gomfeed". Khi hai hướng dẫn trùng tiêu đề, thêm `seoTitle` vào frontmatter của một trang: nó thay `title` chỉ ở tab trình duyệt và kết quả tìm kiếm, thanh bên vẫn dùng `title`.
+- **Ngôn ngữ.** Mỗi trang nêu địa chỉ của nó ở ngôn ngữ kia và `x-default` (trang tiếng Việt), trong HTML và trong sitemap. Chân trang giới thiệu và trang tải về, và đầu mỗi hướng dẫn, có link tới cùng trang ở ngôn ngữ kia.
+- **Dữ liệu có cấu trúc.** Một khối JSON-LD (`src/structured-data.tsx`): tổ chức và site ở mọi trang, ứng dụng ở trang giới thiệu và trang tải về, và ở hướng dẫn là một bài viết kèm breadcrumb.
+- **Ngày cập nhật.** Sitemap và bài viết của hướng dẫn ghi ngày commit cuối của hướng dẫn đó (`src/lib/guide-dates.ts`). Bản clone nông không có ngày này, nên job build của bước triển khai lấy toàn bộ lịch sử.
+- **Ảnh chia sẻ.** `/og/<ngôn ngữ>.png`, 1200×630, dùng font Geist trong `apps/site/assets/fonts` (TrueType tĩnh, kèm giấy phép OFL), vì bộ vẽ ảnh không đọc được woff2.
+
+`public/_headers` còn gửi header bảo mật ở mọi phản hồi: HSTS, `nosniff`, `Referrer-Policy`, và cấm nhúng site vào khung.
+
+`test:out` kiểm tra các file đã xuất: mọi link đều được phục vụ, dữ liệu có cấu trúc của từng trang đọc được, `llms.txt` có link tới mọi hướng dẫn tiếng Anh, và mỗi ảnh chia sẻ là PNG 1200×630.
+
 ## Chạy trên máy [#run-it]
 
 ```sh
 pnpm --filter site dev        # http://127.0.0.1:3300
 pnpm --filter site build      # xuất ra apps/site/out
-pnpm --filter site test:out   # mọi link trong out/ phải là file site phục vụ
+pnpm --filter site test:out   # link, dữ liệu có cấu trúc, llms.txt và ảnh chia sẻ trong out/
 ```
 
 ## Triển khai [#deploy]
