@@ -1,14 +1,13 @@
 import { FolderOpenIcon } from 'lucide-react';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { AccountsTab } from './control/accounts-tab';
 import { EnvTab } from './control/env-tab';
 import { ShareTab } from './control/share-tab';
 import { BackupTab } from './control/backup-tab';
 import { UpdateTab } from './control/update-tab';
 import { AppUpdateCard, useAppUpdate } from './app-update';
-import { ControlShell, PageHead } from './control/shell';
+import { ControlShell, PageHead, StateCard } from './control/shell';
 import { HeroActions, HeroAddresses, StatusTab, useServerPrefs } from './control/status-tab';
 import { type NavBadge, serverGroups, type Tab } from './control/sidebar';
 import {
@@ -25,7 +24,6 @@ import {
 import { AppVersionContext, toastError } from './lib/error-report';
 import { fill, STRINGS, StringsContext, type Strings } from './lib/i18n';
 import { ErrorPanel, Pill, type Tone, Working } from './steps';
-import { Wizard } from './wizard';
 
 /** The window reads the server's state this often while it is open: health changes without an event. */
 export const SERVER_POLL_MS = 5000;
@@ -77,8 +75,6 @@ export function ServerView(props: {
   const [state, setState] = useState<ServerState | null>(null);
   const [step, setStep] = useState<ServerStep | null>(null);
   const [error, setError] = useState<UiError | null>(null);
-  // The agent's setup, opened from here: it collects on this computer for the Gomfeed it runs.
-  const [collecting, setCollecting] = useState(false);
   // Counts the app's change events, so the data section reads its data again after each.
   const [changes, setChanges] = useState(0);
   // Settings saved from this window: the sections that show them read again.
@@ -165,8 +161,6 @@ export function ServerView(props: {
   };
   const [headline, subline] = headers[at];
 
-  if (collecting) return <Wizard bridge={bridge} onBack={() => setCollecting(false)} />;
-
   const settled = at === 'running' || at === 'stopped' || at === 'failed';
   // What each tab needs of the server; until then the tab shows the server's state instead.
   const ready: Record<Tab, boolean> = {
@@ -180,27 +174,29 @@ export function ServerView(props: {
 
   // The server's state, its progress and its failure: the status tab's card, and every tab's while busy.
   const hero = (
-    <section aria-labelledby="server-state" className="flex flex-col gap-3 rounded-xl bg-card px-4 py-3.5 shadow-card">
-      <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
-        <div className="min-w-0 flex-1">
-          <h2 id="server-state" className="flex items-center gap-2 text-h2 font-semibold tracking-tight tabular-nums" aria-live="polite">
-            {((at === 'loading' && !error) || at === 'task') && <Spinner aria-hidden />}
-            {headline}
-          </h2>
-          {subline && <p className="mt-0.5 text-sm text-muted-foreground">{subline}</p>}
-          {at === 'running' && state && (
-            <HeroAddresses state={state} prefs={prefs.prefs} saving={prefs.saving} onLan={(on) => void prefs.change({ lanAccess: on })} />
-          )}
-        </div>
-        {(at === 'running' || at === 'stopped') && (
+    <StateCard
+      id="server-state"
+      headline={headline}
+      busy={(at === 'loading' && !error) || at === 'task'}
+      subline={subline}
+      actions={
+        (at === 'running' || at === 'stopped') && (
           <HeroActions bridge={bridge} running={at === 'running'} onStart={() => void startAgain()} onChanged={() => void load()} />
-        )}
-      </div>
-      {at === 'starting' && <Working text={stepText(s, step, lang)} />}
-      {/* The headline turns for upkeep; its steps read under it. */}
-      {at === 'task' && step && <p className="text-muted-foreground tabular-nums">{stepText(s, step, lang)}</p>}
-      {shownError && <ErrorPanel error={shownError} disabled={at === 'starting' || at === 'task'} onAction={act} />}
-    </section>
+        )
+      }
+      foot={
+        <>
+          {at === 'starting' && <Working text={stepText(s, step, lang)} />}
+          {/* The headline turns for upkeep; its steps read under it. */}
+          {at === 'task' && step && <p className="text-muted-foreground tabular-nums">{stepText(s, step, lang)}</p>}
+          {shownError && <ErrorPanel error={shownError} disabled={at === 'starting' || at === 'task'} onAction={act} />}
+        </>
+      }
+    >
+      {at === 'running' && state && (
+        <HeroAddresses state={state} prefs={prefs.prefs} saving={prefs.saving} onLan={(on) => void prefs.change({ lanAccess: on })} />
+      )}
+    </StateCard>
   );
 
   const reload = `${state?.status.phase}:${changes}`;
@@ -218,7 +214,7 @@ export function ServerView(props: {
           onPrefs={(patch) => void prefs.change(patch)}
           pollMs={SERVER_POLL_MS}
           formatBytes={(b) => formatBytes(b, lang)}
-          onWizard={() => setCollecting(true)}
+          onAgent={() => void bridge.openAgentWindow().catch((err: unknown) => toastError(s, err, version))}
           onChanged={() => void load()}
         />
       ),
@@ -298,7 +294,7 @@ export function ServerView(props: {
         version={version}
         language={props.language}
         onLanguage={props.onLanguage}
-        data={state?.dataBytes != null ? formatBytes(state.dataBytes, lang) : null}
+        fact={state?.dataBytes != null ? { label: s.control.foot.data, value: formatBytes(state.dataBytes, lang) } : null}
         head={<PageHead title={head.title} body={head.body} actions={actions} />}
       >
         {/* A first read that failed has no state to show, only its message. */}

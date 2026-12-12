@@ -1,9 +1,10 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "The app's window: its own commands, listening to its progress events, and moving the window by the server role's top strip, nothing else.",
+  "description": "The app's windows (the main one, and the server's computer's window for its own agent): the app's own commands, listening to its progress events, and moving a window by its sidebar's top strip, nothing else.",
   "windows": [
-    "main"
+    "main",
+    "agent"
   ],
   "permissions": [
     "core:event:allow-listen",
@@ -29,6 +30,9 @@
     "allow-set-autostart",
     "allow-uninstall",
     "allow-show-app-removal",
+    "allow-open-agent-logs",
+    "allow-agent-logs",
+    "allow-open-agent-window",
     "allow-app-state",
     "allow-choose-role",
     "allow-server-state",

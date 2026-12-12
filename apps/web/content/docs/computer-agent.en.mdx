@@ -8,7 +8,7 @@ This page is for owners and admins who want Gomfeed to read and post from a comp
 You **do not need** the app if you post replies yourself. It is only needed to post from your computer, read private groups, read TikTok, or read X, Instagram and personal feeds.
 
 <Callout>
-This page connects a computer to an existing Gomfeed. To run all of Gomfeed on your own computer, see [Gomfeed on your computer](/docs/desktop).
+This page connects a computer to an existing Gomfeed. To run all of Gomfeed on your own computer, see [Gomfeed on your computer](/docs/desktop). If you use Gomfeed alone on that computer, it can read social networks too, and you manage the reading in its own social reading window: see [Reading social networks on this computer too](/docs/desktop#collect-on-this-computer).
 </Callout>
 
 ## What you need [#requirements]
@@ -59,14 +59,14 @@ Gomfeed runs in the background whenever the computer is on, even when you close 
 
 ## Manage the computer in the app [#manage-in-the-app]
 
-Once setup is done, the Gomfeed window has four sections in its left sidebar. Everything below is done in the window, with no commands to type.
+Once setup is done, the Gomfeed window's left sidebar has the **Social reading on this computer** group with three sections, and the **Maintenance** group with **Updates**. Everything below is done in the window, with no commands to type. The foot of the sidebar shows the versions of the app and of the background part.
 
 | Section | What it does |
 | --- | --- |
-| **Status** | See whether the computer is reading posts, **Pause** or **Resume**, **Check again** to go over the whole computer, or **Open setup** |
+| **Status** | See whether the computer is reading posts and for which workspace, **Pause** or **Resume**, **Check again** to go over the whole computer, or **Open setup**. Turn **Start at login** on or off on the **This computer** card. See the recent logs under **Technical details (for support)** |
 | **Chrome windows** | See which networks each Chrome window is signed in to; open, add or remove windows |
 | **Gomfeed account** | See which workspace the computer reads posts for, switch to another, or sign out |
-| **This computer** | Turn **Start at login** on or off, see the versions, open the error logs, remove Gomfeed |
+| **Updates** | Check for and install a new version of the app, or remove Gomfeed from the computer in the **Danger zone** at the bottom |
 
 ### Switch workspace [#change-space]
 
@@ -116,8 +116,8 @@ To stop, choose **Turn off posting comments** in the same place. It takes effect
 
 The app looks for a new version once a day, but only tells you: it installs nothing on its own.
 
-1. When there is one, the foot of the **Set up Gomfeed** window shows **A new Gomfeed is available**, and the Gomfeed icon's menu gets **Update Gomfeed to …**.
-2. Click **Update** in either place. The app downloads the new version, installs it and opens again. Gomfeed keeps running in the background meanwhile.
+1. When there is one, **Updates** in the sidebar is marked **New**, and the Gomfeed icon's menu gets **Update Gomfeed to …**. While the setup steps show, the foot of the window says **A new Gomfeed is available**.
+2. Click **Update and reopen** in **Updates**, or choose the item in the icon's menu. The app downloads the new version, installs it and opens again. Gomfeed keeps running in the background meanwhile.
 
 The app installs only versions Gomfeed released. A changed file is refused, and the app keeps the version it has. An app installed before this feature needs the new version downloaded and installed once, as the first time.
 
@@ -130,7 +130,7 @@ The app installs only versions Gomfeed released. A changed file is refused, and 
 - The icon shows **Sign in to Gomfeed needed**: choose **Open setup** and do the **Sign in to Gomfeed** step again. This works even when the computer was revoked on the web.
 - On a Mac, the computer asks for an administrator's password while updating: the app cannot replace itself. Enter the password of an administrator account.
 - The app says it is not allowed to replace itself, or could not update: the app you have keeps running. Download the new version from [gomfeed.com/en/download](https://gomfeed.com/en/download/) and install it over the old one.
-- Still stuck: choose **Open the error logs (for support)** on the icon, or **Open the error logs** in **This computer**, and send the files in it to whoever helps you.
+- Still stuck: choose **Open the error logs (for support)** on the icon, or **Open the error logs** at the top of **Status**, and send the files in it to whoever helps you.
 
 ## Stop using a computer [#stop-using-a-computer]
 
@@ -141,7 +141,7 @@ If the computer still has jobs in progress, or comments with an unknown result, 
 
 ### Remove Gomfeed from the computer [#uninstall]
 
-1. Open the Gomfeed window, go to **This computer**, and press **Remove Gomfeed**.
+1. Open the Gomfeed window, go to **Updates**, and press **Remove Gomfeed** in the **Danger zone** at the bottom.
 2. To also delete the social logins and records on the computer, tick **Also delete the social media logins and all records on this computer**. Leave it unticked and the next install needs no new social sign-in.
 3. Press **Remove**. The computer is revoked in Gomfeed and the background part is removed.
 4. Last, remove the app: on a Mac, drag Gomfeed from Finder to the Trash; on Windows, open **Settings** > **Apps** and uninstall Gomfeed.

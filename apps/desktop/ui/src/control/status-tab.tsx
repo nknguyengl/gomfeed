@@ -1,5 +1,5 @@
-import { ChevronDownIcon, CopyIcon, ExternalLinkIcon, FileTextIcon, RotateCwIcon, Settings2Icon, SquareIcon, TriangleAlertIcon } from 'lucide-react';
-import { type ReactNode, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { ChevronDownIcon, CopyIcon, ExternalLinkIcon, FileTextIcon, RotateCwIcon, Settings2Icon, SquareIcon } from 'lucide-react';
+import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import {
   AlertDialog,
@@ -16,35 +16,27 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { cn } from '@/lib/utils';
 import {
-  asUiError,
   type Bridge,
   type Health,
   type Lang,
   type LogLevel,
-  type LogLine,
-  type LogSource,
   type ServerPart,
   type ServerPrefs,
   type ServerState,
-  type UiError,
   type WizardState,
 } from '../lib/bridge';
 import { toastError, useAppVersion } from '../lib/error-report';
-import { errorText, fill, type Strings, useStrings } from '../lib/i18n';
-import { DetailsDisclosure, Pill, type Tone } from '../steps';
+import { fill, type Strings, useStrings } from '../lib/i18n';
+import { Pill, type Tone } from '../steps';
+import { LogsCard } from './logs-card';
+import { NoticeBar } from './shell';
 
 const CARD = 'rounded-xl bg-card ring-1 ring-border ring-inset';
 const HEALTH_TONES: Record<Health, Tone> = { up: 'ok', starting: 'info', down: 'err', stopped: 'off' };
 /** The parts in the order the design lists them: what people open first, the store last. */
 const PARTS: readonly ServerPart[] = ['web', 'hub', 'postgres'];
-const LEVELS: readonly LogLevel[] = ['info', 'warn', 'error'];
-/** As many lines as the panel shows usefully; the logs folder holds the rest. */
-const LOG_LIMIT = 300;
-/** How close to the bottom the logs must be read to follow new lines. */
-const STICK_PX = 24;
 
 /**
  * A part's name inside a sentence: lower-case first letter, so "Restart the data", but a name that
@@ -310,7 +302,8 @@ export function StatusTab(props: {
   onPrefs: (patch: Partial<ServerPrefs>) => void;
   pollMs: number;
   formatBytes: (bytes: number) => string;
-  onWizard: () => void;
+  /** Opens this computer's agent in its own window, where it is set up and managed. */
+  onAgent: () => void;
   onChanged: () => void;
 }) {
   const { bridge, state, prefs } = props;
@@ -319,42 +312,14 @@ export function StatusTab(props: {
   const version = useAppVersion();
   const id = useId();
   const [agent, setAgent] = useState<WizardState | null>(null);
-  const [level, setLevel] = useState<LogLevel>('info');
-  const [source, setSource] = useState<LogSource | null>(null);
-  const [lines, setLines] = useState<LogLine[] | null>(null);
-  const [logError, setLogError] = useState<UiError | null>(null);
+  const [source, setSource] = useState<ServerPart | null>(null);
   const [asking, setAsking] = useState<ServerPart | null>(null);
   const [restarting, setRestarting] = useState<ServerPart | null>(null);
   // Both technical cards start folded; the logs are read only while theirs is open.
   const [partsOpen, setPartsOpen] = useState(false);
   const [logsOpen, setLogsOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
-  // New lines keep the view at the bottom only while it was there: reading back is never interrupted.
-  const stick = useRef(true);
-
-  useEffect(() => {
-    if (!logsOpen) return;
-    let live = true;
-    const read = async () => {
-      try {
-        const next = await bridge.serverLogs(source, level, LOG_LIMIT);
-        if (live) {
-          setLines(next);
-          setLogError(null);
-        }
-      } catch (err) {
-        if (live) setLogError(asUiError(err));
-      }
-    };
-    void read();
-    const timer = window.setInterval(() => {
-      if (!document.hidden) void read();
-    }, props.pollMs);
-    return () => {
-      live = false;
-      window.clearInterval(timer);
-    };
-  }, [bridge, source, level, props.pollMs, logsOpen]);
+  const readLogs = useCallback((level: LogLevel, limit: number) => bridge.serverLogs(source, level, limit), [bridge, source]);
 
   useEffect(() => {
     let live = true;
@@ -376,11 +341,6 @@ export function StatusTab(props: {
     };
   }, [bridge, props.pollMs]);
 
-  useLayoutEffect(() => {
-    const el = box.current;
-    if (el && stick.current) el.scrollTop = el.scrollHeight;
-  }, [lines, logsOpen]);
-
   const restart = async (part: ServerPart) => {
     setRestarting(part);
     try {
@@ -394,26 +354,16 @@ export function StatusTab(props: {
     }
   };
 
-  const showLogs = (part: LogSource) => {
+  const showLogs = (part: ServerPart) => {
     setSource(part);
     setLogsOpen(true);
-    stick.current = true;
     // The box exists once the card has opened.
     requestAnimationFrame(() => box.current?.focus());
   };
 
   const use = (name: ServerPart | 'agent') => state.services.find((x) => x.name === name);
   const bytes = (n: number | null | undefined) => (n == null ? '—' : props.formatBytes(n));
-  const time = new Intl.DateTimeFormat(props.lang === 'vi' ? 'vi-VN' : 'en-GB', {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hourCycle: 'h23',
-  });
-  const stamp = new Intl.DateTimeFormat(props.lang === 'vi' ? 'vi-VN' : 'en-GB', { dateStyle: 'medium', timeStyle: 'medium' });
   const pill = agent && agentPill(agent, s);
-  // What the copy button gives whoever helps: every line shown, with its full time and its part.
-  const logText = (lines ?? []).map((l) => `${new Date(l.at).toISOString()} [${l.source}] ${l.level} ${l.text}`).join('\n');
 
   // The database is what the data folder holds besides the backups kept in it.
   const backups = state.backupBytes ?? 0;
@@ -424,15 +374,7 @@ export function StatusTab(props: {
   return (
     <>
       {agent && !agent.profile && (
-        <div role="status" className="flex flex-wrap items-center gap-3 rounded-xl bg-warn-bg px-4 py-3 text-sm">
-          <TriangleAlertIcon className="size-4 shrink-0 text-warn" aria-hidden />
-          <p className="min-w-0 flex-1">
-            <span className="font-medium">{st.agentNotice}</span> {st.agentNoticeBody}
-          </p>
-          <Button variant="outline" onClick={props.onWizard}>
-            {st.agentConnect}
-          </Button>
-        </div>
+        <NoticeBar title={st.agentNotice} body={st.agentNoticeBody} action={st.agentConnect} onAction={props.onAgent} />
       )}
 
       <Collapsible
@@ -520,7 +462,7 @@ export function StatusTab(props: {
               <TableCell className="text-right text-muted-foreground tabular-nums">{bytes(use('agent')?.memBytes)}</TableCell>
               <TableCell className="pr-4">
                 <div className="flex justify-end">
-                  <Button variant="ghost" size="icon-sm" aria-label={st.openAgent} onClick={props.onWizard}>
+                  <Button variant="ghost" size="icon-sm" aria-label={st.openAgent} onClick={props.onAgent}>
                     <Settings2Icon aria-hidden />
                   </Button>
                 </div>
@@ -532,78 +474,22 @@ export function StatusTab(props: {
       </Collapsible>
 
       <div className="grid items-start gap-4 min-[1081px]:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <section aria-labelledby={`${id}-logs`} className={cn(CARD, 'overflow-hidden')}>
-          <div className="px-4 pt-3.5 pb-3">
-            <h2 id={`${id}-logs`} className="text-h2 font-semibold tracking-tight">
-              {st.logsTitle}
-            </h2>
-            <p className="mt-0.5 text-sm text-muted-foreground">
-              {source && source !== 'supervisor'
-                ? fill(st.logsOnly, { name: inSentence(s.server.services[source]) })
-                : st.logsBody}
-            </p>
-          </div>
-          <DetailsDisclosure
-            detail={logText}
-            copyLabel={st.logsCopy}
-            open={logsOpen}
-            onOpenChange={setLogsOpen}
-            className="px-4 pb-3"
-          >
-            <div className="flex flex-col gap-2">
-              <div className="flex flex-wrap items-center justify-end gap-2">
-                {source && (
-                  <Button variant="ghost" size="sm" onClick={() => setSource(null)}>
-                    {st.logsAllParts}
-                  </Button>
-                )}
-                <ToggleGroup
-                  aria-label={st.filterLabel}
-                  size="sm"
-                  variant="outline"
-                  spacing={0}
-                  value={[level]}
-                  onValueChange={(value: unknown[]) => {
-                    const next = value[0];
-                    if (typeof next === 'string' && (LEVELS as readonly string[]).includes(next)) setLevel(next as LogLevel);
-                  }}
-                >
-                  {LEVELS.map((l) => (
-                    <ToggleGroupItem key={l} value={l}>
-                      {st.filters[l]}
-                    </ToggleGroupItem>
-                  ))}
-                </ToggleGroup>
-              </div>
-              <div
-                ref={box}
-                role="log"
-                aria-label={st.logsLabel}
-                tabIndex={0}
-                onScroll={(e) => {
-                  const el = e.currentTarget;
-                  stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < STICK_PX;
-                }}
-                className="selectable h-[232px] overflow-auto rounded-lg bg-muted/40 px-3 py-2 font-mono text-xs leading-[1.75] whitespace-pre-wrap text-muted-foreground outline-none [overflow-wrap:anywhere] focus-visible:focus-mark"
-              >
-                {logError && <p className="text-err">{errorText(s, logError.key)}</p>}
-                {!logError && lines?.length === 0 && <p>{st.empty[level]}</p>}
-                {lines?.map((line, i) => (
-                  <div
-                    key={`${line.at}-${i}`}
-                    data-level={line.level}
-                    className={cn(line.level === 'warn' && 'text-warn', line.level === 'error' && 'text-err')}
-                  >
-                    <span className="text-subtle" title={stamp.format(line.at)}>
-                      {time.format(line.at)}
-                    </span>{' '}
-                    [{st.sources[line.source]}] {line.text}
-                  </div>
-                ))}
-              </div>
-            </div>
-          </DetailsDisclosure>
-        </section>
+        <LogsCard
+          read={readLogs}
+          lang={props.lang}
+          pollMs={props.pollMs}
+          body={source ? fill(st.logsOnly, { name: inSentence(s.server.services[source]) }) : st.logsBody}
+          open={logsOpen}
+          onOpenChange={setLogsOpen}
+          boxRef={box}
+          tools={
+            source && (
+              <Button variant="ghost" size="sm" onClick={() => setSource(null)}>
+                {st.logsAllParts}
+              </Button>
+            )
+          }
+        />
 
         <section aria-labelledby={`${id}-storage`} className={CARD}>
           <div className="px-4 pt-3.5 pb-3">

@@ -1,8 +1,9 @@
 //! The menu bar / tray icon: the agent's state on top, the everyday actions under it, refreshed every
-//! 30 seconds and right after each action. In the server role it shows the server's state instead.
+//! 30 seconds and right after each action. In the server role it shows the server's state instead, with
+//! a submenu of its own for that computer's agent: its state, its everyday actions and its window.
 use crate::app::{self, App, Snapshot};
 use crate::app_update::{self, AppUpdater};
-use crate::cli::{AgentStatus, DaemonAction};
+use crate::cli::{AgentStatus, DaemonAction, ProfileState};
 use crate::server::Phase;
 use crate::server::remote::ShareStep;
 use crate::state::TrayState;
@@ -11,12 +12,14 @@ use std::sync::Arc;
 use std::sync::mpsc;
 use std::time::Duration;
 use tauri::image::Image;
-use tauri::menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu};
+use tauri::menu::{IsMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::tray::TrayIconBuilder;
 use tauri::{AppHandle, Manager, Wry};
 
 const TRAY_ID: &str = "gomfeed";
 const APP_UPDATE_ID: &str = "appUpdate";
+/// The server role's item that opens the window of that computer's own agent.
+const AGENT_WINDOW_ID: &str = "agentWindow";
 const POLL: Duration = Duration::from_secs(30);
 /// doctor reaches the hub and reads the profile windows: once every this many polls.
 const DOCTOR_EVERY: u32 = 10;
@@ -86,46 +89,9 @@ fn build_menu(handle: &AppHandle, app: &App, snap: Option<&Snapshot>) -> tauri::
     menu.append(&PredefinedMenuItem::separator(handle)?)?;
     append_app_update(handle, app, &menu)?;
 
-    // One Chrome window is the usual case: a plain item opens it. Several get a submenu of their names.
     let profiles = status.map(|s| s.profiles.as_slice()).unwrap_or_default();
-    if let [_] = profiles {
-        menu.append(&MenuItem::with_id(
-            handle,
-            "profile:0",
-            t("tray.openProfile"),
-            true,
-            None::<&str>,
-        )?)?;
-    } else {
-        let open_profile = Submenu::new(handle, t("tray.openProfile"), !profiles.is_empty())?;
-        for (i, p) in profiles.iter().enumerate() {
-            open_profile.append(&MenuItem::with_id(
-                handle,
-                format!("profile:{i}"),
-                profile_label(&p.name, &t),
-                true,
-                None::<&str>,
-            )?)?;
-        }
-        menu.append(&open_profile)?;
-    }
-    let logged_in = status.is_some_and(|s| s.logged_in);
-    match tray_state {
-        TrayState::Paused => menu.append(&MenuItem::with_id(
-            handle,
-            "resume",
-            t("tray.resume"),
-            true,
-            None::<&str>,
-        )?)?,
-        _ => menu.append(&MenuItem::with_id(
-            handle,
-            "pause",
-            t("tray.pause"),
-            logged_in && status.is_some_and(|s| s.running),
-            None::<&str>,
-        )?)?,
-    }
+    append_profiles(handle, app, &menu, profiles)?;
+    append_pause(handle, app, &menu, pause_item(tray_state, status))?;
     // Posting comments: only once the agent is signed in, labelled with what a click does.
     if let Some(key) = writes_key(status) {
         menu.append(&MenuItem::with_id(
@@ -168,9 +134,167 @@ fn build_menu(handle: &AppHandle, app: &App, snap: Option<&Snapshot>) -> tauri::
     Ok(menu)
 }
 
-/// The server role's menu: its state, opening Gomfeed in the browser, the window, the logs, and a quit
-/// that says the server stops with the app.
-fn build_server_menu(handle: &AppHandle, app: &App, phase: Phase) -> tauri::Result<Menu<Wry>> {
+/// The tray's menu or one of its submenus, which take items alike.
+trait Items {
+    fn add(&self, item: &dyn IsMenuItem<Wry>) -> tauri::Result<()>;
+}
+
+impl Items for Menu<Wry> {
+    fn add(&self, item: &dyn IsMenuItem<Wry>) -> tauri::Result<()> {
+        self.append(item)
+    }
+}
+
+impl Items for Submenu<Wry> {
+    fn add(&self, item: &dyn IsMenuItem<Wry>) -> tauri::Result<()> {
+        self.append(item)
+    }
+}
+
+/// Opening a Chrome window. One is the usual case: a plain item opens it. Several get a submenu of
+/// their names.
+fn append_profiles(
+    handle: &AppHandle,
+    app: &App,
+    menu: &impl Items,
+    profiles: &[ProfileState],
+) -> tauri::Result<()> {
+    let t = |k: &str| app.t(k);
+    if let [_] = profiles {
+        menu.add(&MenuItem::with_id(
+            handle,
+            "profile:0",
+            t("tray.openProfile"),
+            true,
+            None::<&str>,
+        )?)?;
+    } else {
+        let open_profile = Submenu::new(handle, t("tray.openProfile"), !profiles.is_empty())?;
+        for (i, p) in profiles.iter().enumerate() {
+            open_profile.append(&MenuItem::with_id(
+                handle,
+                format!("profile:{i}"),
+                profile_label(&p.name, &t),
+                true,
+                None::<&str>,
+            )?)?;
+        }
+        menu.add(&open_profile)?;
+    }
+    Ok(())
+}
+
+/// Pause or resume: the item's id, its label and whether a click does anything.
+#[derive(Debug, PartialEq)]
+struct PauseItem {
+    id: &'static str,
+    key: &'static str,
+    enabled: bool,
+}
+
+/// Resume while paused; otherwise pause, which works only while a signed-in agent runs.
+fn pause_item(state: TrayState, status: Option<&AgentStatus>) -> PauseItem {
+    if state == TrayState::Paused {
+        return PauseItem {
+            id: "resume",
+            key: "tray.resume",
+            enabled: true,
+        };
+    }
+    PauseItem {
+        id: "pause",
+        key: "tray.pause",
+        enabled: status.is_some_and(|s| s.logged_in && s.running),
+    }
+}
+
+fn append_pause(
+    handle: &AppHandle,
+    app: &App,
+    menu: &impl Items,
+    item: PauseItem,
+) -> tauri::Result<()> {
+    menu.add(&MenuItem::with_id(
+        handle,
+        item.id,
+        app.t(item.key),
+        item.enabled,
+        None::<&str>,
+    )?)?;
+    Ok(())
+}
+
+/// One item of the server role's submenu for that computer's own agent.
+#[derive(Debug, PartialEq)]
+enum AgentItem<'a> {
+    /// The agent's state, which is not clicked: what it does once signed in, "not connected" before.
+    State(&'static str),
+    Profiles(&'a [ProfileState]),
+    Pause(PauseItem),
+    Separator,
+    /// Opens the agent's window, where it is set up and managed.
+    Window,
+}
+
+/// The agent's submenu: its state, its Chrome windows and pause or resume once it is signed in, with the
+/// ids the member's menu uses, then its window. Before it is signed in, only the way to its window.
+fn agent_items(snap: Option<&Snapshot>) -> Vec<AgentItem<'_>> {
+    let signed_in = snap.and_then(|snap| {
+        snap.status
+            .as_ref()
+            .filter(|s| s.logged_in)
+            .map(|status| (snap.tray, status))
+    });
+    match signed_in {
+        Some((tray, status)) => vec![
+            AgentItem::State(state_key(tray)),
+            AgentItem::Profiles(&status.profiles),
+            AgentItem::Pause(pause_item(tray, Some(status))),
+            AgentItem::Separator,
+            AgentItem::Window,
+        ],
+        None => vec![
+            AgentItem::State("tray.agentNotConnected"),
+            AgentItem::Window,
+        ],
+    }
+}
+
+fn agent_submenu(
+    handle: &AppHandle,
+    app: &App,
+    agent: Option<&Snapshot>,
+) -> tauri::Result<Submenu<Wry>> {
+    let t = |k: &str| app.t(k);
+    let submenu = Submenu::new(handle, t("tray.agentMenu"), true)?;
+    for item in agent_items(agent) {
+        match item {
+            AgentItem::State(key) => {
+                submenu.add(&MenuItem::new(handle, t(key), false, None::<&str>)?)?
+            }
+            AgentItem::Profiles(profiles) => append_profiles(handle, app, &submenu, profiles)?,
+            AgentItem::Pause(pause) => append_pause(handle, app, &submenu, pause)?,
+            AgentItem::Separator => submenu.add(&PredefinedMenuItem::separator(handle)?)?,
+            AgentItem::Window => submenu.add(&MenuItem::with_id(
+                handle,
+                AGENT_WINDOW_ID,
+                t("tray.agentWindow"),
+                true,
+                None::<&str>,
+            )?)?,
+        }
+    }
+    Ok(submenu)
+}
+
+/// The server role's menu: its state, opening Gomfeed in the browser, the window, the logs, the submenu
+/// of this computer's own agent, and a quit that says the server stops with the app.
+fn build_server_menu(
+    handle: &AppHandle,
+    app: &App,
+    phase: Phase,
+    agent: Option<&Snapshot>,
+) -> tauri::Result<Menu<Wry>> {
     let t = |k: &str| app.t(k);
     let menu = Menu::new(handle)?;
     menu.append(&MenuItem::with_id(
@@ -195,6 +319,8 @@ fn build_server_menu(handle: &AppHandle, app: &App, phase: Phase) -> tauri::Resu
             None::<&str>,
         )?)?;
     }
+    menu.append(&PredefinedMenuItem::separator(handle)?)?;
+    menu.append(&agent_submenu(handle, app, agent)?)?;
     menu.append(&PredefinedMenuItem::separator(handle)?)?;
     menu.append(&MenuItem::with_id(
         handle,
@@ -241,13 +367,13 @@ fn server_label(app: &App, phase: Phase) -> String {
     label
 }
 
-fn apply_server(handle: &AppHandle, app: &App) -> Phase {
+fn apply_server(handle: &AppHandle, app: &App, agent: Option<&Snapshot>) -> Phase {
     let phase = app
         .server
         .as_ref()
         .map_or(Phase::Stopped, |s| s.status().phase);
     if let Some(tray) = handle.tray_by_id(TRAY_ID) {
-        if let Ok(menu) = build_server_menu(handle, app, phase) {
+        if let Ok(menu) = build_server_menu(handle, app, phase, agent) {
             let _ = tray.set_menu(Some(menu));
         }
         let _ = tray.set_tooltip(Some(server_label(app, phase)));
@@ -312,11 +438,16 @@ pub fn create(handle: &AppHandle, app: &Arc<App>) -> tauri::Result<()> {
     Ok(())
 }
 
-/// Shows the state now: the server's in the server role, the agent's otherwise. Returns the agent's
-/// state, or None in the server role.
+/// Shows the state now: the server's in the server role, with its own agent's when one is installed;
+/// the agent's otherwise. Returns the agent's state, or None in the server role, whose window never
+/// opens by itself for the agent.
 fn refresh(handle: &AppHandle, app: &App, with_doctor: bool) -> Option<TrayState> {
     if app.is_server() {
-        apply_server(handle, app);
+        // The server's state at once, with the agent as last read: reading it again can take a while
+        // (its check reaches Gomfeed), and reads nothing while no agent is installed here.
+        apply_server(handle, app, app.last().as_ref());
+        let agent = app.look(with_doctor);
+        apply_server(handle, app, Some(&agent));
         return None;
     }
     let snap = app.look(with_doctor);
@@ -330,13 +461,18 @@ pub fn start_poll(handle: AppHandle, app: Arc<App>, started_for_tray: bool) {
     let (tx, rx) = mpsc::channel::<bool>();
     app.set_refresh(tx);
     std::thread::spawn(move || {
+        // The server's window opens without waiting on the agent's first read.
+        let server = app.is_server();
+        if server && !started_for_tray {
+            window::show_main(&handle);
+        }
         let first = refresh(&handle, &app, true);
-        if !started_for_tray || first.is_some_and(wants_wizard) {
+        if !server && (!started_for_tray || first.is_some_and(wants_wizard)) {
             window::show_main(&handle);
         }
         let mut polls = 0u32;
         loop {
-            let with_doctor = match rx.recv_timeout(POLL) {
+            let mut with_doctor = match rx.recv_timeout(POLL) {
                 Ok(doctor) => doctor,
                 Err(mpsc::RecvTimeoutError::Timeout) => {
                     polls += 1;
@@ -344,6 +480,10 @@ pub fn start_poll(handle: AppHandle, app: Arc<App>, started_for_tray: bool) {
                 }
                 Err(mpsc::RecvTimeoutError::Disconnected) => return,
             };
+            // Requests made meanwhile (each step of a server start asks) are answered by one read.
+            while let Ok(doctor) = rx.try_recv() {
+                with_doctor |= doctor;
+            }
             refresh(&handle, &app, with_doctor);
         }
     });
@@ -354,6 +494,7 @@ fn on_menu(handle: &AppHandle, event: MenuEvent) {
     let id = event.id().as_ref().to_string();
     match id.as_str() {
         "status" | "wizard" => window::show_main(handle),
+        AGENT_WINDOW_ID => window::show_agent(handle),
         "hub" => {
             if let Some(url) = app.open_address() {
                 app::open_url(&url);
@@ -448,6 +589,110 @@ mod tests {
             r#"{{"loggedIn":{logged_in},"version":"0.2.0","writes":{writes}}}"#
         ))
         .unwrap()
+    }
+
+    /// What `look` saw: the agent's own words, read as the tray reads them.
+    fn seen(tray: TrayState, status: Option<&str>) -> Snapshot {
+        Snapshot {
+            located: None,
+            engine_version: None,
+            verdict: crate::engine::Verdict::Current,
+            status: status.map(|json| crate::cli::parse_json(json).unwrap()),
+            error: None,
+            tray,
+        }
+    }
+
+    #[test]
+    fn the_servers_agent_submenu_only_opens_its_window_until_it_is_signed_in() {
+        let not_connected = [
+            AgentItem::State("tray.agentNotConnected"),
+            AgentItem::Window,
+        ];
+        assert_eq!(agent_items(None), not_connected);
+        assert_eq!(
+            agent_items(Some(&seen(TrayState::NotInstalled, None))),
+            not_connected
+        );
+        let signed_out = seen(
+            TrayState::NeedGomfeedLogin,
+            Some(r#"{"loggedIn":false,"version":"0.2.0","running":true}"#),
+        );
+        assert_eq!(agent_items(Some(&signed_out)), not_connected);
+    }
+
+    #[test]
+    fn the_servers_agent_submenu_pauses_a_running_agent() {
+        let snap = seen(
+            TrayState::Running,
+            Some(
+                r#"{"loggedIn":true,"version":"0.2.0","running":true,"profiles":[{"name":"Default","chromeProfile":true}]}"#,
+            ),
+        );
+        let items = agent_items(Some(&snap));
+        let profiles = &snap.status.as_ref().unwrap().profiles;
+        assert_eq!(
+            items,
+            [
+                AgentItem::State("tray.running"),
+                AgentItem::Profiles(profiles),
+                AgentItem::Pause(PauseItem {
+                    id: "pause",
+                    key: "tray.pause",
+                    enabled: true
+                }),
+                AgentItem::Separator,
+                AgentItem::Window,
+            ]
+        );
+    }
+
+    #[test]
+    fn the_servers_agent_submenu_resumes_a_paused_agent() {
+        let snap = seen(
+            TrayState::Paused,
+            Some(r#"{"loggedIn":true,"version":"0.2.0","running":false}"#),
+        );
+        let items = agent_items(Some(&snap));
+        assert_eq!(items[0], AgentItem::State("tray.paused"));
+        assert_eq!(
+            items[2],
+            AgentItem::Pause(PauseItem {
+                id: "resume",
+                key: "tray.resume",
+                enabled: true
+            })
+        );
+    }
+
+    #[test]
+    fn the_servers_agent_submenu_lists_each_chrome_window() {
+        let snap = seen(
+            TrayState::Running,
+            Some(
+                r#"{"loggedIn":true,"version":"0.2.0","running":true,"profiles":[{"name":"Default","chromeProfile":true},{"name":"sales","chromeProfile":true}]}"#,
+            ),
+        );
+        let AgentItem::Profiles(profiles) = &agent_items(Some(&snap))[1] else {
+            panic!("the Chrome windows come second");
+        };
+        let names: Vec<&str> = profiles.iter().map(|p| p.name.as_str()).collect();
+        assert_eq!(names, ["Default", "sales"]);
+    }
+
+    #[test]
+    fn the_agents_submenu_labels_exist_in_both_languages() {
+        use crate::i18n::{Lang, Strings};
+        for lang in Lang::ALL {
+            let s = Strings::of(lang);
+            for key in [
+                "tray.agentMenu",
+                "tray.agentNotConnected",
+                "tray.agentWindow",
+            ] {
+                assert_ne!(s.get(key), key);
+            }
+        }
     }
 
     #[test]

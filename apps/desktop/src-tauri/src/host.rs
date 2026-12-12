@@ -23,7 +23,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
-use tauri::{AppHandle, Emitter, LogicalSize, Manager, State};
+use tauri::{AppHandle, Emitter, LogicalSize, Manager, State, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
 
 type AppState<'a> = State<'a, Arc<App>>;
@@ -62,18 +62,20 @@ pub struct WindowState {
     pub screen: Screen,
 }
 
-/// Which screen the window shows: the role question, the member wizard or the server.
+/// Which screen the asking window shows: the role question, the member wizard, the server, or the
+/// server's own agent in its window.
 #[tauri::command]
-pub async fn app_state(state: AppState<'_>) -> Result<WindowState, ()> {
+pub async fn app_state(window: WebviewWindow, state: AppState<'_>) -> Result<WindowState, ()> {
     let app = state.inner().clone();
+    let agent_window = window.label() == crate::window::AGENT;
     Ok(
-        tauri::async_runtime::spawn_blocking(move || window_state(&app))
+        tauri::async_runtime::spawn_blocking(move || window_state(&app, agent_window))
             .await
             .expect("app state task panicked"),
     )
 }
 
-fn window_state(app: &App) -> WindowState {
+fn window_state(app: &App, agent_window: bool) -> WindowState {
     WindowState {
         lang: app.lang(),
         language: app
@@ -83,7 +85,7 @@ fn window_state(app: &App) -> WindowState {
             .unwrap_or_default()
             .language,
         app_version: app.app_version.clone(),
-        screen: state::screen(app.role(), app.in_applications),
+        screen: state::screen(app.role(), app.in_applications, agent_window),
     }
 }
 
@@ -92,10 +94,12 @@ fn window_state(app: &App) -> WindowState {
 #[tauri::command]
 pub async fn set_language(
     handle: AppHandle,
+    window: WebviewWindow,
     state: AppState<'_>,
     language: LangPref,
 ) -> Result<WindowState, UiError> {
     let app = state.inner().clone();
+    let agent_window = window.label() == crate::window::AGENT;
     blocking(move || {
         let dir = app
             .config_dir
@@ -109,9 +113,18 @@ pub async fn set_language(
         let lang = language.resolve();
         app.set_lang(lang);
         crate::window::show_app_menu_in(&handle, lang);
+        if let Some(agent) = handle.get_webview_window(crate::window::AGENT) {
+            let _ = agent.set_title(&app.t("window.agentTitle"));
+        }
+        // The other window reads the app's state again, in the new language.
+        for label in handle.webview_windows().into_keys() {
+            if label != window.label() {
+                let _ = tauri::Emitter::emit_to(&handle, label.as_str(), "language-changed", ());
+            }
+        }
         // The tray's poll builds its menu and tooltip again in the new language.
         app.request_refresh(false);
-        Ok(window_state(&app))
+        Ok(window_state(&app, agent_window))
     })
     .await
 }
@@ -146,10 +159,10 @@ pub fn fit_window(handle: &AppHandle, role: Role) {
     if role != Role::Server {
         return;
     }
-    crate::window::fit_chrome(handle, true);
-    let Some(window) = handle.get_webview_window("main") else {
+    let Some(window) = handle.get_webview_window(crate::window::MAIN) else {
         return;
     };
+    crate::window::fit_chrome(&window, true);
     let screen = window.current_monitor().ok().flatten().map(|m| {
         let size = m.size().to_logical::<f64>(m.scale_factor());
         (size.width, size.height)
@@ -1001,8 +1014,12 @@ pub async fn delete_server_data(
         exclusive(&handle, &app, |sup, _| sup.delete_data())?;
         app.forget_role()
             .map_err(|e| ServerError::io("forget the role", e))?;
-        // The role question comes back under the system's title bar.
-        crate::window::fit_chrome(&handle, false);
+        // The role question comes back under the system's title bar, and the agent's window goes: it
+        // belonged to the server's computer.
+        if let Some(window) = handle.get_webview_window(crate::window::MAIN) {
+            crate::window::fit_chrome(&window, false);
+        }
+        crate::window::close_agent(&handle);
         *app.server_size.lock().unwrap() = None;
         app.request_refresh(false);
         Ok(())

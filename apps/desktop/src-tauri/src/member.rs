@@ -7,11 +7,11 @@ use crate::engine;
 use crate::host;
 use crate::prefs::Prefs;
 use crate::state::TrayState;
-use crate::wizard::blocking;
+use crate::wizard::{blocking, local_login};
 use serde::Serialize;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use tauri::{AppHandle, Emitter, LogicalSize, Manager, State};
+use tauri::{AppHandle, Emitter, LogicalSize, State, WebviewWindow};
 
 type AppState<'a> = State<'a, Arc<App>>;
 
@@ -46,9 +46,12 @@ pub struct MemberState {
     pub logged_in: bool,
     pub account: Option<Account>,
     pub profiles: Vec<MemberProfile>,
-    /// The background agent and the app both start at login. None while it cannot be set: the engine
-    /// does not say, or the background agent was never started.
+    /// The background agent and the app both start at login; on the server's computer, the agent alone.
+    /// None while it cannot be set: the engine does not say, or the background agent was never started.
     pub autostart: Option<bool>,
+    /// This computer runs Gomfeed too, and its own agent reads for it: the window hides what would
+    /// stop the server (removing Gomfeed) and says the switch starts the agent only.
+    pub server: bool,
     pub running: bool,
     pub engine_version: Option<String>,
     pub app_version: String,
@@ -73,13 +76,44 @@ fn prefs_of(app: &App) -> Prefs {
         .unwrap_or_default()
 }
 
-/// On when the background agent starts at login and so does the app; the window shows one switch.
-fn autostart_shown(agent: Option<Autostart>, open_at_login: bool) -> Option<bool> {
+/// On when the background agent starts at login and so does the app; the window shows one switch. On
+/// the server's computer the app starting at login is the server's setting, so the switch is the agent's.
+fn autostart_shown(agent: Option<Autostart>, open_at_login: bool, server: bool) -> Option<bool> {
     match agent? {
         Autostart::NotSetUp => None,
-        Autostart::On => Some(open_at_login),
+        Autostart::On => Some(server || open_at_login),
         Autostart::Off => Some(false),
     }
+}
+
+/// What only a member's computer may do: on the server's computer it would stop Gomfeed itself.
+fn member_only(server: bool, what: &str) -> Result<(), UiError> {
+    if server {
+        return Err(UiError::from(CliError::new(
+            "NOT_FOR_SERVER",
+            format!("{what} is not done from the computer that runs Gomfeed"),
+        )));
+    }
+    Ok(())
+}
+
+/// What only the server's computer has: a member's computer has one window, its own agent's.
+fn server_only(server: bool, what: &str) -> Result<(), UiError> {
+    if !server {
+        return Err(UiError::from(CliError::new(
+            "SERVER_ONLY",
+            format!("{what} is only on the computer that runs Gomfeed"),
+        )));
+    }
+    Ok(())
+}
+
+/// Opens the window of the server's computer's own agent, or brings it forward when it is open.
+#[tauri::command]
+pub fn open_agent_window(handle: AppHandle, state: AppState<'_>) -> Result<(), UiError> {
+    server_only(state.is_server(), "the agent's own window")?;
+    crate::window::show_agent(&handle);
+    Ok(())
 }
 
 /// Everything the four parts of the member window show, read in one go: the status, the login with the
@@ -111,7 +145,8 @@ pub async fn member_state(state: AppState<'_>) -> Result<MemberState, UiError> {
             owner_name: auth.as_ref().and_then(|a| a.owner_name.clone()),
             workspace_id: s.workspace_id.clone().unwrap_or_default(),
             agent_id: s.agent_id.clone().unwrap_or_default(),
-            hub_url: app.hub_url(),
+            // The agent's own: in the server role App's answer is the server's address.
+            hub_url: app::agent_hub_url(Some(s)),
         });
         let profiles = status
             .map(|s| s.profiles.as_slice())
@@ -135,11 +170,13 @@ pub async fn member_state(state: AppState<'_>) -> Result<MemberState, UiError> {
             autostart: autostart_shown(
                 status.and_then(|s| s.autostart),
                 prefs_of(&app).open_at_login,
+                app.is_server(),
             ),
+            server: app.is_server(),
             running: status.is_some_and(|s| s.running),
             engine_version: snap.engine_version.clone(),
             app_version: app.app_version.clone(),
-            logs_dir: app.logs_dir().map(|d| d.to_string_lossy().into_owned()),
+            logs_dir: app::agent_logs_dir(status).map(|d| d.to_string_lossy().into_owned()),
             error: snap.error.clone().map(UiError::from),
         }
     })
@@ -159,7 +196,8 @@ pub struct SwitchResult {
 
 /// Logs this computer in to another workspace, the one the member approves in the browser; the agent
 /// of the workspace left is revoked. The approval page goes out as `login-url`, as in the wizard, and the
-/// cancel button stops the login, which keeps the workspace there was.
+/// cancel button stops the login, which keeps the workspace there was. The server's own agent stays on
+/// the Gomfeed of this computer, as its first login put it.
 #[tauri::command]
 pub async fn switch_workspace(
     handle: AppHandle,
@@ -169,9 +207,12 @@ pub async fn switch_workspace(
     let _busy = app.begin()?;
     let result = blocking(move || {
         let cli = installed_cli(&app)?;
+        let local = local_login(&app)?;
         let was_running = cli.status().is_ok_and(|s| s.running);
         app.set_login_url(None);
-        let login = cli.switch_login(|url| {
+        let url = local.as_ref().map(|l| l.url.as_str());
+        let web_url = local.as_ref().and_then(|l| l.web_url.as_deref());
+        let login = cli.switch_login(url, web_url, |url| {
             app.set_login_url(Some(url.to_string()));
             let _ = handle.emit("login-url", ());
         });
@@ -267,8 +308,8 @@ pub async fn open_profile_named(state: AppState<'_>, name: String) -> Result<(),
     .await
 }
 
-/// Turns starting at login on or off, for the background agent and the app together. A step that
-/// fails puts the ones before it back, so the two never disagree.
+/// Turns starting at login on or off: for the background agent and the app together on a member's
+/// computer, for the agent alone on the server's.
 #[tauri::command]
 pub async fn set_autostart(
     handle: AppHandle,
@@ -279,29 +320,51 @@ pub async fn set_autostart(
     let _busy = app.begin()?;
     let result = blocking(move || {
         let cli = installed_cli(&app)?;
-        cli.autostart(on).map_err(UiError::from)?;
-        let undo_agent = |why: String| {
-            let _ = cli.autostart(!on);
-            UiError::from(CliError::new("INTERNAL", why))
-        };
-        let Some(dir) = app.config_dir.as_deref() else {
-            return Err(undo_agent("the app has no settings folder".into()));
-        };
-        let saved = Prefs::load(dir);
-        let mut prefs = saved.clone();
-        prefs.open_at_login = on;
-        prefs
-            .save(dir)
-            .map_err(|e| undo_agent(format!("could not save the setting: {e}")))?;
-        if let Err(e) = host::apply_open_at_login(&handle, on) {
-            let _ = saved.save(dir);
-            return Err(undo_agent(e));
-        }
-        Ok(())
+        set_starts_at_login(
+            on,
+            app.is_server(),
+            app.config_dir.as_deref(),
+            |on| cli.autostart(on),
+            |on| host::apply_open_at_login(&handle, on),
+        )
     })
     .await;
     state.request_refresh(false);
     result
+}
+
+/// The agent first, then on a member's computer the app's setting and its login item; a step that fails
+/// puts the ones before it back, so the two never disagree. The server's computer keeps the app's own
+/// setting: it starts Gomfeed, and lives in the server's settings.
+fn set_starts_at_login(
+    on: bool,
+    server: bool,
+    config_dir: Option<&Path>,
+    agent: impl Fn(bool) -> Result<(), CliError>,
+    apply_app: impl FnOnce(bool) -> Result<(), String>,
+) -> Result<(), UiError> {
+    agent(on).map_err(UiError::from)?;
+    if server {
+        return Ok(());
+    }
+    let undo_agent = |why: String| {
+        let _ = agent(!on);
+        UiError::from(CliError::new("INTERNAL", why))
+    };
+    let Some(dir) = config_dir else {
+        return Err(undo_agent("the app has no settings folder".into()));
+    };
+    let saved = Prefs::load(dir);
+    let mut prefs = saved.clone();
+    prefs.open_at_login = on;
+    prefs
+        .save(dir)
+        .map_err(|e| undo_agent(format!("could not save the setting: {e}")))?;
+    if let Err(e) = apply_app(on) {
+        let _ = saved.save(dir);
+        return Err(undo_agent(e));
+    }
+    Ok(())
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -319,7 +382,8 @@ pub struct UninstallResult {
 /// Removes Gomfeed's engine from this computer: revokes it on the Gomfeed server (an unreachable one
 /// does not stop the rest), runs the bundled script's uninstall, deletes the agent's data only when
 /// `delete_data`, and stops the app starting at login. Each line of the script goes out as
-/// `uninstall-log`. The app itself is removed by the member afterwards.
+/// `uninstall-log`. The app itself is removed by the member afterwards. Refused on the server's
+/// computer: the app no longer starting at login would stop Gomfeed too.
 #[tauri::command]
 pub async fn uninstall(
     handle: AppHandle,
@@ -327,6 +391,7 @@ pub async fn uninstall(
     delete_data: bool,
 ) -> Result<UninstallResult, UiError> {
     let app = state.inner().clone();
+    member_only(app.is_server(), "removing Gomfeed")?;
     let _busy = app.begin()?;
     let result = blocking(move || {
         let cli = installed_cli(&app)?;
@@ -396,11 +461,8 @@ const STEPS_MIN: (f64, f64) = (560.0, 520.0);
 /// title bar on macOS and needs more room, as the server's does; the setup steps keep the system's title
 /// bar and their own size.
 #[tauri::command]
-pub fn fit_member_window(handle: AppHandle, controls: bool) {
-    crate::window::fit_chrome(&handle, controls);
-    let Some(window) = handle.get_webview_window("main") else {
-        return;
-    };
+pub fn fit_member_window(window: WebviewWindow, controls: bool) {
+    crate::window::fit_chrome(&window, controls);
     let screen = window.current_monitor().ok().flatten().map(|m| {
         let size = m.size().to_logical::<f64>(m.scale_factor());
         (size.width, size.height)
@@ -414,6 +476,20 @@ pub fn fit_member_window(handle: AppHandle, controls: bool) {
     let _ = window.set_min_size(Some(LogicalSize::new(min.0, min.1)));
     let _ = window.set_size(LogicalSize::new(size.0, size.1));
     let _ = window.center();
+}
+
+/// Opens the agent's logs folder, the one its tab shows: the server's logs have a folder of their own.
+#[tauri::command]
+pub fn open_agent_logs(state: AppState<'_>) -> Result<(), UiError> {
+    let status = state.last().and_then(|s| s.status);
+    let dir = app::agent_logs_dir(status.as_ref()).ok_or_else(|| {
+        UiError::from(CliError::new(
+            "INTERNAL",
+            "the agent's logs folder is unknown",
+        ))
+    })?;
+    app::open_folder(&dir);
+    Ok(())
 }
 
 /// Shows where the app itself is, for the member to remove it: the app in Finder on macOS, Windows'
@@ -532,10 +608,124 @@ mod tests {
 
     #[test]
     fn one_switch_for_both_starts_at_login() {
-        assert_eq!(autostart_shown(Some(Autostart::On), true), Some(true));
-        assert_eq!(autostart_shown(Some(Autostart::On), false), Some(false));
-        assert_eq!(autostart_shown(Some(Autostart::Off), true), Some(false));
-        assert_eq!(autostart_shown(Some(Autostart::NotSetUp), true), None);
-        assert_eq!(autostart_shown(None, true), None);
+        assert_eq!(
+            autostart_shown(Some(Autostart::On), true, false),
+            Some(true)
+        );
+        assert_eq!(
+            autostart_shown(Some(Autostart::On), false, false),
+            Some(false)
+        );
+        assert_eq!(
+            autostart_shown(Some(Autostart::Off), true, false),
+            Some(false)
+        );
+        assert_eq!(
+            autostart_shown(Some(Autostart::NotSetUp), true, false),
+            None
+        );
+        assert_eq!(autostart_shown(None, true, false), None);
+    }
+
+    #[test]
+    fn the_servers_switch_is_the_agents_alone() {
+        assert_eq!(
+            autostart_shown(Some(Autostart::On), false, true),
+            Some(true)
+        );
+        assert_eq!(
+            autostart_shown(Some(Autostart::Off), true, true),
+            Some(false)
+        );
+        assert_eq!(autostart_shown(Some(Autostart::NotSetUp), true, true), None);
+        assert_eq!(autostart_shown(None, true, true), None);
+    }
+
+    #[test]
+    fn removing_gomfeed_is_refused_on_the_server() {
+        let e = member_only(true, "removing Gomfeed").unwrap_err();
+        assert_eq!(
+            (e.code.as_str(), e.key.as_str()),
+            ("NOT_FOR_SERVER", "notForServer")
+        );
+        assert!(member_only(false, "removing Gomfeed").is_ok());
+    }
+
+    #[test]
+    fn the_agents_own_window_opens_only_on_the_server() {
+        let e = server_only(false, "the agent's own window").unwrap_err();
+        assert_eq!(
+            (e.code.as_str(), e.key.as_str()),
+            ("SERVER_ONLY", "serverOnly")
+        );
+        assert!(server_only(true, "the agent's own window").is_ok());
+    }
+
+    #[test]
+    fn the_servers_switch_leaves_the_app_starting_at_login() {
+        use std::cell::RefCell;
+        let dir = crate::server::test_dir("member-autostart-server");
+        let agent = RefCell::new(Vec::new());
+        let mut app_called = false;
+        set_starts_at_login(
+            false,
+            true,
+            Some(&dir),
+            |on| {
+                agent.borrow_mut().push(on);
+                Ok(())
+            },
+            |_| {
+                app_called = true;
+                Ok(())
+            },
+        )
+        .unwrap();
+        assert_eq!(*agent.borrow(), [false]);
+        assert!(!app_called);
+        assert!(
+            Prefs::load(&dir).open_at_login,
+            "the server's setting is untouched"
+        );
+        assert!(!dir.join("prefs.json").exists());
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_members_switch_sets_both_or_neither() {
+        use std::cell::RefCell;
+        let dir = crate::server::test_dir("member-autostart-member");
+        let agent = RefCell::new(Vec::new());
+        set_starts_at_login(
+            false,
+            false,
+            Some(&dir),
+            |on| {
+                agent.borrow_mut().push(on);
+                Ok(())
+            },
+            |_| Ok(()),
+        )
+        .unwrap();
+        assert_eq!(*agent.borrow(), [false]);
+        assert!(!Prefs::load(&dir).open_at_login);
+
+        // The login item fails: the app's setting and the agent are put back.
+        agent.borrow_mut().clear();
+        let e = set_starts_at_login(
+            true,
+            false,
+            Some(&dir),
+            |on| {
+                agent.borrow_mut().push(on);
+                Ok(())
+            },
+            |_| Err("no login items".into()),
+        )
+        .unwrap_err();
+        assert_eq!(e.code, "INTERNAL");
+        assert_eq!(*agent.borrow(), [true, false]);
+        assert!(!Prefs::load(&dir).open_at_login);
+        let _ = std::fs::remove_dir_all(dir);
     }
 }

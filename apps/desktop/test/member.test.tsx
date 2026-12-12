@@ -1,13 +1,18 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { toast } from 'sonner';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import en from '../ui/i18n/en.json';
-import type { AppUpdateState, Bridge, FinishResult, MemberState, SwitchResult, UiError, UninstallResult, WizardState } from '../ui/src/lib/bridge';
+import type { AppUpdateState, Bridge, FinishResult, LogLine, MemberState, SwitchResult, UiError, UninstallResult, WizardState } from '../ui/src/lib/bridge';
 import { fill } from '../ui/src/lib/i18n';
 import { MemberView } from '../ui/src/member';
 import { canSignOutAnyway } from '../ui/src/member/account-tab';
 import { nameProblem } from '../ui/src/member/profiles-tab';
 
-afterEach(() => cleanup());
+afterEach(() => {
+  cleanup();
+  // A toast left showing when a test ends would be shown again by the next test's window.
+  toast.dismiss();
+});
 
 const M = en.member;
 const APP_UPDATE: AppUpdateState = { current: '0.2.0', checkedAt: null, available: null, task: null, failure: null };
@@ -41,6 +46,7 @@ function member(over: Partial<MemberState> = {}): MemberState {
       { name: 'sales', chromeProfile: true, networks: null, windowOpen: false },
     ],
     autostart: true,
+    server: false,
     running: true,
     engineVersion: '0.1.10',
     appVersion: '0.2.0',
@@ -74,7 +80,8 @@ function fakeBridge(steps: WizardState[], states: MemberState[], over: Partial<B
     setAutostart: vi.fn(async () => {}),
     uninstall: vi.fn(async (deleteData: boolean): Promise<UninstallResult> => ({ revoked: true, revokeError: null, dataDeleted: deleteData, dataLeft: [] })),
     showAppRemoval: vi.fn(async () => {}),
-    openLogsFolder: vi.fn(async () => {}),
+    openAgentLogs: vi.fn(async () => {}),
+    agentLogs: vi.fn(async () => []),
     installEngine: vi.fn(async () => {}),
     login: vi.fn(async () => {}),
     reopenLoginPage: vi.fn(async () => true),
@@ -143,25 +150,129 @@ describe('member window', () => {
     await waitFor(() => expect(screen.queryByRole('navigation', { name: en.control.navLabel })).toBeNull());
   });
 
-  it('walks the four tabs with the arrow keys, the page marked', async () => {
+  it('walks the four tabs in two groups with the arrow keys, the page marked', async () => {
     const { bridge } = fakeBridge([wizard({})], [member()]);
     show(bridge);
     const nav = await screen.findByRole('navigation', { name: en.control.navLabel });
+    expect(await within(nav).findByText(M.navGroups.maintenance)).toBeTruthy();
+    expect(within(nav).getByText(M.navGroups.agent)).toBeTruthy();
     const status = within(nav).getByRole('button', { name: M.nav.status });
     expect(status.getAttribute('aria-current')).toBe('page');
     status.focus();
     fireEvent.keyDown(status, { key: 'ArrowDown' });
     expect(document.activeElement).toBe(within(nav).getByRole('button', { name: M.nav.profiles }));
-    fireEvent.click(within(nav).getByRole('button', { name: M.nav.machine }));
-    expect(screen.getByRole('heading', { level: 1, name: M.head.machine.title })).toBeTruthy();
-    expect(within(nav).getByRole('button', { name: M.nav.machine }).getAttribute('aria-current')).toBe('page');
+    for (const name of [M.nav.status, M.nav.profiles, M.nav.account, M.nav.update]) expect(within(nav).getByRole('button', { name })).toBeTruthy();
+    fireEvent.click(within(nav).getByRole('button', { name: M.nav.update }));
+    expect(screen.getByRole('heading', { level: 1, name: M.head.update.title })).toBeTruthy();
+    expect(within(nav).getByRole('button', { name: M.nav.update }).getAttribute('aria-current')).toBe('page');
   });
 
-  it('pauses the background agent from the status tab', async () => {
+  it('names the background part at the foot of the sidebar, or says it is not installed', async () => {
     const { bridge } = fakeBridge([wizard({})], [member()]);
     show(bridge);
-    fireEvent.click(await screen.findByRole('button', { name: en.tray.pause }));
+    const nav = await screen.findByRole('navigation', { name: en.control.navLabel });
+    const row = (await within(nav.parentElement!).findByText(M.foot.engine)).parentElement!;
+    expect(within(row).getByText('0.1.10')).toBeTruthy();
+    cleanup();
+
+    const none = fakeBridge([wizard({})], [member({ engineVersion: null })]);
+    show(none.bridge);
+    const nav2 = await screen.findByRole('navigation', { name: en.control.navLabel });
+    const row2 = (await within(nav2.parentElement!).findByText(M.foot.engine)).parentElement!;
+    expect(within(row2).getByText(M.foot.none)).toBeTruthy();
+  });
+});
+
+describe('status tab', () => {
+  it('says what this computer does and for whom, and pauses it', async () => {
+    const { bridge } = fakeBridge([wizard({})], [member()]);
+    show(bridge);
+    expect(await screen.findByRole('heading', { level: 2, name: M.status.headlines.running })).toBeTruthy();
+    expect(screen.getByText(M.status.lines.running)).toBeTruthy();
+    expect(screen.getByText(M.status.readsFor)).toBeTruthy();
+    expect(screen.getByText('Shop A')).toBeTruthy();
+    expect(screen.getByText('https://gomfeed.example')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: en.tray.openHub }));
+    expect(bridge.openLink).toHaveBeenCalledWith('hub');
+    fireEvent.click(screen.getByRole('button', { name: en.tray.pause }));
     await waitFor(() => expect(bridge.setPaused).toHaveBeenCalledWith(true));
+  });
+
+  it('resumes a paused computer, and shows no workspace when signed out', async () => {
+    const { bridge } = fakeBridge([wizard({})], [member({ tray: 'paused', running: false, account: null })]);
+    show(bridge);
+    expect(await screen.findByRole('heading', { level: 2, name: M.status.headlines.paused })).toBeTruthy();
+    expect(screen.queryByText(M.status.readsFor)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: en.tray.resume }));
+    await waitFor(() => expect(bridge.setPaused).toHaveBeenCalledWith(false));
+  });
+
+  it('asks for a social media login and goes to the Chrome windows', async () => {
+    const { bridge } = fakeBridge([wizard({})], [member({ tray: 'needNetworkLogin' })]);
+    show(bridge);
+    fireEvent.click(await screen.findByRole('button', { name: M.status.noticeAction }));
+    expect(await screen.findByRole('heading', { level: 1, name: M.head.profiles.title })).toBeTruthy();
+    cleanup();
+
+    const fine = fakeBridge([wizard({})], [member()]);
+    show(fine.bridge);
+    await screen.findByRole('heading', { level: 2, name: M.status.headlines.running });
+    expect(screen.queryByRole('button', { name: M.status.noticeAction })).toBeNull();
+  });
+
+  it('reads the agent logs only while they are open', async () => {
+    const lines: LogLine[] = [
+      { at: Date.UTC(2026, 11, 12, 9, 31), source: 'agent', level: 'warn', text: 'hub unreachable: fetch failed; retrying in 4.2s' },
+      { at: Date.UTC(2026, 11, 12, 9, 32), source: 'launcher', level: 'info', text: 'started agent 0.1.10' },
+    ];
+    const { bridge } = fakeBridge([wizard({})], [member()], { agentLogs: vi.fn(async () => lines) });
+    show(bridge);
+    await screen.findByRole('heading', { level: 2, name: M.status.headlines.running });
+    expect(bridge.agentLogs).not.toHaveBeenCalled();
+    fireEvent.click(within(screen.getByRole('region', { name: en.server.status.logsTitle })).getByRole('button', { name: en.app.showLog }));
+    const log = await screen.findByRole('log', { name: en.server.status.logsLabel });
+    expect(await within(log).findByText(/hub unreachable/)).toBeTruthy();
+    expect(within(log).getByText(/\[Launcher\] started agent/)).toBeTruthy();
+    expect(bridge.agentLogs).toHaveBeenCalledWith('info', expect.any(Number));
+  });
+
+  it('opens the logs folder from the head of the tab', async () => {
+    const { bridge } = fakeBridge([wizard({})], [member()]);
+    show(bridge);
+    fireEvent.click(await screen.findByRole('button', { name: en.server.logs }));
+    await waitFor(() => expect(bridge.openAgentLogs).toHaveBeenCalled());
+  });
+
+  it('says so when the logs folder does not open', async () => {
+    const { bridge } = fakeBridge([wizard({})], [member()], { openAgentLogs: vi.fn(async () => Promise.reject(NO_REACH)) });
+    show(bridge);
+    fireEvent.click(await screen.findByRole('button', { name: en.server.logs }));
+    expect(await screen.findByText(en.errors.upstreamBroken)).toBeTruthy();
+  });
+
+  it('keeps the switch still while the computer is checked, and the checks while the switch saves', async () => {
+    let finish: (r: FinishResult) => void = () => {};
+    const { bridge } = fakeBridge([wizard({})], [member()], { finish: vi.fn(() => new Promise<FinishResult>((r) => (finish = r))) });
+    show(bridge);
+    fireEvent.click(await screen.findByRole('button', { name: M.status.check }));
+    await waitFor(() => expect(screen.getByRole('switch', { name: M.status.autostart }).getAttribute('aria-disabled')).toBe('true'));
+    await act(async () => finish({ checks: [] } as unknown as FinishResult));
+    await waitFor(() => expect(screen.getByRole('switch', { name: M.status.autostart }).getAttribute('aria-disabled')).not.toBe('true'));
+  });
+
+  it('turns starting with the computer off', async () => {
+    const { bridge } = fakeBridge([wizard({})], [member()]);
+    show(bridge);
+    fireEvent.click(await screen.findByRole('switch', { name: M.status.autostart }));
+    await waitFor(() => expect(bridge.setAutostart).toHaveBeenCalledWith(false));
+    expect(screen.getByText(M.status.autostartBody)).toBeTruthy();
+  });
+
+  it('leaves the switch off limits while the agent cannot start with the computer yet', async () => {
+    const { bridge } = fakeBridge([wizard({})], [member({ autostart: null })]);
+    show(bridge);
+    expect(await screen.findByText(M.status.autostartUnset)).toBeTruthy();
+    expect(screen.getByRole('switch', { name: M.status.autostart }).getAttribute('aria-disabled')).toBe('true');
   });
 });
 
@@ -322,34 +433,18 @@ describe('profiles tab', () => {
   });
 });
 
-describe('machine tab', () => {
-  it('turns starting with the computer off', async () => {
-    const { bridge } = fakeBridge([wizard({})], [member()]);
-    show(bridge);
-    await openTab(M.nav.machine);
-    fireEvent.click(await screen.findByRole('switch', { name: M.machine.autostart }));
-    await waitFor(() => expect(bridge.setAutostart).toHaveBeenCalledWith(false));
-  });
-
-  it('leaves the switch off limits while the agent cannot start with the computer yet', async () => {
-    const { bridge } = fakeBridge([wizard({})], [member({ autostart: null })]);
-    show(bridge);
-    await openTab(M.nav.machine);
-    expect(await screen.findByText(M.machine.autostartUnset)).toBeTruthy();
-    expect(screen.getByRole('switch', { name: M.machine.autostart }).getAttribute('aria-disabled')).toBe('true');
-  });
-
+describe('update tab', () => {
   it('uninstalls keeping the logins, then shows what is left to do', async () => {
     const { bridge } = fakeBridge([wizard({})], [member()]);
     show(bridge);
-    await openTab(M.nav.machine);
-    fireEvent.click(await screen.findByRole('button', { name: M.machine.uninstall }));
-    expect(within(screen.getByRole('alertdialog')).getByRole('checkbox', { name: M.machine.deleteData }).getAttribute('aria-checked')).toBe('false');
-    confirmIn(M.machine.uninstallAction);
+    await openTab(M.nav.update);
+    fireEvent.click(await screen.findByRole('button', { name: M.update.uninstall }));
+    expect(within(screen.getByRole('alertdialog')).getByRole('checkbox', { name: M.update.deleteData }).getAttribute('aria-checked')).toBe('false');
+    confirmIn(M.update.uninstallAction);
     await waitFor(() => expect(bridge.uninstall).toHaveBeenCalledWith(false));
-    expect(await screen.findByRole('heading', { level: 1, name: M.machine.doneTitle })).toBeTruthy();
-    expect(screen.getByText(M.machine.revoked)).toBeTruthy();
-    expect(screen.getByText(M.machine.dataKept)).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: M.update.doneTitle })).toBeTruthy();
+    expect(screen.getByText(M.update.revoked)).toBeTruthy();
+    expect(screen.getByText(M.update.dataKept)).toBeTruthy();
     await waitFor(() => expect(bridge.fitMemberWindow).toHaveBeenLastCalledWith(false));
   });
 
@@ -358,13 +453,13 @@ describe('machine tab', () => {
       uninstall: vi.fn(async (): Promise<UninstallResult> => ({ revoked: false, revokeError: NO_REACH, dataDeleted: true, dataLeft: [] })),
     });
     show(bridge);
-    await openTab(M.nav.machine);
-    fireEvent.click(await screen.findByRole('button', { name: M.machine.uninstall }));
-    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('checkbox', { name: M.machine.deleteData }));
-    confirmIn(M.machine.uninstallAction);
+    await openTab(M.nav.update);
+    fireEvent.click(await screen.findByRole('button', { name: M.update.uninstall }));
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('checkbox', { name: M.update.deleteData }));
+    confirmIn(M.update.uninstallAction);
     await waitFor(() => expect(bridge.uninstall).toHaveBeenCalledWith(true));
-    expect(await screen.findByText(M.machine.notRevoked)).toBeTruthy();
-    expect(screen.getByText(M.machine.dataDeleted)).toBeTruthy();
+    expect(await screen.findByText(M.update.notRevoked)).toBeTruthy();
+    expect(screen.getByText(M.update.dataDeleted)).toBeTruthy();
   });
 
   it('says which data folders could not be deleted', async () => {
@@ -372,11 +467,86 @@ describe('machine tab', () => {
       uninstall: vi.fn(async (): Promise<UninstallResult> => ({ revoked: true, revokeError: null, dataDeleted: false, dataLeft: ['/home/x/gomfeed-agent: busy'] })),
     });
     show(bridge);
-    await openTab(M.nav.machine);
-    fireEvent.click(await screen.findByRole('button', { name: M.machine.uninstall }));
-    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('checkbox', { name: M.machine.deleteData }));
-    confirmIn(M.machine.uninstallAction);
-    expect(await screen.findByText(M.machine.dataLeft)).toBeTruthy();
-    expect(screen.queryByText(M.machine.dataDeleted)).toBeNull();
+    await openTab(M.nav.update);
+    fireEvent.click(await screen.findByRole('button', { name: M.update.uninstall }));
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('checkbox', { name: M.update.deleteData }));
+    confirmIn(M.update.uninstallAction);
+    expect(await screen.findByText(M.update.dataLeft)).toBeTruthy();
+    expect(screen.queryByText(M.update.dataDeleted)).toBeNull();
+  });
+});
+
+describe("on the server's computer, in the agent's own window", () => {
+  it('switches workspace on the Gomfeed it runs, and starts only the agent at login', async () => {
+    const { bridge } = fakeBridge([wizard({})], [member({ server: true })]);
+    show(bridge);
+    await openTab(M.nav.account);
+    expect(await screen.findByText('Shop A')).toBeTruthy();
+    expect(screen.getByText(M.server.switchHelp)).toBeTruthy();
+    expect(screen.getByRole('button', { name: M.account.switchAction })).toBeTruthy();
+
+    await openTab(M.nav.status);
+    const autostart = await screen.findByRole('switch', { name: M.status.autostart });
+    expect(screen.getByText(M.server.autostartBody)).toBeTruthy();
+    fireEvent.click(autostart);
+    await waitFor(() => expect(bridge.setAutostart).toHaveBeenCalledWith(false));
+  });
+
+  it('has no Updates tab, so neither the app update nor removing Gomfeed, which would stop the server too', async () => {
+    const { bridge } = fakeBridge([wizard({})], [member({ server: true })]);
+    show(bridge);
+    const nav = await screen.findByRole('navigation', { name: en.control.navLabel });
+    expect(await screen.findByRole('switch', { name: M.status.autostart })).toBeTruthy();
+    for (const name of [M.nav.status, M.nav.profiles, M.nav.account]) expect(within(nav).getByRole('button', { name })).toBeTruthy();
+    expect(within(nav).queryByRole('button', { name: M.nav.update })).toBeNull();
+    expect(within(nav).queryByText(M.navGroups.maintenance)).toBeNull();
+    expect(screen.queryByRole('button', { name: M.update.uninstall })).toBeNull();
+  });
+});
+
+describe("the app's update in the member window", () => {
+  const FOUND: AppUpdateState = { ...APP_UPDATE, available: { version: '0.3.0', notes: '', date: '2026-12-10T00:00:00Z' } };
+
+  it("offers a member's computer the new app on the Updates tab, marked new", async () => {
+    const { bridge } = fakeBridge([wizard({})], [member()], { appUpdateState: vi.fn(async () => FOUND) });
+    show(bridge);
+    const nav = await screen.findByRole('navigation', { name: en.control.navLabel });
+    const update = await within(nav).findByRole('button', { name: new RegExp(M.nav.update) });
+    await waitFor(() => expect(within(update).getByText(en.control.badge.new)).toBeTruthy());
+    // The status tab no longer carries the update line.
+    expect(screen.queryByText(fill(en.appUpdate.line, { version: '0.3.0' }))).toBeNull();
+    fireEvent.click(update);
+    expect(await screen.findByText(fill(en.appUpdate.found, { version: '0.3.0' }))).toBeTruthy();
+    expect(screen.getByText(M.update.appNote)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: en.appUpdate.install }));
+    await waitFor(() => expect(bridge.appUpdateInstall).toHaveBeenCalled());
+  });
+
+  it('shows how far an install from the tray got on the Updates tab', async () => {
+    const { bridge, fire } = fakeBridge([wizard({})], [member()], { appUpdateState: vi.fn(async () => FOUND) });
+    show(bridge);
+    await screen.findByRole('heading', { level: 1, name: M.head.status.title });
+    await act(async () => fire('app-update', { ...FOUND, task: { kind: 'downloading', got: 10, total: 100 } }));
+    expect(await screen.findByRole('heading', { level: 1, name: M.head.update.title })).toBeTruthy();
+    expect(screen.getByRole('progressbar', { name: en.appUpdate.downloadLabel })).toBeTruthy();
+  });
+
+  it("stays on the tab it shows when the server's computer installs from the tray", async () => {
+    const { bridge, fire } = fakeBridge([wizard({})], [member({ server: true })], { appUpdateState: vi.fn(async () => FOUND) });
+    show(bridge);
+    await screen.findByRole('heading', { level: 1, name: M.head.status.title });
+    await act(async () => fire('app-update', { ...FOUND, task: { kind: 'downloading', got: 10, total: 100 } }));
+    expect(screen.getByRole('heading', { level: 1, name: M.head.status.title })).toBeTruthy();
+    expect(screen.queryByRole('progressbar', { name: en.appUpdate.downloadLabel })).toBeNull();
+  });
+
+  it("leaves the server's computer to update from the server's window, which waits for its work", async () => {
+    const { bridge } = fakeBridge([wizard({})], [member({ server: true })], { appUpdateState: vi.fn(async () => FOUND) });
+    show(bridge);
+    expect(await screen.findByText(M.status.lines.running)).toBeTruthy();
+    await waitFor(() => expect(bridge.appUpdateState).toHaveBeenCalled());
+    expect(screen.queryByText(fill(en.appUpdate.line, { version: '0.3.0' }))).toBeNull();
+    expect(screen.queryByText(en.control.badge.new)).toBeNull();
+    expect(screen.queryByRole('button', { name: en.appUpdate.install })).toBeNull();
   });
 });

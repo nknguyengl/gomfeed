@@ -303,21 +303,14 @@ impl App {
         if self.is_server() {
             return self.server.as_ref().map(|s| s.paths().logs());
         }
-        self.last()
-            .and_then(|s| s.status)
-            .and_then(|s| s.logs_dir)
-            .map(PathBuf::from)
-            .or_else(engine::default_logs_dir)
+        agent_logs_dir(self.last().and_then(|s| s.status).as_ref())
     }
 
     pub fn hub_url(&self) -> Option<String> {
         if self.is_server() {
             return self.server.as_ref().and_then(|s| s.status().url);
         }
-        self.last()
-            .and_then(|s| s.status)
-            .and_then(|s| s.hub_url)
-            .filter(|u| u.starts_with("https://") || agent_cli::is_loopback_http(u))
+        agent_hub_url(self.last().and_then(|s| s.status).as_ref())
     }
 
     /// Where to open Gomfeed in the browser: in the server role the public address while sharing is on.
@@ -468,6 +461,21 @@ fn spawn_detached(cmd: &mut std::process::Command) {
     }
 }
 
+/// The agent's logs folder, as it reports it: the server's logs are elsewhere.
+pub fn agent_logs_dir(status: Option<&AgentStatus>) -> Option<PathBuf> {
+    status
+        .and_then(|s| s.logs_dir.clone())
+        .map(PathBuf::from)
+        .or_else(engine::default_logs_dir)
+}
+
+/// The Gomfeed the agent logged in to, when its address is one a browser may open.
+pub fn agent_hub_url(status: Option<&AgentStatus>) -> Option<String> {
+    status
+        .and_then(|s| s.hub_url.clone())
+        .filter(|u| u.starts_with("https://") || agent_cli::is_loopback_http(u))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -495,6 +503,23 @@ mod tests {
         assert_eq!(e.key, "needLogin");
         assert_eq!(e.action, Action::LoginAgain);
         assert_eq!(e.detail, "no answer\nhint text");
+    }
+
+    #[test]
+    fn the_agents_own_address_and_logs_come_from_its_status() {
+        let status = |json: &str| crate::cli::parse_json::<AgentStatus>(json).unwrap();
+        let local = status(
+            r#"{"loggedIn":true,"version":"0.1.10","hubUrl":"http://127.0.0.1:64786","logsDir":"/a/logs"}"#,
+        );
+        assert_eq!(
+            agent_hub_url(Some(&local)).as_deref(),
+            Some("http://127.0.0.1:64786")
+        );
+        assert_eq!(agent_logs_dir(Some(&local)), Some(PathBuf::from("/a/logs")));
+        // An address a browser should not be sent to in the clear is not shown.
+        let plain = status(r#"{"loggedIn":true,"version":"0.1.10","hubUrl":"http://g.example"}"#);
+        assert_eq!(agent_hub_url(Some(&plain)), None);
+        assert_eq!(agent_logs_dir(Some(&plain)), engine::default_logs_dir());
     }
 
     #[test]

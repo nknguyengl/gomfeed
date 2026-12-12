@@ -80,6 +80,8 @@ export function AppUpdateCard(props: {
   /** The server runs a task or is starting: installing now would cut it off. */
   serverBusy: boolean;
   formatBytes: (bytes: number) => string;
+  /** What installing does to this computer, when it is not the server's. */
+  note?: string;
 }) {
   const { update, lang } = props;
   const s = useStrings();
@@ -173,7 +175,7 @@ export function AppUpdateCard(props: {
                 </p>
               </div>
             )}
-            <p className="text-sm text-muted-foreground">{props.serverBusy ? a.serverBusy : a.serverNote}</p>
+            <p className="text-sm text-muted-foreground">{props.serverBusy ? a.serverBusy : (props.note ?? a.serverNote)}</p>
             <Buttons>
               <span className="flex-1" />
               <Button disabled={working || props.serverBusy} onClick={update.install}>

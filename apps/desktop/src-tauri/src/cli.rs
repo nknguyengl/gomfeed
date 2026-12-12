@@ -407,9 +407,15 @@ impl Cli {
     }
 
     /// A new login replacing this one, to whichever workspace the member approves in the browser; the
-    /// agent revokes the one it replaces. Said in the result, as the previous login's fate.
-    pub fn switch_login(&self, on_url: impl FnMut(&str)) -> Result<LoginResult, CliError> {
-        let stdout = self.run_login(&login_args(None, None, true, true), on_url)?;
+    /// agent revokes the one it replaces. Said in the result, as the previous login's fate. Without
+    /// `url` the agent keeps the Gomfeed it is logged in to; the server's own agent passes its hub.
+    pub fn switch_login(
+        &self,
+        url: Option<&str>,
+        web_url: Option<&str>,
+        on_url: impl FnMut(&str),
+    ) -> Result<LoginResult, CliError> {
+        let stdout = self.run_login(&login_args(url, web_url, true, true), on_url)?;
         parse_json(&stdout)
     }
 
@@ -597,6 +603,25 @@ mod tests {
         assert_eq!(
             login_args(None, None, true, true),
             ["login", "--force", "--revoke-previous", "--json"]
+        );
+        // The server's own agent switches workspace on the Gomfeed of this computer.
+        assert_eq!(
+            login_args(
+                Some("http://127.0.0.1:47821"),
+                Some("https://g.example"),
+                true,
+                true
+            ),
+            [
+                "login",
+                "--url",
+                "http://127.0.0.1:47821",
+                "--web-url",
+                "https://g.example",
+                "--force",
+                "--revoke-previous",
+                "--json"
+            ]
         );
     }
 

@@ -25,10 +25,16 @@
     "serverQuit": "Thoát (Gomfeed trên máy này dừng theo)",
     "shareLost": "chia sẻ qua internet đã ngắt",
     "appUpdate": "Cập nhật Gomfeed lên {version}",
-    "memberWindow": "Mở cửa sổ Gomfeed"
+    "memberWindow": "Mở cửa sổ Gomfeed",
+    "agentMenu": "Đọc mạng xã hội",
+    "agentNotConnected": "Chưa kết nối",
+    "agentWindow": "Mở cửa sổ đọc mạng xã hội…"
   },
   "menu": {
     "close": "Đóng Gomfeed"
+  },
+  "window": {
+    "agentTitle": "Gomfeed — Đọc mạng xã hội"
   },
   "app": {
     "title": "Cài đặt Gomfeed",
@@ -200,6 +206,8 @@
     "serverFiles": "Gomfeed không lưu được dữ liệu vào máy. Kiểm tra máy còn chỗ trống rồi thử lại; nếu vẫn lỗi, bấm Sao chép thông tin lỗi rồi báo trên GitHub Issues của Gomfeed.",
     "badAddress": "Đây không phải địa chỉ Gomfeed. Hãy chép nguyên địa chỉ người quản trị gửi, bắt đầu bằng https://.",
     "serverUnreachable": "Không có Gomfeed nào trả lời ở địa chỉ này. Hãy kiểm tra lại địa chỉ, và máy đang chạy Gomfeed có bật không.",
+    "notForServer": "Việc này không làm được trên máy đang chạy Gomfeed, vì nó sẽ làm Gomfeed ngừng chạy theo.",
+    "serverOnly": "Việc này chỉ có trên máy đang chạy Gomfeed.",
     "needAddress": "Hãy nhập địa chỉ Gomfeed người quản trị gửi cho bạn, rồi đăng nhập lại.",
     "serverAppTooOld": "Bản cập nhật này cần ứng dụng Gomfeed mới hơn. Cập nhật ứng dụng trước.",
     "serverUpdateFailed": "Chưa cập nhật được. Gomfeed đã quay về bản trước, dữ liệu vẫn nguyên. Bạn có thể thử lại sau.",
@@ -543,7 +551,7 @@
       },
       "restartPart": "Khởi động lại {name}",
       "viewLogs": "Xem chi tiết kỹ thuật của {name}",
-      "openAgent": "Mở cài đặt agent",
+      "openAgent": "Mở cửa sổ đọc mạng xã hội",
       "agentWaiting": "Chờ kết nối",
       "agentNotice": "Agent trên máy này chưa có tài khoản mạng xã hội để đọc nhóm.",
       "agentNoticeBody": "Gom bài và chấm điểm vẫn chạy, nhưng chưa đọc được nhóm và trang bằng tài khoản của bạn.",
@@ -558,7 +566,9 @@
         "postgres": "Kho dữ liệu",
         "hub": "Gom bài",
         "web": "Trang web",
-        "supervisor": "Ứng dụng"
+        "supervisor": "Ứng dụng",
+        "agent": "Đọc mạng xã hội",
+        "launcher": "Trình khởi chạy"
       },
       "filterLabel": "Lọc theo mức",
       "filters": {
@@ -861,11 +871,11 @@
       "status": "Trạng thái",
       "account": "Tài khoản Gomfeed",
       "profiles": "Cửa sổ Chrome",
-      "machine": "Máy này"
+      "update": "Cập nhật"
     },
     "navGroups": {
-      "agent": "Đọc mạng xã hội",
-      "settings": "Cài đặt"
+      "agent": "Đọc mạng xã hội trên máy này",
+      "maintenance": "Bảo trì"
     },
     "head": {
       "status": {
@@ -880,9 +890,9 @@
         "title": "Cửa sổ Chrome",
         "body": "Mỗi cửa sổ Chrome riêng giữ một bộ tài khoản mạng xã hội. Thêm cửa sổ khi cần đăng nhập thêm tài khoản khác."
       },
-      "machine": {
-        "title": "Máy này",
-        "body": "Tự chạy khi bật máy, phiên bản, và gỡ Gomfeed khỏi máy."
+      "update": {
+        "title": "Cập nhật",
+        "body": "Cập nhật ứng dụng Gomfeed trên máy này, hoặc gỡ Gomfeed khỏi máy."
       }
     },
     "openSetup": "Mở các bước cài đặt",
@@ -897,7 +907,25 @@
         "notInstalled": "Phần chạy nền chưa được cài. Bấm Mở các bước cài đặt.",
         "unknown": "Gomfeed chưa đọc được trạng thái của máy này. Bấm Kiểm tra lại."
       },
-      "check": "Kiểm tra lại"
+      "check": "Kiểm tra lại",
+      "headlines": {
+        "running": "Đang đọc bài",
+        "paused": "Đã tạm dừng",
+        "needNetworkLogin": "Cần đăng nhập mạng xã hội",
+        "needGomfeedLogin": "Cần đăng nhập lại Gomfeed",
+        "needsUpdate": "Cần cập nhật phần chạy nền",
+        "notInstalled": "Chưa cài phần chạy nền",
+        "unknown": "Chưa rõ trạng thái"
+      },
+      "readsFor": "Đọc cho",
+      "notice": "Một cửa sổ Chrome chưa đăng nhập.",
+      "noticeBody": "Máy này chỉ đọc được bài trên mạng xã hội đã đăng nhập.",
+      "noticeAction": "Đến mục Cửa sổ Chrome",
+      "logsBody": "Phần đọc mạng xã hội trên máy này, mới nhất ở dưới",
+      "machine": "Máy này",
+      "autostart": "Tự chạy khi bật máy",
+      "autostartBody": "Gomfeed tự chạy nền và đọc bài mỗi khi bạn bật máy.",
+      "autostartUnset": "Bấm Mở các bước cài đặt và chạy Gomfeed một lần, rồi chỉnh được ở đây."
     },
     "account": {
       "workspace": "Không gian làm việc",
@@ -953,15 +981,10 @@
       "removeAction": "Xóa",
       "tooMany": "Máy có tối đa 20 cửa sổ Chrome. Xóa bớt một cửa sổ rồi thêm lại."
     },
-    "machine": {
-      "autostart": "Tự chạy khi bật máy",
-      "autostartBody": "Gomfeed tự chạy nền và đọc bài mỗi khi bạn bật máy.",
-      "autostartUnset": "Bật Gomfeed ở mục Trạng thái một lần, rồi chỉnh được ở đây.",
-      "versions": "Phiên bản",
-      "appVersion": "Ứng dụng",
-      "engineVersion": "Phần chạy nền",
-      "none": "Chưa cài",
-      "danger": "Gỡ Gomfeed khỏi máy",
+    "update": {
+      "danger": "Vùng nguy hiểm",
+      "title": "Gỡ Gomfeed khỏi máy",
+      "appNote": "Ứng dụng Gomfeed đóng rồi tự mở lại sau khi cài. Máy này vẫn đọc bài trong lúc đó.",
       "dangerBody": "Gỡ phần chạy nền và thu hồi máy này trên Gomfeed. Sau đó bạn tự bỏ ứng dụng đi.",
       "uninstall": "Gỡ Gomfeed",
       "uninstallTitle": "Gỡ Gomfeed khỏi máy này?",
@@ -980,6 +1003,14 @@
       "dataDeleted": "Đã xóa đăng nhập mạng xã hội và mọi ghi chép trên máy này.",
       "dataKept": "Đăng nhập mạng xã hội và ghi chép vẫn còn trên máy này.",
       "dataLeft": "Chưa xóa hết được dữ liệu trên máy này. Đóng mọi cửa sổ Chrome của Gomfeed rồi tự xóa các thư mục trong phần chi tiết."
+    },
+    "server": {
+      "switchHelp": "Đăng nhập vào không gian làm việc khác của Gomfeed trên máy này. Các cửa sổ Chrome và đăng nhập mạng xã hội giữ nguyên.",
+      "autostartBody": "Phần đọc mạng xã hội tự chạy nền mỗi khi bạn bật máy. Việc Gomfeed tự mở cùng máy tính chỉnh ở mục Trạng thái của cửa sổ Gomfeed."
+    },
+    "foot": {
+      "engine": "Phần chạy nền",
+      "none": "Chưa cài"
     }
   }
 }

@@ -34,6 +34,9 @@ export interface NavGroup<T extends string> {
   folds?: true;
 }
 
+/** A line at the sidebar's foot: what it is, and its value. */
+export type SidebarFact = { label: string; value: string };
+
 /** A word beside a tab, such as "New" on Update when a newer version is out. */
 export type NavBadge = { text: string; tone: Tone };
 
@@ -73,7 +76,7 @@ export function serverGroups(s: Strings): NavGroup<Tab>[] {
 
 /**
  * The control center's left column: a panel inset from the window's edge with the app's name and the
- * server's state, the tabs in their groups, and the language, the version and the data kept at its foot. On macOS
+ * server's state, the tabs in their groups, and the language, the version and one fact at its foot. On macOS
  * the strip above the panel holds the window's traffic lights and moves the window. Up and down
  * arrows move between the tabs.
  */
@@ -87,7 +90,7 @@ export function Sidebar<T extends string>(props: {
   version: string;
   language: LangPref;
   onLanguage: (language: LangPref) => Promise<void>;
-  data: string | null;
+  fact: SidebarFact | null;
 }) {
   const strings = useStrings();
   const s = strings.control;
@@ -218,10 +221,10 @@ export function Sidebar<T extends string>(props: {
             <dt>{s.foot.version}</dt>
             <dd className="font-mono tabular-nums">{props.version}</dd>
           </div>
-          {props.data && (
+          {props.fact && (
             <div className="flex justify-between gap-2">
-              <dt>{s.foot.data}</dt>
-              <dd className="tabular-nums">{props.data}</dd>
+              <dt>{props.fact.label}</dt>
+              <dd className="tabular-nums">{props.fact.value}</dd>
             </div>
           )}
         </dl>

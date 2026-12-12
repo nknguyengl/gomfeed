@@ -175,6 +175,10 @@ pub fn explain(code: &str, message: &str) -> (&'static str, Action) {
         // The address the member typed, checked by the app before the login.
         "BAD_ADDRESS" => ("badAddress", Action::Retry),
         "UNREACHABLE" => ("serverUnreachable", Action::Retry),
+        // Asked of the server's computer something only a member's may do, such as removing Gomfeed.
+        "NOT_FOR_SERVER" => ("notForServer", Action::CopyDetails),
+        // Asked of a member's computer what only the server's has, such as the agent's own window.
+        "SERVER_ONLY" => ("serverOnly", Action::CopyDetails),
         _ => ("internal", Action::CopyDetails),
     }
 }
@@ -195,11 +199,16 @@ pub enum Screen {
     /// The member wizard; it also asks to be moved to Applications first.
     Member,
     Server,
+    /// The server's computer's own agent, in a window of its own: the member window's tabs.
+    Agent,
 }
 
-/// The screen the window opens on. A computer that already has the agent is asked too: the server's own
-/// computer can read social networks for it as well.
-pub fn screen(role: Option<Role>, in_applications: bool) -> Screen {
+/// The screen a window opens on. A computer that already has the agent is asked too: the server's own
+/// computer can read social networks for it as well, in the agent's window.
+pub fn screen(role: Option<Role>, in_applications: bool, agent_window: bool) -> Screen {
+    if agent_window {
+        return Screen::Agent;
+    }
     if !in_applications {
         return Screen::Member;
     }
@@ -616,6 +625,8 @@ mod tests {
             "BAD_OUTPUT",
             "BAD_ADDRESS",
             "UNREACHABLE",
+            "NOT_FOR_SERVER",
+            "SERVER_ONLY",
         ];
         let cases = codes.iter().map(|c| (*c, "")).chain([
             ("NEED_SETUP", "Chrome"),
@@ -640,12 +651,14 @@ mod tests {
 
     #[test]
     fn a_computer_is_asked_its_role_once() {
-        assert_eq!(screen(None, true), Screen::ChooseRole);
-        assert_eq!(screen(Some(Role::Server), true), Screen::Server);
-        assert_eq!(screen(Some(Role::Member), true), Screen::Member);
+        assert_eq!(screen(None, true, false), Screen::ChooseRole);
+        assert_eq!(screen(Some(Role::Server), true, false), Screen::Server);
+        assert_eq!(screen(Some(Role::Member), true, false), Screen::Member);
         // The disk image only asks to be moved, whatever was chosen.
-        assert_eq!(screen(Some(Role::Server), false), Screen::Member);
-        assert_eq!(screen(None, false), Screen::Member);
+        assert_eq!(screen(Some(Role::Server), false, false), Screen::Member);
+        assert_eq!(screen(None, false, false), Screen::Member);
+        // The server's window for its own agent shows the agent, whatever the role question says.
+        assert_eq!(screen(Some(Role::Server), true, true), Screen::Agent);
     }
 
     #[test]

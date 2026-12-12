@@ -25,10 +25,16 @@
     "serverQuit": "Quit (Gomfeed on this computer stops too)",
     "shareLost": "sharing on the internet stopped",
     "appUpdate": "Update Gomfeed to {version}",
-    "memberWindow": "Open the Gomfeed window"
+    "memberWindow": "Open the Gomfeed window",
+    "agentMenu": "Social reading",
+    "agentNotConnected": "Not connected",
+    "agentWindow": "Open the social reading window…"
   },
   "menu": {
     "close": "Close Gomfeed"
+  },
+  "window": {
+    "agentTitle": "Gomfeed — Social reading"
   },
   "app": {
     "title": "Set up Gomfeed",
@@ -200,6 +206,8 @@
     "serverFiles": "Gomfeed cannot save its data on this computer. Check there is free space, then try again; if it keeps failing, click Copy error details and report it on Gomfeed's GitHub Issues.",
     "badAddress": "This is not a Gomfeed address. Copy the whole address your admin gave you, starting with https://.",
     "serverUnreachable": "No Gomfeed answered at this address. Check the address, and that the computer running Gomfeed is on.",
+    "notForServer": "This can't be done on the computer that runs Gomfeed: it would stop Gomfeed too.",
+    "serverOnly": "This is only on the computer that runs Gomfeed.",
     "needAddress": "Enter the Gomfeed address your admin gave you, then sign in again.",
     "serverAppTooOld": "This update needs a newer Gomfeed app. Update the app first.",
     "serverUpdateFailed": "The update did not work. Gomfeed went back to the version before, and your data is intact. You can try again later.",
@@ -543,7 +551,7 @@
       },
       "restartPart": "Restart the {name}",
       "viewLogs": "Show the technical details of the {name}",
-      "openAgent": "Open the agent setup",
+      "openAgent": "Open the social reading window",
       "agentWaiting": "Not connected",
       "agentNotice": "The agent on this computer has no social network account to read groups with yet.",
       "agentNoticeBody": "Collecting and scoring still run, but groups and pages are not read with your account yet.",
@@ -558,7 +566,9 @@
         "postgres": "Data",
         "hub": "Collector",
         "web": "Website",
-        "supervisor": "App"
+        "supervisor": "App",
+        "agent": "Social reading",
+        "launcher": "Launcher"
       },
       "filterLabel": "Filter by level",
       "filters": {
@@ -861,11 +871,11 @@
       "status": "Status",
       "account": "Gomfeed account",
       "profiles": "Chrome windows",
-      "machine": "This computer"
+      "update": "Updates"
     },
     "navGroups": {
-      "agent": "Reading social media",
-      "settings": "Settings"
+      "agent": "Social reading on this computer",
+      "maintenance": "Maintenance"
     },
     "head": {
       "status": {
@@ -880,9 +890,9 @@
         "title": "Chrome windows",
         "body": "Each separate Chrome window keeps one set of social media accounts. Add a window to sign in to more accounts."
       },
-      "machine": {
-        "title": "This computer",
-        "body": "Starting at login, versions, and removing Gomfeed from this computer."
+      "update": {
+        "title": "Updates",
+        "body": "Update the Gomfeed app on this computer, or remove Gomfeed from it."
       }
     },
     "openSetup": "Open setup",
@@ -897,7 +907,25 @@
         "notInstalled": "The background part is not installed. Click Open setup.",
         "unknown": "Gomfeed could not read this computer's state. Click Check again."
       },
-      "check": "Check again"
+      "check": "Check again",
+      "headlines": {
+        "running": "Reading posts",
+        "paused": "Paused",
+        "needNetworkLogin": "Social media sign-in needed",
+        "needGomfeedLogin": "Gomfeed sign-in needed",
+        "needsUpdate": "The background part needs an update",
+        "notInstalled": "The background part is not installed",
+        "unknown": "State unknown"
+      },
+      "readsFor": "Reading for",
+      "notice": "A Chrome window is not signed in.",
+      "noticeBody": "This computer reads posts only on the social media it is signed in to.",
+      "noticeAction": "Go to Chrome windows",
+      "logsBody": "Social reading on this computer, newest at the bottom",
+      "machine": "This computer",
+      "autostart": "Start at login",
+      "autostartBody": "Gomfeed runs in the background and reads posts whenever you turn the computer on.",
+      "autostartUnset": "Click Open setup and run Gomfeed once, then set it here."
     },
     "account": {
       "workspace": "Workspace",
@@ -953,15 +981,10 @@
       "removeAction": "Remove",
       "tooMany": "A computer has at most 20 Chrome windows. Remove one first."
     },
-    "machine": {
-      "autostart": "Start at login",
-      "autostartBody": "Gomfeed runs in the background and reads posts whenever you turn the computer on.",
-      "autostartUnset": "Start Gomfeed once from Status, then set it here.",
-      "versions": "Versions",
-      "appVersion": "App",
-      "engineVersion": "Background part",
-      "none": "Not installed",
-      "danger": "Remove Gomfeed from this computer",
+    "update": {
+      "danger": "Danger zone",
+      "title": "Remove Gomfeed from this computer",
+      "appNote": "The Gomfeed app closes and opens again after installing. This computer keeps reading posts meanwhile.",
       "dangerBody": "Removes the background part and revokes this computer in Gomfeed. You then remove the app yourself.",
       "uninstall": "Remove Gomfeed",
       "uninstallTitle": "Remove Gomfeed from this computer?",
@@ -980,6 +1003,14 @@
       "dataDeleted": "The social media logins and all records on this computer are deleted.",
       "dataKept": "The social media logins and records stay on this computer.",
       "dataLeft": "Some data on this computer could not be deleted. Close every Gomfeed Chrome window, then delete the folders listed under details yourself."
+    },
+    "server": {
+      "switchHelp": "Log in to another workspace of the Gomfeed on this computer. The Chrome windows and their social media logins stay.",
+      "autostartBody": "Social reading runs in the background whenever you turn the computer on. Whether Gomfeed itself opens at login is set in the Status tab of the Gomfeed window."
+    },
+    "foot": {
+      "engine": "Background part",
+      "none": "Not installed"
     }
   }
 }

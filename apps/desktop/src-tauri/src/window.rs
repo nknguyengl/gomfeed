@@ -1,12 +1,20 @@
-//! The app's one window: showing and hiding it, with Gomfeed in the Dock only while it shows, what
-//! closing it does, and on macOS the app menu, whose Cmd+Q closes the window like its red button.
+//! The app's windows: showing and hiding them, with Gomfeed in the Dock only while one shows, what
+//! closing each does, and on macOS the app menu, whose Cmd+Q closes the window like its red button.
+//! Every role has the main window; the server's computer has a second one for its own agent, which reads
+//! social media for the Gomfeed it runs.
 use crate::app::App;
 use crate::prefs;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Manager, WebviewWindow};
 
-const MAIN: &str = "main";
+pub const MAIN: &str = "main";
+/// The server's computer's window for its own agent: the member window's tabs, opened from the server's
+/// window or the tray, and closed for real.
+pub const AGENT: &str = "agent";
+/// The agent window's first size, the setup steps' (`tauri.conf.json`): the page fits it to what it shows.
+const AGENT_SIZE: (f64, f64) = (680.0, 620.0);
+const AGENT_MIN: (f64, f64) = (560.0, 520.0);
 
 /// The app menu's item that stands in for Quit (Cmd+Q).
 pub const MENU_CLOSE: &str = "app-close";
@@ -33,28 +41,128 @@ pub fn close_action(in_applications: bool, is_server: bool, keep_running: bool) 
     }
 }
 
-/// Shows the window and brings it forward, with Gomfeed in the Dock while it shows.
+/// Shows the main window and brings it forward, with Gomfeed in the Dock while it shows.
 pub fn show_main(handle: &AppHandle) {
-    let Some(window) = handle.get_webview_window(MAIN) else {
+    if let Some(window) = handle.get_webview_window(MAIN) {
+        bring_forward(handle, &window);
+    }
+}
+
+/// Set while the agent's window is being made: Tauri knows a window by its label only once it is made, so
+/// a second click meanwhile would make a second one.
+static MAKING_AGENT: AtomicBool = AtomicBool::new(false);
+
+/// Opens the agent's window of the server's computer, or brings it forward when it is open already.
+/// Made on a thread of its own: a window made from a menu's handler or a command waits on the thread
+/// that handles them, on Windows for ever.
+pub fn show_agent(handle: &AppHandle) {
+    if let Some(window) = handle.get_webview_window(AGENT) {
+        bring_forward(handle, &window);
         return;
-    };
+    }
+    // The click that comes while the window is being made has it shown once made.
+    if MAKING_AGENT.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    let handle = handle.clone();
+    std::thread::spawn(move || {
+        let title = handle.state::<Arc<App>>().t("window.agentTitle");
+        let made = tauri::WebviewWindowBuilder::new(
+            &handle,
+            AGENT,
+            tauri::WebviewUrl::App("index.html".into()),
+        )
+        .title(title)
+        .inner_size(AGENT_SIZE.0, AGENT_SIZE.1)
+        .min_inner_size(AGENT_MIN.0, AGENT_MIN.1)
+        .center()
+        .visible(false)
+        .build();
+        MAKING_AGENT.store(false, Ordering::SeqCst);
+        match made {
+            Ok(window) => bring_forward(&handle, &window),
+            Err(e) => eprintln!("gomfeed: could not open the agent's window: {e}"),
+        }
+    });
+}
+
+/// The agent's window, when the server's data was erased: the computer has no role any more.
+pub fn close_agent(handle: &AppHandle) {
+    if let Some(window) = handle.get_webview_window(AGENT) {
+        let _ = window.close();
+    }
+}
+
+/// A click on the Dock icon: the main window, unless it is put away and the agent's window is open.
+pub fn reopen(handle: &AppHandle) {
+    let main_away = handle
+        .get_webview_window(MAIN)
+        .is_none_or(|w| !w.is_visible().unwrap_or(false) && !w.is_minimized().unwrap_or(false));
+    if main_away && handle.get_webview_window(AGENT).is_some() {
+        show_agent(handle);
+    } else {
+        show_main(handle);
+    }
+}
+
+fn bring_forward(handle: &AppHandle, window: &WebviewWindow) {
     // Before the window shows, so it opens as a regular app's window with its menu bar.
     #[cfg(target_os = "macos")]
     let _ = handle.set_activation_policy(tauri::ActivationPolicy::Regular);
     let _ = window.show();
     let _ = window.unminimize();
     let _ = window.set_focus();
-    // The window re-reads the state each time it is shown.
-    let _ = tauri::Emitter::emit(&window, "wizard-shown", ());
+    // The window re-reads the state each time it is shown; only that window, the other keeps its own.
+    let _ = tauri::Emitter::emit_to(handle, window.label(), "wizard-shown", ());
 }
 
-/// Hides the window, and Gomfeed leaves the Dock: it lives on in the menu bar.
+/// Hides the main window. Gomfeed leaves the Dock unless the agent's window still shows: it lives on in
+/// the menu bar.
 pub fn hide_main(handle: &AppHandle) {
     if let Some(window) = handle.get_webview_window(MAIN) {
         let _ = window.hide();
     }
+    fit_dock(handle, Some(MAIN));
+}
+
+/// One window as the Dock sees it: its label, whether it shows, whether it is minimized.
+type DockWindow<'a> = (&'a str, bool, bool);
+
+/// Gomfeed is in the Dock while one of its windows shows or sits minimized there, but `going`, which is
+/// being hidden or closed.
+fn in_dock<'a>(windows: impl IntoIterator<Item = DockWindow<'a>>, going: Option<&str>) -> bool {
+    windows
+        .into_iter()
+        .any(|(label, visible, minimized)| Some(label) != going && (visible || minimized))
+}
+
+/// Puts Gomfeed in the Dock or takes it out for the windows that show now, but `going`, which is being
+/// hidden or closed.
+#[cfg_attr(not(target_os = "macos"), allow(unused_variables))]
+pub fn fit_dock(handle: &AppHandle, going: Option<&str>) {
     #[cfg(target_os = "macos")]
-    let _ = handle.set_activation_policy(tauri::ActivationPolicy::Accessory);
+    {
+        let windows = handle.webview_windows();
+        let seen = windows.iter().map(|(label, w)| {
+            (
+                label.as_str(),
+                w.is_visible().unwrap_or(false),
+                w.is_minimized().unwrap_or(false),
+            )
+        });
+        let policy = if in_dock(seen, going) {
+            tauri::ActivationPolicy::Regular
+        } else {
+            tauri::ActivationPolicy::Accessory
+        };
+        let _ = handle.set_activation_policy(policy);
+    }
+}
+
+/// Whether closing this window goes through `request_close`: only the main window may be hidden or ask
+/// to quit; the agent's closes for real, with the app, the server and the agent still running.
+pub fn guards_close(label: &str) -> bool {
+    label == MAIN
 }
 
 /// The red button, Cmd+W and Cmd+Q. Returns true when the window stays open (its close is held back):
@@ -82,28 +190,29 @@ pub fn request_close(handle: &AppHandle) -> bool {
     }
 }
 
-/// The app menu's "Close Gomfeed": what the red button does. Closing for real goes through the
-/// window, so its close event runs as for the button.
+/// The app menu's "Close Gomfeed": what the red button does, with the agent's window closed too, unless
+/// the person is asked whether to quit and may say no. Closing for real goes through the window, so its
+/// close event runs as for the button.
 pub fn close_from_menu(handle: &AppHandle) {
     if !request_close(handle)
         && let Some(window) = handle.get_webview_window(MAIN)
     {
         let _ = window.close();
     }
+    if !ASKING_TO_QUIT.load(Ordering::SeqCst) {
+        close_agent(handle);
+    }
 }
 
-/// The window's frame for what it shows. A window with the sidebar (the server's control center, a
+/// A window's frame for what it shows. A window with the sidebar (the server's control center, a
 /// member's settings) draws under a title bar with no title, its traffic lights over the sidebar's top
 /// strip, on macOS; the role question and the setup steps keep the system's title bar. Windows keeps its
 /// title bar always.
 #[cfg_attr(not(target_os = "macos"), allow(unused_variables))]
-pub fn fit_chrome(handle: &AppHandle, sidebar: bool) {
+pub fn fit_chrome(window: &WebviewWindow, sidebar: bool) {
     #[cfg(target_os = "macos")]
     {
         use tauri::TitleBarStyle;
-        let Some(window) = handle.get_webview_window(MAIN) else {
-            return;
-        };
         let style = if sidebar {
             TitleBarStyle::Overlay
         } else {
@@ -286,7 +395,38 @@ mod tests {
     fn the_menu_close_label_exists_in_both_languages() {
         use crate::i18n::{Lang, Strings};
         for lang in Lang::ALL {
-            assert_ne!(Strings::of(lang).get("menu.close"), "menu.close");
+            for key in ["menu.close", "window.agentTitle"] {
+                assert_ne!(Strings::of(lang).get(key), key);
+            }
         }
+    }
+
+    #[test]
+    fn gomfeed_stays_in_the_dock_while_one_window_shows() {
+        assert!(!in_dock([], None));
+        assert!(!in_dock([(MAIN, false, false)], None));
+        assert!(in_dock([(MAIN, true, false)], None));
+        // The agent's window keeps Gomfeed in the Dock while the main one is hidden.
+        assert!(in_dock(
+            [(MAIN, false, false), (AGENT, true, false)],
+            Some(MAIN)
+        ));
+        // The window being hidden or closed does not count, even while it still shows.
+        assert!(!in_dock(
+            [(MAIN, false, false), (AGENT, true, false)],
+            Some(AGENT)
+        ));
+        assert!(!in_dock([(MAIN, true, false)], Some(MAIN)));
+        // A minimized window lives in the Dock: Gomfeed stays there for it.
+        assert!(in_dock(
+            [(MAIN, false, true), (AGENT, true, false)],
+            Some(AGENT)
+        ));
+    }
+
+    #[test]
+    fn only_the_main_window_asks_before_it_closes() {
+        assert!(guards_close(MAIN));
+        assert!(!guards_close(AGENT));
     }
 }

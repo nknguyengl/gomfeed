@@ -25,6 +25,18 @@ export function Root({ bridge }: { bridge: Bridge }) {
     };
   }, [bridge]);
 
+  // The language changed in the other window (the server's computer has one for its own agent).
+  useEffect(() => {
+    let live = true;
+    const off = bridge.onLanguageChanged(() => {
+      void bridge.appState().then((next) => live && setState(next), () => {});
+    });
+    return () => {
+      live = false;
+      void off.then((stop) => stop());
+    };
+  }, [bridge]);
+
   // The page's language follows the app's, for screen readers and the browser's own words.
   useEffect(() => {
     if (state) document.documentElement.lang = state.lang;
@@ -44,7 +56,9 @@ export function Root({ bridge }: { bridge: Bridge }) {
     return <Frame headline={s.app.working} subline={s.app.subtitle} loading version={null} />;
   }
   switch (state.screen) {
+    // The member's window, and the server's computer's window for its own agent: the same view.
     case 'member':
+    case 'agent':
       return (
         <MemberView bridge={bridge} lang={state.lang} language={state.language} onLanguage={changeLanguage} version={state.appVersion} />
       );

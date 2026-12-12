@@ -11,6 +11,7 @@ import type {
   EnvImport,
   Integrations,
   KeyCheck,
+  MemberState,
   LangPref,
   LogLevel,
   LogLine,
@@ -183,7 +184,9 @@ function fakeBridge(window: Partial<WindowState>, states: ServerState[], over: P
     restartServer: vi.fn(async () => {}),
     restartService: vi.fn(async () => {}),
     serverLogs: vi.fn(async () => []),
+    agentLogs: vi.fn(async () => []),
     openLogsFolder: vi.fn(async () => {}),
+    openAgentWindow: vi.fn(async () => {}),
     serverPrefs: vi.fn(async () => PREFS),
     saveServerPrefs: vi.fn(async (prefs: ServerPrefs) => prefs),
     wizardState: vi.fn(async () => WIZARD),
@@ -192,6 +195,7 @@ function fakeBridge(window: Partial<WindowState>, states: ServerState[], over: P
     onServerProgress: on('server-progress'),
     onServerChanged: on('server-changed'),
     onShown: on('wizard-shown'),
+    onLanguageChanged: on('language-changed'),
     onInstallLog: on('install-log'),
     appUpdateState: vi.fn(async (): Promise<AppUpdateState> => APP_UPDATE),
     appUpdateCheck: vi.fn(async () => null),
@@ -289,6 +293,44 @@ describe('choosing what this computer is for', () => {
   });
 });
 
+describe("the server's computer's window for its own agent", () => {
+  afterEach(cleanup);
+
+  it("shows the member's view of the agent, not the server", async () => {
+    const memberState = vi.fn(async (): Promise<MemberState> => ({
+      tray: 'running',
+      loggedIn: true,
+      account: { workspaceName: 'Shop A', workspaceId: 'ws-a', hubUrl: 'http://127.0.0.1:51234', ownerName: 'Lan', agentId: 'agent-1' },
+      profiles: [{ name: 'default', chromeProfile: true, networks: ['Facebook'], windowOpen: true }],
+      autostart: true,
+      server: true,
+      running: true,
+      engineVersion: '0.1.10',
+      appVersion: '0.2.0',
+      logsDir: '/Users/me/Library/Logs/gomfeed',
+      error: null,
+    }));
+    const { bridge } = fakeBridge({ screen: 'agent' }, [RUNNING], {
+      wizardState: vi.fn(async () => ({ ...WIZARD, step: 'done' as const, profile: 'Default', running: true })),
+      memberState,
+    });
+    render(<Root bridge={bridge} />);
+    expect(await screen.findByRole('heading', { level: 1, name: en.member.head.status.title })).toBeTruthy();
+    expect(await screen.findByText(en.member.status.lines.running)).toBeTruthy();
+    expect(bridge.serverState).not.toHaveBeenCalled();
+    expect(screen.queryByText(en.server.runningTitle)).toBeNull();
+  });
+
+  it('takes the language chosen in the other window', async () => {
+    const { bridge, fire } = fakeBridge({ screen: 'server' }, [RUNNING]);
+    render(<Root bridge={bridge} />);
+    expect(await screen.findByText(en.server.runningTitle)).toBeTruthy();
+    vi.mocked(bridge.appState).mockResolvedValue({ lang: 'vi', language: 'vi', appVersion: '0.2.0', screen: 'server' });
+    act(() => fire('language-changed'));
+    expect(await screen.findByText(viStrings.server.runningTitle)).toBeTruthy();
+  });
+});
+
 describe('the server on this computer', () => {
   it('shows the download in megabytes, then each step in plain words', async () => {
     const { bridge, fire } = fakeBridge({ screen: 'server' }, [server({ starting: true, step: null }, { phase: 'starting' })]);
@@ -320,15 +362,6 @@ describe('the server on this computer', () => {
     expect(screen.getByText('1.2 GB')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: en.server.open }));
     expect(bridge.openLink).toHaveBeenCalledWith('hub');
-  });
-
-  it('sets up collecting on this computer from the running server, and comes back', async () => {
-    const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING]);
-    render(<Root bridge={bridge} />);
-    fireEvent.click(await screen.findByRole('button', { name: en.server.status.agentConnect }));
-    await waitFor(() => expect(bridge.wizardState).toHaveBeenCalled());
-    fireEvent.click(await screen.findByRole('button', { name: en.app.back }));
-    expect(await screen.findByText(en.server.runningTitle)).toBeTruthy();
   });
 
   it('turns a failure into one message whose button starts the server again', async () => {
@@ -1172,16 +1205,21 @@ describe('the status tab', () => {
     }
   });
 
-  it('opens the agent setup from the notice and from the agent row', async () => {
+  it("opens the agent's own window from the notice and from the agent row, and stays on the server", async () => {
     const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING]);
     render(<Root bridge={bridge} />);
     expect(await screen.findByText(ST.agentNotice)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: ST.agentConnect }));
+    await waitFor(() => expect(bridge.openAgentWindow).toHaveBeenCalledTimes(1));
+    expect(screen.getByText(en.server.runningTitle)).toBeTruthy();
+
     await openParts();
     const agent = within(within(screen.getByRole('table')).getByText(en.server.services.agent).closest('tr')!);
     expect(agent.getByText(ST.agentWaiting)).toBeTruthy();
     fireEvent.click(agent.getByRole('button', { name: ST.openAgent }));
-    fireEvent.click(await screen.findByRole('button', { name: en.app.back }));
-    expect(await screen.findByText(en.server.runningTitle)).toBeTruthy();
+    await waitFor(() => expect(bridge.openAgentWindow).toHaveBeenCalledTimes(2));
+    expect(screen.getByText(en.server.runningTitle)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: en.app.back })).toBeNull();
   });
 
   it('shows a connected agent running with its memory, and no notice', async () => {

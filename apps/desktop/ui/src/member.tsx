@@ -1,47 +1,47 @@
-import { ActivityIcon, AppWindowIcon, BuildingIcon, LaptopIcon, ListChecksIcon } from 'lucide-react';
+import { ActivityIcon, AppWindowIcon, BuildingIcon, FolderOpenIcon, ListChecksIcon, RefreshCwIcon } from 'lucide-react';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useAppUpdate } from './app-update';
 import { ControlShell, PageHead } from './control/shell';
 import type { NavGroup } from './control/sidebar';
 import { asUiError, type Bridge, type Lang, type LangPref, type MemberState, type UiError, type UninstallResult } from './lib/bridge';
-import { AppVersionContext } from './lib/error-report';
+import { AppVersionContext, toastError } from './lib/error-report';
 import { STRINGS, StringsContext, type Strings } from './lib/i18n';
 import { AccountTab } from './member/account-tab';
-import { MachineTab, RemovedPage } from './member/machine-tab';
 import { ProfilesTab } from './member/profiles-tab';
 import { StatusTab } from './member/status-tab';
 import { TRAY_TONES } from './member/shared';
+import { RemovedPage, UpdateTab } from './member/update-tab';
 import { ErrorPanel, Frame, Pill } from './steps';
 import { Wizard } from './wizard';
 
 /** The settings read again this often while they show: a Chrome window logs in, the tray pauses. */
 export const MEMBER_POLL_MS = 10_000;
 
-export const MEMBER_TABS = ['status', 'profiles', 'account', 'machine'] as const;
+export const MEMBER_TABS = ['status', 'profiles', 'account', 'update'] as const;
 export type MemberTab = (typeof MEMBER_TABS)[number];
 
-/** The member window's tabs: what this computer reads with, then its settings. */
-export function memberGroups(s: Strings): NavGroup<MemberTab>[] {
+/**
+ * The agent window's tabs: this computer's social reading, then on a member's computer its upkeep. On
+ * the server's computer the app updates from the server's window and Gomfeed is never removed from here.
+ */
+export function memberGroups(s: Strings, server: boolean): NavGroup<MemberTab>[] {
   const nav = s.member.nav;
-  return [
+  const groups: NavGroup<MemberTab>[] = [
     {
       key: 'agent',
       label: s.member.navGroups.agent,
       tabs: [
         { id: 'status', name: nav.status, icon: ActivityIcon },
         { id: 'profiles', name: nav.profiles, icon: AppWindowIcon },
-      ],
-    },
-    {
-      key: 'settings',
-      label: s.member.navGroups.settings,
-      tabs: [
         { id: 'account', name: nav.account, icon: BuildingIcon },
-        { id: 'machine', name: nav.machine, icon: LaptopIcon },
       ],
     },
   ];
+  if (!server) {
+    groups.push({ key: 'maintenance', label: s.member.navGroups.maintenance, tabs: [{ id: 'update', name: nav.update, icon: RefreshCwIcon }] });
+  }
+  return groups;
 }
 
 /** `back`: the steps opened from the settings, and go back to them. */
@@ -119,10 +119,11 @@ export function MemberView(props: { bridge: Bridge; lang: Lang; language: LangPr
   }
 }
 
-/** The settings of a set-up computer: the sidebar's four tabs. */
+/** The settings of a set-up computer, with the sidebar. */
 function MemberControls(props: {
   bridge: Bridge;
   s: Strings;
+  lang: Lang;
   language: LangPref;
   onLanguage: (language: LangPref) => Promise<void>;
   version: string;
@@ -173,43 +174,70 @@ function MemberControls(props: {
     };
   }, [bridge, load]);
 
+  // The tray installs a member's new app at once and shows this window: its progress is on the Updates tab.
+  const installing = appUpdate.state?.task?.kind === 'downloading' || appUpdate.state?.task?.kind === 'installing';
+  useEffect(() => {
+    if (installing && state?.server === false) setTab('update');
+  }, [installing, state?.server]);
+
   const version = state?.appVersion || props.version;
   const tray = state?.tray ?? 'unknown';
-  const head = s.member.head[tab];
+  // Until the first read says otherwise, as on the server's computer: no upkeep tab that may not stay.
+  const server = state?.server ?? true;
+  const groups = memberGroups(s, server);
+  // A tab this computer does not have (the server's, once read) shows the status instead.
+  const shown: MemberTab = groups.some((g) => g.tabs.some((t) => t.id === tab)) ? tab : 'status';
+  const head = s.member.head[shown];
   const actions =
-    tab === 'status' ? (
-      <Button variant="outline" onClick={props.onSetup}>
-        <ListChecksIcon data-icon="inline-start" aria-hidden />
-        {s.member.openSetup}
-      </Button>
+    shown === 'status' ? (
+      <>
+        <Button variant="outline" onClick={() => void bridge.openAgentLogs().catch((err: unknown) => toastError(s, err, version))}>
+          <FolderOpenIcon data-icon="inline-start" aria-hidden />
+          {s.server.logs}
+        </Button>
+        <Button variant="outline" onClick={props.onSetup}>
+          <ListChecksIcon data-icon="inline-start" aria-hidden />
+          {s.member.openSetup}
+        </Button>
+      </>
     ) : undefined;
 
   const reload = () => void load();
   const bodies: Record<MemberTab, (st: MemberState) => ReactNode> = {
-    status: (st) => <StatusTab bridge={bridge} state={st} update={appUpdate} onSetup={props.onSetup} onChanged={reload} />,
+    status: (st) => (
+      <StatusTab
+        bridge={bridge}
+        state={st}
+        lang={props.lang}
+        pollMs={MEMBER_POLL_MS}
+        onSetup={props.onSetup}
+        onProfiles={() => setTab('profiles')}
+        onChanged={reload}
+      />
+    ),
     profiles: (st) => <ProfilesTab bridge={bridge} state={st} onChanged={reload} />,
     account: (st) => <AccountTab bridge={bridge} state={st} onChanged={reload} onSignedOut={props.onSignedOut} onSetup={props.onSetup} />,
-    machine: (st) => <MachineTab bridge={bridge} state={st} onChanged={reload} onRemoved={props.onRemoved} />,
+    update: () => <UpdateTab bridge={bridge} lang={props.lang} update={appUpdate} onChanged={reload} onRemoved={props.onRemoved} />,
   };
 
   return (
     <StringsContext.Provider value={s}>
       <AppVersionContext.Provider value={version}>
         <ControlShell
-          groups={memberGroups(s)}
-          tab={tab}
+          groups={groups}
+          tab={shown}
           onTab={setTab}
           status={<Pill tone={TRAY_TONES[tray]}>{s.tray[tray]}</Pill>}
-          badges={{}}
+          badges={!server && appUpdate.state?.available ? { update: { text: s.control.badge.new, tone: 'info' } } : {}}
           version={version}
           language={props.language}
           onLanguage={props.onLanguage}
-          data={null}
+          fact={state ? { label: s.member.foot.engine, value: state.engineVersion ?? s.member.foot.none } : null}
           head={<PageHead title={head.title} body={head.body} actions={actions} />}
         >
           {/* A first read that failed has nothing to show but its message. */}
           {!state && error && <ErrorPanel error={error} disabled={false} onAction={reload} />}
-          {state && bodies[tab](state)}
+          {state && bodies[shown](state)}
         </ControlShell>
       </AppVersionContext.Provider>
     </StringsContext.Provider>

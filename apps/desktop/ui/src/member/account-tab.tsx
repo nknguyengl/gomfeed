@@ -110,7 +110,7 @@ export function AccountTab(props: { bridge: Bridge; state: MemberState; onChange
         <div className="flex items-center gap-4 border-t border-subtle px-4 py-3">
           <div className="min-w-0 flex-1">
             <p className="font-medium">{a.switch}</p>
-            <p className="text-sm text-muted-foreground">{a.switchHelp}</p>
+            <p className="text-sm text-muted-foreground">{state.server ? s.member.server.switchHelp : a.switchHelp}</p>
           </div>
           <Button variant="outline" disabled={busy !== null || !account} onClick={() => setAsking('switch')}>
             {busy === 'switch' ? <Spinner data-icon="inline-start" aria-hidden /> : <ArrowLeftRightIcon data-icon="inline-start" aria-hidden />}

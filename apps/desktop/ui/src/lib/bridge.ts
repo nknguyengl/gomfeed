@@ -70,7 +70,8 @@ export interface FinishResult {
 
 /** What this computer is for: a member's agent, or the whole Gomfeed server. */
 export type Role = 'member' | 'server';
-export type Screen = 'chooseRole' | 'member' | 'server';
+/** `agent`: the window of the server's computer's own agent, which shows the member window's tabs. */
+export type Screen = 'chooseRole' | 'member' | 'server' | 'agent';
 
 export interface WindowState {
   /** The language the app shows now. */
@@ -147,7 +148,7 @@ export interface ServiceUse {
   memBytes: number | null;
 }
 
-export type LogSource = 'postgres' | 'hub' | 'web' | 'supervisor';
+export type LogSource = 'postgres' | 'hub' | 'web' | 'supervisor' | 'agent' | 'launcher';
 export type LogLevel = 'info' | 'warn' | 'error';
 
 export interface LogLine {
@@ -471,8 +472,10 @@ export interface MemberState {
   loggedIn: boolean;
   account: MemberAccount | null;
   profiles: MemberProfile[];
-  /** The background agent and the app start at login; null while it cannot be set yet. */
+  /** The background agent and the app start at login (on the server's computer, the agent alone); null while it cannot be set yet. */
   autostart: boolean | null;
+  /** This computer runs Gomfeed too: removing Gomfeed is not offered, and the switch starts the agent only. */
+  server: boolean;
   running: boolean;
   engineVersion: string | null;
   appVersion: string;
@@ -582,6 +585,12 @@ export const bridge = {
   serverLogs: (source: LogSource | null, level: LogLevel, limit: number) =>
     invoke<LogLine[]>('server_logs', { source, level, limit }),
   openLogsFolder: () => invoke<void>('open_logs_folder'),
+  /** The agent's logs folder, as `MemberState.logsDir` shows it. */
+  openAgentLogs: () => invoke<void>('open_agent_logs'),
+  /** The newest `limit` lines of this computer's agent logs at `level` or worse, oldest first, keys masked. */
+  agentLogs: (level: LogLevel, limit: number) => invoke<LogLine[]>('agent_logs', { level, limit }),
+  /** The server's computer: opens the window of its own agent, or brings it forward. */
+  openAgentWindow: () => invoke<void>('open_agent_window'),
   serverPrefs: () => invoke<ServerPrefs>('server_prefs'),
   /** Applied at once: start at login with the system, access from the network by restarting the web app. */
   saveServerPrefs: (prefs: ServerPrefs) => invoke<ServerPrefs>('save_server_prefs', { prefs }),
@@ -621,7 +630,10 @@ export const bridge = {
   onUninstallLog: (cb: (line: string) => void): Promise<UnlistenFn> => listen<string>('uninstall-log', (e) => cb(e.payload)),
   onInstallLog: (cb: (line: string) => void): Promise<UnlistenFn> => listen<string>('install-log', (e) => cb(e.payload)),
   onLoginUrl: (cb: () => void): Promise<UnlistenFn> => listen('login-url', () => cb()),
-  onShown: (cb: () => void): Promise<UnlistenFn> => listen('wizard-shown', () => cb()),
+  /** This window was shown or brought forward; the app's other window has its own. */
+  onShown: (cb: () => void): Promise<UnlistenFn> => getCurrentWindow().listen('wizard-shown', () => cb()),
+  /** The language was changed in the app's other window: this one reads the app's state again. */
+  onLanguageChanged: (cb: () => void): Promise<UnlistenFn> => getCurrentWindow().listen('language-changed', () => cb()),
   appUpdateState: () => invoke<AppUpdateState>('app_update_state'),
   /** Looks for a newer app; installs nothing. */
   appUpdateCheck: () => invoke<AppUpdateFound | null>('app_update_check'),

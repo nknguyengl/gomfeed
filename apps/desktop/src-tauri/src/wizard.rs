@@ -132,6 +132,28 @@ fn local_hub(app: &App) -> Option<String> {
     if app.is_server() { app.hub_url() } else { None }
 }
 
+/// Where the server's own agent logs in: the Gomfeed this computer runs, with the approval page at the
+/// public address while it works, whose sign-in cookie the browser keeps; the agent still talks to the
+/// hub on this computer. None on a member's computer; an error while the server does not answer.
+pub(crate) struct LocalLogin {
+    pub url: String,
+    pub web_url: Option<String>,
+}
+
+pub(crate) fn local_login(app: &App) -> Result<Option<LocalLogin>, UiError> {
+    if !app.is_server() {
+        return Ok(None);
+    }
+    let Some(url) = local_hub(app) else {
+        return Err(UiError::from(CliError::new(
+            "UNREACHABLE",
+            "Gomfeed is not running on this computer",
+        )));
+    };
+    let web_url = app.server.as_ref().and_then(|s| s.shared_origin());
+    Ok(Some(LocalLogin { url, web_url }))
+}
+
 /// `gomfeed login`: the agent opens the approval page; its address is sent as `login-url` and kept for
 /// "open the page again". A member's agent logs in to the address typed (none: the one built into the
 /// agent); the server's to this computer's Gomfeed, replacing a login to another one.
@@ -153,33 +175,19 @@ pub async fn login(
         // A login there already is gets replaced: on the server, one to another Gomfeed; on a member's
         // computer, one the hub revoked ("log in again").
         let force = replaces_login(app.last().as_ref());
-        let target = if app.is_server() {
-            let Some(local) = local_hub(&app) else {
-                return Err(UiError::from(CliError::new(
-                    "UNREACHABLE",
-                    "Gomfeed is not running on this computer",
-                )));
-            };
-            Some(local)
-        } else {
-            match url.as_deref().map(str::trim).filter(|u| !u.is_empty()) {
+        let (target, web) = match local_login(&app)? {
+            Some(local) => (Some(local.url), local.web_url),
+            None => match url.as_deref().map(str::trim).filter(|u| !u.is_empty()) {
                 Some(typed) => {
                     let origin = address::normalize(typed)?;
                     address::probe(&origin)?;
-                    Some(origin)
+                    (Some(origin), None)
                 }
-                None => None,
-            }
+                None => (None, None),
+            },
         };
         app.set_login_url(None);
         let cli = app.cli(&found);
-        // While the public address works, the approval page opens there, whose sign-in cookie the
-        // browser keeps; the agent still talks to the hub on this computer.
-        let web = app
-            .server
-            .as_ref()
-            .filter(|_| app.is_server())
-            .and_then(|s| s.shared_origin());
         let res = cli.login(target.as_deref(), web.as_deref(), force, |url| {
             app.set_login_url(Some(url.to_string()));
             let _ = handle.emit("login-url", ());
@@ -397,6 +405,22 @@ pub fn open_link(state: AppState<'_>, kind: LinkKind) -> bool {
 mod tests {
     use super::*;
     use crate::cli::AgentStatus;
+
+    #[test]
+    fn the_servers_agent_logs_in_only_to_the_gomfeed_on_this_computer() {
+        let dir = crate::server::test_dir("local-login");
+        let app = App::new("0.2.0".into(), std::path::PathBuf::new(), true).with_settings(
+            dir.clone(),
+            Err(crate::server::ServerError::new("IO", "none in tests")),
+        );
+        // A member's agent logs in wherever it is told: nothing is fixed here.
+        assert!(local_login(&app).unwrap().is_none());
+        // The server's, while its Gomfeed does not answer, is refused rather than sent elsewhere.
+        app.set_role(state::Role::Server).unwrap();
+        let refused = local_login(&app).err().expect("no Gomfeed runs here");
+        assert_eq!(refused.code, "UNREACHABLE");
+        std::fs::remove_dir_all(dir).unwrap();
+    }
 
     fn snapshot(status: Option<&str>) -> app::Snapshot {
         app::Snapshot {

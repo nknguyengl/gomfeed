@@ -4,6 +4,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod address;
+mod agent_logs;
 mod app;
 mod app_update;
 mod chrome;
@@ -85,6 +86,9 @@ fn main() {
             member::set_autostart,
             member::uninstall,
             member::show_app_removal,
+            member::open_agent_logs,
+            agent_logs::agent_logs,
+            member::open_agent_window,
             host::app_state,
             host::choose_role,
             host::server_state,
@@ -191,12 +195,18 @@ fn main() {
             tray::start_poll(handle, app, for_tray);
             Ok(())
         })
-        .on_window_event(|window, event| {
-            if let WindowEvent::CloseRequested { api, .. } = event
-                && window::request_close(window.app_handle())
+        .on_window_event(|window, event| match event {
+            WindowEvent::CloseRequested { api, .. }
+                if window::guards_close(window.label())
+                    && window::request_close(window.app_handle()) =>
             {
                 api.prevent_close();
             }
+            // The agent's window closes for real: Gomfeed leaves the Dock once no window shows.
+            WindowEvent::Destroyed if !window::guards_close(window.label()) => {
+                window::fit_dock(window.app_handle(), Some(window.label()));
+            }
+            _ => {}
         })
         .build(context)
         .expect("Gomfeed could not start")
@@ -205,9 +215,9 @@ fn main() {
             RunEvent::ExitRequested {
                 code: None, api, ..
             } if handle.state::<Arc<App>>().in_applications => api.prevent_exit(),
-            // A click on the Dock icon while the window is minimized brings it back.
+            // A click on the Dock icon brings a window back: the main one, or the agent's alone.
             #[cfg(target_os = "macos")]
-            RunEvent::Reopen { .. } => window::show_main(handle),
+            RunEvent::Reopen { .. } => window::reopen(handle),
             // The server stops with the app: web, hub, then Postgres.
             RunEvent::Exit => {
                 let app = handle.state::<Arc<App>>();

@@ -1,9 +1,12 @@
+import { TriangleAlertIcon } from 'lucide-react';
 import { createContext, type ReactNode, useContext, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { Button } from '@/components/ui/button';
 import { Toaster } from '@/components/ui/sonner';
+import { Spinner } from '@/components/ui/spinner';
 import type { LangPref } from '../lib/bridge';
 import { isMac } from '../lib/platform';
-import { type NavBadge, type NavGroup, Sidebar } from './sidebar';
+import { type NavBadge, type NavGroup, type SidebarFact, Sidebar } from './sidebar';
 
 /** Where a tab's body puts what it shows outside its scrolling part: head actions, a save bar. */
 interface Slots {
@@ -48,6 +51,56 @@ export function PageHead(props: { title: string; body: string; actions?: ReactNo
 }
 
 /**
+ * The status tab's first card, and every tab's while the server is busy: what runs here in a headline,
+ * with a spinner while it changes, a line under it, what goes with it (addresses), its buttons at the
+ * right, and at its foot the progress and what went wrong.
+ */
+export function StateCard(props: {
+  /** The headline's id, which names the card. */
+  id: string;
+  headline: ReactNode;
+  busy: boolean;
+  subline?: string;
+  /** Under the line: addresses, a workspace. */
+  children?: ReactNode;
+  actions?: ReactNode;
+  /** At the card's foot: progress, check results, an error. */
+  foot?: ReactNode;
+}) {
+  return (
+    <section aria-labelledby={props.id} className="flex flex-col gap-3 rounded-xl bg-card px-4 py-3.5 shadow-card">
+      <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
+        <div className="min-w-0 flex-1">
+          <h2 id={props.id} className="flex items-center gap-2 text-h2 font-semibold tracking-tight tabular-nums" aria-live="polite">
+            {props.busy && <Spinner aria-hidden />}
+            {props.headline}
+          </h2>
+          {props.subline && <p className="mt-0.5 text-sm text-muted-foreground">{props.subline}</p>}
+          {props.children}
+        </div>
+        {props.actions}
+      </div>
+      {props.foot}
+    </section>
+  );
+}
+
+/** Something to do before all works, under the state card: what it is in bold, why, and the one button that fixes it. */
+export function NoticeBar(props: { title: string; body: string; action: string; onAction: () => void }) {
+  return (
+    <div role="status" className="flex flex-wrap items-center gap-3 rounded-xl bg-warn-bg px-4 py-3 text-sm">
+      <TriangleAlertIcon className="size-4 shrink-0 text-warn" aria-hidden />
+      <p className="min-w-0 flex-1">
+        <span className="font-medium">{props.title}</span> {props.body}
+      </p>
+      <Button variant="outline" onClick={props.onAction}>
+        {props.action}
+      </Button>
+    </div>
+  );
+}
+
+/**
  * The window of a set-up computer, server or member: the sidebar of tabs at the left; at the right the
  * tab's head, its body scrolling under it, and the save bar of unsaved changes at the foot.
  */
@@ -61,7 +114,8 @@ export function ControlShell<T extends string>(props: {
   version: string;
   language: LangPref;
   onLanguage: (language: LangPref) => Promise<void>;
-  data: string | null;
+  /** A line at the sidebar's foot under the version: the server's data kept, the agent's version. */
+  fact: SidebarFact | null;
   head: ReactNode;
   children: ReactNode;
 }) {
@@ -80,7 +134,7 @@ export function ControlShell<T extends string>(props: {
         version={props.version}
         language={props.language}
         onLanguage={props.onLanguage}
-        data={props.data}
+        fact={props.fact}
       />
       <main className="grid min-h-0 min-w-0 grid-rows-[auto_minmax(0,1fr)_auto]">
         {props.head}

@@ -121,7 +121,7 @@ function renderTab(bridge: Bridge, props: { running?: boolean; task?: 'backup' |
         version="0.2.0"
         language="system"
         onLanguage={async () => {}}
-        data={null}
+        fact={null}
         head={<PageHead title={en.control.nav.backup} body="" />}
       >
         <Harness bridge={bridge} {...props} />

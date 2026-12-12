@@ -32,9 +32,14 @@ pub enum Source {
     Hub,
     Web,
     Supervisor,
+    /// The background agent's own output, read by [`crate::agent_logs`].
+    Agent,
+    /// The launcher that starts and updates the agent, in the agent's error log.
+    Launcher,
 }
 
 impl Source {
+    /// The server's sources: the agent's are not part of the server's logs.
     pub const ALL: [Source; 4] = [
         Source::Postgres,
         Source::Hub,
@@ -98,6 +103,7 @@ fn files(dir: &Path, source: Source) -> Vec<PathBuf> {
         Source::Web => live("web.log"),
         Source::Supervisor => live("supervisor.log"),
         Source::Postgres => postgres_files(dir),
+        Source::Agent | Source::Launcher => Vec::new(),
     };
     out.retain(|p| p.is_file());
     out
@@ -117,7 +123,7 @@ fn postgres_files(dir: &Path) -> Vec<PathBuf> {
 }
 
 /// The end of a file, from the first whole line.
-fn tail_text(path: &Path) -> Option<String> {
+pub(crate) fn tail_text(path: &Path) -> Option<String> {
     let mut file = File::open(path).ok()?;
     let len = file.metadata().ok()?.len();
     let start = len.saturating_sub(TAIL_BYTES);
@@ -134,7 +140,7 @@ fn tail_text(path: &Path) -> Option<String> {
     })
 }
 
-fn modified_ms(path: &Path) -> i64 {
+pub(crate) fn modified_ms(path: &Path) -> i64 {
     std::fs::metadata(path)
         .and_then(|m| m.modified())
         .map(epoch_ms)
@@ -183,6 +189,7 @@ fn parse_text(text: &str, source: Source, modified: i64) -> Vec<Line> {
             Source::Postgres => parse_postgres(raw),
             Source::Supervisor => parse_supervisor(raw),
             Source::Hub | Source::Web => parse_pino(raw),
+            Source::Agent | Source::Launcher => None,
         };
         match line {
             Some(p) => parsed.push(p),
@@ -374,7 +381,7 @@ fn supervisor_level(text: &str) -> Level {
 }
 
 /// `YYYY-MM-DD` and `HH:MM:SS[.fff]` as ms since the epoch, read as UTC.
-fn naive_ms(date: &str, time: &str) -> Option<i64> {
+pub(crate) fn naive_ms(date: &str, time: &str) -> Option<i64> {
     let mut d = date.split('-');
     let y: i64 = d.next()?.parse().ok()?;
     let m: u32 = d.next()?.parse().ok()?;
