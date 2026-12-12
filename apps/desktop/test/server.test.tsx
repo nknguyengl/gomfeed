@@ -29,7 +29,7 @@ import { Root } from '../ui/src/root';
 import { formatBytes, SERVER_POLL_MS } from '../ui/src/server';
 import { formatUptime } from '../ui/src/control/status-tab';
 import { changeOf } from '../ui/src/control/env-tab';
-import { DELETE_WORD } from '../ui/src/control/backup-tab';
+import { DELETE_WORD, formatWhen } from '../ui/src/control/backup-tab';
 
 afterEach(cleanup);
 
@@ -582,6 +582,23 @@ describe("the server's data", () => {
     fireEvent.click(forever);
     await waitFor(() => expect(bridge.deleteServerData).toHaveBeenCalledWith('Gomfeed'));
     expect(await screen.findByText(en.role.title)).toBeTruthy();
+  });
+
+  it('keeps the warning of keys that no longer read through a move to another tab and back', async () => {
+    const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING], {
+      restoreBackup: vi.fn(async () => ({ keys: 'unreadable' as const, before: 'hub-before.dump' })),
+    });
+    render(<Root bridge={bridge} />);
+    await openTab('backup');
+    const restore = `${en.server.backup.restore} ${formatWhen(BACKUP_AT, 'en')}`;
+    fireEvent.click(await screen.findByRole('button', { name: restore }));
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: en.server.backup.restore }));
+    const warning = fill(en.server.backup.keysUnreadable, { before: 'hub-before.dump' });
+    expect((await screen.findByRole('alert')).textContent).toContain(warning);
+    await openTab('status');
+    await waitFor(() => expect(screen.queryByText(warning)).toBeNull());
+    await openTab('backup');
+    expect((await screen.findByRole('alert')).textContent).toContain(warning);
   });
 });
 

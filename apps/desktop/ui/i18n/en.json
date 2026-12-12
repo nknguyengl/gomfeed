@@ -730,6 +730,7 @@
       "fileDump": "This file has only the data, no keys. Gomfeed keeps this computer's keys.",
       "restored": "The data is restored.",
       "keysUnreadable": "Restored, but this computer's security key cannot read the saved keys in the data (service keys, Zalo/Discord bot codes). Enter them again, or restore {before} to go back.",
+      "keysDismiss": "Dismiss",
       "dockerTitle": "Move data from a Docker install (advanced)",
       "dockerBody": "For teams that ran Gomfeed with docker compose.",
       "dockerShow": "Show how",

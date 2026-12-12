@@ -730,6 +730,7 @@
       "fileDump": "File này chỉ có dữ liệu, không kèm khóa. Gomfeed giữ khóa của máy này.",
       "restored": "Đã khôi phục dữ liệu.",
       "keysUnreadable": "Đã khôi phục, nhưng khóa bảo mật của máy này không đọc được các khóa đã lưu trong dữ liệu (khóa dịch vụ, mã của bot Zalo/Discord). Hãy nhập lại chúng, hoặc khôi phục bản {before} để quay về như trước.",
+      "keysDismiss": "Ẩn",
       "dockerTitle": "Chuyển dữ liệu từ bản cài bằng Docker (nâng cao)",
       "dockerBody": "Dành cho nhóm đã chạy Gomfeed bằng docker compose.",
       "dockerShow": "Xem cách làm",

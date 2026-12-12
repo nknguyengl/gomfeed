@@ -83,6 +83,9 @@ export function ServerView(props: {
   const [changes, setChanges] = useState(0);
   // Settings saved from this window: the sections that show them read again.
   const [saves, setSaves] = useState(0);
+  // The copy taken before the last restore while the keys did not read what it put back. Kept here, not
+  // in the backup tab, since the shell remounts a tab's content each time the tab changes.
+  const [keysWarning, setKeysWarning] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>('status');
   // One read at a time, so a slow answer never lands after a newer one; a read asked for meanwhile
   // runs once the current one ends.
@@ -251,6 +254,9 @@ export function ServerView(props: {
         running={at === 'running'}
         formatBytes={(b) => formatBytes(b, lang)}
         onDeleted={props.onDeleted}
+        keysWarning={keysWarning}
+        onRestored={(r) => setKeysWarning(r.keys === 'unreadable' ? r.before : null)}
+        onDismissKeys={() => setKeysWarning(null)}
       />
     ),
     share: () => (

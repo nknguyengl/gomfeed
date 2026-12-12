@@ -1,12 +1,18 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { toast } from 'sonner';
 import en from '../ui/i18n/en.json';
 import type { Backup, BackupSettings, Bridge, ChosenBackup, DockerChoice, ServerData, UiError } from '../ui/src/lib/bridge';
 import { fill, StringsContext } from '../ui/src/lib/i18n';
 import { BackupTab, formatWhen } from '../ui/src/control/backup-tab';
 import { ControlShell, PageHead } from '../ui/src/control/shell';
 
-afterEach(cleanup);
+// A toast left showing when a test ends would be shown again by the next test's window.
+afterEach(() => {
+  cleanup();
+  toast.dismiss();
+});
 
 const B = en.server.backup;
 const NEWEST: Backup = {
@@ -73,6 +79,36 @@ function fakeBridge(over: Partial<Bridge> = {}) {
   } as unknown as Bridge;
 }
 
+/**
+ * The tab with the restore warning kept outside it, as the server page keeps it. Its "Remount" button
+ * builds the tab again, as a move to another tab and back does.
+ */
+function Harness(props: { bridge: Bridge; running?: boolean; task?: 'backup' | null; onDeleted?: () => void }) {
+  const [keysWarning, setKeysWarning] = useState<string | null>(null);
+  const [mount, setMount] = useState(0);
+  return (
+    <>
+      <button type="button" onClick={() => setMount((n) => n + 1)}>
+        Remount
+      </button>
+      <BackupTab
+        key={mount}
+        bridge={props.bridge}
+        lang="en"
+        reload=""
+        task={props.task ?? null}
+        working={props.task != null}
+        running={props.running ?? true}
+        formatBytes={(b) => `${Math.round(b / 1e6)} MB`}
+        onDeleted={props.onDeleted ?? (() => {})}
+        keysWarning={keysWarning}
+        onRestored={(r) => setKeysWarning(r.keys === 'unreadable' ? r.before : null)}
+        onDismissKeys={() => setKeysWarning(null)}
+      />
+    </>
+  );
+}
+
 /** The tab in the window's frame, so its head action and save bar have their places. */
 function renderTab(bridge: Bridge, props: { running?: boolean; task?: 'backup' | null; onDeleted?: () => void } = {}) {
   return render(
@@ -88,22 +124,21 @@ function renderTab(bridge: Bridge, props: { running?: boolean; task?: 'backup' |
         data={null}
         head={<PageHead title={en.control.nav.backup} body="" />}
       >
-        <BackupTab
-          bridge={bridge}
-          lang="en"
-          reload=""
-          task={props.task ?? null}
-          working={props.task != null}
-          running={props.running ?? true}
-          formatBytes={(b) => `${Math.round(b / 1e6)} MB`}
-          onDeleted={props.onDeleted ?? (() => {})}
-        />
+        <Harness bridge={bridge} {...props} />
       </ControlShell>
     </StringsContext.Provider>,
   );
 }
 
 const when = (backup: Backup) => formatWhen(backup.at, 'en');
+/** The words of the toasts on screen. */
+const toasts = () => [...document.querySelectorAll('[data-sonner-toast]')].map((t) => t.textContent ?? '').join('\n');
+
+/** Restores the newest backup, confirming in the dialog. */
+async function restoreNewest() {
+  fireEvent.click(await screen.findByRole('button', { name: `${B.restore} ${when(NEWEST)}` }));
+  fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: B.restore }));
+}
 
 describe('the backup tab', () => {
   it('lists the backups with their kind, version and the ones needing a password', async () => {
@@ -145,10 +180,51 @@ describe('the backup tab', () => {
     fireEvent.change(within(ask).getByLabelText(B.restorePassword), { target: { value: SECRET } });
     fireEvent.click(go);
     await waitFor(() => expect(bridge.restoreBackup).toHaveBeenCalledWith(LOCKED.name, SECRET));
-    // The keys do not read the restored secrets: the one thing left to fix.
-    expect(await screen.findByText(fill(B.keysUnreadable, { before: 'hub-before.dump' }))).toBeTruthy();
+    // The keys do not read the restored secrets: the one thing left to fix, said on the tab, not in a toast.
+    const warning = fill(B.keysUnreadable, { before: 'hub-before.dump' });
+    expect((await screen.findByRole('alert')).textContent).toContain(warning);
+    expect(toasts()).not.toContain(warning);
+    expect(toasts()).not.toContain(B.restored);
     // Nothing on the page holds the password once sent.
     expect(document.body.innerHTML).not.toContain(SECRET);
+  });
+
+  it('keeps the keys warning on the tab until a restore whose keys read, and never brings it back', async () => {
+    const restoreBackup = vi
+      .fn()
+      .mockResolvedValueOnce({ keys: 'unreadable', before: 'hub-before.dump' })
+      .mockResolvedValueOnce({ keys: 'readable', before: 'hub-before-2.dump' });
+    renderTab(fakeBridge({ restoreBackup }));
+    await restoreNewest();
+    const warning = fill(B.keysUnreadable, { before: 'hub-before.dump' });
+    expect((await screen.findByRole('alert')).textContent).toContain(warning);
+    // The tab built again, as after a move to another tab and back, still says it.
+    fireEvent.click(screen.getByRole('button', { name: 'Remount' }));
+    expect((await screen.findByRole('alert')).textContent).toContain(warning);
+    await restoreNewest();
+    await waitFor(() => expect(restoreBackup).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText(B.restored)).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+    // Once the toast is gone, the old warning does not come back.
+    await waitFor(() => expect(screen.queryByText(B.restored)).toBeNull(), { timeout: 5000 });
+    expect(screen.queryByText(warning)).toBeNull();
+  }, 10_000);
+
+  it('keeps the keys warning through a failed restore, and hides it when dismissed', async () => {
+    const wrong: UiError = { code: 'BACKUP_PASSWORD', key: 'serverBackupPassword', action: 'retry', detail: '' };
+    const restoreBackup = vi
+      .fn()
+      .mockResolvedValueOnce({ keys: 'unreadable', before: 'hub-before.dump' })
+      .mockRejectedValueOnce(wrong);
+    renderTab(fakeBridge({ restoreBackup }));
+    await restoreNewest();
+    const alert = await screen.findByRole('alert');
+    await restoreNewest();
+    expect(await screen.findByText(en.errors.serverBackupPassword)).toBeTruthy();
+    // A failed restore changed nothing, so what the warning says still holds.
+    expect(alert.isConnected).toBe(true);
+    fireEvent.click(within(alert).getByRole('button', { name: B.keysDismiss }));
+    expect(screen.queryByText(fill(B.keysUnreadable, { before: 'hub-before.dump' }))).toBeNull();
   });
 
   it('shows a wrong password and keeps the backups as they were', async () => {
@@ -326,6 +402,22 @@ describe('the backup tab', () => {
     fireEvent.click(within(ask).getByRole('button', { name: B.restore }));
     await waitFor(() => expect(bridge.importDocker).toHaveBeenCalled());
     expect(await screen.findByText(B.dockerDone)).toBeTruthy();
+  });
+
+  it('warns on the tab when the keys do not read the data moved from Docker', async () => {
+    const ready: DockerChoice = { ...NO_DOCKER, dump: 'gomfeed.dump', env: '.env', keyFile: 'hub_kek', ready: true };
+    const bridge = fakeBridge({
+      dockerChoice: vi.fn(async () => ready),
+      importDocker: vi.fn(async () => ({ keys: 'unreadable' as const, before: 'hub-before.dump' })),
+    });
+    renderTab(bridge);
+    const show = screen.queryByRole('button', { name: B.dockerShow });
+    if (show) fireEvent.click(show);
+    fireEvent.click(await screen.findByRole('button', { name: B.dockerStart }));
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: B.restore }));
+    const warning = fill(B.keysUnreadable, { before: 'hub-before.dump' });
+    expect((await screen.findByRole('alert')).textContent).toContain(warning);
+    expect(toasts()).not.toContain(B.dockerDone);
   });
 
   it('says what is wrong with the Docker files chosen', async () => {

@@ -1,4 +1,4 @@
-import { ArchiveIcon, FolderOpenIcon, Trash2Icon, UploadIcon } from 'lucide-react';
+import { ArchiveIcon, FolderOpenIcon, Trash2Icon, TriangleAlertIcon, UploadIcon } from 'lucide-react';
 import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import {
@@ -81,12 +81,6 @@ const draftOf = (s: BackupSettings): Draft => ({ schedule: s.schedule, keep: s.k
 /** The file manager's name on this computer. */
 const revealLabel = (b: Strings['server']['backup']) => (isWindows() ? b.revealWindows : b.revealMac);
 
-/** What a restore says once done: the keys that no longer read are the one thing left to fix. */
-function sayRestored(b: Strings['server']['backup'], restored: Restored, done: string) {
-  if (restored.keys === 'unreadable') toast.warning(fill(b.keysUnreadable, { before: restored.before }), { duration: Infinity });
-  else toast.success(done);
-}
-
 /**
  * The backup tab: the last and next backup with a backup now, the backups kept with their restore, export
  * and delete, the schedule saved with the save bar, a Docker install's data moved in, and deleting the
@@ -105,6 +99,14 @@ export function BackupTab(props: {
   running: boolean;
   formatBytes: (bytes: number) => string;
   onDeleted: () => void;
+  /**
+   * The copy taken before the last restore, while the keys did not read what it put back: kept by the
+   * page, so the warning stays through tab changes until the next restore or until dismissed.
+   */
+  keysWarning: string | null;
+  /** Each restore that went through, so the page keeps or drops the warning. */
+  onRestored: (restored: Restored) => void;
+  onDismissKeys: () => void;
 }) {
   const { bridge, lang } = props;
   const s = useStrings();
@@ -152,9 +154,12 @@ export function BackupTab(props: {
     await load();
   };
 
+  // A restore that fails changes nothing, so the warning of the one before stays true.
   const restoreWith = (start: () => Promise<Restored>, done: string) =>
     void run('restore', async () => {
-      sayRestored(b, await start(), done);
+      const restored = await start();
+      props.onRestored(restored);
+      if (restored.keys !== 'unreadable') toast.success(done);
     });
 
   const chooseFile = () =>
@@ -207,6 +212,16 @@ export function BackupTab(props: {
           disabled={working}
           onAction={() => setError(null)}
         />
+      )}
+
+      {props.keysWarning !== null && (
+        <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl bg-warn-bg px-4 py-3 text-sm">
+          <TriangleAlertIcon className="size-4 shrink-0 text-warn" aria-hidden />
+          <p className="min-w-0 flex-1">{fill(b.keysUnreadable, { before: props.keysWarning })}</p>
+          <Button variant="ghost" size="sm" onClick={props.onDismissKeys}>
+            {b.keysDismiss}
+          </Button>
+        </div>
       )}
 
       <section aria-label={b.listTitle} className={`${CARD} flex flex-col`}>
