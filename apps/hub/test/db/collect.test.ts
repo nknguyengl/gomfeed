@@ -559,6 +559,9 @@ describe('rsshub runs', () => {
     const other = await newWorkspace('run-now-limit-other');
     const held = await groupSource(ws, 'hold-run-now');
     const second = await groupSource(ws, 'run-now-second');
+    // A new source is due at once: keep the minutely `collect.tick` from reading it when `held` lets
+    // the workspace slot go, so only a queued run-now could start it.
+    await systemPool.query(`update sources set next_run_at = now() + interval '1 day' where id = $1`, [second]);
     const elsewhere = await groupSource(other, 'run-now-elsewhere');
     expect((await call(ws, 'POST', `/sources/${held}/run`)).status).toBe(202);
     const refused = await call(ws, 'POST', `/sources/${second}/run`);
