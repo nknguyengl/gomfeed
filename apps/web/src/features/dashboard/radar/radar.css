@@ -154,7 +154,6 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
-  cursor: pointer;
   transition: opacity var(--dur-base) var(--ease);
 }
 .radar-blip[data-hot] {

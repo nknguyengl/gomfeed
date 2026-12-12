@@ -99,7 +99,7 @@ export function ItemsTable({ items, total, perPage, now, selectedId, onSelect, f
               event.stopPropagation();
               onSelect(row.original);
             }}
-            className="focus-visible:focus-mark line-clamp-2 cursor-pointer rounded-sm text-start whitespace-normal outline-none"
+            className="focus-visible:focus-mark line-clamp-2 rounded-sm text-start whitespace-normal outline-none"
           >
             {row.original.text}
           </button>

@@ -331,7 +331,6 @@
   margin: 0;
   padding: 0;
   border-radius: 50%;
-  cursor: pointer;
   border: 1px solid color-mix(in oklab, #1c1a17 16%, transparent);
   background: #fdfcfa;
   color: #1c1a17;
@@ -406,7 +405,6 @@
   border: 1px solid var(--lp-line-strong);
   background: transparent;
   color: var(--lp-ink);
-  cursor: pointer;
   flex: none;
 }
 .lp-nav__toggle svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }

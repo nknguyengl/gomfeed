@@ -1,0 +1,24 @@
+/*
+ * Every control that acts on a click shows the hand. Tailwind v4 leaves buttons with the arrow while
+ * the browser gives links the hand, so a button and a link that look alike felt different under the
+ * pointer. A disabled control keeps the arrow. Layered as base, so a cursor-* utility still wins.
+ */
+@layer base {
+  :is(
+      button,
+      summary,
+      select,
+      input:is([type="checkbox"], [type="radio"], [type="file"], [type="button"], [type="submit"], [type="reset"]),
+      [role="button"],
+      [role="tab"],
+      [role="switch"],
+      [role="checkbox"],
+      [role="radio"],
+      [role="option"],
+      [role="menuitem"],
+      [role="menuitemcheckbox"],
+      [role="menuitemradio"]
+    ):not(:disabled, [data-disabled], [aria-disabled="true"]) {
+    cursor: pointer;
+  }
+}

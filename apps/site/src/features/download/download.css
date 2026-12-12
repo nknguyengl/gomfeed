@@ -85,7 +85,6 @@
   background: var(--lp-bg);
   color: var(--lp-ink);
   font: 500 var(--lp-t-label) / 1 var(--font-sans);
-  cursor: pointer;
   transition: border-color var(--lp-out) var(--lp-ease);
 }
 .lp-dl-cmd__copy:hover { border-color: var(--lp-ink); }

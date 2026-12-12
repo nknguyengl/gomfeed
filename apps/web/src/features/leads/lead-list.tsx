@@ -37,7 +37,7 @@ export function LeadList({ leads, now, selectedId, isMine, onSelect }: LeadListP
               type="button"
               onClick={() => onSelect(lead)}
               aria-current={lead.id === selectedId ? 'true' : undefined}
-              className="hover:bg-muted/50 aria-[current=true]:bg-brand/7 aria-[current=true]:shadow-rail flex w-full cursor-pointer flex-col gap-1.5 px-4 py-3 text-left transition-colors outline-none focus-visible:focus-mark-inset"
+              className="hover:bg-muted/50 aria-[current=true]:bg-brand/7 aria-[current=true]:shadow-rail flex w-full flex-col gap-1.5 px-4 py-3 text-left transition-colors outline-none focus-visible:focus-mark-inset"
             >
               {/* A flex box drops these spaces from the layout; they keep the spoken name's words apart. */}
               <span className="flex items-center gap-2">
