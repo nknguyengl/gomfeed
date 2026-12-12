@@ -39,8 +39,9 @@ class ScriptedRsshub implements RsshubFetcher {
  * Labels by keyword and keeps each call's system message. It is also the default model of every
  * workspace other test files left in the database, which the `classify.tick` schedule labels
  * meanwhile, so a test counts only the calls that name its own industry. The burst test's edit is
- * refused: otherwise the `classify.pool-tick` schedule could label it at any minute. So is the
- * workspace's own post, which `classify.tick` could otherwise label between its write and the check.
+ * refused: otherwise the `classify.pool-tick` schedule could label it at any minute. So are the
+ * posts a test expects to find unlabelled, which `classify.tick` could otherwise label between
+ * their write and the check.
  */
 const systemMessages: string[] = [];
 const fakeLlm: LlmClient = {
@@ -48,13 +49,15 @@ const fakeLlm: LlmClient = {
   complete(request) {
     systemMessages.push(request.messages[0]?.content ?? '');
     const user = request.messages.at(-1)?.content ?? '';
-    if (user.includes(UNLABELLED_EDIT) || user.includes(OWN_POST)) return Promise.reject(new LlmError('UPSTREAM_BROKEN', 'this edit stays unlabelled'));
+    if (UNLABELLED.some((text) => user.includes(text))) return Promise.reject(new LlmError('UPSTREAM_BROKEN', 'this edit stays unlabelled'));
     return Promise.resolve({ text: JSON.stringify({ ai: false, tech: user.includes('web'), politics: false, industryMatch: user.includes('Cần') }), inputTokens: 1, outputTokens: 1 });
   },
 };
 
 const UNLABELLED_EDIT = 'Cần burst sửa';
 const OWN_POST = 'Bài riêng của B';
+const NO_VERDICT = 'Không rõ';
+const UNLABELLED = [UNLABELLED_EDIT, OWN_POST, NO_VERDICT];
 const callsAbout = (industryName: string) => systemMessages.filter((m) => m.includes(`Industry: ${industryName}`)).length;
 
 const post = (id: string, text: string): DataItem => ({
@@ -253,7 +256,7 @@ describe('delivery from the pool', () => {
     it('stores a post the pool gave up on without a label, for the workspace classifier', async () => {
       const ws = await subscriber('deliver-no-verdict', industryId);
       await setCursor(ws, await headRev(systemPool, feedId, industryId));
-      const nativeId = await add({ text: 'Không rõ', ageDays: 0.1, match: null });
+      const nativeId = await add({ text: NO_VERDICT, ageDays: 0.1, match: null });
       await makeDue(ws);
       await tick();
       expect((await itemsOf(ws.id)).find((h) => h.native_id === nativeId)).toMatchObject({ industry_match: null, at_text: null });
