@@ -175,7 +175,8 @@ export function Sidebar(props: {
                 <SelectTrigger size="sm" aria-labelledby={languageId}>
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
+                {/* The foot sits at the window's bottom: opening over the trigger would squeeze the list into a scroll. */}
+                <SelectContent side="top" alignItemWithTrigger={false}>
                   {LANGUAGES.map((language) => (
                     <SelectItem key={language} value={language}>
                       {s.foot.languages[language]}
