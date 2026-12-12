@@ -110,6 +110,32 @@ export const WhoamiResponse = z.strictObject({
 });
 export type WhoamiResponse = z.infer<typeof WhoamiResponse>;
 
+/**
+ * `GET /agent/v1/identity` → 200: the workspace the agent belongs to, by name, for the desktop app.
+ * A plain object (not strict) so later fields do not break older agents. 404 on a hub without it.
+ */
+export const AgentIdentityResponse = z.object({
+  agentId: AgentId,
+  workspaceId: WorkspaceId,
+  workspaceName: z.string(),
+  ownerName: z.string().nullable(),
+});
+export type AgentIdentityResponse = z.infer<typeof AgentIdentityResponse>;
+
+/**
+ * `PUT /agent/v1/profiles`: the agent's whole list of Chrome profiles, replacing the one it enrolled
+ * with. Names are unique ignoring case. A dropped profile loses its account assignments and its open jobs.
+ */
+export const SetProfilesRequest = z.strictObject({ profiles: z.array(ProfileName).min(1).max(20) });
+export type SetProfilesRequest = z.infer<typeof SetProfilesRequest>;
+
+export const SetProfilesResponse = z.object({ profiles: z.array(ProfileName) });
+export type SetProfilesResponse = z.infer<typeof SetProfilesResponse>;
+
+/** `POST /agent/v1/leave`: the agent revokes itself (logout, workspace switch). Then 401 like any revoked agent. */
+export const LeaveResponse = z.object({ revoked: z.literal(true) });
+export type LeaveResponse = z.infer<typeof LeaveResponse>;
+
 // ---------------------------------------------------------------------------------------------
 // Jobs
 

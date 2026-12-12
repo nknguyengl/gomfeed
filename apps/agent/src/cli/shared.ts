@@ -6,14 +6,20 @@ export const USAGE = `usage: gomfeed <command>
 
   setup [--url <url>] [--web-url <url>] [--profile <name>]... [--token] [--force]
                                log in, open the profile's Chrome to log in to the networks, check, start the daemon
-  login [--url <url>] [--web-url <url>] [--profile <name>]... [--token] [--force]
+  login [--url <url>] [--web-url <url>] [--profile <name>]... [--token] [--force] [--revoke-previous] [--json]
                                log in through the browser; --token asks for an enr_ token from the web instead;
-                               --web-url opens the approval page at another address than --url
-  auth status [--json]|logout  show or remove this machine's login
+                               --web-url opens the approval page at another address than --url;
+                               --force logs in again, keeping the profiles unless --profile is given;
+                               --revoke-previous then revokes the agent this machine had before,
+                               staying on its Gomfeed address when --url is not given
+  auth status [--json]         show this machine's login (with --json, the workspace's name from the server)
+  auth logout [--revoke]       remove this machine's login; --revoke first revokes the agent on the server
   daemon start [--foreground]|stop|restart|status|remove
   daemon logs [-f] [--lines <n>]
   daemon autostart enable|disable|status
   profile open <name>          open the profile's Chrome window to log in to the networks
+  profile add|remove <name> [--json]
+                               give the agent another Chrome profile, or take one away (its Chrome folder is kept)
   profile status [<name>] [--json]
                                which networks the profiles' open Chrome windows are logged in to
   writes on|off|status         turn posting of hub-approved comments on this machine on or off (off by default)
@@ -21,6 +27,10 @@ export const USAGE = `usage: gomfeed <command>
   status [--json]              show this agent's login and state
   update                       install the newest signed release now
   version | --version`;
+
+export const JSON_OPTION = { json: { type: 'boolean' } } as const;
+
+export const printJson = (value: unknown) => console.log(JSON.stringify(value));
 
 export const log = (msg: string) => console.log(`${new Date().toISOString()} ${msg}`);
 

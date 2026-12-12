@@ -528,6 +528,110 @@ describe('workspace isolation', () => {
   });
 });
 
+describe('agent self-service', () => {
+  const agentFetch = (agent: TestAgent, pathname: string, init: RequestInit = {}) =>
+    fetch(new URL(pathname, agent.hub.url), {
+      ...init,
+      headers: { authorization: bearer(agent), 'content-type': 'application/json', ...init.headers },
+    });
+  const putProfiles = (agent: TestAgent, profiles: unknown) => agentFetch(agent, '/agent/v1/profiles', { method: 'PUT', body: JSON.stringify({ profiles }) });
+  const profileRows = async (agentId: string) =>
+    (await systemPool.query<{ name: string }>('select name from agent_profiles where agent_id = $1 order by name', [agentId])).rows.map((r) => r.name);
+
+  it('names the workspace and the owner of the agent', async () => {
+    const ws = await newWorkspace('identity');
+    const agent = await enrollAgent(ws);
+    const res = await agentFetch(agent, '/agent/v1/identity');
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ agentId: agent.agentId, workspaceId: ws.id, workspaceName: 'identity', ownerName: 'identity' });
+    const { rows } = await systemPool.query<{ online: boolean }>('select online from agents where id = $1', [agent.agentId]);
+    expect(rows[0]!.online).toBe(false);
+  });
+
+  it('adds a profile to the same agent', async () => {
+    const ws = await newWorkspace('profiles-add');
+    const agent = await enrollAgent(ws);
+    const res = await putProfiles(agent, [PROFILE, 'Sales']);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ profiles: [PROFILE, 'Sales'] });
+    expect(await profileRows(agent.agentId)).toEqual([PROFILE, 'Sales']);
+    const list = AgentList.parse(await ws.owner.browser.getJson(`/api/w/${ws.id}/agents`));
+    expect(list.items.map((a) => [a.id, a.profiles])).toEqual([[agent.agentId, [PROFILE, 'Sales']]]);
+    expect(await auditActions(ws.id)).toContain('agent.profiles_changed');
+    // A second identical call changes nothing and writes no audit entry.
+    const audits = (await auditActions(ws.id)).length;
+    expect((await putProfiles(agent, [PROFILE, 'Sales'])).status).toBe(200);
+    expect((await auditActions(ws.id)).length).toBe(audits);
+  });
+
+  it('drops a profile: its accounts are unassigned and its open jobs cancelled, the others stay', async () => {
+    const ws = await newWorkspace('profiles-drop');
+    const agent = await enrollAgent(ws, { profiles: [PROFILE, 'Sales'] });
+    const salesAccount = await createAccount(ws, agent, 'facebook', 'Sales');
+    const defaultAccount = await createAccount(ws, agent, 'reddit', PROFILE);
+    const salesJob = await testRead(ws, salesAccount);
+    const defaultJob = await enqueue(agent, { kind: 'read.feed', input: { feed: { source: 'reddit.feed' }, limit: 5 } });
+    expect((await putProfiles(agent, [PROFILE])).status).toBe(200);
+    expect(await profileRows(agent.agentId)).toEqual([PROFILE]);
+    const { rows } = await systemPool.query<{ id: string; agent_id: string | null; profile: string | null }>(
+      'select id, agent_id, profile from social_accounts where id = any($1) order by profile nulls first',
+      [[salesAccount, defaultAccount]],
+    );
+    expect(rows).toEqual([
+      { id: salesAccount, agent_id: null, profile: null },
+      { id: defaultAccount, agent_id: agent.agentId, profile: PROFILE },
+    ]);
+    expect(await jobRow(salesJob)).toMatchObject({ state: 'cancelled', error: { code: 'NOT_FOUND' } });
+    expect((await jobRow(defaultJob)).state).toBe('queued');
+    const { rows: audit } = await systemPool.query<{ metadata: unknown; actor_type: string }>(
+      `select metadata, actor_type from audit_log where workspace_id = $1 and action = 'agent.profiles_changed'`,
+      [ws.id],
+    );
+    expect(audit).toEqual([{ metadata: { added: [], removed: ['Sales'] }, actor_type: 'agent' }]);
+  });
+
+  it('refuses an empty list and names that differ only by case', async () => {
+    const ws = await newWorkspace('profiles-bad');
+    const agent = await enrollAgent(ws);
+    for (const profiles of [[], ['Sales', 'sales'], ['../x']]) {
+      const res = await putProfiles(agent, profiles);
+      expect(res.status, JSON.stringify(profiles)).toBe(400);
+      expect(await res.json()).toMatchObject({ error: { code: 'BAD_INPUT' } });
+    }
+    expect(await profileRows(agent.agentId)).toEqual([PROFILE]);
+  });
+
+  it('leaves: revoked, accounts unassigned, then 401', async () => {
+    const ws = await newWorkspace('leave');
+    const agent = await enrollAgent(ws);
+    const accountId = await createAccount(ws, agent);
+    const res = await agentCall(agent, '/agent/v1/leave');
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ revoked: true });
+    const { rows } = await systemPool.query<{ revoked: boolean }>('select revoked_at is not null as revoked from agents where id = $1', [agent.agentId]);
+    expect(rows[0]!.revoked).toBe(true);
+    const account = await systemPool.query<{ agent_id: string | null }>('select agent_id from social_accounts where id = $1', [accountId]);
+    expect(account.rows[0]!.agent_id).toBeNull();
+    const { rows: audit } = await systemPool.query<{ actor_type: string }>(`select actor_type from audit_log where workspace_id = $1 and action = 'agent.revoked'`, [ws.id]);
+    expect(audit).toEqual([{ actor_type: 'agent' }]);
+    expect((await agentCall(agent, '/agent/v1/leave')).status).toBe(401);
+    expect((await agentFetch(agent, '/agent/v1/identity')).status).toBe(401);
+    expect((await putProfiles(agent, [PROFILE])).status).toBe(401);
+  });
+
+  it('touches only the calling agent', async () => {
+    const a = await newWorkspace('self-a');
+    const b = await newWorkspace('self-b');
+    const agentA = await enrollAgent(a);
+    const agentB = await enrollAgent(b);
+    expect((await putProfiles(agentA, ['Other'])).status).toBe(200);
+    expect(await profileRows(agentB.agentId)).toEqual([PROFILE]);
+    expect((await agentCall(agentA, '/agent/v1/leave')).status).toBe(200);
+    const { rows } = await systemPool.query<{ revoked: boolean }>('select revoked_at is not null as revoked from agents where id = $1', [agentB.agentId]);
+    expect(rows[0]!.revoked).toBe(false);
+  });
+});
+
 describe('job list', () => {
   type JobPage = { items: { id: string; state: string; kind: string; agentId: string }[]; total: number; page: number; perPage: number };
 

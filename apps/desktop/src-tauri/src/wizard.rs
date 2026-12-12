@@ -15,7 +15,7 @@ use tauri::{AppHandle, Emitter, State};
 type AppState<'a> = State<'a, Arc<App>>;
 
 /// Runs blocking work off the main thread.
-async fn blocking<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> T {
+pub(crate) async fn blocking<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> T {
     tauri::async_runtime::spawn_blocking(f)
         .await
         .expect("wizard task panicked")
@@ -150,26 +150,25 @@ pub async fn login(
                 "gomfeed is not installed",
             )));
         };
-        let (target, force) = if app.is_server() {
+        // A login there already is gets replaced: on the server, one to another Gomfeed; on a member's
+        // computer, one the hub revoked ("log in again").
+        let force = replaces_login(app.last().as_ref());
+        let target = if app.is_server() {
             let Some(local) = local_hub(&app) else {
                 return Err(UiError::from(CliError::new(
                     "UNREACHABLE",
                     "Gomfeed is not running on this computer",
                 )));
             };
-            let logged_in = app
-                .last()
-                .and_then(|s| s.status)
-                .is_some_and(|s| s.logged_in);
-            (Some(local), logged_in)
+            Some(local)
         } else {
             match url.as_deref().map(str::trim).filter(|u| !u.is_empty()) {
                 Some(typed) => {
                     let origin = address::normalize(typed)?;
                     address::probe(&origin)?;
-                    (Some(origin), false)
+                    Some(origin)
                 }
-                None => (None, false),
+                None => None,
             }
         };
         app.set_login_url(None);
@@ -191,6 +190,12 @@ pub async fn login(
     .await;
     state.request_refresh(true);
     result
+}
+
+/// Whether a login must pass `--force`: the agent is logged in already, so the new login replaces it.
+fn replaces_login(snap: Option<&app::Snapshot>) -> bool {
+    snap.and_then(|s| s.status.as_ref())
+        .is_some_and(|s| s.logged_in)
 }
 
 /// Opens the approval page of the login in progress again (the member closed the tab).
@@ -391,6 +396,30 @@ pub fn open_link(state: AppState<'_>, kind: LinkKind) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::cli::AgentStatus;
+
+    fn snapshot(status: Option<&str>) -> app::Snapshot {
+        app::Snapshot {
+            located: None,
+            engine_version: None,
+            verdict: Verdict::Current,
+            status: status.map(|s| crate::cli::parse_json::<AgentStatus>(s).unwrap()),
+            error: None,
+            tray: state::TrayState::Unknown,
+        }
+    }
+
+    #[test]
+    fn logging_in_again_replaces_a_revoked_login() {
+        // The hub revoked the agent, yet it is still logged in here: "log in again" must replace it.
+        let revoked = snapshot(Some(r#"{"loggedIn":true,"version":"0.1.10"}"#));
+        assert!(replaces_login(Some(&revoked)));
+        assert!(!replaces_login(Some(&snapshot(Some(
+            r#"{"loggedIn":false,"version":"0.1.10"}"#
+        )))));
+        assert!(!replaces_login(Some(&snapshot(None))));
+        assert!(!replaces_login(None));
+    }
 
     #[test]
     fn the_window_names_a_guide_as_it_does_any_other_link() {

@@ -448,7 +448,7 @@ export function checkKey(name: string): CheckKey {
   return known.includes(name) ? (name as CheckKey) : 'other';
 }
 
-function CheckList({ checks, disabled, onFix }: { checks: FinishResult['checks']; disabled: boolean; onFix: (fix: CheckFix) => void }) {
+export function CheckList({ checks, disabled, onFix }: { checks: FinishResult['checks']; disabled: boolean; onFix: (fix: CheckFix) => void }) {
   const s = useStrings();
   return (
     <ul className="flex flex-col gap-3">

@@ -2406,6 +2406,7 @@
         "enrollment_created": "Created a sign-up code for a new computer",
         "cli_authorized": "Allowed a computer to use Gomfeed",
         "enrolled": "Added a computer",
+        "profiles_changed": "Changed a computer's Chrome profiles",
         "secret_issued": "Gave a computer its connection key",
         "secret_rotated": "A computer switched to its new connection key",
         "rotation_requested": "Reset a computer's connection key",

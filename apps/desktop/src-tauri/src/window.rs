@@ -92,18 +92,19 @@ pub fn close_from_menu(handle: &AppHandle) {
     }
 }
 
-/// The window's frame for the role. The server's control center draws under a title bar with no title,
-/// its traffic lights over the sidebar's top strip, on macOS; the role question and the member wizard
-/// keep the system's title bar. Windows keeps its title bar in every role.
+/// The window's frame for what it shows. A window with the sidebar (the server's control center, a
+/// member's settings) draws under a title bar with no title, its traffic lights over the sidebar's top
+/// strip, on macOS; the role question and the setup steps keep the system's title bar. Windows keeps its
+/// title bar always.
 #[cfg_attr(not(target_os = "macos"), allow(unused_variables))]
-pub fn fit_chrome(handle: &AppHandle, server: bool) {
+pub fn fit_chrome(handle: &AppHandle, sidebar: bool) {
     #[cfg(target_os = "macos")]
     {
         use tauri::TitleBarStyle;
         let Some(window) = handle.get_webview_window(MAIN) else {
             return;
         };
-        let style = if server {
+        let style = if sidebar {
             TitleBarStyle::Overlay
         } else {
             TitleBarStyle::Visible
@@ -116,7 +117,7 @@ pub fn fit_chrome(handle: &AppHandle, server: bool) {
                 return;
             };
             // NSWindowTitleVisibility: 0 visible, 1 hidden.
-            let visibility: isize = if server { 1 } else { 0 };
+            let visibility: isize = if sidebar { 1 } else { 0 };
             // SAFETY: Tauri's own NSWindow, alive while `target` is, used on the main thread.
             unsafe {
                 let ns_window = &*(ns_window as *const objc2::runtime::AnyObject);

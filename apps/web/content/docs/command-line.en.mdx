@@ -41,7 +41,7 @@ It runs 4 steps and prints the name of each:
 3. `3/4 checks`: it runs `gomfeed doctor`. If a line says `FAIL`, it stops here and starts nothing. Fix it and run `gomfeed setup` again.
 4. `4/4 daemon`: Gomfeed starts running in the background and starts again each time you log in to the computer.
 
-A computer already signed in skips step 1. Add `--force` to sign in again; the old entry stays in **Agents** until you **Revoke** it.
+A computer already signed in skips step 1. Add `--force` to sign in again; the computer keeps its Chrome profiles unless you give `--profile`. The old entry stays in **Agents** until you **Revoke** it, or add `--revoke-previous` to revoke it right away (see [Switch workspace](#change-space)).
 
 ## A computer without a screen [#no-browser]
 
@@ -64,11 +64,14 @@ Gomfeed uses Chrome profiles of its own and never touches yours. The first profi
 2. Sign in to the networks you need: Facebook, Instagram, Threads, X, Reddit, TikTok. The first time, a network may ask for a check code.
 3. With the window open, run `gomfeed doctor` to see which networks the profile is signed in to.
 
-For a computer that holds several accounts on the same network, give it several profiles during setup, one `--profile` each. A computer already signed in needs `--force` too. Then open each profile with `gomfeed profile open <name>`.
+For a computer that holds several accounts on the same network, give it another profile, then open the new profile to sign in:
 
 ```sh
-gomfeed setup --url https://gomfeed.example.com --profile Default --profile Sales
+gomfeed profile add Sales
+gomfeed profile open Sales
 ```
+
+`gomfeed profile remove Sales` drops that profile: the accounts assigned to it in Gomfeed are unassigned, while its Chrome folder stays on the computer. A computer keeps at least one profile and at most 20. You can also give it several profiles during setup, one `--profile` each.
 
 ## Check [#check]
 
@@ -114,15 +117,26 @@ powershell -ExecutionPolicy Bypass -File install.ps1 -Uninstall
 
 Removing stops the background part (after its current job) and deletes the program and the `gomfeed` command. The login, the logs and the Chrome profiles are kept, and the command prints where. To remove everything, delete those folders yourself (see [Where Gomfeed keeps its files](#where-files-are)).
 
-Finally, in Gomfeed, open **Agents** and **Revoke** this computer so its accounts are unassigned.
+Before removing, run `gomfeed auth logout --revoke` to revoke the computer in Gomfeed and unassign its accounts. If it is already removed, open **Agents** in Gomfeed and **Revoke** this computer.
+
+A computer with the Gomfeed app can remove it from the app: see [Remove Gomfeed from the computer](/docs/computer-agent#uninstall).
+
+## Switch workspace [#change-space]
+
+```sh
+gomfeed login --force --revoke-previous
+```
+
+The computer signs in to the workspace you choose in the browser, at the Gomfeed address it uses (unless you give `--url`), keeps its Chrome profiles, then revokes itself in the old workspace. The command prints whether the old computer was revoked; if not, revoke it under **Agents** in the old workspace. The background part needs a restart after the switch: `gomfeed daemon restart`.
 
 ## Commands [#commands]
 
 | Command | What it does |
 | --- | --- |
 | `gomfeed setup` | Sign in, open Chrome, check, run in the background |
-| `gomfeed login`, `gomfeed auth status`, `gomfeed auth logout` | Sign in, show or remove the computer's login |
+| `gomfeed login`, `gomfeed auth status`, `gomfeed auth logout` | Sign in, show or remove the computer's login. `auth logout --revoke` revokes the computer in Gomfeed before removing the login |
 | `gomfeed profile open <name>`, `gomfeed profile status` | Open a profile's Chrome, see which networks profiles are signed in to |
+| `gomfeed profile add <name>`, `gomfeed profile remove <name>` | Add or remove one of the computer's Chrome profiles |
 | `gomfeed doctor` | Check the connection, the login, Chrome and the install |
 | `gomfeed status` | The computer's login and state |
 | `gomfeed update` | Install the newest version now |

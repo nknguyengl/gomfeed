@@ -2406,6 +2406,7 @@
         "enrollment_created": "Tạo mã đăng ký cho máy mới",
         "cli_authorized": "Cho phép một máy dùng Gomfeed",
         "enrolled": "Thêm máy",
+        "profiles_changed": "Đổi hồ sơ Chrome của máy",
         "secret_issued": "Cấp mã kết nối cho máy",
         "secret_rotated": "Máy chuyển sang mã kết nối mới",
         "rotation_requested": "Cấp lại mã kết nối cho máy",

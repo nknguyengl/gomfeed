@@ -444,6 +444,67 @@ export interface EnvImport {
   skipped: string[];
 }
 
+/** The workspace a member's computer works for. */
+export interface MemberAccount {
+  /** null when the Gomfeed server could not say (offline, or too old). */
+  workspaceName: string | null;
+  workspaceId: string;
+  hubUrl: string | null;
+  ownerName: string | null;
+  agentId: string;
+}
+
+export interface MemberProfile {
+  name: string;
+  /** The profile has its Chrome folder: it was opened at least once. */
+  chromeProfile: boolean;
+  /** The networks its open window is logged in to; null while unknown (window closed). */
+  networks: string[] | null;
+  windowOpen: boolean;
+}
+
+/** What the tray says of a member's computer. */
+export type TrayState = 'notInstalled' | 'needsUpdate' | 'needGomfeedLogin' | 'needNetworkLogin' | 'running' | 'paused' | 'unknown';
+
+export interface MemberState {
+  tray: TrayState;
+  loggedIn: boolean;
+  account: MemberAccount | null;
+  profiles: MemberProfile[];
+  /** The background agent and the app start at login; null while it cannot be set yet. */
+  autostart: boolean | null;
+  running: boolean;
+  engineVersion: string | null;
+  appVersion: string;
+  logsDir: string | null;
+  error: UiError | null;
+}
+
+export type PreviousOutcome = 'revoked' | 'alreadyGone' | 'kept';
+
+export interface PreviousAgent {
+  agentId: string | null;
+  outcome: PreviousOutcome;
+  reason: string | null;
+}
+
+export interface SwitchResult {
+  /** The workspace logged in to: the one left again when the member approved that one. */
+  workspaceId: string;
+  /** The agent of the workspace left; null when there was none. */
+  previous: PreviousAgent | null;
+  restartFailed: boolean;
+}
+
+export interface UninstallResult {
+  /** null when the computer was not logged in. */
+  revoked: boolean | null;
+  revokeError: UiError | null;
+  dataDeleted: boolean;
+  /** The data folders that could not be deleted, with why. */
+  dataLeft: string[];
+}
+
 /** A rejected command always carries a UiError; anything else becomes the generic one. */
 export function asUiError(err: unknown): UiError {
   if (err && typeof err === 'object' && 'key' in err && 'action' in err) return err as UiError;
@@ -539,6 +600,25 @@ export const bridge = {
   /** The member's answer to "turn posting on?"; the only way the app turns posting on. */
   answerWrites: (accept: boolean) => invoke<void>('answer_writes', { accept }),
   openLink: (kind: LinkKind) => invoke<boolean>('open_link', { kind }),
+  memberState: () => invoke<MemberState>('member_state'),
+  /** Logs in to the workspace approved in the browser (`onLoginUrl`); the one left is revoked. `cancel` stops it. */
+  switchWorkspace: () => invoke<SwitchResult>('switch_workspace'),
+  /** Pauses the background agent, or starts it again, as the tray does. */
+  setPaused: (paused: boolean) => invoke<void>('set_paused', { paused }),
+  /** The sidebar's room and, on macOS, the title bar it draws under; the setup steps keep the system's. */
+  fitMemberWindow: (controls: boolean) => invoke<void>('fit_member_window', { controls }),
+  /** `revoke` fails, keeping the login, when the Gomfeed server cannot revoke this computer. */
+  signOut: (revoke: boolean) => invoke<void>('sign_out', { revoke }),
+  /** Resolves with the profiles afterwards. */
+  addProfile: (name: string) => invoke<string[]>('add_profile', { name }),
+  removeProfile: (name: string) => invoke<string[]>('remove_profile', { name }),
+  openProfileNamed: (name: string) => invoke<void>('open_profile_named', { name }),
+  setAutostart: (on: boolean) => invoke<void>('set_autostart', { on }),
+  /** Removes the engine, and its data when asked; each script line comes as `onUninstallLog`. */
+  uninstall: (deleteData: boolean) => invoke<UninstallResult>('uninstall', { deleteData }),
+  /** Shows the app itself for the member to remove: Finder on macOS, installed apps on Windows. */
+  showAppRemoval: () => invoke<void>('show_app_removal'),
+  onUninstallLog: (cb: (line: string) => void): Promise<UnlistenFn> => listen<string>('uninstall-log', (e) => cb(e.payload)),
   onInstallLog: (cb: (line: string) => void): Promise<UnlistenFn> => listen<string>('install-log', (e) => cb(e.payload)),
   onLoginUrl: (cb: () => void): Promise<UnlistenFn> => listen('login-url', () => cb()),
   onShown: (cb: () => void): Promise<UnlistenFn> => listen('wizard-shown', () => cb()),

@@ -24,7 +24,8 @@
     "serverWindow": "Mở cửa sổ trạng thái",
     "serverQuit": "Thoát (Gomfeed trên máy này dừng theo)",
     "shareLost": "chia sẻ qua internet đã ngắt",
-    "appUpdate": "Cập nhật Gomfeed lên {version}"
+    "appUpdate": "Cập nhật Gomfeed lên {version}",
+    "memberWindow": "Mở cửa sổ Gomfeed"
   },
   "menu": {
     "close": "Đóng Gomfeed"
@@ -241,7 +242,9 @@
     "appUpdateNoAccess": "Ứng dụng không được phép tự thay chính nó trên máy này. Hãy tải bản mới trên gomfeed.com rồi cài đè lên bản đang dùng.",
     "appUpdateCheck": "Chưa đọc được thông tin bản ứng dụng mới. Hãy thử lại sau.",
     "appUpdateNone": "Không có bản ứng dụng mới nào để cài. Hãy kiểm tra cập nhật lại.",
-    "appUpdateFailed": "Chưa cập nhật được ứng dụng. Ứng dụng đang dùng vẫn chạy bình thường. Bạn có thể tải bản mới trên gomfeed.com rồi cài đè lên."
+    "appUpdateFailed": "Chưa cập nhật được ứng dụng. Ứng dụng đang dùng vẫn chạy bình thường. Bạn có thể tải bản mới trên gomfeed.com rồi cài đè lên.",
+    "uninstallFailed": "Chưa gỡ được Gomfeed. Bấm Sao chép chi tiết và gửi cho người hỗ trợ.",
+    "hubTooOld": "Gomfeed bạn đang dùng là bản cũ nên chưa làm được việc này. Nhờ người quản trị Gomfeed cập nhật lên bản mới."
   },
   "actions": {
     "retry": "Thử lại",
@@ -852,5 +855,131 @@
     "lineAction": "Cập nhật",
     "lineDownloading": "Đang tải bản Gomfeed {version}…",
     "lineInstalling": "Đang cài bản Gomfeed {version}. Ứng dụng sẽ tự mở lại."
+  },
+  "member": {
+    "nav": {
+      "status": "Trạng thái",
+      "account": "Tài khoản Gomfeed",
+      "profiles": "Cửa sổ Chrome",
+      "machine": "Máy này"
+    },
+    "navGroups": {
+      "agent": "Đọc mạng xã hội",
+      "settings": "Cài đặt"
+    },
+    "head": {
+      "status": {
+        "title": "Trạng thái",
+        "body": "Máy này đọc mạng xã hội cho Gomfeed của bạn, kể cả khi cửa sổ này đóng."
+      },
+      "account": {
+        "title": "Tài khoản Gomfeed",
+        "body": "Không gian làm việc máy này đang đọc bài cho, và cách chuyển sang không gian khác."
+      },
+      "profiles": {
+        "title": "Cửa sổ Chrome",
+        "body": "Mỗi cửa sổ Chrome riêng giữ một bộ tài khoản mạng xã hội. Thêm cửa sổ khi cần đăng nhập thêm tài khoản khác."
+      },
+      "machine": {
+        "title": "Máy này",
+        "body": "Tự chạy khi bật máy, phiên bản, và gỡ Gomfeed khỏi máy."
+      }
+    },
+    "openSetup": "Mở các bước cài đặt",
+    "toControls": "Xem cài đặt của máy này",
+    "status": {
+      "lines": {
+        "running": "Máy này đang đọc bài cho Gomfeed.",
+        "paused": "Máy này đang tạm dừng, chưa đọc bài. Bấm Tiếp tục để chạy lại.",
+        "needNetworkLogin": "Có cửa sổ Chrome chưa đăng nhập mạng xã hội. Vào mục Cửa sổ Chrome, mở cửa sổ đó và đăng nhập.",
+        "needGomfeedLogin": "Máy này cần đăng nhập lại Gomfeed. Bấm Mở các bước cài đặt.",
+        "needsUpdate": "Phần chạy nền đã cũ. Bấm Mở các bước cài đặt để cập nhật.",
+        "notInstalled": "Phần chạy nền chưa được cài. Bấm Mở các bước cài đặt.",
+        "unknown": "Gomfeed chưa đọc được trạng thái của máy này. Bấm Kiểm tra lại."
+      },
+      "check": "Kiểm tra lại"
+    },
+    "account": {
+      "workspace": "Không gian làm việc",
+      "noName": "Không xem được tên không gian làm việc",
+      "address": "Địa chỉ Gomfeed",
+      "owner": "Người duyệt máy này",
+      "unknown": "Không rõ",
+      "notLoggedIn": "Máy này chưa đăng nhập Gomfeed.",
+      "switch": "Đổi không gian làm việc",
+      "switchHelp": "Đăng nhập vào không gian làm việc khác. Các cửa sổ Chrome và đăng nhập mạng xã hội giữ nguyên.",
+      "switchTitle": "Đổi không gian làm việc?",
+      "switchBody": "Trình duyệt sẽ mở trang Gomfeed để bạn đăng nhập vào không gian làm việc mới.",
+      "switchPoints": [
+        "Máy này rời không gian làm việc hiện tại.",
+        "Các tài khoản mạng xã hội đã gán cho máy này ở đó được gỡ ra.",
+        "Đăng nhập mạng xã hội trong Chrome vẫn giữ nguyên."
+      ],
+      "switchAction": "Đổi",
+      "switchWaiting": "Trình duyệt đã mở trang Gomfeed. Đăng nhập vào không gian làm việc mới, rồi bấm Cho phép.",
+      "switched": "Đã chuyển sang {name}.",
+      "switchedNew": "Đã chuyển sang không gian làm việc mới.",
+      "sameWorkspace": "Bạn đã chọn lại đúng không gian làm việc cũ. Máy cũ đã được thu hồi ở đó, nên cần gán lại các tài khoản mạng xã hội cho máy này trên web.",
+      "kept": "Máy cũ chưa được thu hồi ở {name}. Vào trang Agent trên web để thu hồi.",
+      "keptUnnamed": "Máy cũ chưa được thu hồi ở không gian làm việc trước. Vào trang Agent trên web để thu hồi.",
+      "restartFailed": "Gomfeed chưa chạy lại được. Vào mục Trạng thái và bấm Tiếp tục.",
+      "signOut": "Đăng xuất máy này",
+      "signOutHelp": "Máy này ngừng đọc bài và được thu hồi trên Gomfeed. Đăng nhập lại bằng các bước cài đặt.",
+      "signOutTitle": "Đăng xuất máy này?",
+      "signOutBody": "Máy này ngừng đọc bài và được thu hồi trên Gomfeed. Các cửa sổ Chrome và đăng nhập mạng xã hội vẫn giữ.",
+      "signOutAction": "Đăng xuất",
+      "forceTitle": "Đăng xuất mà không thu hồi?",
+      "forceBody": "Nếu vẫn đăng xuất, máy này còn nằm trong danh sách trên web: vào trang Agent để thu hồi sau.",
+      "forceAction": "Vẫn đăng xuất"
+    },
+    "profiles": {
+      "title": "Các cửa sổ Chrome",
+      "windowOpen": "Đang mở",
+      "noNetworks": "Chưa đăng nhập mạng xã hội nào.",
+      "closed": "Cửa sổ đang đóng. Mở để xem các tài khoản đã đăng nhập.",
+      "neverOpened": "Chưa mở lần nào. Mở để đăng nhập mạng xã hội.",
+      "open": "Mở Chrome",
+      "remove": "Xóa",
+      "lastHint": "Máy cần ít nhất một cửa sổ Chrome.",
+      "add": "Thêm cửa sổ Chrome",
+      "addHelp": "Đặt tên dễ nhớ, ví dụ Bán hàng. Sau khi thêm, bấm Mở Chrome để đăng nhập.",
+      "addPlaceholder": "Tên cửa sổ",
+      "addAction": "Thêm",
+      "invalid": "Tên bắt đầu bằng chữ hoặc số, chỉ gồm chữ không dấu, số, khoảng trắng và các dấu _ . -, tối đa 64 ký tự.",
+      "exists": "Đã có cửa sổ Chrome tên này.",
+      "added": "Đã thêm {name}.",
+      "removeTitle": "Xóa cửa sổ {name}?",
+      "removeBody": "Các tài khoản mạng xã hội đã gán cho cửa sổ này trên Gomfeed sẽ được gỡ ra. Dữ liệu Chrome của nó, gồm các đăng nhập, vẫn còn trên máy: thêm lại đúng tên này là dùng lại được.",
+      "removeAction": "Xóa",
+      "tooMany": "Máy có tối đa 20 cửa sổ Chrome. Xóa bớt một cửa sổ rồi thêm lại."
+    },
+    "machine": {
+      "autostart": "Tự chạy khi bật máy",
+      "autostartBody": "Gomfeed tự chạy nền và đọc bài mỗi khi bạn bật máy.",
+      "autostartUnset": "Bật Gomfeed ở mục Trạng thái một lần, rồi chỉnh được ở đây.",
+      "versions": "Phiên bản",
+      "appVersion": "Ứng dụng",
+      "engineVersion": "Phần chạy nền",
+      "none": "Chưa cài",
+      "danger": "Gỡ Gomfeed khỏi máy",
+      "dangerBody": "Gỡ phần chạy nền và thu hồi máy này trên Gomfeed. Sau đó bạn tự bỏ ứng dụng đi.",
+      "uninstall": "Gỡ Gomfeed",
+      "uninstallTitle": "Gỡ Gomfeed khỏi máy này?",
+      "uninstallBody": "Máy này ngừng đọc bài, được thu hồi trên Gomfeed, và phần chạy nền bị gỡ.",
+      "deleteData": "Xóa cả đăng nhập mạng xã hội và mọi ghi chép trên máy này",
+      "deleteDataHelp": "Không chọn thì lần cài sau không phải đăng nhập lại mạng xã hội.",
+      "uninstallAction": "Gỡ",
+      "uninstalling": "Đang gỡ Gomfeed…",
+      "doneTitle": "Đã gỡ phần chạy nền",
+      "doneMac": "Còn ứng dụng Gomfeed: trong Finder, kéo Gomfeed vào Thùng rác.",
+      "doneWindows": "Còn ứng dụng Gomfeed: mở Cài đặt, chọn Ứng dụng, rồi gỡ Gomfeed.",
+      "showMac": "Mở Finder",
+      "showWindows": "Mở Cài đặt ứng dụng",
+      "revoked": "Máy này đã được thu hồi trên Gomfeed.",
+      "notRevoked": "Gomfeed chưa thu hồi được máy này. Vào trang Agent trên web để thu hồi.",
+      "dataDeleted": "Đã xóa đăng nhập mạng xã hội và mọi ghi chép trên máy này.",
+      "dataKept": "Đăng nhập mạng xã hội và ghi chép vẫn còn trên máy này.",
+      "dataLeft": "Chưa xóa hết được dữ liệu trên máy này. Đóng mọi cửa sổ Chrome của Gomfeed rồi tự xóa các thư mục trong phần chi tiết."
+    }
   }
 }

@@ -16,7 +16,13 @@ export type ProfileLoginJson = z.infer<typeof ProfileLoginJson>;
 
 /** `gomfeed status --json`. Not logged in: only `loggedIn: false` and `version`, exit 0. */
 export const AgentStatusJson = z.discriminatedUnion('loggedIn', [
-  z.object({ loggedIn: z.literal(false), version: z.string() }),
+  z.object({
+    loggedIn: z.literal(false),
+    version: z.string(),
+    /** Where the agent would keep its data, so a program can still remove it. Missing from older engines. */
+    dataDir: z.string().optional(),
+    localDir: z.string().optional(),
+  }),
   z.object({
     loggedIn: z.literal(true),
     version: z.string(),
@@ -27,11 +33,15 @@ export const AgentStatusJson = z.discriminatedUnion('loggedIn', [
     pid: z.number().int().nullable(),
     writes: z.boolean(),
     dataDir: z.string(),
+    /** The Chrome profiles and the update area: the data dir except on Windows. Missing from older engines. */
+    localDir: z.string().optional(),
     logsDir: z.string(),
     /** `chromeProfile`: whether the profile has its Chrome directory yet (jobs on one without it report NEED_LOGIN). */
     profiles: z.array(z.object({ name: z.string(), chromeProfile: z.boolean() })),
     /** Results waiting for the hub; null while the agent runs (it owns the journal then). */
     pending: z.number().int().nullable(),
+    /** Whether the background service starts at login. Missing from engines before it was added. */
+    autostart: z.enum(['on', 'off', 'not set up']).optional(),
   }),
 ]);
 export type AgentStatusJson = z.infer<typeof AgentStatusJson>;
@@ -66,6 +76,33 @@ export const AuthStatusJson = z.discriminatedUnion('loggedIn', [
     url: z.string(),
     profiles: z.array(z.string()),
     credentialsError: z.string().nullable(),
+    /** Asked from the hub: null when it could not be reached or is too old; missing from older engines. */
+    workspaceName: z.string().nullable().optional(),
+    ownerName: z.string().nullable().optional(),
   }),
 ]);
 export type AuthStatusJson = z.infer<typeof AuthStatusJson>;
+
+/**
+ * What happened to the agent this machine had before a `login --force --revoke-previous`. `kept`: it
+ * could not be revoked (hub unreachable or too old, login unreadable) and stays until revoked on the web.
+ */
+export const PreviousAgentJson = z.object({
+  agentId: z.string().nullable(),
+  outcome: z.enum(['revoked', 'alreadyGone', 'kept']),
+  reason: z.string().nullable(),
+});
+export type PreviousAgentJson = z.infer<typeof PreviousAgentJson>;
+
+/** `gomfeed login --json`: the last line of stdout, after the approval URL lines. */
+export const LoginResultJson = z.object({
+  agentId: z.string(),
+  workspaceId: z.string(),
+  profiles: z.array(z.string()),
+  previous: PreviousAgentJson.nullable(),
+});
+export type LoginResultJson = z.infer<typeof LoginResultJson>;
+
+/** `gomfeed profile add|remove <name> --json`: the agent's profiles afterwards, the last line of stdout. */
+export const ProfileListJson = z.object({ profiles: z.array(z.string()) });
+export type ProfileListJson = z.infer<typeof ProfileListJson>;

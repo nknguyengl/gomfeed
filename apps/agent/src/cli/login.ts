@@ -3,13 +3,14 @@ import { rmSync } from 'node:fs';
 import { AgentError, errorMessage } from '../agent-error.ts';
 import { configExists, loadConfig, loadDeviceSecret, type AgentConfig } from '../config.ts';
 import { enroll, parseProfileSpec } from '../enroll.ts';
-import { createHubClient, HubError } from '../hub-client.ts';
+import { createHubClient, HubError, isUnauthorized } from '../hub-client.ts';
 import { defaultGomfeedUrl } from '../integrity.ts';
 import type { AgentPaths } from '../paths.ts';
 import { AGENT_VERSION } from '../version.ts';
 import { lockHolder } from '../instance-lock.ts';
-import type { AuthStatusJson } from '@gomfeed/contracts/agent';
-import { args, quoteName, readSecret, USAGE } from './shared.ts';
+import type { AuthStatusJson, LoginResultJson, PreviousAgentJson } from '@gomfeed/contracts/agent';
+import { agentHub, hubCallError, isOldHub, readLogin } from './agent-hub.ts';
+import { args, printJson, quoteName, readSecret, USAGE } from './shared.ts';
 import { browserLogin, type BrowserLoginDeps } from './browser-login.ts';
 import { stopForLogout } from './daemon.ts';
 
@@ -46,10 +47,26 @@ function resolveUrl(url: string | undefined): string {
   return chosen;
 }
 
-/** Logs this machine in and saves its config and credentials. */
+/** The profiles a login names: `--profile`, else the ones a readable previous login had, else Default. */
+function loginProfiles(req: LoginRequest, paths: AgentPaths): string[] {
+  if (req.profiles?.length) return req.profiles;
+  if (req.force && configExists(paths.configFile)) {
+    try {
+      return loadConfig(paths.configFile).profiles;
+    } catch {
+      // an unreadable login has no profiles to keep
+    }
+  }
+  return [DEFAULT_PROFILE];
+}
+
+/**
+ * Logs this machine in and saves its config and credentials. Logging in again (`force`) without
+ * `--profile` keeps the profiles of the previous login.
+ */
 export async function login(req: LoginRequest, deps: LoginDeps): Promise<AgentConfig> {
   const hubUrl = resolveUrl(req.url);
-  const profiles = (req.profiles?.length ? req.profiles : [DEFAULT_PROFILE]).map(parseProfileSpec);
+  const profiles = loginProfiles(req, deps.paths).map(parseProfileSpec);
   if (configExists(deps.paths.configFile) && !req.force) {
     let who = 'an unreadable login';
     try {
@@ -88,11 +105,57 @@ async function tokenFromBrowser(url: string, webUrl: string, deps: LoginDeps): P
   }
 }
 
+/** The login a `--revoke-previous` replaces, read before the new one overwrites its key. */
+type PreviousLogin = { agentId: string; hubUrl: string; deviceSecret: string } | { agentId: string | null; unreadable: string };
+
+function readPrevious(paths: AgentPaths): PreviousLogin | null {
+  if (!configExists(paths.configFile)) return null;
+  try {
+    const { config, deviceSecret } = readLogin(paths);
+    return { agentId: config.agentId, hubUrl: config.hubUrl, deviceSecret };
+  } catch (err) {
+    let agentId: string | null = null;
+    try {
+      agentId = loadConfig(paths.configFile).agentId;
+    } catch {
+      // neither file says which agent it was
+    }
+    return { agentId, unreadable: `the previous login is unreadable: ${errorMessage(err)}` };
+  }
+}
+
+const REVOKE_TIMEOUT_MS = 10_000;
+
+/** Revokes the previous agent with its own key. A failure never undoes the new login: the agent is kept, and why. */
+export async function revokePrevious(previous: PreviousLogin, fetchFn?: typeof fetch): Promise<PreviousAgentJson> {
+  if ('unreadable' in previous) return { agentId: previous.agentId, outcome: 'kept', reason: previous.unreadable };
+  try {
+    await agentHub(previous, { timeoutMs: REVOKE_TIMEOUT_MS, fetch: fetchFn }).leave();
+    return { agentId: previous.agentId, outcome: 'revoked', reason: null };
+  } catch (err) {
+    if (isUnauthorized(err)) return { agentId: previous.agentId, outcome: 'alreadyGone', reason: null };
+    if (err instanceof HubError) return { agentId: previous.agentId, outcome: 'kept', reason: isOldHub(err) ? 'the Gomfeed server is too old to revoke it' : err.message };
+    return { agentId: previous.agentId, outcome: 'kept', reason: errorMessage(err) };
+  }
+}
+
+export const previousLine = (p: PreviousAgentJson): string =>
+  `previous agent: ${p.outcome === 'revoked' ? 'revoked' : p.outcome === 'alreadyGone' ? 'already gone' : `kept (${p.reason ?? 'unknown reason'})`}`;
+
 export async function cmdLogin(argv: string[], paths: AgentPaths): Promise<void> {
-  const { values, positionals } = args(argv, LOGIN_OPTIONS);
+  const { values, positionals } = args(argv, { ...LOGIN_OPTIONS, 'revoke-previous': { type: 'boolean' }, json: { type: 'boolean' } });
   if (positionals.length) throw new AgentError('BAD_INPUT', `unexpected argument "${positionals[0]}"`, USAGE);
-  const config = await login({ url: values.url, webUrl: values['web-url'], profiles: values.profile, token: values.token, force: values.force }, { paths });
+  const before = values['revoke-previous'] && values.force ? readPrevious(paths) : null;
+  // A switch stays on the Gomfeed this computer uses, not the address built into the agent.
+  const url = values.url ?? (before && 'hubUrl' in before ? before.hubUrl : undefined);
+  const config = await login({ url, webUrl: values['web-url'], profiles: values.profile, token: values.token, force: values.force }, { paths });
+  const previous = before ? await revokePrevious(before) : null;
+  if (values.json) {
+    printJson({ agentId: config.agentId, workspaceId: config.workspaceId, profiles: config.profiles, previous } satisfies LoginResultJson);
+    return;
+  }
   printLoggedIn(config);
+  if (previous) console.log(previousLine(previous));
   if (lockHolder(paths.lockFile) !== null) console.log('the running agent still uses the previous login: run `gomfeed daemon restart`');
   else console.log(`next: \`gomfeed profile open ${quoteName(config.profiles[0]!)}\` and log in to the networks, then \`gomfeed daemon start\` (or run \`gomfeed setup\`)`);
 }
@@ -102,11 +165,24 @@ export function printLoggedIn(config: AgentConfig): void {
   console.log(`profiles: ${config.profiles.join(', ')}`);
 }
 
+const IDENTITY_TIMEOUT_MS = 3_000;
+
+/** The workspace and owner by name, or nulls when the hub cannot say (offline, too old, revoked). */
+async function identityNames(config: AgentConfig, deviceSecret: string, fetchFn?: typeof fetch): Promise<{ workspaceName: string | null; ownerName: string | null }> {
+  try {
+    const who = await agentHub({ ...config, deviceSecret }, { timeoutMs: IDENTITY_TIMEOUT_MS, fetch: fetchFn }).identity();
+    return { workspaceName: who.workspaceName, ownerName: who.ownerName };
+  } catch (err) {
+    if (err instanceof HubError) return { workspaceName: null, ownerName: null };
+    throw err;
+  }
+}
+
 export async function cmdAuth(argv: string[], paths: AgentPaths): Promise<void> {
-  const { values, positionals } = args(argv, { json: { type: 'boolean' } });
+  const { values, positionals } = args(argv, { json: { type: 'boolean' }, revoke: { type: 'boolean' } });
   const [action] = positionals;
-  if ((action !== 'status' && action !== 'logout') || positionals.length !== 1 || (action === 'logout' && values.json)) {
-    throw new AgentError('BAD_INPUT', 'expected: auth status [--json] | auth logout', USAGE);
+  if ((action !== 'status' && action !== 'logout') || positionals.length !== 1 || (action === 'logout' && values.json) || (action === 'status' && values.revoke)) {
+    throw new AgentError('BAD_INPUT', 'expected: auth status [--json] | auth logout [--revoke]', USAGE);
   }
   if (action === 'status') {
     if (!configExists(paths.configFile)) {
@@ -116,15 +192,15 @@ export async function cmdAuth(argv: string[], paths: AgentPaths): Promise<void> 
     }
     const config = loadConfig(paths.configFile);
     let credentialsError: string | null = null;
+    let deviceSecret: string | null = null;
     try {
-      loadDeviceSecret(paths.credentialsFile);
+      deviceSecret = loadDeviceSecret(paths.credentialsFile);
     } catch (err) {
       credentialsError = errorMessage(err);
     }
     if (values.json) {
-      console.log(
-        JSON.stringify({ loggedIn: true, agentId: config.agentId, workspaceId: config.workspaceId, url: config.hubUrl, profiles: config.profiles, credentialsError } satisfies AuthStatusJson),
-      );
+      const names = deviceSecret === null ? { workspaceName: null, ownerName: null } : await identityNames(config, deviceSecret);
+      printJson({ loggedIn: true, agentId: config.agentId, workspaceId: config.workspaceId, url: config.hubUrl, profiles: config.profiles, credentialsError, ...names } satisfies AuthStatusJson);
       return;
     }
     const credentials = credentialsError === null ? 'readable' : `unusable (${credentialsError}); run \`gomfeed login --force\``;
@@ -140,6 +216,19 @@ export async function cmdAuth(argv: string[], paths: AgentPaths): Promise<void> 
     return;
   }
   let agentId: string | null = null;
+  let revoked: 'revoked' | 'alreadyGone' | null = null;
+  if (values.revoke) {
+    // Revoke first: when the server cannot be told, nothing changes here and the caller decides.
+    const current = readLogin(paths);
+    agentId = current.config.agentId;
+    try {
+      await agentHub({ ...current.config, deviceSecret: current.deviceSecret }, { timeoutMs: REVOKE_TIMEOUT_MS }).leave();
+      revoked = 'revoked';
+    } catch (err) {
+      if (!isUnauthorized(err)) throw hubCallError(err, 'revoke this computer on the Gomfeed server');
+      revoked = 'alreadyGone';
+    }
+  }
   try {
     agentId = loadConfig(paths.configFile).agentId;
   } catch {
@@ -150,5 +239,7 @@ export async function cmdAuth(argv: string[], paths: AgentPaths): Promise<void> 
   rmSync(paths.configFile, { force: true });
   rmSync(paths.credentialsFile, { force: true });
   console.log(`logged out${agentId ? ` (agent ${agentId})` : ''}; the journal, logs and Chrome profiles are kept`);
-  console.log('the agent stays listed in the workspace until it is revoked on the Agents page');
+  if (revoked === 'revoked') console.log('the agent is revoked on the Gomfeed server');
+  else if (revoked === 'alreadyGone') console.log('the agent was already revoked on the Gomfeed server');
+  else console.log('the agent stays listed in the workspace until it is revoked on the Agents page');
 }

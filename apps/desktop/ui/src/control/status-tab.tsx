@@ -1,5 +1,5 @@
 import { ChevronDownIcon, CopyIcon, ExternalLinkIcon, FileTextIcon, RotateCwIcon, Settings2Icon, SquareIcon, TriangleAlertIcon } from 'lucide-react';
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import {
   AlertDialog,
@@ -116,6 +116,8 @@ export function Confirm(props: {
   action: string;
   destructive?: boolean;
   onConfirm: () => void;
+  /** More than the one line of `body`: points to read, a choice to make. */
+  children?: ReactNode;
 }) {
   const s = useStrings();
   return (
@@ -125,6 +127,7 @@ export function Confirm(props: {
           <AlertDialogTitle>{props.title}</AlertDialogTitle>
           <AlertDialogDescription>{props.body}</AlertDialogDescription>
         </AlertDialogHeader>
+        {props.children}
         <AlertDialogFooter>
           <AlertDialogCancel>{s.server.cancel}</AlertDialogCancel>
           <AlertDialogAction

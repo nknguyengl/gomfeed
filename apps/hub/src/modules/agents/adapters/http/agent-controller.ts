@@ -1,12 +1,16 @@
 import { Body, Controller, Get, Header, HttpCode, Inject, Param, Post, Put, Req, Res } from '@nestjs/common';
 import {
   AgentHello,
+  AgentIdentityResponse,
   CliExchangeRequest,
   EnrollRequest,
   JobResult,
   LeaseRequest,
   PresignRequest,
+  LeaveResponse,
   RotateResponse,
+  SetProfilesRequest,
+  SetProfilesResponse,
   WhoamiResponse,
   type CliExchangeResponse,
   type EnrollResponse,
@@ -57,6 +61,30 @@ export class AgentController {
   whoami(@Req() req: AgentRequest): WhoamiResponse {
     const { agentId, workspaceId } = principalOf(req);
     return WhoamiResponse.parse({ agentId, workspaceId, minVersion: this.config.HUB_MIN_AGENT_VERSION });
+  }
+
+  /** The workspace and owner of the agent by name, for the desktop app. Like whoami: no lease, no presence. */
+  @Get('identity')
+  @AgentScoped()
+  identity(@Req() req: AgentRequest): Promise<AgentIdentityResponse> {
+    return this.registry.identity(principalOf(req).agentId);
+  }
+
+  /** The agent's whole list of Chrome profiles; the agent keeps its id and the other profiles' accounts. */
+  @Put('profiles')
+  @AgentScoped()
+  @HttpCode(200)
+  async setProfiles(@Req() req: AgentRequest, @Body({ schema: SetProfilesRequest }) body: SetProfilesRequest): Promise<SetProfilesResponse> {
+    return SetProfilesResponse.parse({ profiles: await this.registry.setProfiles(principalOf(req).agentId, body.profiles) });
+  }
+
+  /** The agent revokes itself (sign out, switch of workspace); its credential stops working at once. */
+  @Post('leave')
+  @AgentScoped()
+  @HttpCode(200)
+  async leave(@Req() req: AgentRequest): Promise<LeaveResponse> {
+    await this.registry.leave(principalOf(req).agentId);
+    return LeaveResponse.parse({ revoked: true });
   }
 
   /** The answer carries the device secret: never stored by a cache. */

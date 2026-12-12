@@ -158,6 +158,8 @@ pub fn explain(code: &str, message: &str) -> (&'static str, Action) {
         // Chrome missing or not starting is NEED_SETUP too.
         "NEED_SETUP" if message.contains("Chrome") => ("needChrome", Action::InstallChrome),
         "NEED_LOGIN" => ("needLogin", Action::LoginAgain),
+        // The Gomfeed server answered, but predates what was asked of it.
+        "NEED_SETUP" if message.contains("too old") => ("hubTooOld", Action::CopyDetails),
         "NEED_SETUP" => ("needSetup", Action::Reinstall),
         "UPSTREAM_BROKEN" => ("upstreamBroken", Action::Retry),
         "TIMEOUT" => ("timeout", Action::Retry),
@@ -337,6 +339,7 @@ mod tests {
             pid: None,
             writes: false,
             data_dir: None,
+            local_dir: None,
             logs_dir: None,
             profiles: if logged_in {
                 vec![ProfileState {
@@ -347,6 +350,7 @@ mod tests {
                 vec![]
             },
             pending: None,
+            autostart: None,
         }
     }
 
@@ -581,6 +585,10 @@ mod tests {
             ("needChrome", Action::InstallChrome)
         );
         assert_eq!(
+            explain("NEED_SETUP", "the Gomfeed server is too old for this"),
+            ("hubTooOld", Action::CopyDetails)
+        );
+        assert_eq!(
             explain("UPSTREAM_BROKEN", ""),
             ("upstreamBroken", Action::Retry)
         );
@@ -612,6 +620,7 @@ mod tests {
         let cases = codes.iter().map(|c| (*c, "")).chain([
             ("NEED_SETUP", "Chrome"),
             ("BAD_INPUT", "no Gomfeed address"),
+            ("NEED_SETUP", "the Gomfeed server is too old for this"),
         ]);
         for lang in [
             include_str!("../../ui/i18n/vi.json"),

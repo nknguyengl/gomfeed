@@ -10,7 +10,7 @@ import { UpdateTab } from './control/update-tab';
 import { AppUpdateCard, useAppUpdate } from './app-update';
 import { ControlShell, PageHead } from './control/shell';
 import { HeroActions, HeroAddresses, StatusTab, useServerPrefs } from './control/status-tab';
-import type { NavBadge, Tab } from './control/sidebar';
+import { type NavBadge, serverGroups, type Tab } from './control/sidebar';
 import {
   type Action,
   asUiError,
@@ -290,6 +290,7 @@ export function ServerView(props: {
     <StringsContext.Provider value={s}>
       <AppVersionContext.Provider value={version}>
       <ControlShell
+        groups={serverGroups(s)}
         tab={tab}
         onTab={setTab}
         status={<Pill tone={STATE_TONES[at]}>{s.control.state[at]}</Pill>}

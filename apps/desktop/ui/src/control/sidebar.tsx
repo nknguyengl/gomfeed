@@ -3,7 +3,7 @@ import { Fragment, type KeyboardEvent, type ReactNode, useId, useRef, useState }
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import type { LangPref } from '../lib/bridge';
-import { useStrings } from '../lib/i18n';
+import { type Strings, useStrings } from '../lib/i18n';
 import { isMac } from '../lib/platform';
 import { Pill, type Tone } from '../steps';
 
@@ -18,6 +18,21 @@ const ICONS: Record<Tab, LucideIcon> = {
   backup: ArchiveIcon,
   share: GlobeIcon,
 };
+
+/** A tab of the sidebar: what it is called and its icon. */
+export interface NavItem<T extends string> {
+  id: T;
+  name: string;
+  icon: LucideIcon;
+}
+
+/** A titled group of tabs. One that `folds` starts folded: its tabs show once opened, or while one is the page. */
+export interface NavGroup<T extends string> {
+  key: string;
+  label: string;
+  tabs: NavItem<T>[];
+  folds?: true;
+}
 
 /** A word beside a tab, such as "New" on Update when a newer version is out. */
 export type NavBadge = { text: string; tone: Tone };
@@ -36,15 +51,25 @@ export function Logo({ className = 'size-[26px]' }: { className?: string }) {
 const LANGUAGES: LangPref[] = ['system', 'vi', 'en'];
 
 /**
- * The tabs in the sidebar's groups, in the order of `TABS`, so the arrows walk them as shown. The
- * advanced group starts folded: its tabs show once it is opened, or while one of them is the page.
+ * The server's tabs in their groups, in the order of `TABS`, so the arrows walk them as shown. The
+ * advanced group starts folded.
  */
-const NAV_GROUPS: { label: 'server' | 'maintenance' | 'remote' | 'advanced'; tabs: Tab[]; folds?: true }[] = [
+const SERVER_GROUPS: { label: 'server' | 'maintenance' | 'remote' | 'advanced'; tabs: Tab[]; folds?: true }[] = [
   { label: 'server', tabs: ['status', 'accounts'] },
   { label: 'maintenance', tabs: ['update', 'backup'] },
   { label: 'remote', tabs: ['share'] },
   { label: 'advanced', tabs: ['env'], folds: true },
 ];
+
+/** The server window's groups in the window's words. */
+export function serverGroups(s: Strings): NavGroup<Tab>[] {
+  return SERVER_GROUPS.map((g) => ({
+    key: g.label,
+    label: s.control.navGroups[g.label],
+    folds: g.folds,
+    tabs: g.tabs.map((id) => ({ id, name: s.control.nav[id], icon: ICONS[id] })),
+  }));
+}
 
 /**
  * The control center's left column: a panel inset from the window's edge with the app's name and the
@@ -52,25 +77,29 @@ const NAV_GROUPS: { label: 'server' | 'maintenance' | 'remote' | 'advanced'; tab
  * the strip above the panel holds the window's traffic lights and moves the window. Up and down
  * arrows move between the tabs.
  */
-export function Sidebar(props: {
-  tab: Tab;
-  onTab: (tab: Tab) => void;
+export function Sidebar<T extends string>(props: {
+  /** The tabs in their groups; without them, the server window's. */
+  groups?: NavGroup<T>[];
+  tab: T;
+  onTab: (tab: T) => void;
   status: ReactNode;
-  badges: Partial<Record<Tab, NavBadge>>;
+  badges: Partial<Record<T, NavBadge>>;
   version: string;
   language: LangPref;
   onLanguage: (language: LangPref) => Promise<void>;
   data: string | null;
 }) {
-  const s = useStrings().control;
-  const items = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({});
+  const strings = useStrings();
+  const s = strings.control;
+  const groups = props.groups ?? (serverGroups(strings) as NavGroup<string>[] as NavGroup<T>[]);
+  const items = useRef<Partial<Record<T, HTMLButtonElement | null>>>({});
   const mac = isMac();
   const languageId = useId();
   const [changing, setChanging] = useState(false);
   const [unfolded, setUnfolded] = useState(false);
   const groupId = useId();
-  const shows = (group: (typeof NAV_GROUPS)[number]) => !group.folds || unfolded || group.tabs.includes(props.tab);
-  const shown = NAV_GROUPS.filter(shows).flatMap((g) => g.tabs);
+  const shows = (group: NavGroup<T>) => !group.folds || unfolded || group.tabs.some((t) => t.id === props.tab);
+  const shown = groups.filter(shows).flatMap((g) => g.tabs.map((t) => t.id));
 
   const chooseLanguage = async (language: LangPref) => {
     if (language === props.language) return;
@@ -82,7 +111,7 @@ export function Sidebar(props: {
     }
   };
 
-  const onKey = (e: KeyboardEvent, at: Tab) => {
+  const onKey = (e: KeyboardEvent, at: T) => {
     const step = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
     if (!step) return;
     e.preventDefault();
@@ -91,8 +120,7 @@ export function Sidebar(props: {
     items.current[next]?.focus();
   };
 
-  const item = (tab: Tab) => {
-    const Icon = ICONS[tab];
+  const item = ({ id: tab, name, icon: Icon }: NavItem<T>) => {
     const badge = props.badges[tab];
     const current = props.tab === tab;
     return (
@@ -112,7 +140,7 @@ export function Sidebar(props: {
         )}
       >
         <Icon className="size-4 shrink-0" aria-hidden />
-        <span className="min-w-0 flex-1 truncate">{s.nav[tab]}</span>
+        <span className="min-w-0 flex-1 truncate">{name}</span>
         {/* A space, so the name reads "Sharing On", not "SharingOn"; the flex row ignores it. */}
         {badge && ' '}
         {badge && (
@@ -139,25 +167,25 @@ export function Sidebar(props: {
             <div aria-live="polite">{props.status}</div>
           </div>
         </div>
-        {NAV_GROUPS.map((group) => (
-          <Fragment key={group.label}>
+        {groups.map((group) => (
+          <Fragment key={group.key}>
             {group.folds ? (
               <button
                 type="button"
                 aria-expanded={shows(group)}
-                aria-controls={`${groupId}-${group.label}`}
+                aria-controls={`${groupId}-${group.key}`}
                 onClick={() => setUnfolded((open) => !open)}
                 className="flex items-center gap-1 rounded-md px-2.5 pt-3.5 pb-1.5 text-left text-xs text-subtle outline-none hover:text-foreground focus-visible:focus-mark-inset"
               >
-                {s.navGroups[group.label]}
+                {group.label}
                 <ChevronDownIcon className={cn('size-3 transition-transform duration-200 ease-(--ease)', shows(group) && 'rotate-180')} aria-hidden />
               </button>
             ) : (
               <p role="presentation" className="px-2.5 pt-3.5 pb-1.5 text-xs text-subtle">
-                {s.navGroups[group.label]}
+                {group.label}
               </p>
             )}
-            <div id={`${groupId}-${group.label}`} className="contents">
+            <div id={`${groupId}-${group.key}`} className="contents">
               {shows(group) && group.tabs.map(item)}
             </div>
           </Fragment>

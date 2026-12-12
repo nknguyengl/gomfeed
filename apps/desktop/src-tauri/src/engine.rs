@@ -7,9 +7,10 @@ use serde::Serialize;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-/// The first engine whose CLI prints `--json` for status, doctor and profile status: 0.1.2, the last
-/// release before it, has none. The release workflow refuses to build the app for a lower version.
-pub const MIN_ENGINE: &str = "0.1.3";
+/// The first engine with every command the app runs: `profile add|remove`, `auth logout --revoke`,
+/// `login --revoke-previous --json` and the workspace name in `auth status --json` came in 0.1.10.
+/// The release workflow refuses to build the app for a lower version.
+pub const MIN_ENGINE: &str = "0.1.10";
 
 /// How the engine was installed. The install scripts are the only channel; the window reads it to tell
 /// "installed" from "not found".
@@ -139,7 +140,7 @@ pub fn install(
     slot: &process::Slot,
     on_line: impl FnMut(Stream, &str),
 ) -> Result<(), (InstallFailure, String)> {
-    let mut cmd = install_command(script_dir);
+    let mut cmd = script_command(script_dir, false);
     cmd.env("GOMFEED_VERSION", version);
     process::own_group(&mut cmd);
     let out = process::run(
@@ -174,15 +175,46 @@ pub fn install(
     Err((failure, tail))
 }
 
+/// How long removing the engine may take: its background service finishes the current job first.
+pub const UNINSTALL_TIMEOUT: Duration = Duration::from_secs(6 * 60);
+
+/// Removes the engine with the bundled script (`--uninstall`): the program, its background service and
+/// its PATH entry. The script never touches the agent's data. Returns the last lines on failure.
+pub fn uninstall(script_dir: &Path, on_line: impl FnMut(Stream, &str)) -> Result<(), String> {
+    let out = process::run(
+        script_command(script_dir, true),
+        UNINSTALL_TIMEOUT,
+        |_| {},
+        on_line,
+    )
+    .map_err(|e| e.to_string())?;
+    if out.code == Some(0) {
+        return Ok(());
+    }
+    if out.timed_out {
+        return Err(format!(
+            "the uninstall took longer than {} s",
+            UNINSTALL_TIMEOUT.as_secs()
+        ));
+    }
+    let log = format!("{}{}", out.stdout, out.stderr);
+    let mut tail: Vec<&str> = log.lines().rev().take(8).collect();
+    tail.reverse();
+    Err(tail.join("\n"))
+}
+
 #[cfg(unix)]
-fn install_command(script_dir: &Path) -> std::process::Command {
+fn script_command(script_dir: &Path, uninstall: bool) -> std::process::Command {
     let mut cmd = process::command("/bin/sh");
     cmd.arg(script_dir.join("install.sh"));
+    if uninstall {
+        cmd.arg("--uninstall");
+    }
     cmd
 }
 
 #[cfg(windows)]
-fn install_command(script_dir: &Path) -> std::process::Command {
+fn script_command(script_dir: &Path, uninstall: bool) -> std::process::Command {
     let system = std::env::var_os("SystemRoot")
         .map(PathBuf::from)
         .unwrap_or_else(|| "C:\\Windows".into());
@@ -201,6 +233,9 @@ fn install_command(script_dir: &Path) -> std::process::Command {
         "-File",
     ]);
     cmd.arg(script_dir.join("install.ps1"));
+    if uninstall {
+        cmd.arg("-Uninstall");
+    }
     cmd
 }
 
@@ -246,6 +281,26 @@ mod tests {
             verdict(Some((Source::Script, "")), "0.2.1"),
             Verdict::TooOld
         );
+    }
+
+    #[test]
+    fn the_uninstall_runs_the_bundled_script_with_its_flag() {
+        let dir = Path::new("/app/install");
+        let args = |uninstall| {
+            script_command(dir, uninstall)
+                .get_args()
+                .map(|a| a.to_string_lossy().into_owned())
+                .collect::<Vec<_>>()
+        };
+        let (script, flag) = if cfg!(windows) {
+            ("install.ps1", "-Uninstall")
+        } else {
+            ("install.sh", "--uninstall")
+        };
+        let removing = args(true);
+        assert!(removing.iter().any(|a| a.ends_with(script)));
+        assert_eq!(removing.last().map(String::as_str), Some(flag));
+        assert!(!args(false).iter().any(|a| a == flag));
     }
 
     #[test]

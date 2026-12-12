@@ -40,7 +40,7 @@ A computer without a screen is set up from the command line with a **Sign-up cod
 
 ## Check [#check]
 
-- The **Set up Gomfeed** window says Gomfeed is running in the background.
+- Once setup is done, the Gomfeed window moves to **Status** and shows **Running**.
 - The Gomfeed icon sits in the menu bar (Mac) or the system tray (Windows) and shows **Running**.
 - In **Agents** in Gomfeed, your computer is in the list.
 
@@ -53,9 +53,45 @@ Gomfeed runs in the background whenever the computer is on, even when you close 
 | **Pause** / **Resume** | Stop or restart reading and posting |
 | **Turn on posting comments** / **Turn off posting comments** | Allow or stop posting comments from this computer |
 | **Open Chrome to sign in to social networks** | Sign in again when an account was signed out |
-| **Open setup** | Show the **Set up Gomfeed** window again |
+| **Open the Gomfeed window** | Open the window that manages this computer (see below). Until setup is done, this item is **Open setup** |
 | **Open the error logs (for support)** | Open the folder to send to whoever helps you when something fails |
 | **Quit (Gomfeed keeps running in the background)** | Closes the icon only; Gomfeed keeps running |
+
+## Manage the computer in the app [#manage-in-the-app]
+
+Once setup is done, the Gomfeed window has four sections in its left sidebar. Everything below is done in the window, with no commands to type.
+
+| Section | What it does |
+| --- | --- |
+| **Status** | See whether the computer is reading posts, **Pause** or **Resume**, **Check again** to go over the whole computer, or **Open setup** |
+| **Chrome windows** | See which networks each Chrome window is signed in to; open, add or remove windows |
+| **Gomfeed account** | See which workspace the computer reads posts for, switch to another, or sign out |
+| **This computer** | Turn **Start at login** on or off, see the versions, open the error logs, remove Gomfeed |
+
+### Switch workspace [#change-space]
+
+1. Open **Gomfeed account**, press **Switch** on the **Switch workspace** row, then **Switch** again.
+2. Your browser opens Gomfeed. Sign in and approve the computer in the new workspace. The computer keeps the Gomfeed address it uses.
+
+The computer leaves the old workspace and is revoked there; the social accounts assigned to it in the old workspace are unassigned. The Chrome windows and social logins on the computer stay as they are. If you approve the old workspace again, the old computer is still revoked there, so assign its accounts to the computer again on the web. If the old workspace could not revoke the computer (no network, for example), the window says so, so you can revoke it under **Agents** in the old workspace.
+
+### Sign the computer out [#sign-out]
+
+In **Gomfeed account**, press **Sign out** and confirm. The computer stops reading posts and is revoked in Gomfeed. If Gomfeed cannot be reached at that moment, the window asks **Sign out without revoking?**: choose **Sign out anyway** and the computer signs out, but you need to revoke it later under **Agents** on the web.
+
+To use the computer again, go through setup again.
+
+### Add or remove Chrome windows [#chrome-windows]
+
+Each Chrome window keeps its own set of social logins. Add a window when you need to sign in to one more account of the same network.
+
+1. In **Chrome windows**, type an easy name in **Add a Chrome window**, using unaccented letters, digits and spaces (for example `Sales`), and press **Add**.
+2. Press **Open Chrome** on the new window's row and sign in to your social networks.
+3. In Gomfeed, assign accounts to that window (see below).
+
+Press **Remove** to drop a window. The accounts assigned to it are unassigned, while its Chrome data stays on the computer: add the same name again to use it. The computer always needs at least one Chrome window.
+
+Switching workspace, signing out, and adding or removing windows need a recent Gomfeed. If the window says your Gomfeed is too old, ask whoever runs it to update it.
 
 ## Add social accounts [#add-social-accounts]
 
@@ -91,10 +127,10 @@ The app installs only versions Gomfeed released. A changed file is refused, and 
 - The app shows **Google Chrome is needed**: click **Download Google Chrome**, install Chrome in its default place, then click **Try again**.
 - Windows will not open the app and offers no way to run it anyway: Smart App Control is on. [Install from the command line](/docs/command-line#install) instead. Turning Smart App Control off also works, but turning it back on means reinstalling Windows.
 - The icon shows **Social network sign-in needed**: choose **Open Chrome to sign in to social networks** and sign in again.
-- The icon shows **Sign in to Gomfeed needed**: choose **Open setup** and do the **Sign in to Gomfeed** step again.
+- The icon shows **Sign in to Gomfeed needed**: choose **Open setup** and do the **Sign in to Gomfeed** step again. This works even when the computer was revoked on the web.
 - On a Mac, the computer asks for an administrator's password while updating: the app cannot replace itself. Enter the password of an administrator account.
 - The app says it is not allowed to replace itself, or could not update: the app you have keeps running. Download the new version from [gomfeed.com/en/download](https://gomfeed.com/en/download/) and install it over the old one.
-- Still stuck: choose **Open the error logs (for support)** and send the files in it to whoever helps you.
+- Still stuck: choose **Open the error logs (for support)** on the icon, or **Open the error logs** in **This computer**, and send the files in it to whoever helps you.
 
 ## Stop using a computer [#stop-using-a-computer]
 
@@ -103,7 +139,14 @@ The app installs only versions Gomfeed released. A changed file is refused, and 
 
 If the computer still has jobs in progress, or comments with an unknown result, settle them first under **Comments with unclear result** in **Outreach**.
 
-Removing the app from the computer does not stop the part that runs in the background. To remove everything, see [Remove Gomfeed from a computer](/docs/command-line#uninstall).
+### Remove Gomfeed from the computer [#uninstall]
+
+1. Open the Gomfeed window, go to **This computer**, and press **Remove Gomfeed**.
+2. To also delete the social logins and records on the computer, tick **Also delete the social media logins and all records on this computer**. Leave it unticked and the next install needs no new social sign-in.
+3. Press **Remove**. The computer is revoked in Gomfeed and the background part is removed.
+4. Last, remove the app: on a Mac, drag Gomfeed from Finder to the Trash; on Windows, open **Settings** > **Apps** and uninstall Gomfeed.
+
+Removing only the app, without the steps above, leaves the background part running. You can also [remove it from the command line](/docs/command-line#uninstall).
 
 The same **Advanced** menu has **Reset connection key**, which changes the key the computer uses to connect to Gomfeed. The computer uses the new key on its next connection.
 

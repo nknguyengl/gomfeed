@@ -166,7 +166,7 @@ describe('gomfeed CLI', () => {
     // Not logged in is an answer, not an error.
     const none = freshCli('status', '--json');
     expect(none.status, none.stderr).toBe(0);
-    expect(AgentStatusJson.parse(JSON.parse(none.stdout))).toEqual({ loggedIn: false, version: AGENT_VERSION });
+    expect(AgentStatusJson.parse(JSON.parse(none.stdout))).toEqual({ loggedIn: false, version: AGENT_VERSION, dataDir: fresh, localDir: fresh });
     expect(AuthStatusJson.parse(JSON.parse(freshCli('auth', 'status', '--json').stdout))).toEqual({ loggedIn: false });
     // Errors keep the stderr CODE contract under --json.
     expect(freshCli('profile', 'status', '--json')).toMatchObject({ status: 2, stderr: expect.stringMatching(/^NEED_SETUP: config not found/) });
@@ -195,9 +195,12 @@ describe('gomfeed CLI', () => {
       pid: null,
       writes: false,
       dataDir: dir,
+      localDir: dir,
       logsDir: join(dir, 'logs'),
       profiles: [{ name: PROFILE, chromeProfile: false }],
       pending: 0,
+      // Read from the service manager where there is one; this test does not set one up.
+      ...(process.platform === 'darwin' || process.platform === 'win32' ? { autostart: expect.stringMatching(/^(on|off|not set up)$/) } : {}),
     });
     const auth = AuthStatusJson.parse(JSON.parse((await cli('auth', 'status', '--json')).stdout));
     expect(auth).toMatchObject({ loggedIn: true, agentId: IDS.agent, profiles: [PROFILE], credentialsError: null });

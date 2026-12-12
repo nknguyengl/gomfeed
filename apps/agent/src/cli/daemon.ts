@@ -37,14 +37,32 @@ export function daemonRunning(paths: AgentPaths, env?: ServiceEnv): boolean {
 }
 
 /**
- * `auth logout`: removes the service (it would fail without a login) after the agent finished its job.
- * Only a service set up for this data dir: on Windows one with GOMFEED_AGENT_HOME set never is.
+ * After the config changed: restarts the background service when it runs (it lets the job in hand finish
+ * first), so the agent reads the new config. An agent started by hand is only told about.
  */
-export async function stopForLogout(paths: AgentPaths, env?: ServiceEnv): Promise<void> {
+export async function restartIfRunning(paths: AgentPaths, say: (line: string) => void, env?: ServiceEnv): Promise<void> {
+  if (ownService(paths, env) && daemonStatus(paths.dataDir, env).state === 'running') {
+    requireLogin(paths);
+    say(await runDaemonAction('restart', { dataDir: paths.dataDir, spec: serviceSpec(paths) }, env, { ...drainOptions(paths), progress: say }));
+    return;
+  }
+  if (lockHolder(paths.lockFile) !== null) say('the running agent still uses the previous profiles: restart it to use the new ones');
+}
+
+/**
+ * Whether the service of this user is set up for this data dir. The service manager knows it by a fixed
+ * name only, so another data dir (a test, a second agent) must never stop or restart it: on Windows one
+ * with GOMFEED_AGENT_HOME set never is, on macOS its plist sits in this HOME or this data dir.
+ */
+function ownService(paths: AgentPaths, env?: ServiceEnv): boolean {
   const platform = env?.platform ?? process.platform;
   const vars = env?.env ?? process.env;
-  const ours = hasService(platform) && !(platform === 'win32' && vars.GOMFEED_AGENT_HOME?.trim()) && daemonStatus(paths.dataDir, env).autostart !== 'not set up';
-  if (ours) {
+  return hasService(platform) && !(platform === 'win32' && vars.GOMFEED_AGENT_HOME?.trim()) && daemonStatus(paths.dataDir, env).autostart !== 'not set up';
+}
+
+/** `auth logout`: removes the service (it would fail without a login) after the agent finished its job. */
+export async function stopForLogout(paths: AgentPaths, env?: ServiceEnv): Promise<void> {
+  if (ownService(paths, env)) {
     await daemonAction('remove', paths, env);
     return;
   }

@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
+  AgentIdentityResponse,
   AgentSummary,
   CliAuthorizationCreated,
   EnrollmentCreated,
@@ -207,6 +208,65 @@ export class AgentRegistry {
     await notify(tx, { type: 'agent.status', workspaceId, agentId, status: 'revoked' });
     await signal(tx, { kind: 'agent', workspaceId, agentId, status: 'revoked' }, this.logger);
     return true;
+  }
+
+  /** The calling agent's workspace and owner, by name, for the desktop app. */
+  async identity(agentId: string): Promise<AgentIdentityResponse> {
+    const tx = this.tenant.tx;
+    const workspaceId = this.tenant.workspaceId;
+    // better-auth's organization and user tables have no RLS: both lookups are by id.
+    const result = await tx.execute<{ workspace_name: string; owner_name: string | null }>(sql`
+      select o.name as workspace_name, u.name as owner_name
+      from agents a
+      join organization o on o.id = a.workspace_id
+      left join "user" u on u.id = a.owner_user_id
+      where a.id = ${agentId} and a.workspace_id = ${workspaceId}`);
+    const row = result.rows[0];
+    if (!row) throw new HubHttpError(401, 'NEED_LOGIN', 'Agent credential required');
+    return AgentIdentityResponse.parse({ agentId, workspaceId, workspaceName: row.workspace_name, ownerName: row.owner_name || null });
+  }
+
+  /**
+   * Replace the calling agent's Chrome profiles with `names`. A dropped profile loses its account
+   * assignments (the foreign key clears them) and its open jobs; the agent keeps its id. Returns
+   * the new list by name.
+   */
+  async setProfiles(agentId: string, names: readonly string[]): Promise<string[]> {
+    if (new Set(names.map((n) => n.toLowerCase())).size !== names.length) {
+      throw new HubHttpError(400, 'BAD_INPUT', 'Each profile name may be given only once (case is ignored)');
+    }
+    const tx = this.tenant.tx;
+    const workspaceId = this.tenant.workspaceId;
+    // The agent first, the order assignments take (agent, accounts, jobs): no deadlock between them.
+    const [agent] = await tx
+      .select({ id: agents.id })
+      .from(agents)
+      .where(and(eq(agents.id, agentId), isNull(agents.revokedAt)))
+      .for('update');
+    if (!agent) throw new HubHttpError(401, 'NEED_LOGIN', 'Agent credential required');
+    const current = (await tx.select({ name: agentProfiles.name }).from(agentProfiles).where(eq(agentProfiles.agentId, agentId))).map((p) => p.name);
+    const removed = current.filter((name) => !names.includes(name));
+    const added = names.filter((name) => !current.includes(name));
+    if (removed.length) {
+      // Accounts on these profiles are unassigned by the foreign key, before the jobs are stopped.
+      await tx.delete(agentProfiles).where(and(eq(agentProfiles.agentId, agentId), inArray(agentProfiles.name, removed)));
+      await this.jobs.cancelOpen({ agentId, profiles: removed });
+    }
+    if (added.length) await tx.insert(agentProfiles).values(added.map((name) => ({ workspaceId, agentId, name })));
+    if (removed.length || added.length) {
+      await recordAudit(tx, { workspaceId, actor: { type: 'agent', id: agentId }, action: 'agent.profiles_changed', target: agentId, metadata: { added, removed } });
+      // The web app refetches the agent, its jobs and the accounts on this event; the status is unchanged.
+      const [row] = await tx.select({ online: agents.online }).from(agents).where(eq(agents.id, agentId));
+      await notify(tx, { type: 'agent.status', workspaceId, agentId, status: row?.online ? 'online' : 'offline' });
+    }
+    return [...names].sort((a, b) => a.localeCompare(b));
+  }
+
+  /** The calling agent leaves its workspace: revoked like an admin would, by itself. */
+  async leave(agentId: string): Promise<void> {
+    if (!(await this.revoke(agentId, { type: 'agent', id: agentId }, 'left'))) {
+      throw new HubHttpError(401, 'NEED_LOGIN', 'Agent credential required');
+    }
   }
 
   /**

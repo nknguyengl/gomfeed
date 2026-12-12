@@ -161,7 +161,7 @@ pub fn fit_window(handle: &AppHandle, role: Role) {
 }
 
 /// The wanted size and minimum, each no larger than the screen less its margin.
-fn fitted(
+pub(crate) fn fitted(
     wanted: (f64, f64),
     min: (f64, f64),
     screen: Option<(f64, f64)>,

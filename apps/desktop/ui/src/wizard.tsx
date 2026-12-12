@@ -1,4 +1,4 @@
-import { ArrowLeftIcon, CheckIcon, MinusIcon } from 'lucide-react';
+import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, MinusIcon } from 'lucide-react';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -33,8 +33,22 @@ const FOLD_MS = 250;
 /** done: finished, folded to one line. ok: the last row once Gomfeed runs (open, but checked). */
 type RowState = 'todo' | 'open' | 'done' | 'skipped' | 'ok';
 
-/** The agent's setup. `onBack` is set on the computer that runs Gomfeed, where it opens from the server's window. */
-export function Wizard({ bridge, onBack }: { bridge: Bridge; onBack?: () => void }) {
+/**
+ * The agent's setup. `onBack` goes back to the window it was opened from: the server's, or a member's
+ * settings. `onDone`, once Gomfeed runs, moves a member on to the settings of this computer. `overlay`
+ * says the page sits under a see-through title bar (by default, when it opened from the server's window).
+ */
+export function Wizard({
+  bridge,
+  onBack,
+  onDone,
+  overlay = isMac() && onBack !== undefined,
+}: {
+  bridge: Bridge;
+  onBack?: () => void;
+  onDone?: () => void;
+  overlay?: boolean;
+}) {
   const [state, setState] = useState<WizardState | null>(null);
   // The address a member types; it starts as the one the agent used last.
   const [address, setAddress] = useState<string | null>(null);
@@ -297,7 +311,7 @@ export function Wizard({ bridge, onBack }: { bridge: Bridge; onBack?: () => void
         subline={subline}
         loading={!state && !shownError}
         version={state?.appVersion ?? null}
-        overlay={isMac() && onBack !== undefined}
+        overlay={overlay}
         notice={onBack === undefined && <AppUpdateLine update={appUpdate} />}
       >
           {step === 'moveToApplications' ? (
@@ -339,13 +353,24 @@ export function Wizard({ bridge, onBack }: { bridge: Bridge; onBack?: () => void
               })}
             </ol>
           )}
-          {onBack && (
+          {onBack ? (
             <div className="mt-4 flex">
               <Button variant="outline" disabled={busy !== null && busy !== 'checking'} onClick={onBack}>
                 <ArrowLeftIcon aria-hidden />
                 {s.app.back}
               </Button>
             </div>
+          ) : (
+            onDone &&
+            allDone &&
+            !confirmWrites && (
+              <div className="mt-4 flex">
+                <Button variant="outline" disabled={busy !== null && busy !== 'checking'} onClick={onDone}>
+                  {s.member.toControls}
+                  <ArrowRightIcon aria-hidden />
+                </Button>
+              </div>
+            )
           )}
       </Frame>
       </AppVersionContext.Provider>

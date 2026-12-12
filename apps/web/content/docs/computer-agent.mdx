@@ -40,7 +40,7 @@ Máy không có màn hình thì cài bằng dòng lệnh với một **Mã đăn
 
 ## Kiểm tra [#check]
 
-- Cửa sổ **Cài đặt Gomfeed** báo Gomfeed đang chạy nền.
+- Các bước cài đặt xong, cửa sổ Gomfeed chuyển sang mục **Trạng thái** và báo **Đang chạy**.
 - Biểu tượng Gomfeed nằm trên thanh menu (Mac) hoặc khay hệ thống (Windows) và báo **Đang chạy**.
 - Trong mục **Agent** trên Gomfeed, máy của bạn hiện trong danh sách.
 
@@ -53,9 +53,45 @@ Gomfeed chạy nền mỗi khi bật máy, kể cả khi bạn đóng cửa sổ
 | **Tạm dừng** / **Tiếp tục** | Ngưng hoặc chạy lại việc đọc và đăng |
 | **Bật đăng bình luận** / **Tắt đăng bình luận** | Cho phép hoặc ngưng đăng bình luận từ máy này |
 | **Mở Chrome để đăng nhập mạng xã hội** | Đăng nhập lại khi một tài khoản bị đăng xuất |
-| **Mở các bước cài đặt** | Xem lại cửa sổ **Cài đặt Gomfeed** |
+| **Mở cửa sổ Gomfeed** | Mở cửa sổ quản lý máy (xem bên dưới). Khi máy chưa cài xong, mục này là **Mở các bước cài đặt** |
 | **Mở thư mục nhật ký lỗi (cho người hỗ trợ)** | Mở thư mục để gửi cho người hỗ trợ khi có lỗi |
 | **Thoát (Gomfeed vẫn chạy nền)** | Chỉ đóng biểu tượng; Gomfeed vẫn chạy nền |
+
+## Quản lý máy trong ứng dụng [#manage-in-the-app]
+
+Khi đã cài xong, cửa sổ Gomfeed có bốn mục ở thanh bên trái. Mọi việc dưới đây làm được ngay trong cửa sổ, không cần gõ lệnh.
+
+| Mục | Việc làm |
+| --- | --- |
+| **Trạng thái** | Xem máy có đang đọc bài không, **Tạm dừng** hoặc **Tiếp tục**, bấm **Kiểm tra lại** để soát cả máy, hoặc **Mở các bước cài đặt** |
+| **Cửa sổ Chrome** | Xem mỗi cửa sổ Chrome đang đăng nhập mạng nào, mở, thêm hoặc xóa cửa sổ |
+| **Tài khoản Gomfeed** | Xem máy đang đọc bài cho không gian làm việc nào, đổi sang không gian khác, hoặc đăng xuất |
+| **Máy này** | Bật hoặc tắt **Tự chạy khi bật máy**, xem phiên bản, mở thư mục nhật ký lỗi, gỡ Gomfeed |
+
+### Đổi không gian làm việc [#change-space]
+
+1. Mở mục **Tài khoản Gomfeed**, bấm **Đổi** ở dòng **Đổi không gian làm việc**, rồi bấm **Đổi** lần nữa.
+2. Trình duyệt mở trang Gomfeed. Đăng nhập và duyệt máy ở không gian làm việc mới. Máy vẫn dùng địa chỉ Gomfeed đang dùng.
+
+Máy rời không gian cũ và được thu hồi ở đó; các tài khoản mạng xã hội đã gán cho máy ở không gian cũ được gỡ ra. Các cửa sổ Chrome và đăng nhập mạng xã hội trên máy giữ nguyên. Nếu bạn duyệt lại đúng không gian cũ, máy cũ vẫn bị thu hồi ở đó, nên cần gán lại tài khoản cho máy trên web. Nếu không gian cũ chưa thu hồi được máy (ví dụ mất mạng), cửa sổ báo lại để bạn vào mục **Agent** ở không gian cũ mà thu hồi.
+
+### Đăng xuất máy [#sign-out]
+
+Ở mục **Tài khoản Gomfeed**, bấm **Đăng xuất** rồi xác nhận. Máy ngừng đọc bài và được thu hồi trên Gomfeed. Nếu lúc đó không kết nối được tới Gomfeed, cửa sổ hỏi **Đăng xuất mà không thu hồi?**: chọn **Vẫn đăng xuất** thì máy vẫn đăng xuất, nhưng bạn cần vào mục **Agent** trên web để thu hồi sau.
+
+Muốn dùng lại máy, làm lại các bước cài đặt.
+
+### Thêm hoặc xóa cửa sổ Chrome [#chrome-windows]
+
+Mỗi cửa sổ Chrome giữ một bộ đăng nhập mạng xã hội riêng. Thêm cửa sổ khi bạn cần đăng nhập thêm một tài khoản của cùng mạng xã hội.
+
+1. Ở mục **Cửa sổ Chrome**, nhập một tên dễ nhớ, viết không dấu (ví dụ `Ban hang`), vào ô **Thêm cửa sổ Chrome** rồi bấm **Thêm**.
+2. Bấm **Mở Chrome** ở dòng của cửa sổ mới và đăng nhập mạng xã hội.
+3. Trên Gomfeed, gán tài khoản vào cửa sổ đó (xem phần dưới).
+
+Bấm **Xóa** để bỏ một cửa sổ. Các tài khoản đã gán cho nó được gỡ ra, còn dữ liệu Chrome của nó vẫn ở trên máy: thêm lại đúng tên đó là dùng lại được. Máy luôn cần ít nhất một cửa sổ Chrome.
+
+Đổi không gian làm việc, đăng xuất, thêm hoặc xóa cửa sổ cần Gomfeed bản mới. Nếu cửa sổ báo Gomfeed là bản cũ, nhờ người quản trị Gomfeed cập nhật.
 
 ## Thêm tài khoản mạng xã hội [#add-social-accounts]
 
@@ -91,10 +127,10 @@ Muốn dừng, chọn **Tắt đăng bình luận** ở cùng chỗ. Việc tắ
 - Ứng dụng hiện **Cần Google Chrome**: bấm **Tải Google Chrome**, cài Chrome ở chỗ mặc định, rồi bấm **Thử lại**.
 - Windows không cho mở ứng dụng và không có nút chạy tiếp: máy đang bật Smart App Control. Hãy [cài bằng dòng lệnh](/docs/command-line#install). Tắt Smart App Control cũng được, nhưng muốn bật lại phải cài lại Windows.
 - Biểu tượng báo **Cần đăng nhập mạng xã hội**: chọn **Mở Chrome để đăng nhập mạng xã hội** và đăng nhập lại.
-- Biểu tượng báo **Cần đăng nhập Gomfeed**: chọn **Mở các bước cài đặt** và làm lại bước **Đăng nhập Gomfeed**.
+- Biểu tượng báo **Cần đăng nhập Gomfeed**: chọn **Mở các bước cài đặt** và làm lại bước **Đăng nhập Gomfeed**. Cách này dùng được cả khi máy đã bị thu hồi trên web.
 - Trên Mac, máy hỏi mật khẩu quản trị khi cập nhật: ứng dụng không tự thay được chính nó. Nhập mật khẩu của tài khoản quản trị máy.
 - Ứng dụng báo không được phép tự thay chính nó, hoặc chưa cập nhật được: ứng dụng đang dùng vẫn chạy bình thường. Tải bản mới trên [gomfeed.com/download](https://gomfeed.com/download/) rồi cài đè lên.
-- Vẫn chưa được: chọn **Mở thư mục nhật ký lỗi (cho người hỗ trợ)** và gửi các file trong đó cho người hỗ trợ bạn.
+- Vẫn chưa được: chọn **Mở thư mục nhật ký lỗi (cho người hỗ trợ)** trên biểu tượng, hoặc **Mở thư mục nhật ký lỗi** ở mục **Máy này**, rồi gửi các file trong đó cho người hỗ trợ bạn.
 
 ## Ngừng dùng một máy [#stop-using-a-computer]
 
@@ -103,7 +139,14 @@ Muốn dừng, chọn **Tắt đăng bình luận** ở cùng chỗ. Việc tắ
 
 Nếu máy còn làm dở việc, hoặc còn bình luận chưa rõ đã đăng hay chưa, hãy xử lý ở mục **Bình luận chưa rõ đã đăng** trong **Tiếp cận** trước.
 
-Gỡ ứng dụng khỏi máy không dừng phần chạy nền. Để gỡ hết, xem [Gỡ Gomfeed khỏi máy](/docs/command-line#uninstall).
+### Gỡ Gomfeed khỏi máy [#uninstall]
+
+1. Mở cửa sổ Gomfeed, vào mục **Máy này**, bấm **Gỡ Gomfeed**.
+2. Muốn xóa luôn các đăng nhập mạng xã hội và ghi chép trên máy, đánh dấu ô **Xóa cả đăng nhập mạng xã hội và mọi ghi chép trên máy này**. Không đánh dấu thì lần cài sau không phải đăng nhập lại mạng xã hội.
+3. Bấm **Gỡ**. Máy được thu hồi trên Gomfeed và phần chạy nền bị gỡ.
+4. Cuối cùng bỏ ứng dụng: trên Mac, kéo Gomfeed từ Finder vào Thùng rác; trên Windows, mở **Cài đặt** > **Ứng dụng** rồi gỡ Gomfeed.
+
+Chỉ bỏ ứng dụng mà không làm các bước trên thì phần chạy nền vẫn chạy. Cũng có thể [gỡ bằng dòng lệnh](/docs/command-line#uninstall).
 
 Cũng trong menu **Nâng cao**, **Cấp lại mã kết nối** đổi mã máy dùng để kết nối với Gomfeed. Máy dùng mã mới ở lần kết nối tới.
 

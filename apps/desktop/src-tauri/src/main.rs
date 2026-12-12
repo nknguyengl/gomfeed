@@ -11,6 +11,7 @@ mod cli;
 mod engine;
 mod host;
 mod i18n;
+mod member;
 mod prefs;
 mod process;
 mod server;
@@ -73,6 +74,17 @@ fn main() {
             wizard::finish,
             wizard::answer_writes,
             wizard::open_link,
+            member::member_state,
+            member::switch_workspace,
+            member::set_paused,
+            member::fit_member_window,
+            member::sign_out,
+            member::add_profile,
+            member::remove_profile,
+            member::open_profile_named,
+            member::set_autostart,
+            member::uninstall,
+            member::show_app_removal,
             host::app_state,
             host::choose_role,
             host::server_state,

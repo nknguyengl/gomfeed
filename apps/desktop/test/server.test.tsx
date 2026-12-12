@@ -187,6 +187,7 @@ function fakeBridge(window: Partial<WindowState>, states: ServerState[], over: P
     serverPrefs: vi.fn(async () => PREFS),
     saveServerPrefs: vi.fn(async (prefs: ServerPrefs) => prefs),
     wizardState: vi.fn(async () => WIZARD),
+    fitMemberWindow: vi.fn(async () => {}),
     openLink: vi.fn(async () => true),
     onServerProgress: on('server-progress'),
     onServerChanged: on('server-changed'),

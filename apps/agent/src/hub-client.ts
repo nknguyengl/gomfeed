@@ -3,6 +3,7 @@
 import { z } from 'zod';
 import {
   AGENT_PROTOCOL_PATH,
+  AgentIdentityResponse,
   CliExchangeResponse,
   EnrollResponse,
   ErrorBody,
@@ -11,6 +12,7 @@ import {
   PollResponse,
   PresignResponse,
   RotateResponse,
+  SetProfilesResponse,
   WhoamiResponse,
   type AgentHello,
   type CliExchangeRequest,
@@ -65,6 +67,12 @@ export interface HubClient {
   cliExchange(req: CliExchangeRequest): Promise<CliExchangeResponse>;
   /** Checks the credentials without side effects: no lease, no presence update. */
   whoami(signal?: AbortSignal): Promise<WhoamiResponse>;
+  /** The workspace and owner by name. 404 on a hub older than the desktop app's account page. */
+  identity(signal?: AbortSignal): Promise<AgentIdentityResponse>;
+  /** Replaces the agent's Chrome profiles on the hub; returns the new list by name. 404 on an older hub. */
+  setProfiles(profiles: string[], signal?: AbortSignal): Promise<SetProfilesResponse>;
+  /** The agent revokes itself; 401 when it already was. 404 on an older hub. */
+  leave(signal?: AbortSignal): Promise<void>;
   poll(hello: AgentHello, signal?: AbortSignal): Promise<RawPollResponse>;
   start(jobId: string, leaseToken: string, signal?: AbortSignal): Promise<LeaseResponse>;
   heartbeat(jobId: string, leaseToken: string, signal?: AbortSignal): Promise<LeaseResponse>;
@@ -160,6 +168,15 @@ export function createHubClient(opts: HubClientOptions): HubClient {
     },
     async whoami(signal) {
       return parse(WhoamiResponse, await send('/whoami', { method: 'GET', auth: true, signal }), 'whoami');
+    },
+    async identity(signal) {
+      return parse(AgentIdentityResponse, await send('/identity', { method: 'GET', auth: true, signal }), 'identity');
+    },
+    async setProfiles(profiles, signal) {
+      return parse(SetProfilesResponse, await send('/profiles', { method: 'PUT', body: { profiles }, auth: true, signal }), 'profiles');
+    },
+    async leave(signal) {
+      await send('/leave', { method: 'POST', body: {}, auth: true, signal, ignoreBody: true });
     },
     async poll(hello, signal) {
       const wait = Math.min(hello.waitMs, POLL_MAX_WAIT_MS);

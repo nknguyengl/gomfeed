@@ -41,7 +41,7 @@ Lệnh đi qua 4 bước. Terminal in tên từng bước bằng tiếng Anh:
 3. `3/4 checks`, kiểm tra: lệnh chạy `gomfeed doctor`. Nếu có dòng `FAIL`, lệnh dừng ở đây và chưa chạy gì. Sửa lỗi rồi chạy lại `gomfeed setup`.
 4. `4/4 daemon`, chạy nền: Gomfeed bắt đầu chạy nền và tự chạy mỗi khi bạn đăng nhập máy.
 
-Máy đã đăng nhập rồi thì bỏ qua bước 1. Thêm `--force` để đăng nhập lại; máy cũ vẫn nằm trong mục **Agent** tới khi bạn **Thu hồi** nó.
+Máy đã đăng nhập rồi thì bỏ qua bước 1. Thêm `--force` để đăng nhập lại; máy giữ các hồ sơ Chrome đang có, trừ khi bạn ghi `--profile`. Máy cũ vẫn nằm trong mục **Agent** tới khi bạn **Thu hồi** nó, hoặc thêm `--revoke-previous` để thu hồi luôn (xem [Đổi không gian làm việc](#change-space)).
 
 ## Máy không có màn hình [#no-browser]
 
@@ -64,11 +64,14 @@ Gomfeed dùng hồ sơ Chrome riêng, không đụng tới hồ sơ Chrome của
 2. Đăng nhập các mạng bạn cần: Facebook, Instagram, Threads, X, Reddit, TikTok. Lần đầu, mạng xã hội có thể hỏi mã xác minh.
 3. Để cửa sổ mở, chạy `gomfeed doctor` để xem hồ sơ đã đăng nhập những mạng nào.
 
-Muốn máy giữ nhiều tài khoản trên cùng một mạng, hãy cho máy nhiều hồ sơ ngay khi thiết lập, mỗi hồ sơ một `--profile`. Máy đã đăng nhập thì thêm `--force`. Sau đó mở từng hồ sơ bằng `gomfeed profile open <tên>`.
+Muốn máy giữ nhiều tài khoản trên cùng một mạng, hãy cho máy thêm hồ sơ, rồi mở hồ sơ mới để đăng nhập:
 
 ```sh
-gomfeed setup --url https://gomfeed.example.com --profile Default --profile Sales
+gomfeed profile add Sales
+gomfeed profile open Sales
 ```
+
+`gomfeed profile remove Sales` bỏ hồ sơ đó: các tài khoản đã gán cho nó trên Gomfeed được gỡ ra, còn thư mục Chrome của nó vẫn trên máy. Máy luôn giữ ít nhất một hồ sơ, tối đa 20 hồ sơ. Cũng có thể cho máy nhiều hồ sơ ngay khi thiết lập, mỗi hồ sơ một `--profile`.
 
 ## Kiểm tra [#check]
 
@@ -114,15 +117,26 @@ powershell -ExecutionPolicy Bypass -File install.ps1 -Uninstall
 
 Lệnh gỡ dừng phần chạy nền (sau việc đang dở), xóa chương trình và lệnh `gomfeed`. Đăng nhập, nhật ký và hồ sơ Chrome được giữ lại, và lệnh in ra nơi lưu. Muốn xóa hết, hãy tự xóa các thư mục đó (xem [Nơi Gomfeed lưu file](#where-files-are)).
 
-Cuối cùng, trong Gomfeed, mở mục **Agent** và **Thu hồi** máy này để gỡ các tài khoản đã gán cho nó.
+Trước khi gỡ, chạy `gomfeed auth logout --revoke` để thu hồi máy trên Gomfeed và gỡ các tài khoản đã gán cho nó. Nếu đã gỡ rồi, mở mục **Agent** trên Gomfeed và **Thu hồi** máy này.
+
+Máy có ứng dụng Gomfeed thì gỡ ngay trong ứng dụng được: xem [Gỡ Gomfeed khỏi máy](/docs/computer-agent#uninstall).
+
+## Đổi không gian làm việc [#change-space]
+
+```sh
+gomfeed login --force --revoke-previous
+```
+
+Máy đăng nhập vào không gian làm việc bạn chọn trên trình duyệt, ở địa chỉ Gomfeed đang dùng (trừ khi bạn ghi `--url`), giữ nguyên các hồ sơ Chrome, rồi thu hồi máy ở không gian cũ. Lệnh in ra máy cũ đã được thu hồi hay chưa; nếu chưa, vào mục **Agent** ở không gian cũ mà thu hồi. Phần chạy nền cần chạy lại sau khi đổi: `gomfeed daemon restart`.
 
 ## Các lệnh [#commands]
 
 | Lệnh | Việc làm |
 | --- | --- |
 | `gomfeed setup` | Đăng nhập, mở Chrome, kiểm tra, chạy nền |
-| `gomfeed login`, `gomfeed auth status`, `gomfeed auth logout` | Đăng nhập, xem hoặc gỡ đăng nhập của máy |
+| `gomfeed login`, `gomfeed auth status`, `gomfeed auth logout` | Đăng nhập, xem hoặc gỡ đăng nhập của máy. `auth logout --revoke` thu hồi máy trên Gomfeed trước khi gỡ đăng nhập |
 | `gomfeed profile open <tên>`, `gomfeed profile status` | Mở Chrome của một hồ sơ, xem hồ sơ đã đăng nhập mạng nào |
+| `gomfeed profile add <tên>`, `gomfeed profile remove <tên>` | Thêm hoặc bỏ một hồ sơ Chrome của máy |
 | `gomfeed doctor` | Kiểm tra kết nối, đăng nhập, Chrome và bản cài |
 | `gomfeed status` | Đăng nhập và trạng thái của máy |
 | `gomfeed update` | Cài bản mới nhất ngay |

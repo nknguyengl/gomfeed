@@ -638,11 +638,20 @@ export class AgentJobsService {
   /**
    * Stop work that has not reached the platform: queued and leased jobs are cancelled, started
    * ones are asked to stop (`cancel` on the next heartbeat) and left to the lease rules. One
-   * statement, for the same reason as `reroute`.
+   * statement, for the same reason as `reroute`. With `profiles`, only the agent's jobs on those.
    */
-  async cancelOpen(filter: { agentId: string } | { socialAccountId: string }): Promise<void> {
-    const owner = 'agentId' in filter ? eq(agentJobs.agentId, filter.agentId) : eq(agentJobs.socialAccountId, filter.socialAccountId);
-    const error = 'agentId' in filter ? stopError('AGENT_OFFLINE', 'The agent was revoked') : stopError('NOT_FOUND', 'The social account was deleted');
+  async cancelOpen(filter: { agentId: string; profiles?: readonly string[] } | { socialAccountId: string }): Promise<void> {
+    if ('agentId' in filter && filter.profiles?.length === 0) return;
+    const owner =
+      'agentId' in filter
+        ? and(eq(agentJobs.agentId, filter.agentId), filter.profiles ? inArray(agentJobs.profile, [...filter.profiles]) : undefined)
+        : eq(agentJobs.socialAccountId, filter.socialAccountId);
+    const error =
+      'socialAccountId' in filter
+        ? stopError('NOT_FOUND', 'The social account was deleted')
+        : filter.profiles
+          ? stopError('NOT_FOUND', 'The profile was removed from the computer')
+          : stopError('AGENT_OFFLINE', 'The agent was revoked');
     const stopped = await this.tenant.tx
       .update(agentJobs)
       .set(stopOpen(error))

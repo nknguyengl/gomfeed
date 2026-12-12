@@ -24,7 +24,8 @@
     "serverWindow": "Open the status window",
     "serverQuit": "Quit (Gomfeed on this computer stops too)",
     "shareLost": "sharing on the internet stopped",
-    "appUpdate": "Update Gomfeed to {version}"
+    "appUpdate": "Update Gomfeed to {version}",
+    "memberWindow": "Open the Gomfeed window"
   },
   "menu": {
     "close": "Close Gomfeed"
@@ -241,7 +242,9 @@
     "appUpdateNoAccess": "The app is not allowed to replace itself on this computer. Download the new version from gomfeed.com and install it over the one in use.",
     "appUpdateCheck": "Could not read which app version is the newest. Try again later.",
     "appUpdateNone": "There is no newer app to install. Check for updates again.",
-    "appUpdateFailed": "The app could not be updated. The app in use still works. You can download the new version from gomfeed.com and install it over this one."
+    "appUpdateFailed": "The app could not be updated. The app in use still works. You can download the new version from gomfeed.com and install it over this one.",
+    "uninstallFailed": "Gomfeed could not be removed. Copy the details and send them to whoever helps you.",
+    "hubTooOld": "The Gomfeed you use is too old for this. Ask whoever runs it to update it."
   },
   "actions": {
     "retry": "Try again",
@@ -852,5 +855,131 @@
     "lineAction": "Update",
     "lineDownloading": "Downloading Gomfeed {version}…",
     "lineInstalling": "Installing Gomfeed {version}. The app opens again by itself."
+  },
+  "member": {
+    "nav": {
+      "status": "Status",
+      "account": "Gomfeed account",
+      "profiles": "Chrome windows",
+      "machine": "This computer"
+    },
+    "navGroups": {
+      "agent": "Reading social media",
+      "settings": "Settings"
+    },
+    "head": {
+      "status": {
+        "title": "Status",
+        "body": "This computer reads social media for your Gomfeed, even while this window is closed."
+      },
+      "account": {
+        "title": "Gomfeed account",
+        "body": "The workspace this computer reads posts for, and how to move it to another."
+      },
+      "profiles": {
+        "title": "Chrome windows",
+        "body": "Each separate Chrome window keeps one set of social media accounts. Add a window to sign in to more accounts."
+      },
+      "machine": {
+        "title": "This computer",
+        "body": "Starting at login, versions, and removing Gomfeed from this computer."
+      }
+    },
+    "openSetup": "Open setup",
+    "toControls": "See this computer's settings",
+    "status": {
+      "lines": {
+        "running": "This computer is reading posts for Gomfeed.",
+        "paused": "This computer is paused and reads nothing. Click Resume to start again.",
+        "needNetworkLogin": "A Chrome window is not signed in to any social media. Go to Chrome windows, open it and sign in.",
+        "needGomfeedLogin": "This computer must log in to Gomfeed again. Click Open setup.",
+        "needsUpdate": "The background part is out of date. Click Open setup to update it.",
+        "notInstalled": "The background part is not installed. Click Open setup.",
+        "unknown": "Gomfeed could not read this computer's state. Click Check again."
+      },
+      "check": "Check again"
+    },
+    "account": {
+      "workspace": "Workspace",
+      "noName": "Could not read the workspace's name",
+      "address": "Gomfeed address",
+      "owner": "Approved by",
+      "unknown": "Unknown",
+      "notLoggedIn": "This computer is not logged in to Gomfeed.",
+      "switch": "Switch workspace",
+      "switchHelp": "Log in to another workspace. The Chrome windows and their social media logins stay.",
+      "switchTitle": "Switch workspace?",
+      "switchBody": "Your browser opens Gomfeed for you to log in to the new workspace.",
+      "switchPoints": [
+        "This computer leaves the current workspace.",
+        "The social media accounts assigned to this computer there are unassigned.",
+        "The social media logins in Chrome stay."
+      ],
+      "switchAction": "Switch",
+      "switchWaiting": "Your browser opened Gomfeed. Log in to the new workspace, then click Allow.",
+      "switched": "Moved to {name}.",
+      "switchedNew": "Moved to the new workspace.",
+      "sameWorkspace": "You picked the workspace you left. The old computer was revoked there, so assign the social accounts to this computer again on the web.",
+      "kept": "The old computer was not revoked in {name}. Revoke it on the Agents page on the web.",
+      "keptUnnamed": "The old computer was not revoked in the previous workspace. Revoke it on the Agents page on the web.",
+      "restartFailed": "Gomfeed could not start again. Go to Status and click Resume.",
+      "signOut": "Sign this computer out",
+      "signOutHelp": "This computer stops reading and is revoked in Gomfeed. Log in again from setup.",
+      "signOutTitle": "Sign this computer out?",
+      "signOutBody": "This computer stops reading posts and is revoked in Gomfeed. The Chrome windows and their social media logins stay.",
+      "signOutAction": "Sign out",
+      "forceTitle": "Sign out without revoking?",
+      "forceBody": "If you sign out anyway, this computer stays listed on the web: revoke it later on the Agents page.",
+      "forceAction": "Sign out anyway"
+    },
+    "profiles": {
+      "title": "Chrome windows",
+      "windowOpen": "Open",
+      "noNetworks": "Not signed in to any social media.",
+      "closed": "The window is closed. Open it to see the accounts signed in.",
+      "neverOpened": "Never opened. Open it to sign in to social media.",
+      "open": "Open Chrome",
+      "remove": "Remove",
+      "lastHint": "The computer needs at least one Chrome window.",
+      "add": "Add a Chrome window",
+      "addHelp": "Give it a name you will recognise, such as Sales. Then click Open Chrome to sign in.",
+      "addPlaceholder": "Window name",
+      "addAction": "Add",
+      "invalid": "Start with a letter or digit, and use only unaccented letters, digits, spaces and _ . -, up to 64 characters.",
+      "exists": "There is already a Chrome window with this name.",
+      "added": "Added {name}.",
+      "removeTitle": "Remove the {name} window?",
+      "removeBody": "The social media accounts assigned to this window in Gomfeed are unassigned. Its Chrome data, logins included, stays on the computer: add the same name again to use it.",
+      "removeAction": "Remove",
+      "tooMany": "A computer has at most 20 Chrome windows. Remove one first."
+    },
+    "machine": {
+      "autostart": "Start at login",
+      "autostartBody": "Gomfeed runs in the background and reads posts whenever you turn the computer on.",
+      "autostartUnset": "Start Gomfeed once from Status, then set it here.",
+      "versions": "Versions",
+      "appVersion": "App",
+      "engineVersion": "Background part",
+      "none": "Not installed",
+      "danger": "Remove Gomfeed from this computer",
+      "dangerBody": "Removes the background part and revokes this computer in Gomfeed. You then remove the app yourself.",
+      "uninstall": "Remove Gomfeed",
+      "uninstallTitle": "Remove Gomfeed from this computer?",
+      "uninstallBody": "This computer stops reading posts, is revoked in Gomfeed, and its background part is removed.",
+      "deleteData": "Also delete the social media logins and all records on this computer",
+      "deleteDataHelp": "Leave it unticked so a later install does not need the social media logins again.",
+      "uninstallAction": "Remove",
+      "uninstalling": "Removing Gomfeed…",
+      "doneTitle": "The background part is removed",
+      "doneMac": "The Gomfeed app is left: in Finder, drag Gomfeed to the Trash.",
+      "doneWindows": "The Gomfeed app is left: open Settings, choose Apps, then uninstall Gomfeed.",
+      "showMac": "Open Finder",
+      "showWindows": "Open installed apps",
+      "revoked": "This computer is revoked in Gomfeed.",
+      "notRevoked": "Gomfeed could not revoke this computer. Revoke it on the Agents page on the web.",
+      "dataDeleted": "The social media logins and all records on this computer are deleted.",
+      "dataKept": "The social media logins and records stay on this computer.",
+      "dataLeft": "Some data on this computer could not be deleted. Close every Gomfeed Chrome window, then delete the folders listed under details yourself."
+    }
   }
 }

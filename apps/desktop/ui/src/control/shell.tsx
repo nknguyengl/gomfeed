@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { Toaster } from '@/components/ui/sonner';
 import type { LangPref } from '../lib/bridge';
 import { isMac } from '../lib/platform';
-import { Sidebar, type NavBadge, type Tab } from './sidebar';
+import { type NavBadge, type NavGroup, Sidebar } from './sidebar';
 
 /** Where a tab's body puts what it shows outside its scrolling part: head actions, a save bar. */
 interface Slots {
@@ -48,14 +48,16 @@ export function PageHead(props: { title: string; body: string; actions?: ReactNo
 }
 
 /**
- * The server role's window: the sidebar of tabs at the left; at the right the tab's head, its body
- * scrolling under it, and the save bar of unsaved changes at the foot.
+ * The window of a set-up computer, server or member: the sidebar of tabs at the left; at the right the
+ * tab's head, its body scrolling under it, and the save bar of unsaved changes at the foot.
  */
-export function ControlShell(props: {
-  tab: Tab;
-  onTab: (tab: Tab) => void;
+export function ControlShell<T extends string>(props: {
+  /** The tabs in their groups; without them, the server window's. */
+  groups?: NavGroup<T>[];
+  tab: T;
+  onTab: (tab: T) => void;
   status: ReactNode;
-  badges: Partial<Record<Tab, NavBadge>>;
+  badges: Partial<Record<T, NavBadge>>;
   version: string;
   language: LangPref;
   onLanguage: (language: LangPref) => Promise<void>;
@@ -70,6 +72,7 @@ export function ControlShell(props: {
       {/* One row the window's height: the toasts stay out of the grid, or they would take a second. */}
       <div className="grid h-svh grid-cols-[256px_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] overflow-hidden bg-background">
       <Sidebar
+        groups={props.groups}
         tab={props.tab}
         onTab={props.onTab}
         status={props.status}

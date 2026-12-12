@@ -7,9 +7,9 @@ import { AppVersionContext, toastError } from './lib/error-report';
 import { guessLang, STRINGS, StringsContext } from './lib/i18n';
 import { ServerView } from './server';
 import { ErrorPanel, Frame } from './steps';
-import { Wizard } from './wizard';
+import { MemberView } from './member';
 
-/** The window: the role question on a new computer, then the member wizard or the server's state. */
+/** The window: the role question on a new computer, then the member's steps and settings or the server's state. */
 export function Root({ bridge }: { bridge: Bridge }) {
   const [state, setState] = useState<WindowState | null>(null);
 
@@ -45,7 +45,9 @@ export function Root({ bridge }: { bridge: Bridge }) {
   }
   switch (state.screen) {
     case 'member':
-      return <Wizard bridge={bridge} />;
+      return (
+        <MemberView bridge={bridge} lang={state.lang} language={state.language} onLanguage={changeLanguage} version={state.appVersion} />
+      );
     case 'server':
       return (
         <ServerView

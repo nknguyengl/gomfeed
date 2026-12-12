@@ -60,6 +60,15 @@ pub fn wants_wizard(state: TrayState) -> bool {
     )
 }
 
+/// The window item's label: the setup steps until Gomfeed is set up here, then the window of its settings.
+fn window_key(state: TrayState) -> &'static str {
+    if wants_wizard(state) || state == TrayState::Unknown {
+        "tray.openWizard"
+    } else {
+        "tray.memberWindow"
+    }
+}
+
 fn build_menu(handle: &AppHandle, app: &App, snap: Option<&Snapshot>) -> tauri::Result<Menu<Wry>> {
     let t = |k: &str| app.t(k);
     let tray_state = snap.map_or(TrayState::Unknown, |s| s.tray);
@@ -137,7 +146,7 @@ fn build_menu(handle: &AppHandle, app: &App, snap: Option<&Snapshot>) -> tauri::
     menu.append(&MenuItem::with_id(
         handle,
         "wizard",
-        t("tray.openWizard"),
+        t(window_key(tray_state)),
         true,
         None::<&str>,
     )?)?;
@@ -424,6 +433,16 @@ mod tests {
         assert!(!wants_wizard(TrayState::NeedNetworkLogin));
     }
 
+    #[test]
+    fn the_window_item_opens_the_settings_once_set_up() {
+        assert_eq!(window_key(TrayState::NotInstalled), "tray.openWizard");
+        assert_eq!(window_key(TrayState::NeedGomfeedLogin), "tray.openWizard");
+        assert_eq!(window_key(TrayState::Unknown), "tray.openWizard");
+        assert_eq!(window_key(TrayState::Running), "tray.memberWindow");
+        assert_eq!(window_key(TrayState::Paused), "tray.memberWindow");
+        assert_eq!(window_key(TrayState::NeedNetworkLogin), "tray.memberWindow");
+    }
+
     fn status(logged_in: bool, writes: bool) -> AgentStatus {
         crate::cli::parse_json(&format!(
             r#"{{"loggedIn":{logged_in},"version":"0.2.0","writes":{writes}}}"#
@@ -450,7 +469,12 @@ mod tests {
         use crate::i18n::{Lang, Strings};
         for lang in Lang::ALL {
             let s = Strings::of(lang);
-            for key in ["tray.writesOn", "tray.writesOff", "tray.appUpdate"] {
+            for key in [
+                "tray.writesOn",
+                "tray.writesOff",
+                "tray.appUpdate",
+                "tray.memberWindow",
+            ] {
                 assert_ne!(s.get(key), key);
             }
         }

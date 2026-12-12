@@ -34,12 +34,80 @@ pub struct AgentStatus {
     pub writes: bool,
     #[serde(default)]
     pub data_dir: Option<String>,
+    /// The Chrome profiles and the update area: the data dir except on Windows.
+    #[serde(default)]
+    pub local_dir: Option<String>,
     #[serde(default)]
     pub logs_dir: Option<String>,
     #[serde(default)]
     pub profiles: Vec<ProfileState>,
     #[serde(default)]
     pub pending: Option<i64>,
+    /// Whether the background agent starts at login; None from engines that do not say.
+    #[serde(default)]
+    pub autostart: Option<Autostart>,
+}
+
+#[derive(Debug, Clone, Copy, Deserialize, Serialize, PartialEq, Eq)]
+pub enum Autostart {
+    #[serde(rename = "on")]
+    On,
+    #[serde(rename = "off")]
+    Off,
+    /// The background agent was never started, so there is nothing to start at login yet.
+    #[serde(rename = "not set up")]
+    NotSetUp,
+}
+
+/// `gomfeed auth status --json`: the login, with the workspace's name when the hub could say it.
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct AuthStatus {
+    pub logged_in: bool,
+    #[serde(default)]
+    pub agent_id: Option<String>,
+    #[serde(default)]
+    pub workspace_id: Option<String>,
+    #[serde(default)]
+    pub url: Option<String>,
+    #[serde(default)]
+    pub workspace_name: Option<String>,
+    #[serde(default)]
+    pub owner_name: Option<String>,
+}
+
+/// What became of the agent this computer had before a login to another workspace.
+#[derive(Debug, Clone, Copy, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum PreviousOutcome {
+    Revoked,
+    AlreadyGone,
+    /// It could not be revoked and stays listed until someone revokes it on the web.
+    Kept,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct PreviousAgent {
+    pub agent_id: Option<String>,
+    pub outcome: PreviousOutcome,
+    pub reason: Option<String>,
+}
+
+/// `gomfeed login --json`: the last line of stdout, after the approval page lines.
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct LoginResult {
+    pub agent_id: String,
+    pub workspace_id: String,
+    pub profiles: Vec<String>,
+    pub previous: Option<PreviousAgent>,
+}
+
+/// `gomfeed profile add|remove <name> --json`.
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
+pub struct ProfileList {
+    pub profiles: Vec<String>,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
@@ -258,6 +326,49 @@ impl Cli {
         self.json(&["profile", "status", profile, "--json"], QUICK, &[0])
     }
 
+    /// Every profile's window, as `profile status --json` reads them.
+    pub fn profiles_status(&self) -> Result<ProfileStatus, CliError> {
+        self.json(&["profile", "status", "--json"], QUICK, &[0])
+    }
+
+    /// `gomfeed auth status --json`; asks the hub for the workspace's name, briefly.
+    pub fn auth_status(&self) -> Result<AuthStatus, CliError> {
+        self.json(&["auth", "status", "--json"], QUICK, &[0])
+    }
+
+    /// Adds a profile here and on the hub; a running agent restarts to use it.
+    pub fn profile_add(&self, name: &str) -> Result<ProfileList, CliError> {
+        self.json(&["profile", "add", name, "--json"], DAEMON, &[0])
+    }
+
+    /// Removes a profile here and on the hub; its Chrome folder stays.
+    pub fn profile_remove(&self, name: &str) -> Result<ProfileList, CliError> {
+        self.json(&["profile", "remove", name, "--json"], DAEMON, &[0])
+    }
+
+    /// `gomfeed auth logout`; `revoke` revokes this computer on the hub first, and keeps the login
+    /// when that fails.
+    pub fn logout(&self, revoke: bool) -> Result<(), CliError> {
+        let mut args = vec!["auth", "logout"];
+        if revoke {
+            args.push("--revoke");
+        }
+        self.run(&args, DAEMON, &[0], false, |_, _| {}).map(|_| ())
+    }
+
+    /// `gomfeed daemon autostart enable|disable`: whether the background agent starts at login.
+    pub fn autostart(&self, on: bool) -> Result<(), CliError> {
+        let word = if on { "enable" } else { "disable" };
+        self.run(
+            &["daemon", "autostart", word],
+            DAEMON,
+            &[0],
+            false,
+            |_, _| {},
+        )
+        .map(|_| ())
+    }
+
     pub fn profile_open(&self, profile: &str) -> Result<(), CliError> {
         self.run(&["profile", "open", profile], QUICK, &[0], false, |_, _| {})
             .map(|_| ())
@@ -267,6 +378,7 @@ impl Cli {
         let word = match action {
             DaemonAction::Start => "start",
             DaemonAction::Stop => "stop",
+            DaemonAction::Restart => "restart",
         };
         self.run(&["daemon", word], DAEMON, &[0], false, |_, _| {})
             .map(|_| ())
@@ -288,33 +400,57 @@ impl Cli {
         url: Option<&str>,
         web_url: Option<&str>,
         force: bool,
-        mut on_url: impl FnMut(&str),
+        on_url: impl FnMut(&str),
     ) -> Result<(), CliError> {
-        let mut args = vec!["login"];
-        if let Some(url) = url {
-            args.extend(["--url", url]);
-        }
-        if let Some(web_url) = web_url {
-            args.extend(["--web-url", web_url]);
-        }
-        if force {
-            args.push("--force");
-        }
-        self.run(&args, LOGIN, &[0], true, |stream, line| {
+        self.run_login(&login_args(url, web_url, force, false), on_url)
+            .map(|_| ())
+    }
+
+    /// A new login replacing this one, to whichever workspace the member approves in the browser; the
+    /// agent revokes the one it replaces. Said in the result, as the previous login's fate.
+    pub fn switch_login(&self, on_url: impl FnMut(&str)) -> Result<LoginResult, CliError> {
+        let stdout = self.run_login(&login_args(None, None, true, true), on_url)?;
+        parse_json(&stdout)
+    }
+
+    fn run_login(&self, args: &[&str], mut on_url: impl FnMut(&str)) -> Result<String, CliError> {
+        self.run(args, LOGIN, &[0], true, |stream, line| {
             if stream == Stream::Out
                 && let Some(url) = approval_url(line)
             {
                 on_url(url);
             }
         })
-        .map(|_| ())
     }
+}
+
+fn login_args<'a>(
+    url: Option<&'a str>,
+    web_url: Option<&'a str>,
+    force: bool,
+    switch: bool,
+) -> Vec<&'a str> {
+    let mut args = vec!["login"];
+    if let Some(url) = url {
+        args.extend(["--url", url]);
+    }
+    if let Some(web_url) = web_url {
+        args.extend(["--web-url", web_url]);
+    }
+    if force {
+        args.push("--force");
+    }
+    if switch {
+        args.extend(["--revoke-previous", "--json"]);
+    }
+    args
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DaemonAction {
     Start,
     Stop,
+    Restart,
 }
 
 /// An `http://` address on this computer: the host is exactly `127.0.0.1` or `localhost`, so
@@ -390,6 +526,77 @@ mod tests {
         assert_eq!(
             parse_json::<ProfileStatus>("not json").unwrap_err().code,
             "BAD_OUTPUT"
+        );
+    }
+
+    #[test]
+    fn parses_what_the_member_controls_read() {
+        let status: AgentStatus = parse_json(
+            r#"{"loggedIn":true,"version":"0.1.10","dataDir":"/d","localDir":"/l","profiles":[],"autostart":"not set up"}"#,
+        )
+        .unwrap();
+        assert_eq!(status.autostart, Some(Autostart::NotSetUp));
+        assert_eq!(status.local_dir.as_deref(), Some("/l"));
+        let older: AgentStatus = parse_json(r#"{"loggedIn":true,"version":"0.1.9"}"#).unwrap();
+        assert_eq!(older.autostart, None);
+        let out: AgentStatus =
+            parse_json(r#"{"loggedIn":false,"version":"0.1.10","dataDir":"/d","localDir":"/d"}"#)
+                .unwrap();
+        assert_eq!(out.data_dir.as_deref(), Some("/d"));
+
+        let named: AuthStatus = parse_json(
+            r#"{"loggedIn":true,"agentId":"a","workspaceId":"w","url":"https://g.example","profiles":["Default"],"credentialsError":null,"workspaceName":"Shop","ownerName":"Lan"}"#,
+        )
+        .unwrap();
+        assert_eq!(named.workspace_name.as_deref(), Some("Shop"));
+        let unnamed: AuthStatus = parse_json(
+            r#"{"loggedIn":true,"agentId":"a","workspaceId":"w","url":"https://g.example","profiles":[],"credentialsError":null,"workspaceName":null,"ownerName":null}"#,
+        )
+        .unwrap();
+        assert_eq!(unnamed.workspace_name, None);
+        let old: AuthStatus = parse_json(
+            r#"{"loggedIn":true,"agentId":"a","workspaceId":"w","url":"u","profiles":[],"credentialsError":null}"#,
+        )
+        .unwrap();
+        assert_eq!(old.owner_name, None);
+        assert!(
+            !parse_json::<AuthStatus>(r#"{"loggedIn":false}"#)
+                .unwrap()
+                .logged_in
+        );
+
+        for (word, outcome) in [
+            ("revoked", PreviousOutcome::Revoked),
+            ("alreadyGone", PreviousOutcome::AlreadyGone),
+            ("kept", PreviousOutcome::Kept),
+        ] {
+            let line = format!(
+                r#"{{"agentId":"b","workspaceId":"w2","profiles":["Default","Sales"],"previous":{{"agentId":"a","outcome":"{word}","reason":null}}}}"#
+            );
+            let login: LoginResult =
+                parse_json(&format!("https://g.example/cli/authorize?port=1\n{line}\n")).unwrap();
+            assert_eq!(login.previous.unwrap().outcome, outcome);
+            assert_eq!(login.profiles, ["Default", "Sales"]);
+        }
+        let first: LoginResult = parse_json(
+            r#"{"agentId":"b","workspaceId":"w","profiles":["Default"],"previous":null}"#,
+        )
+        .unwrap();
+        assert_eq!(first.previous, None);
+        let list: ProfileList = parse_json(r#"{"profiles":["Default","Sales"]}"#).unwrap();
+        assert_eq!(list.profiles.len(), 2);
+    }
+
+    #[test]
+    fn a_switch_replaces_the_login_and_revokes_the_old_one() {
+        assert_eq!(login_args(None, None, false, false), ["login"]);
+        assert_eq!(
+            login_args(Some("https://g.example"), None, true, false),
+            ["login", "--url", "https://g.example", "--force"]
+        );
+        assert_eq!(
+            login_args(None, None, true, true),
+            ["login", "--force", "--revoke-previous", "--json"]
         );
     }
 

@@ -25,6 +25,7 @@ export const KNOWN_AUDIT_ACTIONS = [
   'agent.enrollment_created',
   'agent.cli_authorized',
   'agent.enrolled',
+  'agent.profiles_changed',
   'agent.secret_issued',
   'agent.secret_rotated',
   'agent.rotation_requested',
