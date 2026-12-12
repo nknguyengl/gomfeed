@@ -148,12 +148,13 @@ describe('findChrome', () => {
 });
 
 describe('chromeArgs and profileDir', () => {
-  it('opens the debugging port on loopback, lets Chrome pick it, and never flags automation', () => {
+  it('opens the debugging port on loopback, lets Chrome pick it, and never flags automation (navigator.webdriver stays false)', () => {
     const args = chromeArgs('/data/browsers/Work 1');
     expect(args).toContain('--user-data-dir=/data/browsers/Work 1');
     expect(args).toContain('--remote-debugging-port=0');
     expect(args).toContain('--remote-debugging-address=127.0.0.1');
     expect(args.some((a) => a.includes('enable-automation') || a.includes('headless'))).toBe(false);
+    expect(args).toContain('--disable-blink-features=AutomationControlled');
     expect(args.at(-1)).toBe('about:blank');
   });
 

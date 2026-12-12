@@ -55,14 +55,17 @@ export function profileDir(browsersDir: string, profile: string, platform: NodeJ
 }
 
 /**
- * Chrome's command line. The debugging port is picked by Chrome (`0`) and listens on loopback only;
- * `--enable-automation` is never added, so the window and the pages look like an ordinary Chrome.
+ * Chrome's command line. The debugging port is picked by Chrome (`0`) and listens on loopback only.
+ * `--enable-automation` is never added, and since an open debugging port alone makes Chrome set
+ * `navigator.webdriver` (sites such as X then refuse to sign in), the AutomationControlled feature is
+ * turned off, so the window and the pages look like an ordinary Chrome.
  */
 export function chromeArgs(userDataDir: string, startUrl = 'about:blank'): string[] {
   return [
     `--user-data-dir=${userDataDir}`,
     '--remote-debugging-port=0',
     '--remote-debugging-address=127.0.0.1',
+    '--disable-blink-features=AutomationControlled',
     '--no-first-run',
     '--no-default-browser-check',
     startUrl,
