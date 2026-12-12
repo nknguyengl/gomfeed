@@ -477,8 +477,11 @@ fn safe_to_delete(dir: &Path, home: &Path) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(unix)]
     use crate::cli::parse_json;
 
+    // Only the unix test builds an AgentStatus; on Windows it would be dead code.
+    #[cfg(unix)]
     fn status(data: Option<&str>, local: Option<&str>) -> AgentStatus {
         let mut s: AgentStatus = parse_json(r#"{"loggedIn":true,"version":"0.1.10"}"#).unwrap();
         s.data_dir = data.map(str::to_string);

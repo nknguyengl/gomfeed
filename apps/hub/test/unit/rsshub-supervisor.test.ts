@@ -33,8 +33,10 @@ describe('rsshub supervisor', () => {
     expect(after).not.toBe(before);
   });
 
-  it('a hung read times out, and the worker is replaced', async () => {
-    supervisor = createRsshubSupervisor({ workerPath: FAKE_WORKER, timeoutMs: 200 });
+  // The timeout also covers forking the worker, which can take most of a second on a slow
+  // Windows runner, so only the read that never answers may reach it.
+  it('a hung read times out, and the worker is replaced', { timeout: 15_000 }, async () => {
+    supervisor = createRsshubSupervisor({ workerPath: FAKE_WORKER, timeoutMs: 3_000 });
     const before = pidOf(await supervisor.fetch('/a', 5));
     await expect(supervisor.fetch('/hang', 5)).rejects.toMatchObject({ code: 'TIMEOUT' });
     expect(pidOf(await supervisor.fetch('/a', 5))).not.toBe(before);
