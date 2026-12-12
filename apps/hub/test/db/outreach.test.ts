@@ -76,7 +76,11 @@ async function enrollAgent(ws: Workspace): Promise<TestAgent> {
   return agent;
 }
 
-/** A facebook account on the agent's profile; `aged`: created a month ago, so past its ramp-up. */
+/**
+ * A facebook account on the agent's profile. `aged`: created on a fixed date well before every
+ * clock a test sets, so it is past its ramp-up whatever the real date is. A date relative to the
+ * real clock would fall inside the ramp-up of a fixed test clock once enough real days pass.
+ */
 async function createAccount(ws: Workspace, agent: TestAgent, options: { aged?: boolean } = {}): Promise<string> {
   const res = await call(ws, 'POST', '/accounts', {
     platform: 'facebook',
@@ -85,7 +89,7 @@ async function createAccount(ws: Workspace, agent: TestAgent, options: { aged?: 
   });
   if (res.status !== 201) throw new Error(`create account → ${res.status}: ${await res.text()}`);
   const { id } = (await res.json()) as { id: string };
-  if (options.aged) await su.query(`update social_accounts set created_at = now() - interval '30 days' where id = $1`, [id]);
+  if (options.aged) await su.query(`update social_accounts set created_at = '2026-10-01T00:00:00Z' where id = $1`, [id]);
   return id;
 }
 

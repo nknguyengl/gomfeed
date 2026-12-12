@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, sep } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
@@ -10,7 +10,8 @@ const ROOT = join(process.cwd(), 'content/docs');
 function walk(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name);
-    return entry.isDirectory() ? walk(path) : [relative(ROOT, path)];
+    // Links in the guides use `/`, so a Windows path is compared in the same form.
+    return entry.isDirectory() ? walk(path) : [relative(ROOT, path).split(sep).join('/')];
   });
 }
 
