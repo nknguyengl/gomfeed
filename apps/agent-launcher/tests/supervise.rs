@@ -525,6 +525,8 @@ fn stop_request_is_forwarded_and_the_launcher_exits_zero() {
 fn binary_in_install(env: &Env, cargo_path: &str, name: &str) -> Command {
     let file = format!("{name}{}", std::env::consts::EXE_SUFFIX);
     let target = env.s.join(file);
+    // A new file each time: macOS may kill a signed binary rewritten in place after it has run.
+    let _ = fs::remove_file(&target);
     fs::copy(cargo_path, &target).unwrap();
     let mut cmd = Command::new(target);
     cmd.env("GOMFEED_AGENT_HOME", &env.base).env(
