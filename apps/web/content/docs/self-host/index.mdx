@@ -1,0 +1,66 @@
+---
+title: Tự chạy máy chủ
+description: Chạy máy chủ Gomfeed của riêng bạn bằng Docker Compose, trên một máy chủ Linux có HTTPS.
+---
+
+Phần này dành cho người tự chạy máy chủ Gomfeed bằng Docker Compose. Bạn sẽ cài, bật HTTPS, cấu hình, sao lưu và nâng cấp máy chủ của mình.
+
+## Dành cho ai [#who-this-is-for]
+
+- Người quen dùng dòng lệnh, Docker và một máy chủ Linux.
+- Nhóm muốn mọi thành viên dùng chung một địa chỉ, ví dụ `https://gomfeed.example.com`.
+
+Gomfeed không có dịch vụ dùng chung. Bạn tự chạy máy chủ, với nhà cung cấp AI và tài khoản của chính bạn.
+
+## Ứng dụng máy tính hay Docker [#desktop-or-docker]
+
+| Cách chạy | Hợp với |
+|---|---|
+| [Ứng dụng Gomfeed](/docs/desktop) | Một người hoặc một nhóm nhỏ, chạy trên một máy Mac hoặc Windows. Không cần dòng lệnh. |
+| Docker Compose (phần này) | Một máy chủ Linux luôn bật, có tên miền và HTTPS. |
+
+Đã chạy bằng Docker và muốn chuyển sang ứng dụng: xem [Chuyển từ Docker sang ứng dụng](/docs/desktop/move-from-docker).
+
+## Cần chuẩn bị [#what-you-need]
+
+- Một máy Linux có Docker Engine và plugin compose. Khi bật mọi phần, máy chủ dùng khoảng 1,4 GB bộ nhớ.
+- Một tên miền trỏ về máy chủ, hoặc một Cloudflare Tunnel.
+- Một nhà cung cấp AI: một địa chỉ tương thích OpenAI, Anthropic, hoặc Ollama.
+- Một bản sao mã nguồn: `git clone https://github.com/nknguyengl/gomfeed.git`.
+
+Thành viên vẫn cài [ứng dụng Gomfeed trên máy tính của mình](/docs/computer-agent) để đọc nhóm riêng tư, TikTok và đăng bình luận.
+
+## Trách nhiệm tuân thủ [#compliance]
+
+Gomfeed thu thập bài viết, tên và bình luận của người thật. **Người chạy máy chủ chịu toàn bộ trách nhiệm về cách dùng**, nhất là:
+
+- Tuân thủ luật bảo vệ dữ liệu cá nhân nơi bạn hoạt động và nơi người viết bài sinh sống. Ví dụ Luật Bảo vệ dữ liệu cá nhân của Việt Nam (số 91/2025/QH15) và GDPR của EU.
+- Tuân thủ điều khoản của từng nền tảng bạn đọc hoặc đăng bài, và nội quy của từng nhóm.
+- Tự công bố chính sách quyền riêng tư và điều khoản sử dụng cho thành viên và cho người có dữ liệu bạn xử lý.
+
+Phần mềm không kèm chính sách quyền riêng tư hay điều khoản sử dụng. Không gì ở đây là tư vấn pháp lý. Xem mục 7 và 8 của [giấy phép](https://github.com/nknguyengl/gomfeed/blob/main/LICENSE).
+
+## Các phần ghép với nhau ra sao [#how-it-fits-together]
+
+- **hub**: máy chủ, trên Postgres. Giữ dữ liệu, chạy lịch đọc, gọi AI.
+- **web**: ứng dụng web, gồm trang làm việc, hướng dẫn ở `/docs` và trang quản trị ở `/admin`.
+- **caddy**: đứng trước hub và web, cấp HTTPS trên một địa chỉ.
+- **backup**: sao lưu cơ sở dữ liệu mỗi ngày.
+- **Ứng dụng trên máy thành viên**: tự mở kết nối tới máy chủ, nên chạy được sau NAT.
+
+Cách bên trong hoạt động: xem [Kiến trúc](/docs/developers/architecture).
+
+## Các trang trong phần này [#pages]
+
+1. [Cài nhanh](/docs/self-host/quick-start)
+2. [HTTPS](/docs/self-host/https)
+3. [Chạy trên máy chủ](/docs/self-host/server)
+4. [Cài đặt chung](/docs/self-host/settings)
+5. [Gửi thư](/docs/self-host/mail)
+6. [Đăng nhập bằng Google và Facebook](/docs/self-host/social-sign-in)
+7. [AI](/docs/self-host/ai)
+8. [Ngành và nguồn chung](/docs/self-host/industries-and-sources)
+9. [Trang quản trị](/docs/self-host/admin)
+10. [Sao lưu và khôi phục](/docs/self-host/backups)
+11. [Nâng cấp](/docs/self-host/upgrades)
+12. [Cập nhật ứng dụng thành viên](/docs/self-host/agent-updates)

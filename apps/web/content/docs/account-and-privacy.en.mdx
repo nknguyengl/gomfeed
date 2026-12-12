@@ -3,9 +3,19 @@ title: Account, members and privacy
 description: Invite members, set roles, change the language and theme, and delete a workspace.
 ---
 
-## Invite members
+This page is for owners and admins who manage members, and for everyone who wants to know how Gomfeed keeps their data.
 
-Go to **Settings** › **Members**, enter an email, pick a role and press **Invite**. The invitee gets an invitation email. Gomfeed also creates an invite link: press **Copy link** and send it to the invitee. Invitations expire; the date shows in the **Expires** column.
+## Invite members [#invite-members]
+
+1. Go to **Settings** › **Members**.
+2. Under **Invite a member**, enter an email, pick a **Role** and press **Invite**.
+3. Press **Copy link** and send the invite link to the invitee, over Zalo or any other channel.
+
+If your Gomfeed sends email, the invitee also gets an invitation email. The invite link always works, even without email.
+
+An invitation works for 7 days. The date shows in the **Expires** column under **Pending invitations**. To take it back, press **Cancel invitation**.
+
+## Roles [#roles]
 
 | Role | What it can do |
 | --- | --- |
@@ -14,27 +24,44 @@ Go to **Settings** › **Members**, enter an email, pick a role and press **Invi
 | **Operator** | Handle leads: edit, approve, skip |
 | **Viewer** | See sources, posts and leads, but cannot approve leads |
 
-## Language and theme
+Change someone's role right in the member list. Press **Remove** to take them out of the workspace; they lose access at once.
+
+## Check [#check]
+
+- The new invitation is listed under **Pending invitations**.
+- Once the invitee opens the link and signs in or creates an account, they show in the member list.
+
+## Language and theme [#language-and-theme]
 
 Press your name at the bottom of the sidebar:
 
-- **Appearance**: Auto, Light or Dark.
+- **Appearance**: system, light or dark.
 - **Language**: Tiếng Việt or English. These guides follow it too.
 
-## Audit log
+## Audit log [#audit-log]
 
 **Operations** › **Audit log** records who did what: approving or skipping leads, changing settings, adding members.
 
-## Delete a workspace
+## Delete a workspace [#delete-everything]
 
-Only an owner can. Go to **Settings**, press **Delete workspace…**, type the workspace name and your password, then press **Delete for good**.
+Only an owner can.
 
-Every member loses access at once. Collection schedules, bots and the computers running Gomfeed stop. The data is kept for a while (the screen shows how long), then deleted for good. To restore it within that time, contact the system administrator.
+1. Go to **Settings** and press **Delete workspace…**.
+2. Type the workspace name and your password.
+3. Press **Delete for good**.
+
+Every member loses access at once. Collection schedules, bots and the computers running Gomfeed stop. The data is kept for a while (the screen shows how long), then deleted for good. To restore it within that time, contact the system administrator, usually whoever set up Gomfeed.
 
 There is no self-service account deletion yet. To delete an account, ask the system administrator.
 
-## Your data
+## Your data [#your-data]
 
 - Social media login sessions stay on your computer, in the Chrome the Gomfeed app uses. Gomfeed never takes your social media passwords.
 - Gomfeed only reads posts in public places or places your account can already see.
 - The posts read, the leads and the drafts are stored on the server where Gomfeed is installed. The system administrator decides where that server runs and which AI service reads the posts.
+
+## Troubleshooting [#troubleshooting]
+
+- The invitee got no email: your Gomfeed may not send email yet. Press **Copy link** and send them the link.
+- The invite link says it expired: cancel the old invitation and invite again.
+- No **Members** page: only owners and admins manage members.

@@ -1,0 +1,105 @@
+---
+title: Back up and restore
+description: For anyone who runs Gomfeed on their computer, to keep copies of the data, restore one when needed and delete the data for good.
+---
+
+The **Backups** tab keeps copies of Gomfeed's data: collected posts, leads, drafts and the activity history. The top of the tab shows the **Last backup**, the **Next backup** and how many are **Kept**.
+
+## Kinds of backups [#backup-kinds]
+
+| Kind | When it is taken | Deleted automatically? |
+|---|---|---|
+| **Automatic** | On the schedule under **Automatic backup** | Yes, past the number under **Keep** |
+| **Before update** | By the app, before every update or restore | No |
+| **Manual** | When you click **Back up now** | No |
+
+All of them are in the `backups/` folder of the [data folder](/docs/desktop#where-data-lives). Each row has **Restore**, **Export…**, **Show in Finder** (Mac) or **Show in Explorer** (Windows), and **Delete backup**.
+
+## Automatic backup [#automatic-backups]
+
+The **Automatic backup** card is on at first, with these settings:
+
+| Setting | What it does | Default |
+|---|---|---|
+| **How often** | **Daily**, or **Weekly** on a **Day** you choose | **Daily** |
+| **Backup time** | A time on the computer's clock | 02:00 |
+| **Keep** | How many automatic backups are kept, from 1 to 60 | The latest 14 |
+
+After a change, click **Save** in the bar at the bottom of the window.
+
+- A backup runs only while Gomfeed runs. One missed while the computer was off is taken at the next chance.
+- A failed backup is tried again an hour later.
+- When the disk is almost full, the app stops backing up and says **The disk is almost full: backups and updates are on hold.** Gomfeed needs at least 2 GB free, plus twice the size of the latest backup.
+
+## Back up now [#back-up-now]
+
+1. Click **Back up now**.
+2. If an **Also copy to** folder is chosen, you can tick **Settings and security keys** and set a **Password (optional)**. Both apply only to the copy in that folder.
+3. Click **Back up**.
+
+**Check:** the app says **Backed up.** and the list gains a **Manual** row.
+
+## Copy to another place [#copy-folder]
+
+Backups sit on the same disk as the data. If the disk fails, both are lost. Copy them somewhere else too:
+
+1. Under **Also copy to**, click **Choose…** and pick an external drive or a cloud-synced folder.
+2. Under **What the copy holds**, **Data** is always there. Tick **Settings and security keys** to restore on another computer without entering the keys again.
+3. If you changed **What the copy holds**, click **Save** in the bar at the bottom.
+
+From then on, each backup is also written to that folder as one `.gfbackup` file. Click **Stop copying** to stop.
+
+<Callout title="Automatic copies have no password">
+With **Settings and security keys** ticked, anyone who can open the copy folder can read the keys. Choose a folder only you can open.
+</Callout>
+
+## .gfbackup files [#gfbackup-files]
+
+A `.gfbackup` file holds the data and a note of when it was made and by which Gomfeed version.
+
+- **With settings and security keys:** the file also holds the service keys and the keys that read the encrypted data. Whoever has this file can open all of Gomfeed's secrets. Keep it as you would keep a password.
+- **Password:** encrypts the whole file. Gomfeed does not keep this password. Without it the file cannot be opened, and there is no way to get it back.
+- **Export one backup:** click **Export…** on a row, choose the contents and the password, then click **Pick a folder and export**.
+
+A password can be set only on a file you make yourself, with **Back up now** or **Export…**. Automatic copies never have one.
+
+## Restore [#restore]
+
+1. Click **Restore** on a row. Or click **Restore from a file…** to pick a `.gfbackup` or `.dump` file from elsewhere.
+2. Read the confirmation. If the file has a password, type it under **The file’s password**.
+3. Confirm. Gomfeed pauses while it restores.
+
+Before it replaces the data, the app backs up the current data. That backup shows in the list, so you can restore it to go back.
+
+**Check:** the app says **The data is restored.**
+
+**When something goes wrong:**
+
+- **"The password is wrong."** Type the password set when the file was made.
+- **"This backup comes from a newer Gomfeed."** [Update Gomfeed](/docs/desktop/updates#update-gomfeed) first, then restore.
+- **The restore fails midway.** The app puts the data from before back.
+
+## Keys after a restore [#keys-after-restore]
+
+The saved keys (service keys, Zalo or Discord bot codes) are encrypted with a security key on this computer. Ordinary backups do not hold that key, so whoever gets a backup cannot read them.
+
+- **Restoring on this same computer:** the keys read as before.
+- **After deleting the data, or on another computer:** everything comes back except those keys. Enter them again, or use a `.gfbackup` file with settings and security keys.
+- **A file with keys** replaces this computer's keys. The computer's own keys are kept with the backup taken just before. Restoring that backup brings them back.
+
+If the app says **"Restored, but this computer's security key cannot read the saved keys in the data"**, enter the keys again under [Service keys](/docs/desktop/service-keys) and in the workspace settings. Or restore the backup taken just before to go back as it was.
+
+## Delete everything [#delete-everything]
+
+1. At the bottom of the **Backups** tab, in the **Danger zone**, click **Delete data…**.
+2. Type `gomfeed` to confirm, then click **Delete forever**.
+
+The app stops Gomfeed and deletes the data folder: the data, the backups in it, the logs and the security keys. If you [shared on the internet](/docs/desktop/other-devices#share-with-tailscale), sharing turns off and this computer forgets its Tailscale sign-in. The app then asks **How do you use this computer?** again.
+
+Backups in the copy folder stay, but they hold no keys (unless you ticked **Settings and security keys**). If the delete is cut off midway, the app finishes it at the next start.
+
+## Removing the app keeps the data [#uninstall]
+
+Removing the app does not delete the data folder: dragging the app to the Trash on a Mac, or removing it in Windows' Apps settings. Installing the app again finds Gomfeed with your accounts.
+
+On Windows, the uninstaller's box to delete the application data removes only the app's own settings, not the data folder. To delete everything, use **Delete data…** before removing the app.

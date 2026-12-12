@@ -1,0 +1,74 @@
+---
+title: Gửi thư
+description: Bật thư đặt lại mật khẩu và thư mời qua Resend, xác minh tên miền gửi thư, và xử lý khi thư không đến.
+---
+
+Máy chủ gửi hai loại thư qua [Resend](https://resend.com): đặt lại mật khẩu và lời mời vào không gian làm việc. Không bật thư thì Gomfeed vẫn chạy, chỉ là không có trang quên mật khẩu và lời mời phải chép tay.
+
+## Cần chuẩn bị [#before-you-start]
+
+- Một tài khoản Resend.
+- Quyền sửa DNS của tên miền bạn dùng để gửi thư.
+
+## Bật gửi thư [#turn-on-mail]
+
+1. [Xác minh tên miền](#verify-the-domain) trong Resend.
+2. Tạo một khóa API trong Resend, chỉ có quyền gửi.
+3. Đặt hai biến trong `.env`:
+
+   | Biến | Dùng để | Ví dụ |
+   |---|---|---|
+   | `HUB_RESEND_API_KEY` | Khóa API của Resend. Là khóa bí mật. | `re_…` |
+   | `HUB_MAIL_FROM` | Người gửi, trên tên miền đã xác minh | `Gomfeed <no-reply@mail.example.com>` |
+
+4. Chạy lại lệnh `up` của bạn để hub nhận biến mới.
+
+<Callout title="Đặt cả hai hoặc không đặt">
+Chỉ đặt một trong hai biến thì hub dừng lúc khởi động. Chạy [kiểm tra cấu hình](/docs/self-host/settings#config-check) để thấy biến nào thiếu.
+</Callout>
+
+## Bật thư thì có gì khác [#what-changes]
+
+- **Quên mật khẩu:** trang đăng nhập có **Quên mật khẩu?**. Thư chứa đường dẫn dùng một lần, trong 60 phút. Trang trả lời giống nhau dù email có tài khoản hay không.
+- **Lời mời** cũng được gửi qua thư. Nút chép đường dẫn mời vẫn còn.
+- Đăng ký và đăng nhập không đổi.
+
+Lưu ý:
+
+- Đường dẫn trong thư dựa trên `BETTER_AUTH_URL`, nên biến này phải là địa chỉ công khai.
+- Thư viết bằng ngôn ngữ đang chọn trên trình duyệt gửi yêu cầu (người quên mật khẩu, hoặc người mời), mặc định tiếng Việt.
+- Mỗi địa chỉ nhận tối đa một thư mỗi loại trong 5 phút.
+
+## Xác minh tên miền trong Resend [#verify-the-domain]
+
+1. Trong Resend, vào **Domains** → **Add domain**. Dùng tên miền con, ví dụ `mail.example.com`, để không đụng tới thư của tên miền chính.
+2. Thêm các bản ghi Resend hiện ra ở nhà cung cấp DNS:
+   - SPF: bản ghi `TXT` và `MX` trên tên miền con `send`.
+   - DKIM: bản ghi `TXT` `resend._domainkey`.
+   - DMARC, nếu tên miền chưa có: `_dmarc` với giá trị như `v=DMARC1; p=none;`.
+3. Đợi Resend báo **Verified**, rồi đặt `HUB_MAIL_FROM` là một địa chỉ trên tên miền đó.
+
+## Kiểm tra [#check]
+
+- Trang đăng nhập có **Quên mật khẩu?**.
+- Gửi thử đặt lại mật khẩu cho tài khoản của bạn. Log có dòng `mail sent`:
+
+  ```sh
+  docker compose logs hub | grep mail
+  ```
+
+## Khi thư không đến [#mail-not-arriving]
+
+Xem log của hub trước: `docker compose logs hub | grep mail`.
+
+| Log thấy | Việc cần làm |
+|---|---|
+| `mail failed` với `403` hoặc `422` | Tên miền chưa xác minh, hoặc `HUB_MAIL_FROM` không nằm trên tên miền đó. |
+| `mail failed` với `401` | Khóa sai hoặc đã bị thu hồi. Tạo khóa mới. |
+| `mail failed` với `429` | Resend đang giới hạn. Đợi rồi thử lại. |
+| `could not be reached` hoặc `did not answer` | Máy chủ không ra được mạng. Kiểm tra kết nối. |
+| `mail skipped` | Đã gửi thư cùng loại cho địa chỉ này dưới 5 phút trước. Đợi rồi thử lại. |
+| Không có dòng nào, khi quên mật khẩu | Email đó không có tài khoản. |
+| `mail sent` mà hộp thư trống | Xem nhật ký **Emails** trong Resend (đã giao, bị trả, bị chặn) và thư mục spam. |
+
+Trong lúc sửa, người mời vẫn chép được đường dẫn mời ở trang thành viên. Người quên mật khẩu được [đặt lại bằng lệnh](/docs/self-host/settings#sign-up).

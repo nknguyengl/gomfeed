@@ -1,0 +1,120 @@
+---
+title: Cài nhanh
+description: Chạy Gomfeed bằng Docker Compose sau HTTPS, tạo tài khoản đầu tiên và mở trang quản trị.
+---
+
+Trang này đưa bạn từ một bản sao mã nguồn tới một máy chủ Gomfeed chạy trên HTTPS, có tài khoản đầu tiên của bạn.
+
+## Cần chuẩn bị [#before-you-start]
+
+- Docker Engine có plugin compose.
+- Một tên miền trỏ về máy chủ, ví dụ `gomfeed.example.com`. Chạy thử trên máy mình thì dùng `localhost`.
+- Một nhà cung cấp AI ([AI](/docs/self-host/ai)).
+- Bản sao mã nguồn, và bạn đang đứng ở thư mục gốc của nó.
+
+## 1. Điền file .env [#fill-in-env]
+
+Chép [`.env.example`](https://github.com/nknguyengl/gomfeed/blob/main/.env.example) thành `.env`, rồi điền các giá trị bắt buộc:
+
+```sh
+cp .env.example .env
+chmod 600 .env
+```
+
+| Biến | Dùng để | Ví dụ |
+|---|---|---|
+| `POSTGRES_PASSWORD`, `HUB_OWNER_PASSWORD`, `HUB_APP_PASSWORD`, `HUB_SYSTEM_PASSWORD` | Mật khẩu cơ sở dữ liệu. Chúng nằm trong URL, nên chỉ dùng ký tự an toàn cho URL. | `openssl rand -hex 24` |
+| `HUB_KEK` | Khóa mã hóa các khóa bí mật đã lưu (token bot, khóa AI). | `openssl rand -base64 32` |
+| `BETTER_AUTH_SECRET` | Khóa ký phiên đăng nhập, ít nhất 32 ký tự. | `openssl rand -hex 32` |
+| `HUB_DOMAIN` | Tên công khai của máy chủ. | `gomfeed.example.com` |
+| `BETTER_AUTH_URL` | Địa chỉ trình duyệt thấy. | `https://gomfeed.example.com` |
+| `HUB_LLM_*` | Nhà cung cấp AI ([AI](/docs/self-host/ai)). | |
+
+<Callout title="Giữ HUB_KEK ở nơi khác">
+Bản sao lưu không chứa `HUB_KEK`. Mất khóa này thì mất mọi khóa bí mật đã lưu. Cất một bản trong trình quản lý mật khẩu, tách khỏi bản sao lưu. Không bao giờ commit `.env`.
+</Callout>
+
+## 2. Khởi động [#start-the-stack]
+
+```sh
+docker compose -f compose.yaml -f compose.proxy.yaml build hub web
+docker compose -f compose.yaml -f compose.proxy.yaml up --detach --wait
+```
+
+Lần đầu build mất vài phút. Caddy tự lấy chứng chỉ cho `HUB_DOMAIN`. Chi tiết HTTPS ở [HTTPS](/docs/self-host/https).
+
+## 3. Tạo tài khoản đầu tiên [#first-account]
+
+Mở `https://gomfeed.example.com/sign-up` và tạo tài khoản. Sau đó làm theo [Đăng ký và thiết lập](/docs/getting-started).
+
+<Callout title="Ai cũng đăng ký được">
+Đăng ký luôn mở: ai vào được địa chỉ này đều tạo được tài khoản, không cần mã hay thư xác minh. Để giữ người lạ ở ngoài, xem [Đăng ký](/docs/self-host/settings#sign-up).
+</Callout>
+
+## 4. Mở trang quản trị cho bạn [#admin-access]
+
+1. Lấy id tài khoản của bạn:
+
+   ```sh
+   docker compose exec hub node apps/hub/dist/cli.js system users list
+   ```
+
+2. Đặt id đó vào `HUB_SYSTEM_ADMINS` trong `.env`.
+3. Chạy lại lệnh `up` ở bước 2. Đừng dùng `restart`: nó giữ môi trường cũ.
+
+Trên máy chủ công khai, đặt Cloudflare Access trước khi làm bước này ([Cloudflare Access](/docs/self-host/admin#cloudflare-access)).
+
+## Kiểm tra [#check]
+
+- `docker compose -f compose.yaml -f compose.proxy.yaml ps -a` cho thấy mọi dịch vụ `healthy`, còn `db-init` và `migrate` là `Exited (0)`: chúng chạy một lần rồi xong.
+- `https://gomfeed.example.com/healthz` trả về 200.
+- Bạn đăng nhập được và vào được không gian làm việc.
+
+## Khi có trục trặc [#troubleshooting]
+
+- **Máy chủ không khởi động, log nói một biến `missing` hoặc `invalid`:** chạy [kiểm tra cấu hình](/docs/self-host/settings#config-check) để thấy tên biến.
+- **Không lấy được chứng chỉ:** kiểm tra tên miền đã trỏ về máy chủ và cổng 80, 443 đang mở.
+- **Proxy không lên, báo trùng mạng:** đổi `HUB_PROXY_NET_PREFIX` ([HTTPS](/docs/self-host/https#behind-caddy)).
+
+## Thứ tự khởi động [#start-order]
+
+Compose chạy các dịch vụ theo thứ tự:
+
+1. `postgres`.
+2. `db-init`: tạo các vai trò `hub_owner`, `hub_app`, `hub_system` và đặt mật khẩu.
+3. `migrate`: sao lưu cơ sở dữ liệu vào volume `backups`, rồi áp dụng migration.
+4. `hub` và `backup`, sau khi `migrate` xong.
+
+## Lưu ý khi nâng cấp [#upgrade-cautions]
+
+- Đặt thời gian chờ khóa cho migration một lần, với quyền superuser: `ALTER ROLE hub_owner SET lock_timeout = '10s';`. Migration đợi bảng đang bận sẽ thất bại thay vì làm treo máy chủ. Mọi migration chạy trong một giao dịch, nên chạy lại `migrate` là đủ.
+- Nếu chạy nhiều tiến trình hub, dừng các tiến trình bản cũ trước khi `migrate`.
+- Cơ sở dữ liệu tạo từ chuỗi migration cũ trước bản baseline không chuyển lên được: `migrate` từ chối và không đổi gì.
+
+Các bước nâng cấp đầy đủ ở [Nâng cấp](/docs/self-host/upgrades).
+
+## Lấy KEK từ Docker secret [#kek-from-a-secret]
+
+Để trống `HUB_KEK` và đặt `HUB_KEK_FILE` là đường dẫn secret được gắn vào, ví dụ `/run/secrets/hub_kek`. Máy chủ từ chối khởi động nếu đặt cả hai, hoặc không đặt cái nào.
+
+## File tải lên trên S3 [#artifacts-on-s3]
+
+Ảnh chụp màn hình và file ứng dụng thành viên tải lên nằm trong volume `artifacts`. Để dùng S3 hoặc dịch vụ tương thích S3, thêm các biến này vào mục `environment` của dịch vụ `hub` trong [`compose.yaml`](https://github.com/nknguyengl/gomfeed/blob/main/compose.yaml):
+
+| Biến | Dùng để | Ví dụ |
+|---|---|---|
+| `HUB_ARTIFACT_STORE` | Nơi lưu file | `s3` (mặc định `disk`) |
+| `HUB_S3_ENDPOINT` | Địa chỉ S3, phải là https | `https://s3.example.com` |
+| `HUB_S3_BUCKET`, `HUB_S3_REGION` | Bucket và vùng | `gomfeed-artifacts`, `auto` |
+| `HUB_S3_ACCESS_KEY_ID`, `HUB_S3_SECRET_ACCESS_KEY` | Cặp khóa truy cập | |
+
+## Giới hạn cho ứng dụng thành viên [#agent-limits]
+
+| Biến | Dùng để | Mặc định |
+|---|---|---|
+| `HUB_MIN_AGENT_VERSION` | Phiên bản thấp nhất còn được giao việc. Bản thấp hơn tự cập nhật ([Nâng cấp](/docs/self-host/upgrades#roll-out-agents)). | `0.1.0` |
+| `HUB_AGENT_AUTH_LIMIT_PER_MINUTE` | Số lần ghép máy và đăng nhập sai mỗi phút, mỗi địa chỉ IP. Quá mức trả 429 `RATE_LIMITED`. Phải tự thêm vào dịch vụ `hub` như các biến S3. | `20` |
+
+## Chạy không có proxy [#without-the-proxy]
+
+`docker compose up --detach --wait hub backup` chỉ chạy hub, ở `http://localhost:3000`, không có ứng dụng web. Khi đó bạn tự build `apps/web` với `HUB_URL` là địa chỉ hub. Thêm địa chỉ của ứng dụng web vào `HUB_TRUSTED_ORIGINS`, cạnh địa chỉ của `BETTER_AUTH_URL`, nếu không hub từ chối đăng nhập với `FORBIDDEN`. Xem [Ứng dụng web](/docs/developers/web-app).

@@ -3,6 +3,8 @@ import { join, relative } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { TECHNICAL_WORD } from '@/test/technical-word';
+
 const ROOT = join(process.cwd(), 'content/docs');
 
 function walk(dir: string): string[] {
@@ -17,6 +19,61 @@ const pages = files.filter((file) => file.endsWith('.mdx'));
 const isEnglish = (file: string) => /\.en\.(mdx|json)$/.test(file);
 const englishOf = (file: string) => file.replace(/\.(mdx|json)$/, '.en.$1');
 const vietnameseOf = (file: string) => file.replace(/\.en\.(mdx|json)$/, '.$1');
+const read = (file: string) => readFileSync(join(ROOT, file), 'utf8');
+/** The guides for people who use Gomfeed sit at the root; the folders are for whoever runs or builds it. */
+const userPages = pages.filter((file) => !file.includes('/'));
+const folders = readdirSync(ROOT, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name);
+
+/** A page's Markdown without its code: fenced blocks and inline code are not prose. */
+const withoutCode = (source: string) => source.replace(/^```[\s\S]*?^```/gm, '').replace(/`[^`\n]*`/g, '');
+
+/**
+ * The sentences a guide writes itself: no code, no link targets, and no bold labels, which quote the
+ * app's own words exactly (the messages test checks those).
+ */
+const prose = (source: string) =>
+  withoutCode(source)
+    .replace(/\]\([^)]*\)/g, ']')
+    .replace(/\*\*[^*\n]+\*\*/g, '');
+
+/** The anchor Fumadocs gives a heading without an explicit id (GitHub's rule: lower case, punctuation dropped, spaces to dashes). */
+const slugOf = (heading: string) =>
+  heading
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/[*_`]/g, '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^\p{L}\p{M}\p{N}\s_-]/gu, '')
+    .replace(/\s/g, '-');
+
+/** Every heading of a page as `[anchor, explicit]`: `## Heading [#id]` sets the anchor, else it comes from the text. */
+function headings(source: string): [string, boolean][] {
+  return [...withoutCode(source).matchAll(/^#{2,6}\s+(.+?)\s*$/gm)].map((match) => {
+    const text = match[1] ?? '';
+    const explicit = /\[#([\w-]+)\]$/.exec(text)?.[1];
+    return explicit ? [explicit, true] : [slugOf(text).normalize('NFC'), false];
+  });
+}
+
+const explicitIds = (file: string) => headings(read(file)).flatMap(([id, explicit]) => (explicit ? [id] : [])).sort();
+
+/** The page file a `/docs/...` path opens, in the language of the page that links to it. */
+function pageAt(path: string, english: boolean): string | undefined {
+  const slug = path.replace(/^\/docs\/?/, '').replace(/\/$/, '');
+  const ext = english ? '.en.mdx' : '.mdx';
+  return [slug ? `${slug}${ext}` : `index${ext}`, slug ? `${slug}/index${ext}` : ''].find((file) => file && files.includes(file));
+}
+
+/** Link targets that open no page, or no heading on it. */
+function brokenLinks(file: string): string[] {
+  return linkTargets(read(file)).filter((target) => {
+    const [path = '', hash] = target.split('#');
+    if (path && !/^\/docs(\/|$)/.test(path)) return false;
+    const page = path ? pageAt(path, isEnglish(file)) : file;
+    if (!page) return true;
+    return hash !== undefined && !headings(read(page)).some(([id]) => id === decodeURIComponent(hash).normalize('NFC'));
+  });
+}
 
 /** The frontmatter's simple `key: value` lines. */
 function frontmatter(source: string): Record<string, string> {
@@ -49,6 +106,26 @@ describe('the guides content', () => {
     expect(pages.length).toBeGreaterThan(5);
   });
 
+  it('only uses code block languages the site build can colour', () => {
+    const known = new Set(['sh', 'powershell', 'text']);
+    for (const file of pages) {
+      for (const [, language] of read(file).matchAll(/^\s*```(\S+)/gm)) {
+        expect(known.has(language ?? ''), `${file}: \`\`\`${language}`).toBe(true);
+      }
+    }
+  });
+
+  it('keeps every front matter value readable as YAML', () => {
+    for (const file of pages) {
+      const block = /^---\n([\s\S]*?)\n---/.exec(read(file))?.[1] ?? '';
+      for (const line of block.split('\n')) {
+        const value = /^\w+:\s*(.*)$/.exec(line)?.[1] ?? '';
+        // An unquoted value may not hold ": " or " #": YAML reads them as a new key or a comment.
+        if (!/^['"]/.test(value)) expect(value, `${file}: ${line}`).not.toMatch(/: | #/);
+      }
+    }
+  });
+
   it('gives every page and sidebar file both a Vietnamese and an English version', () => {
     const translatable = files.filter((file) => /\.(mdx|json)$/.test(file));
     const missing = translatable.flatMap((file) => {
@@ -62,6 +139,41 @@ describe('the guides content', () => {
     const data = frontmatter(readFileSync(join(ROOT, file), 'utf8'));
     expect(data.title?.trim()).toBeTruthy();
     expect(data.description?.trim()).toBeTruthy();
+  });
+
+  it.each(pages)('links from %s only to pages and headings that exist', (file) => {
+    expect(brokenLinks(file)).toEqual([]);
+  });
+
+  it.each(pages.filter((file) => !isEnglish(file)))('gives %s and its English page the same heading ids', (file) => {
+    expect(explicitIds(englishOf(file))).toEqual(explicitIds(file));
+  });
+
+  it('lists every folder in the sidebar in both languages', () => {
+    for (const meta of ['meta.json', 'meta.en.json']) {
+      const listed = (JSON.parse(read(meta)) as { pages: string[] }).pages;
+      expect(folders.filter((folder) => !listed.includes(folder))).toEqual([]);
+    }
+  });
+
+  it.each(userPages.filter((file) => !isEnglish(file)))('keeps technical words out of the sentences of %s', (file) => {
+    const lines = prose(read(file)).split('\n');
+    expect(lines.filter((line) => TECHNICAL_WORD.test(line))).toEqual([]);
+  });
+
+  it('finds headings and their anchors', () => {
+    expect(headings('## Bật **gửi** mail\n```sh\n## not a heading\n```\n### Sao lưu [#backups]')).toEqual([
+      ['bật-gửi-mail', false],
+      ['backups', true],
+    ]);
+    expect(slugOf('Chỉnh bài nào được xét là khách tiềm năng?')).toBe('chỉnh-bài-nào-được-xét-là-khách-tiềm-năng');
+    expect(slugOf('Install `gomfeed` (advanced)')).toBe('install-gomfeed-advanced');
+    expect([pageAt('/docs', false), pageAt('/docs/leads', false), pageAt('/docs/desktop/', true), pageAt('/docs/nope', false)]).toEqual([
+      'index.mdx',
+      'leads.mdx',
+      'desktop/index.en.mdx',
+      undefined,
+    ]);
   });
 
   it.each(pages)('links from %s only to the guides or to a full https address', (file) => {
@@ -79,9 +191,9 @@ describe('the guides content', () => {
     expect(['/sign-up', '/install.ps1x', '/download/', '/docsearch', 'http://gomfeed.com', 'faq.mdx'].some(worksOnEveryHost)).toBe(false);
   });
 
-  it('leaves out the running details', () => {
+  it('leaves the running details out of the guides for people who use Gomfeed', () => {
     const forbidden = /\bhub\b|keychain|deepseek|kimi|opencode|openai|anthropic|claude|gemini|GOMFEED_/i;
-    const hits = files.filter((file) => forbidden.test(readFileSync(join(ROOT, file), 'utf8')));
+    const hits = userPages.filter((file) => forbidden.test(read(file)));
     expect(hits).toEqual([]);
   });
 });

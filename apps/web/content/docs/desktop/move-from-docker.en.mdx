@@ -1,0 +1,60 @@
+---
+title: Move from a Docker install to the app
+description: For teams that ran Gomfeed with docker compose, to move all the data into the Gomfeed app on one computer.
+---
+
+If your team ran Gomfeed with docker compose, you can move all of its data into the Gomfeed app. Accounts, workspaces, leads and the saved keys all come along.
+
+## Before you start [#before-you-start]
+
+- The Gomfeed app installed, with **Run on this computer** chosen and Gomfeed running ([Get started](/docs/desktop#start)).
+- Access to the old computer that runs Docker, in the folder with `compose.yaml`.
+- The Gomfeed in the app no older than the Docker one. If it is older, [update](/docs/desktop/updates#update-gomfeed) first.
+
+## Move the data [#move-the-data]
+
+1. On the old computer, in the folder with `compose.yaml`, export the data:
+
+   ```sh
+   docker compose exec -T postgres pg_dump -Fc --username=postgres hub > gomfeed.dump
+   ```
+
+   The app also has this command, behind **Copy the command**.
+2. Copy to the computer with the app: `gomfeed.dump` and the old install's `.env` file. If `.env` has a `HUB_KEK_FILE` line, copy the file it points to as well.
+3. In the app, open the **Backups** tab. At the bottom, unfold the **Move data from a Docker install (advanced)** card with **Show how**.
+4. Choose the **Dump file** and the **.env file**. If the card asks for more, choose the **Encryption key file**.
+5. The card names the settings it will take, on the **Also takes these settings:** line. Look them over, then click **Move the data…** and confirm.
+
+<Callout title="Keep these files safe">
+The dump file holds all the data, and the `.env` file holds the encryption key. Do not send them through chat or open email. Delete the copies once the move is done.
+</Callout>
+
+## What the app does [#what-the-app-does]
+
+1. Backs up the app's current data. To go back, [restore](/docs/desktop/backups#restore) that backup.
+2. Replaces the data with the Docker install's data, then brings it up to the version in use.
+3. Takes the encryption key and the sign-in key from the `.env` file. That way the saved keys still read, and nobody is signed out. If either is missing, nothing is replaced.
+4. Takes the service keys and the list of administrators in `.env`, in place of this computer's settings.
+
+## Check [#check]
+
+- The app says **The Docker install’s data is moved in.**
+- On the **Updates** tab, the **Installed on this computer** list has a **Moved from the old install** line.
+- Open Gomfeed, sign in with an old account and see the old data.
+- The [Service keys](/docs/desktop/service-keys) tab shows **Set** for the services the old install used.
+
+## After the move [#after-the-move]
+
+- Files the old server kept on their own, outside the database, do not come along.
+- Members' computers signed in to the old server need to sign in again to the app's address ([Install the Gomfeed app](/docs/computer-agent)).
+- To let remote people in, turn on [sharing on the internet](/docs/desktop/other-devices#share-with-tailscale).
+- Delete the copies of the dump file, `.env` and the key file.
+
+## When something goes wrong [#when-something-goes-wrong]
+
+- **"Choose the files first: both the data file and the old .env file."** Choose both files in step 4.
+- **"The .env takes its encryption key from a separate file."** Copy that key file from the old computer, then choose it under **Encryption key file**.
+- **"The old .env file lacks the keys needed to read the data, or a key is wrong."** No data was replaced. Choose the right `.env` from the old computer and try again.
+- **The app refuses because the data comes from a newer version.** [Update Gomfeed](/docs/desktop/updates#update-gomfeed) in the app, then try again.
+
+Backing up and restoring a Docker install is covered in [Backups and restore](/docs/self-host/backups#restore-a-hub).

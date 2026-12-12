@@ -1,0 +1,63 @@
+---
+title: Cập nhật Gomfeed
+description: Dành cho người chạy Gomfeed trên máy tính, để cập nhật Gomfeed và chính ứng dụng, và biết việc gì xảy ra khi cập nhật lỗi.
+---
+
+Máy chạy Gomfeed có hai thứ cần cập nhật: Gomfeed mà cả nhóm dùng, và chính ứng dụng Gomfeed. Cả hai nằm ở mục **Cập nhật**. Khi có bản mới, mục này có nhãn **Mới**.
+
+Ứng dụng chỉ cài bản do Gomfeed phát hành và đã ký. File bị sửa đổi sẽ bị từ chối.
+
+## Cập nhật Gomfeed [#update-gomfeed]
+
+1. Mở mục **Cập nhật**, bấm **Kiểm tra cập nhật** ở thẻ **Gomfeed** kèm số phiên bản.
+2. Khi có bản mới, thẻ hiện **Có bản mới**, số phiên bản, ngày phát hành và **Có gì mới**. Ô **Sao lưu dữ liệu trước khi cài** luôn được đánh dấu.
+3. Bấm **Tải và cài đặt**. Nếu chưa muốn cài, bấm **Để sau**; bấm **Xem** để hiện lại bản đó.
+4. Tải xong, thẻ hiện **Đã tải xong**. Chọn một trong hai:
+   - **Khởi động lại và cập nhật**: cài ngay. Gomfeed tạm dừng khoảng 1 phút.
+   - **Khi tôi thoát ứng dụng**: cài vào lần mở ứng dụng tới. Đổi ý thì bấm **Không cài khi thoát**.
+
+Trong lúc cập nhật, cửa sổ báo **Gomfeed tạm dừng trong lúc này. Đừng thoát ứng dụng.** Ứng dụng sao lưu dữ liệu trước, rồi dừng Gomfeed, cài bản mới và chạy lại.
+
+**Kiểm tra:** ứng dụng báo **Đã cập nhật lên** kèm số phiên bản. Danh sách **Đã cài trên máy này** có thêm dòng **Cập nhật từ** bản cũ.
+
+## Tùy chọn cập nhật [#update-options]
+
+Phần **Tùy chọn cập nhật** quyết định ứng dụng tự làm gì. Mặc định, không có gì được cài khi bạn chưa đồng ý.
+
+| Tùy chọn | Việc nó làm | Mặc định |
+|---|---|---|
+| **Tự động kiểm tra** | Tìm bản mới 10 phút sau khi mở ứng dụng, rồi mỗi ngày một lần | Bật |
+| **Tự tải bản mới** | Tải bản mới về nhưng chưa cài | Tắt |
+| **Tự cài lúc rảnh** | Cài bản đã tải khi không ai dùng Gomfeed, luôn sao lưu trước | Tắt |
+| **Loại bản cập nhật** | **Ổn định**, hoặc **Thử nghiệm**: có tính năng sớm hơn và có thể có lỗi. Đổi loại thì ứng dụng tìm lại ngay | **Ổn định** |
+
+## Khi cập nhật lỗi [#if-an-update-fails]
+
+- **Bạn thấy "Cập nhật lỗi, Gomfeed đã quay lại phiên bản trước."** Ứng dụng đã đưa phiên bản cũ và dữ liệu cũ về, Gomfeed chạy như trước. Ứng dụng không tự thử lại bản đó. Bấm **Sao chép thông tin lỗi** và báo ở [GitHub Issues của Gomfeed](https://github.com/nknguyengl/gomfeed/issues).
+- **Mất điện hoặc ứng dụng bị tắt giữa lúc cập nhật.** Lần mở sau, ứng dụng tự làm nốt việc đưa phiên bản cũ và dữ liệu về.
+- **Bạn thấy "Một lần cập nhật hoặc khôi phục trước chưa xong."** Thoát ứng dụng rồi mở lại. Vẫn thấy thông báo này thì bấm **Sao chép thông tin lỗi** và báo lỗi.
+- **Bạn thấy "Có Gomfeed …, nhưng cần cập nhật ứng dụng trước."** Cập nhật ứng dụng như phần dưới, rồi cập nhật Gomfeed.
+- **Bạn thấy "Ổ đĩa sắp đầy: sao lưu và cập nhật đang tạm dừng."** Gomfeed cần ít nhất 2 GB trống, cộng gấp đôi cỡ bản sao lưu gần nhất. Dọn bớt ổ đĩa, rồi bấm **Kiểm tra cập nhật** lại.
+
+## Cập nhật ứng dụng [#update-the-app]
+
+Ứng dụng tự tìm bản mới 10 phút sau khi mở, rồi mỗi ngày một lần. Ứng dụng chỉ báo cho bạn, không tự tải. Chỉ bản ổn định được báo.
+
+1. Mở mục **Cập nhật**. Thẻ **Ứng dụng Gomfeed** nằm trên thẻ của Gomfeed. Bấm **Kiểm tra cập nhật** nếu muốn tìm ngay.
+   Khi có bản mới, menu của biểu tượng Gomfeed cũng có mục **Cập nhật Gomfeed lên** kèm số phiên bản, mục này mở thẳng thẻ trên.
+2. Bấm **Cập nhật và mở lại**.
+3. Ứng dụng tải bản mới, dừng Gomfeed, cài, rồi tự mở lại và chạy lại Gomfeed. Gomfeed tạm dừng khoảng 1 phút.
+
+Trên Mac, máy có thể hỏi mật khẩu quản trị nếu ứng dụng không tự thay được chính nó. Trên Windows, trình cài đặt hiện thanh tiến độ và không hỏi gì.
+
+**Kiểm tra:** sau khi mở lại, thẻ **Ứng dụng Gomfeed** hiện số phiên bản mới và **Mới nhất**.
+
+### Khi cập nhật ứng dụng có trục trặc
+
+- **Nút Cập nhật và mở lại bị mờ, kèm "Đợi Gomfeed làm xong việc đang chạy rồi cập nhật."** Gomfeed đang khởi động, cập nhật, sao lưu hoặc khôi phục. Chờ việc đó xong rồi bấm lại.
+- **Cài không được.** Ứng dụng giữ bản đang dùng và chạy lại Gomfeed. Bấm **Chi tiết** để xem mã lỗi.
+- **Trên Windows, Gomfeed vẫn dừng sau khi cập nhật.** Trình cài đặt đã lỗi sau khi ứng dụng đóng. Mở lại ứng dụng Gomfeed, Gomfeed sẽ chạy lại.
+- **Không bao giờ thấy bản mới.** Lần tìm tự động không báo lỗi. Bấm **Kiểm tra cập nhật** để xem lý do.
+- **Bản ứng dụng cũ, chưa có thẻ Ứng dụng Gomfeed.** Tải và cài bản mới một lần ở [trang tải Gomfeed](https://gomfeed.com/download/). Dữ liệu được giữ nguyên.
+
+Máy của thành viên cập nhật ứng dụng theo cách riêng, xem [Cài ứng dụng Gomfeed trên máy tính](/docs/computer-agent).

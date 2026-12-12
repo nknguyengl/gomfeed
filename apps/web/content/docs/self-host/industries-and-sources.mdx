@@ -1,0 +1,122 @@
+---
+title: Ngành và nguồn chung
+description: Quản lý danh mục ngành, các nguồn chung của một ngành, diễn đàn, YouTube, TikTok và việc tự tìm nhóm Facebook.
+---
+
+Danh mục ngành dùng chung cho mọi không gian làm việc trên máy chủ. Mỗi ngành có các nguồn chung: hệ thống đọc chúng một lần vào kho bài chung, rồi gửi bài cho mọi không gian làm việc theo ngành đó.
+
+Lưu ý: trên máy chủ, chạy mọi lệnh `docker compose` ở trang này với đúng các file `-f` như lúc khởi động (xem [Các file compose bổ sung](/docs/self-host/server#running-on-a-server)). Thiếu chúng, `up` dựng lại hub mà không có thiết lập của Caddy và trang web ngừng chạy.
+
+Mọi lệnh trên trang này chạy trong hub. Viết tắt `hub` cho:
+
+```sh
+docker compose exec hub node apps/hub/dist/cli.js
+```
+
+## Ngành [#industries]
+
+Danh mục bắt đầu trống. Khi AI không thấy ngành hợp, nó soạn hồ sơ ngành mới cho thành viên. Thành viên xác nhận thì ngành vào danh mục ngay, không chờ duyệt. Ngành trùng tên với ngành đã có thì không thêm: không gian làm việc nhận ngành có sẵn.
+
+Đặt `HUB_OPS_TELEGRAM_BOT_TOKEN` và `HUB_OPS_TELEGRAM_CHAT_ID` để nhận một tin Telegram cho mỗi ngành mới. Rồi đọc lại hồ sơ và sửa nếu cần:
+
+| Lệnh | Việc |
+|---|---|
+| `hub system industries list [--status approved]` | Liệt kê ngành và id |
+| `hub system industries show <id>` | In cả hồ sơ: định nghĩa khách, tiêu chí chấm, từ khóa |
+| `hub system industries update <id> --file profile.json --reason R` | Thay hồ sơ bằng một file JSON (dạng `show` in ra, bỏ id và trạng thái) |
+| `hub system industries rewrite-keywords [--id <id>] [--apply --reason R]` | Nhờ AI viết lại từ khóa. Không có `--apply` thì chỉ in, không ghi. |
+| `hub system industries retire <id> --reason R [--move-to <id>]` | Gỡ ngành khỏi danh mục. `--move-to` chuyển các không gian làm việc sang ngành khác. |
+| `hub system industries create --description D` | Soạn trước một ngành. Lưu bản in ra, sửa, rồi chạy `create --from draft.json --apply --reason R`. |
+| `hub system industries priority <id> --on --reason R` | Giữ ngành "ấm": đọc nguồn và tìm nhóm trước khi có ai chọn |
+
+Lưu ý:
+
+- Không dùng `rewrite-keywords --workspaces` khi thành viên đã tự chỉnh từ khóa: nó ghi đè.
+- Mỗi không gian làm việc được 10 lần gợi ý ngành mỗi ngày. Lúc tạo không gian làm việc mới, mỗi tài khoản được `HUB_SUGGEST_PER_USER_PER_DAY` lần (mặc định 10), cả máy chủ 500 lần mỗi ngày.
+- Trang quản trị làm được các việc này ở **Ngành** ([Trang quản trị](/docs/self-host/admin#back-office)).
+
+## Nguồn chung của một ngành [#industry-sources]
+
+Chỉ nguồn công khai, không cần tài khoản mạng xã hội. Sửa nguồn chỉ áp dụng cho bài mới.
+
+| Lệnh | Việc |
+|---|---|
+| `hub system industry-sources list <industry-id>` | Liệt kê nguồn và id |
+| `hub system industry-sources add <industry-id> --channel reddit --action subreddit --param sub=forhire --reason R` | Thêm một nguồn |
+| `hub system industry-sources set <id> --enabled false --reason R` | Tắt mà không xóa |
+| `hub system industry-sources remove <id> --reason R` | Xóa |
+| `hub system pool feeds` | Trạng thái đọc của mọi nguồn trong kho bài chung |
+
+Lưu ý:
+
+- Kho bài chung gắn nhãn bằng `HUB_LLM_MODEL_CLASSIFY`. Thiếu model này thì không không gian làm việc nào nhận bài từ nguồn chung.
+- `HUB_POOL=off` dừng đọc, gắn nhãn và gửi bài chung. Nguồn riêng của các không gian làm việc vẫn chạy. Mặc định `on`.
+- Ngành chưa có nguồn chung thì không gian làm việc nhận các nguồn AI gợi ý làm nguồn riêng.
+
+Muốn một không gian làm việc không nhận một nguồn chung, dùng bảng `pool_feed_optouts`. `params` viết đúng như danh mục lưu. Đổi ngành sẽ xóa các dòng này.
+
+```sh
+docker compose exec postgres psql -U postgres -d hub -c "select channel, action, params, created_at from pool_feed_optouts where workspace_id = '<workspace id>'"
+docker compose exec postgres psql -U postgres -d hub -c "insert into pool_feed_optouts (workspace_id, channel, action, params) values ('<workspace id>', '<channel>', '<action>', '<params>'::jsonb)"
+docker compose exec postgres psql -U postgres -d hub -c "delete from pool_feed_optouts where workspace_id = '<workspace id>' and channel = '<channel>' and action = '<action>' and params = '<params>'::jsonb"
+```
+
+## Diễn đàn và YouTube [#forums-and-youtube]
+
+Ba loại nguồn này chỉ có trong danh mục, thành viên không tự thêm được:
+
+| Nguồn | Tham số |
+|---|---|
+| Mục diễn đàn | `--channel forum --action board --param site=otofun --param board=374`. `site` là `otofun` hoặc `voz`. |
+| Kênh YouTube | `--channel youtube --action channel --param channel=UC…` |
+| Tìm trên YouTube | `--channel youtube --action search --param q=<từ khóa>` |
+
+YouTube cần `HUB_YOUTUBE_API_KEY`, khóa YouTube Data API v3 từ Google Cloud console. Thiếu khóa thì nguồn YouTube báo cần cài đặt, các kênh khác vẫn chạy.
+
+Lưu ý:
+
+- Tối đa 60 lần tìm mỗi ngày và 60 nguồn tìm YouTube đang bật.
+- Bình luận YouTube chỉ được giữ 30 ngày. Hằng ngày lúc 04:15 UTC, hub xóa các bài cũ hơn.
+- Chính sách của Google đòi bạn công bố chính sách quyền riêng tư nhắc tới YouTube API Services. Hãy viết trước khi bật nguồn YouTube.
+
+## TikTok [#tiktok]
+
+Danh mục không có nguồn TikTok. TikTok chỉ được đọc bởi ứng dụng Gomfeed trên máy của thành viên, bằng tài khoản TikTok của họ ([Cài ứng dụng Gomfeed trên máy tính](/docs/computer-agent)).
+
+## Nâng cấp từ bản đọc TikTok trên máy chủ [#upgrade-from-server-tiktok]
+
+Bản cũ có container `tiktok-reader`. Sau khi nâng cấp:
+
+1. Xóa dữ liệu TikTok của máy chủ, một lần:
+
+   ```sh
+   docker compose exec hub node apps/hub/dist/cli.js system backfill remove-server-tiktok --actor <tên bạn>
+   ```
+
+2. Gỡ container, rồi chạy lại lệnh `up` của bạn kèm `--remove-orphans`:
+
+   ```sh
+   docker compose rm -sf tiktok-reader
+   ```
+
+3. Xóa volume `tiktok_profile`, file cookie, và hai dòng `TIKTOK_COOKIE_FILE`, `HUB_TIKTOK_READER_URL` trong `.env`. Đăng xuất tài khoản TikTok cũ.
+
+## Tự tìm nhóm Facebook [#group-discovery]
+
+Hub tự tìm nhóm Facebook công khai có người mua, cho mỗi ngành đang dùng hoặc ưu tiên. Nhóm có ít nhất 15% bài của người mua thì được thêm vào nguồn chung.
+
+| Lịch | Khi nào | Việc |
+|---|---|---|
+| Tìm | Mỗi giờ, phút 17 | Tìm nhóm của một ngành, tối đa 120 lượt mỗi tuần |
+| Thử | Mỗi 2 phút | Đọc 20 bài của một nhóm, tối đa 150 nhóm mỗi ngày |
+| Xem lại | Mỗi giờ, phút 41 | Tắt nhóm đã chết sau 7 ngày |
+| Tóm tắt | Thứ Hai 08:00 giờ Việt Nam | Gửi tóm tắt tuần vào kênh Telegram vận hành |
+
+| Biến | Dùng để | Mặc định |
+|---|---|---|
+| `HUB_GROUP_DISCOVERY` | `off` tắt cả tính năng. Nhóm đã thêm vẫn được đọc. | `on` |
+| `HUB_SERPER_API_KEY` | Tìm qua Serper (trả phí). Không đặt thì dùng DuckDuckGo và Bing. | |
+
+Lệnh: `hub group-discovery request <industry-id> --reason R` đưa một ngành lên đầu hàng. `hub group-discovery report` in các nhóm đang xét. Trang **Tìm nhóm** trong trang quản trị làm cùng việc, có nút **Yêu cầu tìm** và **Chạy ngay**.
+
+Lưu ý: tin "mọi công cụ tìm kiếm đang chặn hub" không cần xử lý, hub tự thử lại sau 24 giờ. Tin "đọc nhóm Facebook công khai liên tiếp bị lỗi" lặp lại thì xem [Đọc nguồn qua exit node](/docs/self-host/server#exit-node).

@@ -1,0 +1,152 @@
+---
+title: Using Gomfeed from the command line (advanced)
+description: Install, set up, update and remove Gomfeed on a computer from Terminal or PowerShell, including computers without a screen.
+---
+
+This page is for people used to typing commands in Terminal (Mac) or PowerShell (Windows). You need it when the computer has no screen, when Windows blocks the Gomfeed app, or when you prefer commands. Otherwise, use [the Gomfeed app](/docs/computer-agent).
+
+**What you need**
+
+- A Mac (macOS 13 or later, Apple silicon or Intel) or 64-bit Windows 10 or 11. Linux has no ready-made package yet, see [Run from source](/docs/developers/agent#run-from-source).
+- Google Chrome installed in its default place.
+- Your Gomfeed address. Here `https://gomfeed.example.com` is only an example.
+- An owner or admin account to approve the computer.
+
+## Install [#install]
+
+In Gomfeed, open **Agents**, press **Add a computer**, open **Advanced (command line)** and press **Copy command**. The copied command already has your address. Or run:
+
+```sh title="macOS (Terminal)"
+curl -fsSL https://gomfeed.example.com/install.sh | sh
+```
+
+```powershell title="Windows (PowerShell)"
+irm https://gomfeed.example.com/install.ps1 | iex
+```
+
+The command installs for your user only and needs no administrator rights. It checks that the download arrived complete and unchanged, then adds the `gomfeed` command. Afterwards, open a new Terminal or PowerShell window.
+
+Running the install command again updates to the newest version. If Gomfeed is running in the background, it finishes its current job, then starts again on the new version.
+
+## Set up [#set-up]
+
+```sh
+gomfeed setup --url https://gomfeed.example.com
+```
+
+It runs 4 steps and prints the name of each:
+
+1. `1/4 login`: your browser opens Gomfeed's page to approve the computer. Sign in, pick the workspace and approve this computer. The page waits 5 minutes. If no browser opens, the terminal prints the address to open yourself.
+2. `2/4 Chrome profile`: a Chrome window of Gomfeed's own opens. Sign in to the social networks there (see [Sign in to social networks](#profiles)), then press Enter in the terminal.
+3. `3/4 checks`: it runs `gomfeed doctor`. If a line says `FAIL`, it stops here and starts nothing. Fix it and run `gomfeed setup` again.
+4. `4/4 daemon`: Gomfeed starts running in the background and starts again each time you log in to the computer.
+
+A computer already signed in skips step 1. Add `--force` to sign in again; the old entry stays in **Agents** until you **Revoke** it.
+
+## A computer without a screen [#no-browser]
+
+When nobody can approve the computer in a browser, use a sign-up code:
+
+1. In Gomfeed, open **Agents** and press **Add a computer**.
+2. Open **Advanced: a server without a screen (for technical users)** and press **Create code**.
+3. Copy the **Sign-up code**. It is shown once, works for one computer, and expires after an hour.
+4. On the computer to set up, run the command below and paste the code when asked. The code does not show on screen and stays out of the command history.
+
+```sh
+gomfeed setup --url https://gomfeed.example.com --token
+```
+
+## Sign in to social networks [#profiles]
+
+Gomfeed uses Chrome profiles of its own and never touches yours. The first profile is named `Default`.
+
+1. Run `gomfeed profile open Default`. A Chrome window opens.
+2. Sign in to the networks you need: Facebook, Instagram, Threads, X, Reddit, TikTok. The first time, a network may ask for a check code.
+3. With the window open, run `gomfeed doctor` to see which networks the profile is signed in to.
+
+For a computer that holds several accounts on the same network, give it several profiles during setup, one `--profile` each. A computer already signed in needs `--force` too. Then open each profile with `gomfeed profile open <name>`.
+
+```sh
+gomfeed setup --url https://gomfeed.example.com --profile Default --profile Sales
+```
+
+## Check [#check]
+
+- `gomfeed status` shows the computer is signed in and Gomfeed is running.
+- `gomfeed doctor` shows no `FAIL` line.
+- In Gomfeed, the computer shows under **Agents**.
+
+## Running in the background [#background]
+
+| Command | What it does |
+| --- | --- |
+| `gomfeed daemon start`, `stop`, `restart` | Start, stop, restart. Stopping waits for the current job |
+| `gomfeed daemon status` | Whether it runs, whether it starts at login, which version |
+| `gomfeed daemon logs` | The last 100 log lines. Add `-f` to keep following |
+| `gomfeed daemon autostart enable`, `disable` | Turn starting at login on or off |
+| `gomfeed writes on`, `off`, `status` | Turn posting comments on or off, or show it. Off by default |
+
+## Updates [#updates]
+
+Gomfeed updates itself when your Gomfeed needs a newer version. To update now, run `gomfeed update`.
+
+Gomfeed only moves to newer versions, never back to older ones. If a new version fails 3 times within its first 2 minutes, Gomfeed goes back to the version before and waits for a fixed one. `gomfeed doctor` tells you when that happened.
+
+## Where Gomfeed keeps its files [#where-files-are]
+
+| What | macOS | Windows |
+| --- | --- | --- |
+| Login, logs | `~/Library/Application Support/gomfeed-agent/` | `%APPDATA%\gomfeed-agent\` |
+| Chrome profiles, updates | `browsers/`, `updates/` in the folder above | `%LOCALAPPDATA%\gomfeed-agent\` |
+| The program | `~/Library/Application Support/gomfeed-agent/app/` | `%LOCALAPPDATA%\gomfeed-agent\app\` |
+
+## Remove Gomfeed from a computer [#uninstall]
+
+```sh title="macOS (Terminal)"
+curl -fsSL https://gomfeed.example.com/install.sh | sh -s -- --uninstall
+```
+
+On Windows, download [install.ps1](/install.ps1), then run in PowerShell, in the folder that holds it:
+
+```powershell title="Windows (PowerShell)"
+powershell -ExecutionPolicy Bypass -File install.ps1 -Uninstall
+```
+
+Removing stops the background part (after its current job) and deletes the program and the `gomfeed` command. The login, the logs and the Chrome profiles are kept, and the command prints where. To remove everything, delete those folders yourself (see [Where Gomfeed keeps its files](#where-files-are)).
+
+Finally, in Gomfeed, open **Agents** and **Revoke** this computer so its accounts are unassigned.
+
+## Commands [#commands]
+
+| Command | What it does |
+| --- | --- |
+| `gomfeed setup` | Sign in, open Chrome, check, run in the background |
+| `gomfeed login`, `gomfeed auth status`, `gomfeed auth logout` | Sign in, show or remove the computer's login |
+| `gomfeed profile open <name>`, `gomfeed profile status` | Open a profile's Chrome, see which networks profiles are signed in to |
+| `gomfeed doctor` | Check the connection, the login, Chrome and the install |
+| `gomfeed status` | The computer's login and state |
+| `gomfeed update` | Install the newest version now |
+| `gomfeed --version` | The version running |
+
+`gomfeed --help` lists every command and option.
+
+## Troubleshooting [#troubleshooting]
+
+- The computer says `gomfeed` is not found: open a new Terminal or PowerShell window and run it again.
+- `gomfeed doctor` cannot find Chrome: install Google Chrome in its default place. If Chrome has to stay somewhere else, see [Run from source](/docs/developers/agent#run-from-source).
+- A profile's job reports `NEED_LOGIN`: nobody has signed in to that profile yet. Run `gomfeed profile open <name>` and sign in.
+- A job reports `BUSY`: another job was using the same profile at that moment. Wait for it to finish.
+- The approval page says you are not allowed: ask an owner or admin to approve the computer.
+
+## Check a download (for technical users) [#check-a-download]
+
+The install command already checks it. To check by hand, download the file and `SHA256SUMS.txt` from the [releases page](https://github.com/nknguyengl/gomfeed/releases). The files are named `gomfeed-<version>-darwin-arm64.tar.gz` (Apple silicon), `gomfeed-<version>-darwin-x64.tar.gz` (Intel) and `gomfeed-<version>-win32-x64.zip`.
+
+```sh
+shasum -a 256 -c SHA256SUMS.txt --ignore-missing
+gh attestation verify <file> --repo nknguyengl/gomfeed --signer-workflow nknguyengl/gomfeed/.github/workflows/release-agent.yml --source-ref refs/tags/v<version>
+```
+
+The second command proves the file was built by this repository's release workflow from the release tag. Leave out `--signer-workflow` or `--source-ref` and a test build passes too. Releases from before this repository existed do not pass it.
+
+On Windows, compare `Get-FileHash <file>` with the file's line in `SHA256SUMS.txt`. A file whose name ends in `-test` comes from a test run; do not install it.

@@ -1,0 +1,86 @@
+---
+title: Open Gomfeed from other devices
+description: For anyone who runs Gomfeed on their computer, to let other computers on the same network, or phones and computers elsewhere, open Gomfeed.
+---
+
+At first, only the computer that runs Gomfeed can open it. This page shows how to let others in: on the same Wi-Fi, or from anywhere over the internet.
+
+## On the same network [#local-network]
+
+Use this when everyone sits in the same office or shares the same Wi-Fi.
+
+1. Open the **Status** tab.
+2. Turn on **Let other computers on the network in**. Gomfeed pauses for a few seconds.
+3. The **On the local network** line shows this computer's address on the network, like `http://192.168.…`.
+4. Send that address to everyone. They open it in their browser and sign in as usual.
+
+**Check:** another computer on the same network opens Gomfeed's sign-in page.
+
+This address is not encrypted. Use it only on a network you trust, such as at home or in the office. Elsewhere, use sharing on the internet below.
+
+**When something goes wrong:** if the **On the local network** line says **This computer is on no network**, connect the computer to Wi-Fi or a cable.
+
+## Share on the internet [#share-with-tailscale]
+
+The **Sharing** tab gives Gomfeed a public address like `https://gomfeed.<network-name>.ts.net`. Phones and faraway computers open it without installing anything and without touching the router. Gomfeed uses the Tailscale service for this.
+
+This computer needs nothing extra either. Gomfeed has its own Tailscale connection built in. That connection shows in your Tailscale account as a computer of its own, named `gomfeed`.
+
+### Before you turn it on [#before-you-turn-it-on]
+
+- **The address is public.** Anyone with it can open the sign-in page, and create their own account and workspace.
+- **The address can be found, not only shared.** Its certificate goes into public certificate logs that cannot be erased, and scanners read those logs. In a test, a new address got a scanner's visit within 2 minutes. Turn sharing on only while you need it.
+- **Your Tailscale network's name is in the address.** Anyone can look it up, so keep people's names and phone numbers out of it.
+- **Each time you turn it on or off, everyone signs in again.** Gomfeed restarts, because each sign-in belongs to one address. The agent on this computer keeps working.
+- **Administrators can reach `/admin` through the public address.** Choose only [administrators](/docs/desktop/accounts#administrators) with strong passwords.
+- **Sharing stops when the Tailscale key expires**, usually 180 days after you sign in. The app warns you 14 days before.
+- **The logs stay on this computer.** Gomfeed sends no logs to Tailscale, and Tailscale keeps no Gomfeed data.
+
+### Turn sharing on [#turn-sharing-on]
+
+You need a Tailscale account. Without one, create it for free in step 2.
+
+1. Open the **Sharing** tab in the **Remote access** group and click **Turn sharing on**.
+2. **Sign in to Tailscale:** the browser opens Tailscale's sign-in page. Sign in, or create an account.
+3. **Approve the computer:** only when your Tailscale account asks to approve new computers. Click **Open the machines page** and approve the computer named `gomfeed`. Sharing then turns on by itself.
+4. **Allow sharing:** only when your Tailscale network does not allow it yet. In the Tailscale page that opened, agree to let Gomfeed share on the internet. If you closed the page by mistake, click **Open the page again**.
+
+Gomfeed waits up to 15 minutes for these steps. Later times need none of them.
+
+**Check:** the **Sharing on the internet** card shows **On** and the **Public address**. Click **Copy address** to send it to remote members, or scan the QR code to **Open on a phone**. Click **Open it** to see the page.
+
+The **Turn back on when the app opens** switch (on at first) turns sharing on again if it was on when you quit the app.
+
+**When something goes wrong:**
+
+- **"Your Tailscale account does not allow sharing on the internet yet."** Only the Tailscale account's creator (or an admin of that Tailscale network) can turn this on. Ask them, then click **Try again**. Or use a Tailscale account of your own.
+- **"The step in the page that opened is not finished."** 15 minutes passed. Finish that step, then click **Try again**.
+- **"Sharing on the internet could not start."** Click **Try again**. If it still fails, click **Copy error details** and report it on [Gomfeed's GitHub Issues](https://github.com/nknguyengl/gomfeed/issues).
+- **On Windows, the firewall asks whether `gomfeed-tunnel` may use the network.** Allow it. Otherwise remote people still get in, but more slowly.
+
+### The name in the address [#address-name]
+
+The address uses the name `gomfeed`. If your Tailscale account already has a computer by that name, for example one left from an earlier sign-in, Tailscale names the new one `gomfeed-1` and the address changes with it. The window always shows the address in use.
+
+To get the name `gomfeed` back:
+
+1. On [Tailscale's machines page](https://login.tailscale.com/admin/machines), remove the old `gomfeed` computer.
+2. In the app, click **Sign out of Tailscale**.
+3. Click **Turn sharing on** again.
+
+If the address changes, send the new one to the team.
+
+### Sign out of Tailscale [#sign-out]
+
+**Sign out of Tailscale** turns sharing off and makes this computer forget its Tailscale sign-in. Next time, you sign in again, with any account. The `gomfeed` computer stays on Tailscale's machines page until you remove it.
+
+Sign out before you move Gomfeed's data to another computer (copying the folder, restoring from Time Machine, or using the Mac's Migration Assistant). That way the two computers do not share one Tailscale key. Then sign in again on the new computer.
+
+### When sharing stops [#when-sharing-stops]
+
+- **The computer is off, Gomfeed is stopped, or the app quit:** the address does not open. At the next start, sharing turns on again by itself.
+- **The computer wakes up or changes networks:** Gomfeed checks the connection every minute and reconnects.
+- **Reconnecting fails twice in a row:** the window says **Lost**, and the icon's menu says sharing on the internet stopped. Gomfeed tries again every minute; you can also click **Try again**. Members on the local network keep working as usual.
+- **The Tailscale key is about to expire:** the app warns you 14 days before. Open Tailscale's machines page, choose the `gomfeed` computer and click **Disable key expiry**. Or sign out and sign in again.
+
+The **Tailscale account** part of **Sharing** shows the date under **Sharing stops on**, or **Never**.

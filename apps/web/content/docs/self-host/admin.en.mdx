@@ -1,0 +1,104 @@
+---
+title: Back office
+description: Turn on the System admin pages, put Cloudflare Access in front of them, and read the signal room.
+---
+
+The **System admin** pages at `/admin` run most `system` commands from the web: workspaces, accounts, industries and their shared sources, the shared pool, group discovery and the system audit log.
+
+Note: on a server, run every `docker compose` command on this page with the same `-f` files you started it with (see [The extra compose files](/docs/self-host/server#running-on-a-server)). Without them, `up` recreates the hub without Caddy's settings and the site goes down.
+
+## Turning on the back office [#back-office]
+
+1. Find the admins' account ids:
+
+   ```sh
+   docker compose exec hub node apps/hub/dist/cli.js system users list
+   ```
+
+2. Put the ids in `.env`, then recreate the hub. Use `up -d`, not `restart`, which keeps the old variables:
+
+   ```text
+   HUB_SYSTEM_ADMINS=<id 1>,<id 2>
+   ```
+
+   Then:
+
+   ```sh
+   docker compose up -d hub
+   ```
+
+| Variable | What it does | Example |
+|---|---|---|
+| `HUB_SYSTEM_ADMINS` | The admins' ids (uuid), comma-separated, at most 20. Empty turns the back office off. | |
+
+The pages are: **System signals**, **Workspaces**, **Accounts**, **Industries**, **Group discovery**, **Shared pool**, **System audit**. A priority industry with few sources is marked **Thin**.
+
+Note:
+
+- Every refusal answers 404: not signed in, not an admin, no Cloudflare Access signature. The hub logs the reason.
+- Each write needs a reason of 3 to 400 characters. Each admin gets at most 30 writes a minute.
+- Every write, and the two pages that show emails (a workspace's detail, the account list), go to the **System audit**.
+- `system check-secrets`, `migrate` and changing `HUB_SYSTEM_ADMINS` stay on the server.
+
+## Putting Cloudflare Access in front [#cloudflare-access]
+
+On a public server, do this before you set `HUB_SYSTEM_ADMINS`.
+
+1. In Cloudflare Zero Trust, create an Access application for `gomfeed.example.com/admin*` and `gomfeed.example.com/api/system*`. Allow only the admins' emails.
+2. Set the two variables, then run `docker compose up -d hub`:
+
+| Variable | What it does | Example |
+|---|---|---|
+| `HUB_ACCESS_TEAM_DOMAIN` | The Zero Trust team domain | `team.cloudflareaccess.com` |
+| `HUB_ACCESS_AUD` | The Access application's AUD tag | |
+
+With both set, the hub checks the Access signature on every `/api/system/*` request. A request that did not pass through Cloudflare gets 404, even with an admin's cookie. Without them, the hub logs a warning at start.
+
+Note: after renaming the Zero Trust team, set the new `HUB_ACCESS_TEAM_DOMAIN`, recreate the hub, and sign in to Access again.
+
+## What cannot be undone [#irreversible]
+
+Only a [restore from a backup](/docs/self-host/backups#restore-a-hub) brings these two back. Their confirmation says "No action undoes this.":
+
+- Removing an industry's shared source. Adding it again makes a new id.
+- Retiring an industry with a move of its workspaces to another one.
+
+Do not deploy the hub while a retire with a move is running. It runs in one transaction, and a stop rolls it all back.
+
+## Emergency off [#emergency-off]
+
+1. Remove the id from `HUB_SYSTEM_ADMINS`, then run `docker compose up -d hub`.
+2. Sign out every session of that account:
+
+   ```sh
+   docker compose exec postgres psql -U postgres -d hub -c "delete from session where user_id = '<id>'"
+   ```
+
+3. Change that account's password.
+
+## The signal room [#signal-room]
+
+`/admin` opens on **System signals**: what the hub read, sorted and turned into leads in the last 24 hours, and what is wrong right now. The page updates itself. Alerts show only on the screen; none goes to Telegram.
+
+| Alert | Warn | Bad |
+|---|---|---|
+| Reads of a channel failing, last 60 minutes, at least 10 reads | ≥ 30% | ≥ 60% |
+| A member's computer offline (dropped after 7 days) | > 30 minutes | |
+| AI calls of a task failing, last 60 minutes, at least 20 calls | ≥ 10% | ≥ 30% |
+| No read at all while there are sources | | 15 minutes |
+| The shared pool is on but there is no sorting model | | at once |
+| An industry in use has no shared source | at once | |
+| A retired industry is still in use | at once | |
+
+What to do:
+
+- **No sorting model:** set `HUB_LLM_MODEL_CLASSIFY` ([AI](/docs/self-host/ai#llm-provider)), then `docker compose up -d hub`.
+- **Industry with no shared source:** add sources ([An industry's shared sources](/docs/self-host/industries-and-sources#industry-sources)), or run `docker compose exec hub node apps/hub/dist/cli.js group-discovery request <industry-id> --reason R`.
+- **Retired industry still in use:** ask each workspace's owner to pick another industry in the lead settings.
+
+The hub keeps signals 7 days. Look by hand with `psql`:
+
+```sh
+docker compose exec postgres psql -U postgres -d hub -c "select kind, severity, count(*) from signal_events where at > now() - interval '24 hours' group by 1, 2 order by 1, 2"
+docker compose exec postgres psql -U postgres -d hub -c "select * from signal_alerts"
+```

@@ -1,0 +1,60 @@
+---
+title: Chuyển từ bản cài Docker sang ứng dụng
+description: Dành cho nhóm đã chạy Gomfeed bằng docker compose, để chuyển cả dữ liệu sang ứng dụng Gomfeed trên một máy tính.
+---
+
+Nếu nhóm bạn đã chạy Gomfeed bằng docker compose, bạn chuyển được toàn bộ dữ liệu sang ứng dụng Gomfeed. Tài khoản, không gian làm việc, Khách tiềm năng và các khóa đã lưu đều đi theo.
+
+## Cần chuẩn bị [#before-you-start]
+
+- Ứng dụng Gomfeed đã cài, đã chọn **Chạy trên máy này**, và Gomfeed đang chạy ([Bắt đầu](/docs/desktop#start)).
+- Vào được máy cũ đang chạy Docker, ở thư mục có `compose.yaml`.
+- Gomfeed trong ứng dụng không cũ hơn bản Docker. Nếu cũ hơn, [cập nhật](/docs/desktop/updates#update-gomfeed) trước.
+
+## Chuyển dữ liệu [#move-the-data]
+
+1. Trên máy cũ, trong thư mục có `compose.yaml`, xuất dữ liệu:
+
+   ```sh
+   docker compose exec -T postgres pg_dump -Fc --username=postgres hub > gomfeed.dump
+   ```
+
+   Lệnh này cũng có trong ứng dụng, nút **Chép lệnh**.
+2. Chép sang máy chạy ứng dụng: file `gomfeed.dump` và file `.env` của bản cũ. Nếu `.env` có dòng `HUB_KEK_FILE`, chép thêm file mà dòng đó trỏ tới.
+3. Trong ứng dụng, mở mục **Sao lưu**. Ở cuối, mở thẻ **Chuyển dữ liệu từ bản cài bằng Docker (nâng cao)** bằng nút **Xem cách làm**.
+4. Chọn **File dump** và **File .env**. Nếu thẻ hỏi thêm, chọn **File khóa mã hóa**.
+5. Thẻ liệt kê tên các cài đặt sẽ nhận, ở dòng **Cũng nhận các cài đặt:**. Xem lại, rồi bấm **Chuyển dữ liệu…** và xác nhận.
+
+<Callout title="Giữ các file này cẩn thận">
+File dump chứa toàn bộ dữ liệu, còn file `.env` chứa khóa mã hóa. Đừng gửi chúng qua chat hay email công khai. Xóa các bản chép khi đã chuyển xong.
+</Callout>
+
+## Ứng dụng làm gì [#what-the-app-does]
+
+1. Sao lưu dữ liệu hiện có của ứng dụng. Muốn quay lại, bạn [khôi phục](/docs/desktop/backups#restore) bản này.
+2. Thay dữ liệu bằng dữ liệu của bản Docker, rồi chuyển dữ liệu sang phiên bản đang chạy.
+3. Lấy khóa mã hóa và khóa đăng nhập từ file `.env`. Nhờ đó các khóa đã lưu vẫn đọc được, và mọi người không bị đăng xuất. Thiếu một trong hai thì không có gì bị thay.
+4. Lấy các khóa dịch vụ và danh sách quản trị viên trong `.env`, thay cho cài đặt của máy này.
+
+## Kiểm tra [#check]
+
+- Ứng dụng báo **Đã chuyển dữ liệu từ bản Docker.**
+- Ở mục **Cập nhật**, danh sách **Đã cài trên máy này** có dòng **Chuyển từ bản cài cũ**.
+- Mở Gomfeed, đăng nhập bằng tài khoản cũ và thấy dữ liệu cũ.
+- Mục [Khóa dịch vụ](/docs/desktop/service-keys) hiện **Đã đặt** cho các dịch vụ bản cũ đã dùng.
+
+## Sau khi chuyển [#after-the-move]
+
+- Các file mà máy chủ cũ lưu riêng ngoài kho dữ liệu không đi theo.
+- Máy của thành viên đã đăng nhập vào máy chủ cũ cần đăng nhập lại vào địa chỉ của ứng dụng ([Cài ứng dụng Gomfeed trên máy tính](/docs/computer-agent)).
+- Muốn người ở xa vào được, bật [chia sẻ qua internet](/docs/desktop/other-devices#share-with-tailscale).
+- Xóa các bản chép của file dump, `.env` và file khóa.
+
+## Khi có trục trặc [#when-something-goes-wrong]
+
+- **"Chọn file trước: cần cả file dữ liệu và file .env của bản cũ."** Chọn đủ hai file ở bước 4.
+- **"File .env lấy khóa mã hóa từ một file riêng."** Chép file khóa đó từ máy cũ, rồi chọn nó ở **File khóa mã hóa**.
+- **"File .env của bản cũ thiếu khóa để đọc dữ liệu, hoặc khóa bị sai."** Chưa có dữ liệu nào bị thay. Chọn đúng file `.env` của máy cũ rồi thử lại.
+- **Ứng dụng từ chối vì dữ liệu đến từ bản mới hơn.** [Cập nhật Gomfeed](/docs/desktop/updates#update-gomfeed) trong ứng dụng, rồi thử lại.
+
+Sao lưu và khôi phục cho bản cài Docker có ở [Sao lưu và khôi phục](/docs/self-host/backups#restore-a-hub).

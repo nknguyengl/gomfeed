@@ -1,0 +1,109 @@
+---
+title: Ứng dụng máy tính
+description: Bên trong ứng dụng Gomfeed cho máy tính, cho người sửa mã nguồn của nó. Các phần, thư mục dữ liệu, cập nhật server và cách quay về, sao lưu và khóa, các kiểm tra khi phát hành.
+---
+
+Trang này dành cho lập trình viên sửa [`apps/desktop/`](https://github.com/nknguyengl/gomfeed/tree/main/apps/desktop). Người dùng ứng dụng đọc [Gomfeed trên máy tính của bạn](/docs/desktop): mọi nút, tab và lựa chọn đều được mô tả ở đó.
+
+## Các phần [#parts]
+
+Ứng dụng là Tauri 2, giao diện React (shadcn) trong `apps/desktop/ui/`, phần Rust trong [`apps/desktop/src-tauri/src/`](https://github.com/nknguyengl/gomfeed/tree/main/apps/desktop/src-tauri/src). Nó có hai vai trò cho một máy:
+
+- **Máy của thành viên.** Ứng dụng cài và cập nhật agent bằng chính các script mà thành viên chạy tay, rồi chỉ nói chuyện với agent qua lệnh `gomfeed ... --json` (`cli.rs`, `engine.rs`). Nó cần agent ít nhất `MIN_ENGINE` (0.1.3), phiên bản đầu tiên in `--json`; workflow phát hành từ chối build ứng dụng cho phiên bản thấp hơn.
+- **Máy chạy server.** Module `server` chạy Postgres, hub và web app đi kèm, theo thứ tự đó, theo dõi và khởi động lại khi chúng lỗi, và dừng chúng cùng ứng dụng. Cả hub lẫn web chỉ nghe trên loopback; web app là cửa vào và chuyển `/api` tới hub.
+
+Một vài module đáng biết trong `server/`:
+
+| Module | Làm gì |
+|---|---|
+| `paths.rs` | Thư mục dữ liệu của mỗi user |
+| `payload.rs` | Payload server đã ký: Node, hub, web app và Postgres |
+| `update.rs` | Cập nhật server, khôi phục, xóa dữ liệu, và cách quay về |
+| `backup.rs`, `bundle.rs`, `schedule.rs` | Sao lưu, file `.gfbackup`, lịch sao lưu |
+| `secrets.rs`, `integrations.rs` | Các secret của server và khóa dịch vụ ngoài |
+| `remote.rs` | Chia sẻ qua `gomfeed-tunnel` ([Tunnel](/docs/developers/tunnel)) |
+| `watchdog.rs` | Dừng server khi ứng dụng kết thúc mà không dừng nó |
+| `check.rs`, `update_check.rs` | `--server-check` và `--update-check`, dùng trong CI và kiểm tra phát hành |
+
+Bản cập nhật của chính ứng dụng nằm trong `app_update.rs` ([Phát hành](/docs/developers/releases#desktop-app-updates)).
+
+## Build và chạy [#build]
+
+`tauri-build` cần tunnel đi kèm (`bundle.externalBin`) trước mọi lần `cargo build`, test hay clippy của ứng dụng, nên build tunnel trước (cần Go):
+
+```sh
+pnpm --filter desktop tunnel
+```
+
+Sau đó:
+
+```sh
+pnpm --filter desktop tauri dev     # chạy ứng dụng với giao diện ở http://localhost:1420
+pnpm --filter desktop test          # test giao diện (vitest)
+pnpm --filter desktop typecheck
+cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --locked
+cargo clippy --manifest-path apps/desktop/src-tauri/Cargo.toml --locked --all-targets -- -D warnings
+```
+
+CI chạy cùng các bước này trên macOS và Windows (job `desktop` trong [`ci.yml`](https://github.com/nknguyengl/gomfeed/blob/main/.github/workflows/ci.yml)).
+
+## Thư mục dữ liệu [#data-folder]
+
+Khi ứng dụng chạy server, mọi thứ server giữ nằm trong một thư mục, chỉ user đó đọc được:
+
+| Hệ điều hành | Thư mục |
+|---|---|
+| macOS | `~/Library/Application Support/com.gomfeed.desktop/server/` |
+| Windows | `C:\ProgramData\GomFeed\<SID của tài khoản>\` |
+
+Thư mục cài đặt của chính ứng dụng (`com.gomfeed.desktop`) giữ `role.json` (máy này dùng để làm gì) và `prefs.json` (các lựa chọn của ứng dụng). Một trường mà phiên bản này không biết thì bị bỏ qua, nên ứng dụng cũ hơn hay mới hơn đều đọc được cùng file.
+
+**Vì sao đường dẫn Windows như vậy.** Mọi đường dẫn đưa cho một binary Postgres phải là ASCII: initdb, thư mục dữ liệu, log và file output của `pg_dump` đều lỗi với ký tự khác. Vì vậy thư mục nằm dưới `C:\ProgramData` và mang tên SID của user, không bao giờ nằm dưới thư mục profile, vốn có thể có dấu. Chỉ tài khoản đó và hệ thống đọc được nó.
+
+**Xóa giữa chừng.** **Xóa dữ liệu…** đặt một marker `deleting` trước; một lần xóa bị cắt ngang (ứng dụng bị kill, một file bị chương trình khác giữ) được lần khởi động sau làm nốt.
+
+## Cập nhật server và cách quay về [#server-updates]
+
+Server được phát hành riêng, tag `server-v<version>`, với index đã ký bằng khóa phát hành của agent ([Phát hành](/docs/developers/releases#server-payload)). Ứng dụng đọc chúng từ `https://releases.gomfeed.com`, không bao giờ từ GitHub. Archive được kiểm tra với kích thước và SHA-256 trong index trước khi giải nén byte nào.
+
+Một lần cập nhật luôn:
+
+1. dump database;
+2. ghi marker `maintenance.json` vào thư mục dữ liệu, với `from`, `to` và tên dump;
+3. dừng Gomfeed, chuyển sang phiên bản mới và khởi động nó, việc này chạy migration của nó;
+4. xóa marker khi phiên bản mới đã chạy.
+
+Nếu bước nào lỗi, ứng dụng khôi phục dump, chạy lại phiên bản trước và nói rõ trong cửa sổ; nó không tự thử lại phiên bản đó. Nếu mất điện hoặc ứng dụng bị kill giữa chừng, lần khởi động sau thấy marker và đưa phiên bản trước cùng dữ liệu của nó về. Nếu marker không đọc được, Gomfeed không khởi động và nói rõ, thay vì đoán. Nếu xóa marker thất bại sau khi xong, `Saved::committed` ghi tên dump của nó để lần khởi động sau không hoàn tác việc đã xong. Khôi phục và xóa dữ liệu dùng cùng cơ chế ([`update.rs`](https://github.com/nknguyengl/gomfeed/blob/main/apps/desktop/src-tauri/src/server/update.rs)).
+
+Các luật khác:
+
+| Luật | Ở đâu |
+|---|---|
+| Kiểm tra bản mới 10 phút sau khi ứng dụng mở, rồi mỗi 24 giờ; sao lưu tự động lỗi thì thử lại sau 1 giờ | `FIRST_CHECK`, `CHECK_EVERY`, `BACKUP_RETRY` trong `update.rs` |
+| Không sao lưu hay cập nhật khi đĩa còn ít hơn 2 GB cộng hai lần dump gần nhất | `PAYLOAD_ROOM` trong `update.rs` |
+| Một bản phát hành cần ứng dụng mới hơn (`minAppVersion` trong index) không được cài | `packaging/server/min-app-version.txt` |
+| Server không bao giờ chạy trên database mà server mới hơn đã migrate: `prestart` từ chối, nên bản sao lưu của phiên bản mới không khôi phục được dưới phiên bản cũ | [`prestart.ts`](https://github.com/nknguyengl/gomfeed/blob/main/apps/hub/src/platform/db/prestart.ts) |
+
+### Postgres major [#postgres-major]
+
+Chỉ chấp nhận Postgres cùng major. Ứng dụng so `PG_VERSION` của cluster với major mà bản phát hành mang theo (`packaging/server/postgres-version.txt`); khác nhau thì cập nhật bị từ chối với mã `PG_MAJOR`. Nâng major Postgres chưa được hỗ trợ: nó cần `pg_upgrade` hoặc dump và khôi phục, mà ứng dụng chưa làm.
+
+## Sao lưu và khóa [#backups-and-keys]
+
+- Sao lưu (`hub backup`) được ghi vào `backups/` trong thư mục dữ liệu, có đường dẫn ASCII. Khi người dùng chọn một thư mục chép thêm, ứng dụng ghi một file `.gfbackup` cho mỗi bản sao lưu ở đó. Khôi phục đưa dump vào `pg_restore` qua stdin, nên một bản sao lưu trong thư mục có dấu vẫn khôi phục được.
+- `.gfbackup` là một tar gồm `manifest.json`, `hub.dump` và, khi được chọn, `config.json`. Với mật khẩu, cả tar được mã hóa bằng age (scrypt). Khi giải nén, ứng dụng không tin gì trong file: chỉ ba tên đã biết, mỗi tên một lần, là file thường ([`bundle.rs`](https://github.com/nknguyengl/gomfeed/blob/main/apps/desktop/src-tauri/src/server/bundle.rs)).
+- Sáu secret của server được tạo từ nguồn ngẫu nhiên của hệ điều hành ở lần chạy đầu và giữ trong `secrets.json`; khóa mã hóa các secret đã lưu (KEK) nằm ở đó. Khóa dịch vụ ngoài nằm trong `integrations.json`. Chúng tới các tiến trình con qua biến môi trường, không bao giờ qua tham số hay log, và cửa sổ chỉ biết một khóa đã được đặt hay chưa.
+- Dump không bao giờ chứa KEK, nên dump bị lộ không làm lộ các secret. Chỉ `.gfbackup` có **Cài đặt và khóa bảo mật** mới mang chúng, và không bao giờ mang mật khẩu Postgres.
+
+## Kiểm tra khi phát hành [#release-checks]
+
+Hai script chạy ứng dụng thật trên các bản phát hành thật, trên macOS và Windows:
+
+- [`check-desktop-server.sh`](https://github.com/nknguyengl/gomfeed/blob/main/packaging/server/check-desktop-server.sh) chạy một bản phát hành server đã ký như ứng dụng: `--server-check` khởi động và dừng hai lần, kill hub và chờ ứng dụng khởi động lại nó, rồi kiểm tra không còn gì chạy và không secret nào lọt vào log. Trong lúc server chạy, trang đăng nhập phải tải được qua web app.
+- [`check-desktop-update.sh`](https://github.com/nknguyengl/gomfeed/blob/main/packaging/server/check-desktop-update.sh) làm từ một payload đã build ba bản phát hành: N, N+1 có một migration thêm bảng, và một bản hỏng có migration lỗi. Rồi nó kiểm tra:
+  - một lần cập nhật giữ mọi dòng;
+  - một lần cập nhật lỗi đưa phiên bản và dữ liệu trước về;
+  - khôi phục từ thư mục có chữ có dấu;
+  - ứng dụng bị kill khi phiên bản mới đang migrate, rồi lần khởi động sau sửa lại.
+
+Cả hai dùng một thư mục dữ liệu riêng (`--data`, `--work`) để không đụng tới dữ liệu thật khi chạy trên máy mình.

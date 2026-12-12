@@ -1,0 +1,63 @@
+---
+title: Update Gomfeed
+description: For anyone who runs Gomfeed on their computer, to update Gomfeed and the app itself, and to know what happens when an update fails.
+---
+
+The computer that runs Gomfeed has two things to update: the Gomfeed the team uses, and the Gomfeed app itself. Both are on the **Updates** tab. When a new version is out, the tab shows **New**.
+
+The app installs only versions Gomfeed published and signed. A changed file is refused.
+
+## Update Gomfeed [#update-gomfeed]
+
+1. Open the **Updates** tab and click **Check for updates** on the **Gomfeed** card with the version number.
+2. When a new version is out, the card shows **Update available**, the version, its release date and **What’s new**. **Back up the data before installing** is always ticked.
+3. Click **Download and install**. To wait, click **Later**; click **Show** to bring that version back.
+4. When the download is done, the card shows **Downloaded**. Choose one:
+   - **Restart and update**: installs now. Gomfeed pauses for about a minute.
+   - **When I quit the app**: installs the next time the app opens. To change your mind, click **Don’t install on quit**.
+
+During the update the window says **Gomfeed is paused meanwhile. Do not quit the app.** The app backs up the data first, then stops Gomfeed, installs the new version and starts it again.
+
+**Check:** the app says **Updated to** with the version. The **Installed on this computer** list gains an **Updated from** line with the old version.
+
+## Update options [#update-options]
+
+**Update options** decide what the app does by itself. By default, nothing is installed until you agree.
+
+| Option | What it does | Default |
+|---|---|---|
+| **Check automatically** | Looks for a new version 10 minutes after the app opens, then once a day | On |
+| **Download new versions** | Downloads a new version without installing it | Off |
+| **Install when idle** | Installs a downloaded version while nobody uses Gomfeed, always backing up first | Off |
+| **Update type** | **Stable**, or **Test**: gets features sooner and may have bugs. Changing it looks again at once | **Stable** |
+
+## When an update fails [#if-an-update-fails]
+
+- **You see "The update failed; Gomfeed went back to the version before."** The app put the old version and the old data back, and Gomfeed runs as before. The app does not try that version again on its own. Click **Copy error details** and report it on [Gomfeed's GitHub Issues](https://github.com/nknguyengl/gomfeed/issues).
+- **The power went off or the app was killed during an update.** On the next start, the app finishes putting the old version and data back by itself.
+- **You see "An earlier update or restore did not finish."** Quit the app and open it again. If the message stays, click **Copy error details** and report it.
+- **You see "Gomfeed … is out, but the app needs an update first."** Update the app as below, then update Gomfeed.
+- **You see "The disk is almost full: backups and updates are on hold."** Gomfeed needs at least 2 GB free, plus twice the size of the latest backup. Free some disk space, then click **Check for updates** again.
+
+## Update the app [#update-the-app]
+
+The app looks for a new version 10 minutes after it opens, then once a day. It only tells you; it downloads nothing on its own. Only stable versions are offered.
+
+1. Open the **Updates** tab. The **Gomfeed app** card sits above Gomfeed's. Click **Check for updates** to look now.
+   When a new version is out, the Gomfeed icon's menu also has **Update Gomfeed to** with the version, which opens that card.
+2. Click **Update and reopen**.
+3. The app downloads the new version, stops Gomfeed, installs, then reopens and starts Gomfeed again. Gomfeed pauses for about a minute.
+
+On a Mac, the computer may ask for an administrator's password when the app cannot replace itself. On Windows, the installer shows a progress window and asks nothing.
+
+**Check:** after it reopens, the **Gomfeed app** card shows the new version and **Latest**.
+
+### When the app update goes wrong
+
+- **Update and reopen is greyed out, with "Wait for Gomfeed to finish the work in progress, then update."** Gomfeed is starting, updating, backing up or restoring. Wait for that to finish, then click again.
+- **The install fails.** The app keeps the version in use and starts Gomfeed again. Click **Details** to see the error code.
+- **On Windows, Gomfeed stays stopped after the update.** The installer failed after the app closed. Open the Gomfeed app again and Gomfeed starts again.
+- **A new version never shows.** The automatic check shows no errors. Click **Check for updates** to see why.
+- **An old app with no Gomfeed app card.** Download and install the new version once from the [Gomfeed download page](https://gomfeed.com/en/download/). Your data stays as it is.
+
+Members' computers update the app their own way: see [Install the Gomfeed app](/docs/computer-agent).

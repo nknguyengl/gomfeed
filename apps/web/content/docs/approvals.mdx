@@ -3,25 +3,25 @@ title: Duyệt qua Telegram và Discord
 description: Nhận thẻ khách tiềm năng đã có nháp trong Telegram hoặc Discord và duyệt, sửa hay bỏ qua ngay trong chat.
 ---
 
-Khi có khách tiềm năng mới được soạn nháp, thành viên đã liên kết sẽ nhận một thẻ trong Telegram hoặc Discord. Từ thẻ đó, bạn duyệt, sửa hoặc bỏ qua mà không cần mở Gomfeed.
+Trang này dành cho người muốn duyệt khách tiềm năng ngay trong app chat. Khi có khách mới được soạn nháp, thành viên đã liên kết nhận một thẻ trong Telegram hoặc Discord. Từ thẻ đó, bạn duyệt, sửa hoặc bỏ qua mà không cần mở Gomfeed.
 
-Zalo chỉ thông báo: mỗi khách tiềm năng mới đã có nháp gửi một tin gồm nền tảng, điểm và link, còn việc duyệt, sửa hay bỏ qua làm trên web.
+Zalo chỉ thông báo: mỗi khách tiềm năng mới đã có nháp gửi một tin gồm nền tảng, điểm và link. Việc duyệt, sửa hay bỏ qua làm trên web.
 
-## Quản trị viên: kết nối bot
+**Cần chuẩn bị**: chủ sở hữu hoặc quản trị viên kết nối bot một lần cho cả không gian làm việc. Sau đó mỗi thành viên tự liên kết chat của mình.
+
+## Quản trị viên: kết nối bot [#connect-a-bot]
 
 Vào **Cài đặt** › **Thông báo qua chat**. Chỉ chủ sở hữu và quản trị viên thấy mục này.
 
 **Telegram**
 
-1. Tạo một bot bằng BotFather trong Telegram và chép mã bot.
+1. Trong Telegram, tạo một bot bằng BotFather và chép mã bot.
 2. Dán mã vào ô **Mã bot (token)** trong phần Bot Telegram và lưu.
-
-Nếu trạng thái báo bot này đang chạy ở chương trình khác, nghĩa là mã bot đang được một chương trình khác dùng. Hãy tạo một bot riêng cho Gomfeed.
 
 **Discord**
 
 1. Tạo một ứng dụng trong Discord Developer Portal, thêm bot và chép mã bot.
-2. Bật chế độ nhà phát triển trong Discord: vào **Cài đặt người dùng** › **Nâng cao**, bật **Chế độ nhà phát triển**.
+2. Trong Discord, vào **Cài đặt người dùng** › **Nâng cao** và bật **Chế độ nhà phát triển**.
 3. Nhập mã bot và **ID server**: chuột phải vào server trong Discord, rồi chọn **Sao chép ID máy chủ**.
 4. Bấm **Thêm bot vào server**.
 
@@ -32,16 +32,40 @@ Nếu trạng thái báo bot này đang chạy ở chương trình khác, nghĩa
 
 Gói miễn phí của Zalo Bot giới hạn 50 người dùng và 3.000 tin mỗi tháng. Khi hết hạn mức, Gomfeed dừng gửi và thử lại sau mỗi giờ.
 
-Khi ngắt kết nối, mã bot bị xóa và liên kết của mọi thành viên bị gỡ. Các thẻ đã gửi sẽ không còn dùng được.
+Khi ngắt kết nối một bot, mã bot bị xóa và liên kết của mọi thành viên bị gỡ. Các thẻ đã gửi không còn dùng được.
 
-## Thành viên: liên kết chat của bạn
+## Thành viên: liên kết chat của bạn [#link-your-chat]
 
-Vào **Chat của tôi**:
+Vào **Chat của tôi**, rồi làm theo app bạn dùng:
 
-- **Telegram**: bấm **Lấy mã liên kết Telegram**, rồi bấm **Mở trong Telegram** và gửi mã cho bot trước khi mã hết hạn.
-- **Discord**: bấm **Lấy mã liên kết Discord**, rồi trong server Discord của không gian làm việc, gõ đúng dòng hiện trên trang vào ô chat và gửi. Thẻ tới qua tin nhắn riêng từ bot, nên bạn cần cho phép tin nhắn riêng từ thành viên server trong cài đặt quyền riêng tư của server.
-- **Zalo**: bấm **Lấy mã liên kết Zalo**, rồi trong Zalo mở chat riêng với bot của không gian làm việc và gửi mã đó.
+- **Telegram**: bấm **Lấy mã liên kết Telegram**, bấm **Mở trong Telegram** và gửi mã cho bot trước khi mã hết hạn.
+- **Discord**: bấm **Lấy mã liên kết Discord**. Trong server Discord của không gian làm việc, gõ đúng dòng hiện trên trang vào ô chat và gửi. Thẻ tới qua tin nhắn riêng từ bot, nên bạn cần cho phép tin nhắn riêng từ thành viên server trong cài đặt quyền riêng tư của server.
+- **Zalo**: bấm **Lấy mã liên kết Zalo**. Trong Zalo, mở chat riêng với bot của không gian làm việc và gửi mã đó.
 
-Nếu Telegram hiện **Đã chặn bot**, hãy gửi lại `/start` cho bot. Nếu Discord hiện **Đóng tin nhắn riêng**, hãy cho phép tin nhắn riêng từ thành viên server, rồi bấm một nút trên thẻ bot đã gửi hoặc liên kết lại bằng mã mới. Bạn có thể **Hủy liên kết** bất cứ lúc nào.
+Bạn có thể **Hủy liên kết** bất cứ lúc nào. Vai trò **Chỉ xem** không duyệt được bản nháp, nên thành viên có vai trò này không nhận thẻ.
 
-Vai trò **Chỉ xem** không duyệt được bản nháp, nên thành viên có vai trò này không nhận thẻ.
+## Dùng thẻ khách tiềm năng [#use-a-card]
+
+Thẻ hiện nền tảng, điểm, người đăng, đoạn đầu bài, bản nháp và link mở khách trên Gomfeed. Bản nháp dài bị cắt bớt trên thẻ, nhưng **Approve** vẫn đăng đủ bản nháp. Các nút trên thẻ ghi bằng tiếng Anh:
+
+| Nút | Việc làm |
+| --- | --- |
+| **Approve** (kèm tên tài khoản) | Duyệt và đăng bằng tài khoản đó |
+| **Skip** | Bỏ qua khách này |
+| **Edit** | Sửa bản nháp. Trong Telegram, trả lời tin nhắn bot gửi bằng bản nháp mới |
+| **Other account…** | Chọn tài khoản khác để đăng, khi bạn có nhiều tài khoản trên nền tảng đó |
+
+Thẻ chỉ hiện các nút bạn được dùng lúc đó. Khi khách đã được xử lý, thẻ đổi trạng thái và không còn nút.
+
+## Kiểm tra [#check]
+
+- Ở **Chat của tôi**, app bạn vừa liên kết hiện **Đã liên kết**.
+- Khách tiềm năng mới có nháp tới thành một thẻ (Telegram, Discord) hoặc một tin (Zalo).
+
+## Khi có trục trặc [#troubleshooting]
+
+- Telegram hiện **Đã chặn bot**: gửi lại `/start` cho bot.
+- Discord hiện **Đóng tin nhắn riêng**: cho phép tin nhắn riêng từ thành viên server, rồi bấm một nút trên thẻ bot đã gửi, hoặc liên kết lại bằng mã mới.
+- Trạng thái báo bot đang chạy ở chương trình khác: mã bot đang được một chương trình khác dùng. Hãy tạo một bot riêng cho Gomfeed.
+- Mã liên kết báo hết hạn: lấy mã mới ở **Chat của tôi**.
+- Thẻ có nhưng không có nút **Approve**: bạn chưa có tài khoản được đăng trên nền tảng đó. Nhờ quản trị viên cho phép ở cột **Được đăng** trong mục **Tài khoản**.

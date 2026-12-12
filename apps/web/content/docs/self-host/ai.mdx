@@ -1,0 +1,104 @@
+---
+title: AI
+description: Chọn nhà cung cấp AI cho máy chủ, kiểm tra khóa, cho phép không gian làm việc dùng nhà cung cấp riêng, và đo một model.
+---
+
+Mọi không gian làm việc chạy các việc AI (phân loại bài, tìm khách tiềm năng, chấm điểm, viết nháp, gợi ý ngành) trên nhà cung cấp bạn đặt trong `.env`. Không đặt thì không việc AI nào chạy.
+
+Lưu ý: trên máy chủ, chạy mọi lệnh `docker compose` ở trang này với đúng các file `-f` như lúc khởi động (xem [Các file compose bổ sung](/docs/self-host/server#running-on-a-server)). Thiếu chúng, `up` dựng lại hub mà không có thiết lập của Caddy và trang web ngừng chạy.
+
+## Nhà cung cấp AI của máy chủ [#llm-provider]
+
+| Biến | Dùng để | Ví dụ |
+|---|---|---|
+| `HUB_LLM_KIND` | Loại nhà cung cấp: `anthropic`, `openai_compatible` hoặc `ollama` | `openai_compatible` |
+| `HUB_LLM_BASE_URL` | Bắt buộc với `openai_compatible` và `ollama`. Bị từ chối với `anthropic`. | `https://llm.example.com/v1` |
+| `HUB_LLM_API_KEY` | Bắt buộc với `anthropic`. Là khóa bí mật. | |
+| `HUB_LLM_MODEL_CLASSIFY` | Bắt buộc. Model của mọi việc không có model riêng. | |
+| `HUB_LLM_MODEL_DETECT`, `HUB_LLM_MODEL_SCORE`, `HUB_LLM_MODEL_DRAFT`, `HUB_LLM_MODEL_SUGGEST_INDUSTRY` | Model riêng cho từng việc, không bắt buộc | |
+
+Sau khi sửa, chạy lại lệnh `up` của bạn.
+
+## Một địa chỉ tương thích OpenAI [#openai-compatible]
+
+Mọi địa chỉ nói API chat completions của OpenAI đều dùng được: nhà cung cấp, cổng trung gian, hoặc máy chủ của riêng bạn như vLLM. Chọn model nhỏ và rẻ cho phân loại, tìm khách và chấm điểm, vì chúng chạy trên mọi bài. Chọn model mạnh hơn cho viết nháp và gợi ý ngành, vì chúng chạy ít hơn nhiều.
+
+```sh
+HUB_LLM_KIND=openai_compatible
+HUB_LLM_BASE_URL=https://llm.example.com/v1
+HUB_LLM_API_KEY=...
+HUB_LLM_MODEL_CLASSIFY=<model nhỏ>
+HUB_LLM_MODEL_DRAFT=<model mạnh hơn>
+HUB_LLM_MODEL_SUGGEST_INDUSTRY=<model mạnh hơn>
+```
+
+Máy chủ AI trên chính máy chạy Docker thì dùng `http://host.docker.internal:8000/v1`. Tên này chạy được cả trên Linux.
+
+## Anthropic và Ollama [#anthropic-and-ollama]
+
+```sh
+# Anthropic: cần khóa, không dùng địa chỉ
+HUB_LLM_KIND=anthropic
+HUB_LLM_API_KEY=...
+HUB_LLM_MODEL_CLASSIFY=<model>
+
+# Ollama trên máy chạy Docker
+HUB_LLM_KIND=ollama
+HUB_LLM_BASE_URL=http://host.docker.internal:11434
+HUB_LLM_MODEL_CLASSIFY=qwen2.5:7b
+```
+
+Lưu ý: `HUB_OLLAMA_URL` và `HUB_CLASSIFY_MODEL` đã cũ. Hub chỉ đọc chúng khi `HUB_LLM_KIND` trống, và từ chối khởi động khi có cả `HUB_LLM_KIND` lẫn `HUB_OLLAMA_URL`. Hãy chuyển sang `HUB_LLM_*`.
+
+## Nhà cung cấp riêng của không gian làm việc [#workspace-providers]
+
+| Biến | Dùng để | Mặc định |
+|---|---|---|
+| `HUB_WORKSPACE_LLM` | `on`: mỗi không gian làm việc thêm được nhà cung cấp riêng ở **Cài đặt** → **AI**, và chọn việc nào chạy trên đó. | `off` |
+| `HUB_LLM_ALLOWED_HOSTS` | Máy chủ AI trong mạng riêng mà nhà cung cấp của không gian làm việc được gọi. Nhà cung cấp công khai không cần khai. Địa chỉ của `HUB_LLM_BASE_URL` luôn được phép. | `http://10.0.0.5:8000,vllm.lan:8000` |
+
+Khi `off`, trang **Nhà cung cấp AI** không có trong cài đặt của không gian làm việc.
+
+## Kiểm tra khóa và địa chỉ [#llm-check]
+
+```sh
+docker compose exec hub node apps/hub/dist/cli.js llm check
+```
+
+Lệnh gửi một câu rất ngắn tới model phân loại và in một dòng. Nó không cần cơ sở dữ liệu và không in khóa.
+
+| Kết quả | Nghĩa là |
+|---|---|
+| `{"ok":true}` | Khóa và địa chỉ đúng. |
+| `AUTH` | Nhà cung cấp từ chối khóa. |
+| `UNREACHABLE` | Địa chỉ không trả lời. |
+| `TIMEOUT` | Không trả lời trong 15 giây. |
+| `BLOCKED` | Địa chỉ không nằm trong danh sách hub được gọi. |
+| `CONFIG` | Thiếu biến hoặc biến sai. |
+| `FAILED` | Lỗi khác, ví dụ tên model sai hay bị giới hạn. |
+
+## Đo một model [#measure-a-model]
+
+`hub eval leads` chạy bước tìm khách tiềm năng trên một file bài đã gắn nhãn, rồi in độ chính xác, độ phủ, F1 và số token. Nhân số token với giá của nhà cung cấp để biết chi phí. Lệnh không ghi gì vào cơ sở dữ liệu.
+
+1. Tạo thư mục `eval`. Trong đó, chuẩn bị `labels.jsonl`, mỗi dòng một bài: `{"text": "...", "author": "...", "channel": "facebook", "label": true}`. `label` là `true` khi bài đó là khách tiềm năng.
+2. Chuẩn bị `eval/profile.json`: hồ sơ ngành, theo dạng `system industries show` in ra, bỏ id và trạng thái ([Ngành](/docs/self-host/industries-and-sources#industries)).
+3. Chạy với model ứng viên, bằng ảnh của hub, trước khi đưa vào `.env`. Đặt khóa vào biến `HUB_LLM_API_KEY` của shell trước:
+
+   ```sh
+   docker run --rm -v "$PWD/eval:/eval:ro" \
+     -e HUB_LLM_KIND=openai_compatible -e HUB_LLM_BASE_URL=https://llm.example.com/v1 -e HUB_LLM_API_KEY \
+     -e HUB_LLM_MODEL_CLASSIFY=small -e HUB_LLM_MODEL_DETECT=large \
+     social-collector-hub:local node apps/hub/dist/cli.js eval leads --hub-llm \
+     --file /eval/labels.jsonl --industry /eval/profile.json
+   ```
+
+   Thay `social-collector-hub:local` bằng `HUB_IMAGE` của bạn nếu đã đặt.
+
+| Cờ | Model được đo |
+|---|---|
+| `--hub-llm` | Nhà cung cấp trong các biến `HUB_LLM_*`, model tìm khách (`HUB_LLM_MODEL_DETECT`, nếu không có thì `HUB_LLM_MODEL_CLASSIFY`) |
+| `--ollama URL --model M` | Một máy chủ Ollama |
+| `--provider ID --workspace ID` | Nhà cung cấp đã lưu trong một không gian làm việc. Cần `DATABASE_URL` và `HUB_KEK`. |
+
+`--prompt detect@vN` chọn phiên bản lời nhắc khác. `--not-leads EXAMPLES.jsonl` (mỗi dòng `{"text", "reason"}`) thêm ví dụ "không phải khách", chỉ 5 ví dụ đầu được dùng.

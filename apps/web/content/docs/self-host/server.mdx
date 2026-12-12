@@ -1,0 +1,104 @@
+---
+title: Chạy trên máy chủ
+description: Các file compose bổ sung, giữ máy chủ an toàn, đọc nguồn qua exit node, và chạy không có Docker.
+---
+
+Trang này dành cho máy chủ công khai chạy lâu dài: chọn file compose bổ sung, giữ máy chủ an toàn, và đọc nguồn qua một địa chỉ khác.
+
+## Các file compose bổ sung [#running-on-a-server]
+
+Máy chủ công khai chạy [`compose.yaml`](https://github.com/nknguyengl/gomfeed/blob/main/compose.yaml) cùng `compose.proxy.yaml`, thêm các file cần dùng:
+
+| File | Thêm gì | Cần |
+|---|---|---|
+| [`compose.proxy.yaml`](https://github.com/nknguyengl/gomfeed/blob/main/compose.proxy.yaml) | Caddy và ứng dụng web ([HTTPS](/docs/self-host/https#behind-caddy)) | `HUB_DOMAIN` |
+| [`compose.tunnel.yaml`](https://github.com/nknguyengl/gomfeed/blob/main/compose.tunnel.yaml) | Cloudflare Tunnel trước Caddy ([HTTPS](/docs/self-host/https#cloudflare-tunnel)) | `HUB_TUNNEL_TOKEN` |
+| [`compose.tailscale.yaml`](https://github.com/nknguyengl/gomfeed/blob/main/compose.tailscale.yaml) | Đọc nguồn công khai qua exit node Tailscale ([bên dưới](#exit-node)) | `TS_AUTHKEY`, `TS_EXIT_NODE` |
+
+Mọi lệnh compose phải dùng cùng các file. Đặt một lệnh tắt:
+
+```sh
+dc() { docker compose -f compose.yaml -f compose.proxy.yaml -f compose.tailscale.yaml "$@"; }
+```
+
+Các trang khác viết `docker compose`. Hãy đọc là `dc` của bạn.
+
+Lưu ý:
+
+- Thiếu một file là đổi cả hệ thống. Ví dụ `up` thiếu `compose.tailscale.yaml` thì nguồn công khai được đọc từ địa chỉ của máy chủ.
+- Không chạy `docker compose config` thiếu `--quiet` trên máy chủ: nó in ra mọi khóa bí mật trong `.env`.
+- Lệnh quản trị chạy trong hub đang chạy: `docker compose exec hub node apps/hub/dist/cli.js <lệnh>`. Thêm `--help` để xem mọi lệnh. Với proxy, `docker compose run hub ...` thất bại với "Address already in use".
+
+## Giữ máy chủ an toàn [#the-host]
+
+Hệ thống chạy trên mọi máy Linux có Docker Engine và plugin compose. Bật mọi phần thì dùng khoảng 1,4 GB bộ nhớ.
+
+- **Chỉ đăng nhập SSH bằng khóa:** `PasswordAuthentication no` và `KbdInteractiveAuthentication no` trong cấu hình SSH.
+- **Tường lửa chỉ mở SSH, 80 và 443.** Với tunnel thì chỉ cần SSH. Docker tự ghi luật iptables, và cổng đã mở vượt qua `ufw`. Sau mỗi lần nâng cấp, chạy `sudo ss -ltnp` để chắc chỉ các cổng bạn muốn đang nghe ở địa chỉ công khai.
+- **Tự cài bản vá bảo mật**, ví dụ `unattended-upgrades`.
+- **Giới hạn log của container** trong `/etc/docker/daemon.json`: `{ "log-driver": "local", "log-opts": { "max-size": "20m", "max-file": "5" } }`.
+- **`.env` chỉ bạn đọc được** (`chmod 600`). Giữ một bản `HUB_KEK` tách khỏi bản sao lưu ([Sao lưu](/docs/self-host/backups#what-is-backed-up)).
+
+Các giá trị máy chủ công khai cần, ngoài mật khẩu và KEK:
+
+| Biến | Dùng để | Ví dụ |
+|---|---|---|
+| `HUB_DOMAIN` | Tên công khai | `gomfeed.example.com` |
+| `BETTER_AUTH_URL` | Địa chỉ trình duyệt thấy | `https://gomfeed.example.com` |
+| `HUB_TRUSTED_ORIGINS` | Địa chỉ được phép đăng nhập. Để trống, hoặc một danh sách bắt đầu bằng `BETTER_AUTH_URL`. | `https://gomfeed.example.com` |
+| `HUB_LLM_*` | Nhà cung cấp AI ([AI](/docs/self-host/ai)) | |
+| `HUB_IMAGE`, `WEB_IMAGE` | Một tag mỗi bản phát hành, để còn quay lại bản cũ | `gomfeed-hub:<commit>`, `gomfeed-web:<commit>` |
+
+## Đọc nguồn qua exit node [#exit-node]
+
+Hub đọc nguồn công khai qua RSSHub, từ địa chỉ của máy chủ. Địa chỉ trung tâm dữ liệu thường bị chặn: Facebook có thể từ chối mọi lần đọc nhóm, Reddit có thể không cho tìm. [`compose.tailscale.yaml`](https://github.com/nknguyengl/gomfeed/blob/main/compose.tailscale.yaml) cho các lần đọc này đi qua một exit node [Tailscale](https://tailscale.com), ví dụ một máy ở mạng gia đình. Chỉ RSSHub dùng đường này. Hub, các lần gọi AI và Caddy vẫn đi thẳng.
+
+1. Trên exit node, chạy `tailscale set --advertise-exit-node`, rồi cho phép nó làm exit node trong trang quản trị Tailscale.
+2. Trong `.env`, đặt các biến:
+
+   | Biến | Dùng để | Ví dụ hoặc mặc định |
+   |---|---|---|
+   | `TS_AUTHKEY` | Khóa xác thực cho máy chủ | |
+   | `TS_EXIT_NODE` | Tên Tailscale hoặc địa chỉ `100.x` của exit node | `home-pc` |
+   | `TS_HOSTNAME` | Tên của máy chủ trong tailnet | `gomfeed-hub` |
+   | `PROXY_URL_REGEX` | Chỉ địa chỉ khớp mới đi qua exit node | Không đặt: mọi lần đọc |
+
+3. Thêm `-f compose.tailscale.yaml` vào mọi lệnh compose.
+4. Duyệt máy mới trong trang quản trị Tailscale nếu khóa chưa được duyệt sẵn, và tắt hết hạn khóa của nó.
+5. Gắn tag cho máy chủ, ví dụ `tag:gomfeed-hub`, và chỉ cho tag đó quyền `autogroup:internet`. Máy chủ khi đó chỉ ra internet, không chạm được thiết bị nào khác trong tailnet.
+
+Lưu ý:
+
+- Đừng chạy `tailscale set` trong container. Lần khởi động sau sẽ từ chối và container khởi động lại liên tục.
+- Khi exit node tắt, các lần đọc qua nó báo lỗi `UPSTREAM_BROKEN`. Chúng không quay về địa chỉ máy chủ, nên exit node phải luôn bật.
+
+**Kiểm tra:** `docker compose exec tailscale tailscale status` đánh dấu exit node đang dùng. Lệnh dưới in địa chỉ của exit node, không phải của máy chủ:
+
+```sh
+docker run --rm --network container:social-collector-hub-tailscale-1 curlimages/curl -s -x socks5h://127.0.0.1:1055 https://ifconfig.me
+```
+
+## Chạy không có Docker [#without-docker]
+
+Không dùng Compose thì một lệnh làm việc của `db-init` và `migrate`. Chạy nó trước mỗi lần khởi động hub. Chạy lại nhiều lần vẫn an toàn:
+
+```sh
+node apps/hub/dist/cli.js prestart
+```
+
+Lệnh này tạo cơ sở dữ liệu nếu chưa có, tạo các vai trò và đặt mật khẩu, rồi chạy `migrate`. Nó chỉ sao lưu khi có migration cần chạy.
+
+| Biến | Dùng để | Ví dụ |
+|---|---|---|
+| `HUB_ADMIN_DATABASE_URL` | Một superuser trên cơ sở dữ liệu của hub | `postgres://postgres:<mật khẩu>@localhost:5432/hub` |
+| `MIGRATION_DATABASE_URL` | `hub_owner` và mật khẩu của nó | `postgres://hub_owner:<mật khẩu>@localhost:5432/hub` |
+| `HUB_APP_PASSWORD`, `HUB_SYSTEM_PASSWORD` | Mật khẩu mà `DATABASE_URL` và `SYSTEM_DATABASE_URL` dùng | |
+| `HUB_BACKUP_DIR` | Nơi lưu bản sao lưu trước migration | `/var/backups/gomfeed` |
+
+Lưu ý:
+
+- Hai URL phải cùng máy chủ và cùng cơ sở dữ liệu. Cơ sở dữ liệu phải là UTF-8.
+- Mật khẩu chỉ gồm ký tự ASCII in được, không có dấu cách.
+- `pg_dump` lấy từ `PATH`, nên đặt thư mục `bin` của bản Postgres bạn chạy lên đầu `PATH`.
+- Postgres chỉ nghe trên unix socket thì ghi thư mục socket vào tham số `host`: `postgres://hub_app:<mật khẩu>@localhost:5432/hub?host=/path/to/socket-dir`.
+- Không có Caddy, ứng dụng web có thể là cửa vào duy nhất, trên loopback. Đặt `HUB_TRUST_PROXY=loopback` và `HOST=127.0.0.1` cho hub.

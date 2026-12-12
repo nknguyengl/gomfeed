@@ -1,0 +1,85 @@
+---
+title: Upgrades
+description: Upgrade the hub and web safely, roll back, run the smoke test, move members' apps to a new version, and turn on error reporting.
+---
+
+Every upgrade: back up, build new images, run the stack again, then check. Write down the old image tags so you can go back.
+
+Note: on a server, run every `docker compose` command on this page with the same `-f` files you started it with (see [The extra compose files](/docs/self-host/server#running-on-a-server)). Without them, `up` recreates the hub without Caddy's settings and the site goes down.
+
+## Deploying an upgrade [#deploy-an-upgrade]
+
+1. **Back up first.** `migrate` backs up too, but keep one of your own, copied off the server ([Back up now](/docs/self-host/backups#back-up-now)).
+2. **Build new images** from the release's commit, with new tags. Set `HUB_IMAGE` and `WEB_IMAGE` in `.env`, for example `gomfeed-hub:<commit>` and `gomfeed-web:<commit>`, then:
+
+   ```sh
+   docker compose -f compose.yaml -f compose.proxy.yaml build hub web
+   ```
+
+3. **Upgrade the hub first, then members' apps.** Run the same `up --detach --wait` command you always use. Compose runs `migrate` before it starts `hub`.
+4. **Check:**
+
+   ```sh
+   curl -s -o /dev/null -w '%{http_code}\n' https://gomfeed.example.com/healthz   # 200
+   curl -s -o /dev/null -w '%{http_code}\n' https://gomfeed.example.com/api/me    # 401
+   docker compose ps
+   docker compose logs --since 10m hub | grep -c '"level":50'                      # 0
+   ```
+
+   Then sign in from a browser and open a workspace.
+5. **Check the stored secrets** after any change to the KEK or the database, and after a restore:
+
+   ```sh
+   docker compose exec hub node apps/hub/dist/cli.js system check-secrets --actor <your name>
+   ```
+
+   It prints only counts and the failing workspaces, never a value. It exits 1 on any failure.
+6. **Move members' apps to the new version** ([below](#roll-out-agents)).
+
+### Rolling back [#roll-back]
+
+- A release without a database change: set `HUB_IMAGE` and `WEB_IMAGE` back to the old tags, then run `up` again.
+- A release whose `migrate` has run: the old image does not know the new structure. [Restore](/docs/self-host/backups#restore-a-hub) the backup from step 1, or fix forward.
+
+## Smoke test [#smoke-test]
+
+`scripts/proxy-smoke.sh` builds the hub and web images, then runs the stack behind Caddy on `https://localhost:8443`, in a project of its own with throwaway secrets. It checks HTTP/2, the split between hub and web, the event streams through the proxy, the backup service, `/agent-releases/` and open sign-up. It never reads `.env`.
+
+```sh
+scripts/proxy-smoke.sh
+```
+
+| Variable | What it does |
+|---|---|
+| `SMOKE_DUMP_TO=<file>` | Keeps the last backup and its KEK (`<file>.kek`), for the [restore drill](/docs/self-host/backups#restore-drill) |
+| `KEEP=1` | Leaves the stack running afterwards |
+| `SMOKE_NO_BUILD=1` | Uses the existing `HUB_IMAGE` and `WEB_IMAGE` instead of building |
+
+## Moving members' apps to a new version [#roll-out-agents]
+
+1. Publish the new version's files to the release source ([Member app updates](/docs/self-host/agent-updates#publish-a-release)). For the project's own releases, publishing the GitHub Release is enough.
+2. Raise `HUB_MIN_AGENT_VERSION` in `.env` to the new version, then recreate the hub with your `up -d` command. From then on, an app on an older version gets no jobs. It downloads the new version and restarts.
+
+| Variable | What it does | Default |
+|---|---|---|
+| `HUB_MIN_AGENT_VERSION` | The lowest version that gets jobs | `0.1.0` |
+
+Note:
+
+- Forward only. Lowering `HUB_MIN_AGENT_VERSION` does not downgrade an installed app. To undo a bad release, publish a higher version.
+- New installs do not depend on this: `install.sh`, `install.ps1` and the web download buttons take the newest release as soon as it is on the release host.
+
+## Error reporting [#error-reporting]
+
+The hub and web send unexpected errors to Sentry when a DSN is set. Empty, they send nothing.
+
+| Variable | What it does | Example |
+|---|---|---|
+| `HUB_SENTRY_DSN` | The hub's DSN. A malformed one stops the hub at start. | `https://<key>@<host>/<project id>` |
+| `NEXT_PUBLIC_SENTRY_DSN` | The web's DSN, written in when the image is built. Rebuild the web image after a change. | |
+
+Note:
+
+- Every URL loses its query, where password reset tokens and OAuth codes travel. Cookies, the `authorization` header and request bodies are dropped.
+- No user, IP address, cookie or SQL parameter is collected. No performance tracing.
+- At start, the hub's log says `error reporting` with `sentry` or `off`.

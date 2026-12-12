@@ -1,0 +1,46 @@
+---
+title: Administrators and passwords
+description: For anyone who runs Gomfeed on their computer, to choose administrators and reset the password of someone who forgot it.
+---
+
+The **Accounts** tab lists the accounts signed up on this Gomfeed, with how many workspaces each has. You choose who is an administrator and reset the password of anyone who cannot sign in, without editing files or typing commands. The **Guide** button on this tab opens the page you are reading.
+
+The list shows only while Gomfeed runs. If you see **No accounts yet.**, open Gomfeed and sign up first.
+
+## Choose administrators [#administrators]
+
+Administrators can open Gomfeed's system pages at `/admin`: accounts, workspaces, industries and Gomfeed's activity.
+
+1. Open the **Accounts** tab.
+2. Tick **Administrator** on the rows of the people you trust. At most 20.
+3. Click **Save and restart** in the bar at the bottom. Gomfeed pauses for a few seconds.
+
+To take the right away from someone, untick their row and save.
+
+**Check:** the chosen person signs in to Gomfeed and can open `/admin`.
+
+<Callout title="While sharing on the internet">
+`/admin` also opens through the public address, protected only by sign-in. Choose only administrators with strong passwords. See [Before you turn it on](/docs/desktop/other-devices#before-you-turn-it-on).
+</Callout>
+
+## Reset a password [#reset-password]
+
+Use this when someone cannot sign in, whether or not Gomfeed can send mail.
+
+1. On that account's row, click **Reset password**.
+2. The **Reset the password of** … box appears. Click **Open the password page**.
+3. The browser on this computer opens a page to set a new password. Set the new password for that account.
+4. Tell the new password to the account's owner, and nobody else.
+
+The page works once, within 1 hour. Once the password is set, every earlier sign-in of that account is signed out.
+
+The password link is not shown in the window and not written to the logs. Gomfeed only records which account had its password reset.
+
+**Check:** the account's owner signs in with the new password.
+
+## When something goes wrong [#when-something-goes-wrong]
+
+- **The password page says it expired or was used.** Start again from step 1 to get a new page.
+- **"Gomfeed did not take this list of administrators; nothing was saved."** Check there are no more than 20 administrators, then save again.
+- **The Accounts tab shows an error instead of the list.** Gomfeed may be stopped. Open the **Status** tab, click **Start**, then come back.
+- **You want people to reset their own password when they forget it.** Turn on [mail](/docs/desktop/service-keys#mail).

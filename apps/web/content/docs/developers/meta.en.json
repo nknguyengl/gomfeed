@@ -1,0 +1,4 @@
+{
+  "title": "For developers",
+  "pages": ["index", "architecture", "web-app", "site", "agent", "desktop-app", "releases", "tunnel", "known-gaps", "writing-guides"]
+}

@@ -1,0 +1,49 @@
+---
+title: Viết hướng dẫn
+description: Chuẩn chung cho mọi trang hướng dẫn của Gomfeed, dành cho người viết hoặc sửa một trang.
+---
+
+Trang này dành cho người viết hoặc sửa hướng dẫn. Mọi trang trong hướng dẫn theo cùng một chuẩn, để người đọc luôn tìm thấy việc cần làm ở cùng một chỗ.
+
+## Hướng dẫn nằm ở đâu [#where-guides-live]
+
+- Mọi trang nằm trong [`apps/web/content/docs`](https://github.com/nknguyengl/gomfeed/tree/main/apps/web/content/docs). Cùng một bản được hiện ở gomfeed.com/docs và ở /docs của mọi máy chủ Gomfeed.
+- Mỗi trang có hai file: `ten-trang.mdx` (tiếng Việt) và `ten-trang.en.mdx` (tiếng Anh).
+- Mỗi thư mục có `meta.json` và `meta.en.json`, liệt kê các trang theo thứ tự trên thanh bên.
+- Bốn nhóm: trang cho người dùng nằm ở thư mục gốc; `desktop/` cho ứng dụng Gomfeed chạy máy chủ trên máy tính; `self-host/` cho người tự cài máy chủ bằng Docker; `developers/` cho người đóng góp mã.
+
+## Chuẩn của một trang [#page-standard]
+
+1. **Một trang, một việc hoặc một chủ đề.** Tiêu đề nói người đọc làm được gì ("Sao lưu và khôi phục", "Bật gửi mail"). Phần mô tả là một câu: trang dành cho ai và họ được gì. Trang dài quá khoảng 150 dòng thì tách ra.
+2. **Mở đầu:** một hai câu nói trang giúp việc gì và dành cho ai (thành viên, chủ sở hữu, người cài Gomfeed, lập trình viên). Nếu cần chuẩn bị gì trước, ghi trong mục **Cần chuẩn bị**.
+3. **Các bước:** đánh số, mỗi bước một việc. Tên nút và mục in đậm, đúng như ứng dụng hiện ở ngôn ngữ đó. Lấy từ `apps/web/messages/*.json` hoặc chuỗi của ứng dụng máy tính, không tự diễn đạt lại.
+4. **Kiểm tra:** một mục ngắn nói người đọc sẽ thấy gì khi đã làm đúng.
+5. **Khi có trục trặc:** nêu điều người đọc thấy trước, rồi việc cần làm. Không đưa chi tiết bên trong, trừ khi người đọc phải gõ hoặc đọc nó.
+6. **Chi tiết kỹ thuật để cuối hoặc gập lại:** dùng `<Callout>` hoặc một mục cuối "Chi tiết kỹ thuật". Lý do thiết kế bên trong thuộc nhóm lập trình viên.
+7. **Cài đặt dạng bảng:** biến | việc nó làm | ví dụ. Lệnh nằm trong khối mã để chép, dùng chỗ giữ chỗ như `gomfeed.example.com`.
+8. **Câu đơn giản:** câu ngắn (dưới khoảng 25 từ), mỗi đoạn một ý, nói "bạn". Tiếng Việt theo quy ước chung: "Gomfeed", "Khách tiềm năng", "Nhân viên", "file", "máy chạy Gomfeed". Trang cho người dùng không dùng từ kỹ thuật trong câu chữ (khối mã thì được).
+9. **Mốc cố định:** mục nào được trang khác, ứng dụng máy tính hay một script trỏ tới thì có id rõ ràng, viết `## Tiêu đề [#english-kebab-id]`. File tiếng Việt và tiếng Anh dùng cùng id.
+10. **Liên kết:** trang hướng dẫn khác thì dùng đường dẫn `/docs/...` (không có tên miền). Mã và file trong kho thì dùng địa chỉ đầy đủ `https://github.com/nknguyengl/gomfeed/blob/main/...`.
+
+## Viết hai ngôn ngữ [#two-languages]
+
+1. Viết trang tiếng Việt trước.
+2. Dịch sang tiếng Anh từng mục một, giữ cùng thứ tự mục và cùng id.
+3. Tên nút trong bản tiếng Anh lấy từ chuỗi tiếng Anh của ứng dụng.
+
+## Kiểm tra trước khi gửi [#checks]
+
+Các kiểm tra tự động bắt những lỗi đo được: thiếu bản dịch, thiếu tiêu đề hay mô tả, liên kết tới trang hay id không có, id khác nhau giữa hai ngôn ngữ, từ kỹ thuật trong trang người dùng.
+
+```sh
+pnpm --filter web test -- docs-content
+pnpm --filter site build && pnpm --filter site test:out
+```
+
+Xem trang khi đang viết:
+
+```sh
+pnpm --filter site dev
+```
+
+Rồi mở `http://127.0.0.1:3300/docs/`.

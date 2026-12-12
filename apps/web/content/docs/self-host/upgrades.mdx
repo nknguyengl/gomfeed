@@ -1,0 +1,85 @@
+---
+title: Nâng cấp
+description: Nâng cấp hub và web an toàn, quay lại bản cũ, chạy kiểm tra nhanh, đưa ứng dụng của thành viên lên bản mới và bật báo lỗi.
+---
+
+Mỗi lần nâng cấp: sao lưu, dựng ảnh mới, chạy lại stack, rồi kiểm tra. Ghi lại tag ảnh cũ để quay lại khi cần.
+
+Lưu ý: trên máy chủ, chạy mọi lệnh `docker compose` ở trang này với đúng các file `-f` như lúc khởi động (xem [Các file compose bổ sung](/docs/self-host/server#running-on-a-server)). Thiếu chúng, `up` dựng lại hub mà không có thiết lập của Caddy và trang web ngừng chạy.
+
+## Nâng cấp [#deploy-an-upgrade]
+
+1. **Sao lưu trước.** `migrate` cũng tự sao lưu, nhưng hãy giữ một bản của riêng bạn, chép ra khỏi máy chủ ([Sao lưu ngay](/docs/self-host/backups#back-up-now)).
+2. **Dựng ảnh mới** từ commit của bản phát hành, với tag mới. Đặt `HUB_IMAGE` và `WEB_IMAGE` trong `.env`, ví dụ `gomfeed-hub:<commit>` và `gomfeed-web:<commit>`, rồi:
+
+   ```sh
+   docker compose -f compose.yaml -f compose.proxy.yaml build hub web
+   ```
+
+3. **Nâng cấp hub trước, rồi tới ứng dụng của thành viên.** Chạy lại đúng lệnh `up --detach --wait` bạn vẫn dùng. Compose chạy `migrate` trước khi khởi động `hub`.
+4. **Kiểm tra:**
+
+   ```sh
+   curl -s -o /dev/null -w '%{http_code}\n' https://gomfeed.example.com/healthz   # 200
+   curl -s -o /dev/null -w '%{http_code}\n' https://gomfeed.example.com/api/me    # 401
+   docker compose ps
+   docker compose logs --since 10m hub | grep -c '"level":50'                      # 0
+   ```
+
+   Rồi đăng nhập trên trình duyệt và mở được không gian làm việc.
+5. **Kiểm tra khóa bí mật** sau mỗi lần đổi KEK, đổi cơ sở dữ liệu hoặc khôi phục:
+
+   ```sh
+   docker compose exec hub node apps/hub/dist/cli.js system check-secrets --actor <tên bạn>
+   ```
+
+   Lệnh chỉ in số lượng và không gian làm việc lỗi, không bao giờ in giá trị. Có lỗi thì thoát với mã 1.
+6. **Đưa ứng dụng của thành viên lên bản mới** ([bên dưới](#roll-out-agents)).
+
+### Quay lại bản cũ [#roll-back]
+
+- Bản không đổi cấu trúc cơ sở dữ liệu: đặt lại `HUB_IMAGE` và `WEB_IMAGE` về tag cũ, rồi chạy lại `up`.
+- Bản đã chạy `migrate`: ảnh cũ không hiểu cấu trúc mới. [Khôi phục](/docs/self-host/backups#restore-a-hub) bản sao lưu ở bước 1, hoặc sửa tiến lên.
+
+## Kiểm tra nhanh [#smoke-test]
+
+`scripts/proxy-smoke.sh` dựng ảnh hub và web, rồi chạy stack sau Caddy ở `https://localhost:8443`, trong một project riêng với khóa dùng một lần. Script kiểm HTTP/2, chia đường giữa hub và web, luồng sự kiện qua proxy, dịch vụ sao lưu, `/agent-releases/` và việc đăng ký mở. Nó không đọc `.env`.
+
+```sh
+scripts/proxy-smoke.sh
+```
+
+| Biến | Dùng để |
+|---|---|
+| `SMOKE_DUMP_TO=<file>` | Giữ bản sao lưu cuối và KEK của nó (`<file>.kek`), để chạy [tập khôi phục](/docs/self-host/backups#restore-drill) |
+| `KEEP=1` | Để stack chạy tiếp sau khi kiểm |
+| `SMOKE_NO_BUILD=1` | Dùng `HUB_IMAGE` và `WEB_IMAGE` có sẵn, không dựng lại |
+
+## Đưa ứng dụng của thành viên lên bản mới [#roll-out-agents]
+
+1. Phát hành các file của bản mới lên nguồn phát hành ([Cập nhật ứng dụng thành viên](/docs/self-host/agent-updates#publish-a-release)). Với bản phát hành của dự án, phát hành GitHub Release là đủ.
+2. Nâng `HUB_MIN_AGENT_VERSION` trong `.env` lên bản mới, rồi tạo lại hub bằng lệnh `up -d` của bạn. Từ đó, ứng dụng chạy bản cũ không nhận việc. Nó tự tải bản mới và khởi động lại.
+
+| Biến | Dùng để | Mặc định |
+|---|---|---|
+| `HUB_MIN_AGENT_VERSION` | Bản thấp nhất được nhận việc | `0.1.0` |
+
+Lưu ý:
+
+- Chỉ đi tiến. Hạ `HUB_MIN_AGENT_VERSION` không hạ bản đã cài. Bản lỗi thì phát hành một bản cao hơn.
+- Cài mới không phụ thuộc bước này: `install.sh`, `install.ps1` và nút tải trên web lấy bản mới nhất ngay khi nó có trên máy chủ phát hành.
+
+## Báo lỗi [#error-reporting]
+
+Hub và web gửi lỗi bất ngờ tới Sentry khi có DSN. Để trống thì không gửi gì.
+
+| Biến | Dùng để | Ví dụ |
+|---|---|---|
+| `HUB_SENTRY_DSN` | DSN của hub. Sai dạng thì hub không khởi động. | `https://<key>@<host>/<project id>` |
+| `NEXT_PUBLIC_SENTRY_DSN` | DSN của web, ghi vào lúc dựng ảnh. Đổi thì phải dựng lại ảnh web. | |
+
+Lưu ý:
+
+- Mọi địa chỉ mất phần truy vấn, nơi có token đặt lại mật khẩu và mã OAuth. Cookie, header `authorization` và nội dung yêu cầu bị bỏ.
+- Không thu người dùng, địa chỉ IP, cookie hay tham số SQL. Không theo dõi hiệu năng.
+- Lúc khởi động, log của hub ghi `error reporting` với `sentry` hoặc `off`.

@@ -1,0 +1,122 @@
+---
+title: Industries and shared sources
+description: Manage the industry catalog, an industry's shared sources, forums, YouTube, TikTok, and the automatic Facebook group search.
+---
+
+The industry catalog is shared by every workspace on the server. Each industry has shared sources: the system reads them once into a shared pool, then delivers the posts to every workspace on that industry.
+
+Note: on a server, run every `docker compose` command on this page with the same `-f` files you started it with (see [The extra compose files](/docs/self-host/server#running-on-a-server)). Without them, `up` recreates the hub without Caddy's settings and the site goes down.
+
+Every command on this page runs in the hub. `hub` is short for:
+
+```sh
+docker compose exec hub node apps/hub/dist/cli.js
+```
+
+## Industries [#industries]
+
+The catalog starts empty. When the AI finds no fitting industry, it drafts a new profile for the member. Once the member confirms, the industry joins the catalog at once, with no review. An industry with the same name as an existing one is not added: the workspace gets the existing one.
+
+Set `HUB_OPS_TELEGRAM_BOT_TOKEN` and `HUB_OPS_TELEGRAM_CHAT_ID` to get a Telegram message for each new industry. Then read the profile and correct it if needed:
+
+| Command | What it does |
+|---|---|
+| `hub system industries list [--status approved]` | Lists industries and their ids |
+| `hub system industries show <id>` | Prints the whole profile: lead definition, score criteria, keywords |
+| `hub system industries update <id> --file profile.json --reason R` | Replaces the profile with a JSON file (the shape `show` prints, without the id and status) |
+| `hub system industries rewrite-keywords [--id <id>] [--apply --reason R]` | Has the AI rewrite the keywords. Without `--apply` it only prints and writes nothing. |
+| `hub system industries retire <id> --reason R [--move-to <id>]` | Takes an industry out of the catalog. `--move-to` moves its workspaces to another one. |
+| `hub system industries create --description D` | Drafts an industry ahead of time. Save what it prints, edit it, then run `create --from draft.json --apply --reason R`. |
+| `hub system industries priority <id> --on --reason R` | Keeps an industry "warm": its sources are read and groups searched before anyone picks it |
+
+Note:
+
+- Do not use `rewrite-keywords --workspaces` once members have tuned their own keywords: it overwrites them.
+- Each workspace gets 10 industry suggestions a day. While a new workspace is being set up, each account gets `HUB_SUGGEST_PER_USER_PER_DAY` (default 10), and the whole server 500 a day.
+- The back office does the same under **Industries** ([Back office](/docs/self-host/admin#back-office)).
+
+## An industry's shared sources [#industry-sources]
+
+Public sources only, needing no social account. A source edit applies to new posts only.
+
+| Command | What it does |
+|---|---|
+| `hub system industry-sources list <industry-id>` | Lists sources and their ids |
+| `hub system industry-sources add <industry-id> --channel reddit --action subreddit --param sub=forhire --reason R` | Adds a source |
+| `hub system industry-sources set <id> --enabled false --reason R` | Switches one off without removing it |
+| `hub system industry-sources remove <id> --reason R` | Removes one |
+| `hub system pool feeds` | The read state of every source in the shared pool |
+
+Note:
+
+- The shared pool labels posts with `HUB_LLM_MODEL_CLASSIFY`. Without that model, no workspace gets posts from shared sources.
+- `HUB_POOL=off` stops reading, labelling and delivering shared posts. The workspaces' own sources go on. Default `on`.
+- While an industry has no shared source, a workspace gets the sources the AI suggested as its own sources.
+
+To keep one shared source away from one workspace, use the `pool_feed_optouts` table. Write `params` exactly as the catalog stores them. Changing industry drops these rows.
+
+```sh
+docker compose exec postgres psql -U postgres -d hub -c "select channel, action, params, created_at from pool_feed_optouts where workspace_id = '<workspace id>'"
+docker compose exec postgres psql -U postgres -d hub -c "insert into pool_feed_optouts (workspace_id, channel, action, params) values ('<workspace id>', '<channel>', '<action>', '<params>'::jsonb)"
+docker compose exec postgres psql -U postgres -d hub -c "delete from pool_feed_optouts where workspace_id = '<workspace id>' and channel = '<channel>' and action = '<action>' and params = '<params>'::jsonb"
+```
+
+## Forums and YouTube [#forums-and-youtube]
+
+These three kinds exist only in the catalog; members cannot add them:
+
+| Source | Parameters |
+|---|---|
+| Forum board | `--channel forum --action board --param site=otofun --param board=374`. `site` is `otofun` or `voz`. |
+| YouTube channel | `--channel youtube --action channel --param channel=UC…` |
+| YouTube search | `--channel youtube --action search --param q=<keyword>` |
+
+YouTube needs `HUB_YOUTUBE_API_KEY`, a YouTube Data API v3 key from the Google Cloud console. Without it, YouTube sources report that they need setup, and the other channels go on.
+
+Note:
+
+- At most 60 searches a day and 60 enabled YouTube search sources.
+- YouTube comments are kept 30 days at most. Every day at 04:15 UTC, the hub deletes older ones.
+- Google's policies require you to publish a privacy policy that names the YouTube API Services. Write it before you turn on a YouTube source.
+
+## TikTok [#tiktok]
+
+The catalog holds no TikTok source. TikTok is read only by the Gomfeed app on members' computers, with their own TikTok accounts ([Install the Gomfeed app on a computer](/docs/computer-agent)).
+
+## Upgrading from the server TikTok reader [#upgrade-from-server-tiktok]
+
+Older versions had a `tiktok-reader` container. After upgrading:
+
+1. Delete the server's TikTok data, once:
+
+   ```sh
+   docker compose exec hub node apps/hub/dist/cli.js system backfill remove-server-tiktok --actor <your name>
+   ```
+
+2. Remove the container, then run your `up` command again with `--remove-orphans`:
+
+   ```sh
+   docker compose rm -sf tiktok-reader
+   ```
+
+3. Delete the `tiktok_profile` volume, the cookie file, and the `TIKTOK_COOKIE_FILE` and `HUB_TIKTOK_READER_URL` lines in `.env`. Sign the old account out of TikTok.
+
+## Automatic Facebook group search [#group-discovery]
+
+The hub looks for public Facebook groups where buyers post, for each industry in use or with priority. A group with at least 15% buyer posts is added to the shared sources.
+
+| Schedule | When | What it does |
+|---|---|---|
+| Search | Hourly at :17 | Searches one industry's groups, at most 120 requests a week |
+| Probe | Every 2 minutes | Reads 20 posts of one group, at most 150 groups a day |
+| Review | Hourly at :41 | Switches off groups that died, after 7 days |
+| Summary | Monday 08:00 Vietnam time | Sends a weekly summary to the ops Telegram chat |
+
+| Variable | What it does | Default |
+|---|---|---|
+| `HUB_GROUP_DISCOVERY` | `off` turns the whole feature off. Groups already added are still read. | `on` |
+| `HUB_SERPER_API_KEY` | Searches through Serper (paid). Unset, DuckDuckGo and Bing are used. | |
+
+Commands: `hub group-discovery request <industry-id> --reason R` moves an industry to the front of the queue. `hub group-discovery report` prints the groups under review. The back office's **Group discovery** page does the same, with **Request a search** and **Run now** buttons.
+
+Note: the message "mọi công cụ tìm kiếm đang chặn hub" (every search engine is blocking the hub) needs nothing; the hub retries after 24 hours. If "đọc nhóm Facebook công khai liên tiếp bị lỗi" (public group reads failed in a row) repeats, see [Reading sources through an exit node](/docs/self-host/server#exit-node).

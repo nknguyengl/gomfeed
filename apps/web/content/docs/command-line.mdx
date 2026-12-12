@@ -1,0 +1,152 @@
+---
+title: Dùng Gomfeed bằng dòng lệnh (nâng cao)
+description: Cài, thiết lập, cập nhật và gỡ Gomfeed trên một máy bằng Terminal hoặc PowerShell, kể cả máy không có màn hình.
+---
+
+Trang này dành cho người quen gõ lệnh trong Terminal (Mac) hoặc PowerShell (Windows). Bạn cần nó khi máy không có màn hình, khi Windows chặn ứng dụng Gomfeed, hoặc khi bạn thích điều khiển bằng lệnh. Nếu không, hãy dùng [ứng dụng Gomfeed](/docs/computer-agent).
+
+**Cần chuẩn bị**
+
+- Máy Mac (macOS 13 trở lên, chip Apple hoặc Intel) hoặc Windows 10, 11 bản 64-bit. Linux chưa có bản cài sẵn, xem [Chạy từ mã nguồn](/docs/developers/agent#run-from-source).
+- Google Chrome cài ở chỗ mặc định.
+- Địa chỉ Gomfeed của bạn. Ở đây `https://gomfeed.example.com` chỉ là ví dụ.
+- Tài khoản chủ sở hữu hoặc quản trị viên để duyệt máy.
+
+## Cài đặt [#install]
+
+Trong Gomfeed, mở mục **Agent**, bấm **Thêm máy**, mở **Cách nâng cao (dòng lệnh)** rồi bấm **Chép lệnh**. Lệnh chép được đã có sẵn địa chỉ của bạn. Hoặc chạy:
+
+```sh title="macOS (Terminal)"
+curl -fsSL https://gomfeed.example.com/install.sh | sh
+```
+
+```powershell title="Windows (PowerShell)"
+irm https://gomfeed.example.com/install.ps1 | iex
+```
+
+Lệnh chỉ cài cho người dùng của bạn, không cần quyền quản trị máy. Nó kiểm tra file tải về đã về đủ và không bị thay đổi, rồi thêm lệnh `gomfeed` vào máy. Xong, hãy mở một cửa sổ Terminal hoặc PowerShell mới.
+
+Chạy lại lệnh cài là cập nhật lên bản mới nhất. Nếu Gomfeed đang chạy nền, nó làm xong việc đang dở rồi chạy lại với bản mới.
+
+## Thiết lập [#set-up]
+
+```sh
+gomfeed setup --url https://gomfeed.example.com
+```
+
+Lệnh đi qua 4 bước. Terminal in tên từng bước bằng tiếng Anh:
+
+1. `1/4 login`, đăng nhập: trình duyệt mở trang duyệt máy của Gomfeed. Đăng nhập, chọn không gian làm việc rồi duyệt máy này. Trang chờ 5 phút. Không có trình duyệt nào mở thì Terminal in ra địa chỉ để bạn tự mở.
+2. `2/4 Chrome profile`, hồ sơ Chrome: một cửa sổ Chrome riêng của Gomfeed mở ra. Đăng nhập các mạng xã hội trong đó (xem [Đăng nhập mạng xã hội](#profiles)), rồi nhấn Enter trong Terminal.
+3. `3/4 checks`, kiểm tra: lệnh chạy `gomfeed doctor`. Nếu có dòng `FAIL`, lệnh dừng ở đây và chưa chạy gì. Sửa lỗi rồi chạy lại `gomfeed setup`.
+4. `4/4 daemon`, chạy nền: Gomfeed bắt đầu chạy nền và tự chạy mỗi khi bạn đăng nhập máy.
+
+Máy đã đăng nhập rồi thì bỏ qua bước 1. Thêm `--force` để đăng nhập lại; máy cũ vẫn nằm trong mục **Agent** tới khi bạn **Thu hồi** nó.
+
+## Máy không có màn hình [#no-browser]
+
+Khi không ai duyệt được máy trong trình duyệt, hãy dùng mã đăng ký:
+
+1. Trong Gomfeed, mở mục **Agent**, bấm **Thêm máy**.
+2. Mở **Nâng cao: máy chủ không có màn hình (cho người rành kỹ thuật)** và bấm **Tạo mã**.
+3. Chép **Mã đăng ký**. Mã chỉ hiện một lần, dùng cho một máy, và hết hạn sau một giờ.
+4. Trên máy cần cài, chạy lệnh dưới đây rồi dán mã khi được hỏi. Mã không hiện trên màn hình và không nằm lại trong lịch sử lệnh.
+
+```sh
+gomfeed setup --url https://gomfeed.example.com --token
+```
+
+## Đăng nhập mạng xã hội [#profiles]
+
+Gomfeed dùng hồ sơ Chrome riêng, không đụng tới hồ sơ Chrome của bạn. Hồ sơ đầu tiên tên là `Default`.
+
+1. Chạy `gomfeed profile open Default`. Một cửa sổ Chrome mở ra.
+2. Đăng nhập các mạng bạn cần: Facebook, Instagram, Threads, X, Reddit, TikTok. Lần đầu, mạng xã hội có thể hỏi mã xác minh.
+3. Để cửa sổ mở, chạy `gomfeed doctor` để xem hồ sơ đã đăng nhập những mạng nào.
+
+Muốn máy giữ nhiều tài khoản trên cùng một mạng, hãy cho máy nhiều hồ sơ ngay khi thiết lập, mỗi hồ sơ một `--profile`. Máy đã đăng nhập thì thêm `--force`. Sau đó mở từng hồ sơ bằng `gomfeed profile open <tên>`.
+
+```sh
+gomfeed setup --url https://gomfeed.example.com --profile Default --profile Sales
+```
+
+## Kiểm tra [#check]
+
+- `gomfeed status` cho biết máy đã đăng nhập và Gomfeed đang chạy.
+- `gomfeed doctor` không còn dòng `FAIL`.
+- Trong Gomfeed, máy hiện ở mục **Agent**.
+
+## Chạy nền [#background]
+
+| Lệnh | Việc làm |
+| --- | --- |
+| `gomfeed daemon start`, `stop`, `restart` | Chạy, dừng, chạy lại. Dừng thì chờ xong việc đang dở |
+| `gomfeed daemon status` | Đang chạy hay không, có tự chạy khi đăng nhập máy không, bản nào |
+| `gomfeed daemon logs` | 100 dòng nhật ký cuối. Thêm `-f` để theo dõi tiếp |
+| `gomfeed daemon autostart enable`, `disable` | Bật hoặc tắt tự chạy khi đăng nhập máy |
+| `gomfeed writes on`, `off`, `status` | Bật, tắt hoặc xem quyền đăng bình luận. Mặc định tắt |
+
+## Cập nhật [#updates]
+
+Gomfeed tự cập nhật khi Gomfeed của bạn cần bản mới hơn. Muốn cập nhật ngay, chạy `gomfeed update`.
+
+Gomfeed chỉ lên bản mới, không bao giờ quay về bản cũ hơn. Nếu bản mới lỗi 3 lần trong 2 phút đầu, Gomfeed tự quay lại bản trước đó và chờ bản sửa lỗi. `gomfeed doctor` cho biết khi việc này xảy ra.
+
+## Nơi Gomfeed lưu file [#where-files-are]
+
+| Thứ gì | macOS | Windows |
+| --- | --- | --- |
+| Đăng nhập, nhật ký | `~/Library/Application Support/gomfeed-agent/` | `%APPDATA%\gomfeed-agent\` |
+| Hồ sơ Chrome, bản cập nhật | `browsers/`, `updates/` trong thư mục trên | `%LOCALAPPDATA%\gomfeed-agent\` |
+| Chương trình | `~/Library/Application Support/gomfeed-agent/app/` | `%LOCALAPPDATA%\gomfeed-agent\app\` |
+
+## Gỡ Gomfeed khỏi máy [#uninstall]
+
+```sh title="macOS (Terminal)"
+curl -fsSL https://gomfeed.example.com/install.sh | sh -s -- --uninstall
+```
+
+Trên Windows, tải [install.ps1](/install.ps1) rồi chạy trong PowerShell, ở thư mục chứa file đó:
+
+```powershell title="Windows (PowerShell)"
+powershell -ExecutionPolicy Bypass -File install.ps1 -Uninstall
+```
+
+Lệnh gỡ dừng phần chạy nền (sau việc đang dở), xóa chương trình và lệnh `gomfeed`. Đăng nhập, nhật ký và hồ sơ Chrome được giữ lại, và lệnh in ra nơi lưu. Muốn xóa hết, hãy tự xóa các thư mục đó (xem [Nơi Gomfeed lưu file](#where-files-are)).
+
+Cuối cùng, trong Gomfeed, mở mục **Agent** và **Thu hồi** máy này để gỡ các tài khoản đã gán cho nó.
+
+## Các lệnh [#commands]
+
+| Lệnh | Việc làm |
+| --- | --- |
+| `gomfeed setup` | Đăng nhập, mở Chrome, kiểm tra, chạy nền |
+| `gomfeed login`, `gomfeed auth status`, `gomfeed auth logout` | Đăng nhập, xem hoặc gỡ đăng nhập của máy |
+| `gomfeed profile open <tên>`, `gomfeed profile status` | Mở Chrome của một hồ sơ, xem hồ sơ đã đăng nhập mạng nào |
+| `gomfeed doctor` | Kiểm tra kết nối, đăng nhập, Chrome và bản cài |
+| `gomfeed status` | Đăng nhập và trạng thái của máy |
+| `gomfeed update` | Cài bản mới nhất ngay |
+| `gomfeed --version` | Bản đang chạy |
+
+`gomfeed --help` liệt kê mọi lệnh và tùy chọn.
+
+## Khi có trục trặc [#troubleshooting]
+
+- Máy báo không tìm thấy lệnh `gomfeed`: mở một cửa sổ Terminal hoặc PowerShell mới rồi chạy lại.
+- `gomfeed doctor` báo không tìm thấy Chrome: cài Google Chrome ở chỗ mặc định. Nếu Chrome buộc phải nằm ở chỗ khác, xem [Chạy từ mã nguồn](/docs/developers/agent#run-from-source).
+- Việc của một hồ sơ báo `NEED_LOGIN`: chưa ai đăng nhập hồ sơ đó. Chạy `gomfeed profile open <tên>` và đăng nhập.
+- Việc báo `BUSY`: một việc khác đang dùng cùng hồ sơ lúc đó. Chờ việc kia xong.
+- Trang duyệt máy báo bạn không có quyền: nhờ chủ sở hữu hoặc quản trị viên duyệt máy.
+
+## Kiểm tra file tải về (cho người rành kỹ thuật) [#check-a-download]
+
+Lệnh cài đã tự kiểm tra. Muốn tự kiểm tra, tải file và `SHA256SUMS.txt` ở [trang phát hành](https://github.com/nknguyengl/gomfeed/releases). File có tên `gomfeed-<bản>-darwin-arm64.tar.gz` (chip Apple), `gomfeed-<bản>-darwin-x64.tar.gz` (Intel) và `gomfeed-<bản>-win32-x64.zip`.
+
+```sh
+shasum -a 256 -c SHA256SUMS.txt --ignore-missing
+gh attestation verify <file> --repo nknguyengl/gomfeed --signer-workflow nknguyengl/gomfeed/.github/workflows/release-agent.yml --source-ref refs/tags/v<bản>
+```
+
+Lệnh thứ hai chứng minh file được quy trình phát hành của kho mã này dựng từ thẻ phiên bản. Bỏ `--signer-workflow` hoặc `--source-ref` thì bản chạy thử cũng qua. Các bản phát hành có từ trước khi kho mã này ra đời không qua được lệnh này.
+
+Trên Windows, so `Get-FileHash <file>` với dòng của file đó trong `SHA256SUMS.txt`. File có tên kết thúc bằng `-test` là bản chạy thử, đừng cài.

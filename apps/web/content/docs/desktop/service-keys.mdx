@@ -1,0 +1,97 @@
+---
+title: Khóa dịch vụ
+description: Dành cho người chạy Gomfeed trên máy tính, để lấy và dán khóa cho YouTube, gửi thư, AI, Firecrawl và Serper.
+---
+
+Gomfeed dùng một số dịch vụ bên ngoài, mỗi dịch vụ cần một khóa. Bạn dán khóa ở mục **Khóa dịch vụ**, trong nhóm **Nâng cao** của thanh bên. Nút **Cách lấy khóa** trên mỗi thẻ mở đúng phần của trang này.
+
+Dịch vụ nào để trống thì tắt. Phần còn lại của Gomfeed vẫn chạy bình thường.
+
+## Lưu khóa [#save-keys]
+
+1. Mở nhóm **Nâng cao**, chọn **Khóa dịch vụ**.
+2. Dán khóa vào ô **Khóa** của dịch vụ. Bấm **Hiện khóa** nếu muốn xem lại điều vừa dán.
+3. Thanh dưới cùng báo số thay đổi chưa lưu. Bấm **Lưu và khởi động lại** (hoặc **Lưu** khi Gomfeed đang dừng). Bấm **Hủy thay đổi** để bỏ.
+
+Gomfeed kiểm tra cài đặt mới trước khi lưu. Ô sai dạng được đánh dấu **Giá trị này không đúng dạng.** và không có gì được lưu. Cài đặt đúng thì được lưu, và Gomfeed khởi động lại trong khoảng 10 giây.
+
+**Kiểm tra:** thẻ của dịch vụ hiện **Đã đặt**.
+
+**Khi có trục trặc:** nếu Gomfeed không chạy được với cài đặt mới, ứng dụng tự quay về cài đặt cũ và báo **Gomfeed không chạy được với cài đặt mới nên đã quay về cài đặt cũ.** Xem lại các ô vừa sửa rồi lưu lại.
+
+## Khóa được giữ thế nào [#how-keys-are-kept]
+
+- Khóa chỉ nằm trên máy này. Cửa sổ không bao giờ hiện lại khóa đã lưu, chỉ hiện **Đã đặt** hoặc **Chưa đặt**, kèm **Thay** và **Xóa**.
+- Bản sao lưu thường không chứa khóa. Chỉ file `.gfbackup` có kèm **Cài đặt và khóa bảo mật** mới mang theo khóa ([File .gfbackup](/docs/desktop/backups#gfbackup-files)).
+- Sau khi xóa dữ liệu, hoặc khi khôi phục sang máy khác, bạn nhập lại khóa ([Khóa sau khi khôi phục](/docs/desktop/backups#keys-after-restore)).
+- **Điền từ file cài đặt cũ (.env)** đọc file cài đặt của một bản Gomfeed cũ, ví dụ bản cài bằng Docker. Ứng dụng điền các ô như thay đổi chưa lưu và nêu tên các mục bị bỏ qua. Xem lại rồi mới lưu.
+
+## YouTube [#youtube]
+
+Đọc bình luận dưới video YouTube để tìm Khách tiềm năng. Không có khóa thì nguồn YouTube không chạy, các mạng khác vẫn chạy.
+
+Các mục bên Google ghi theo giao diện tiếng Anh.
+
+1. Mở [Google Cloud console](https://console.cloud.google.com/), tạo một project (hoặc chọn project có sẵn).
+2. Ở **APIs & Services → Library**, tìm **YouTube Data API v3** và bấm bật.
+3. Ở **APIs & Services → Credentials**, chọn **Create credentials → API key**. Giới hạn khóa chỉ dùng cho YouTube Data API v3.
+4. Dán khóa (bắt đầu bằng `AIza`) vào ô **Khóa** của thẻ **YouTube**, rồi lưu.
+
+Google cho mỗi project 100 lượt tìm kiếm và 10.000 đơn vị cho các việc khác mỗi ngày. Gomfeed tự giữ trong giới hạn này.
+
+Chính sách của Google yêu cầu người chạy nguồn YouTube công bố chính sách quyền riêng tư có nhắc tới YouTube API Services. Gomfeed không có sẵn bản này, nên bạn tự viết trước khi thêm nguồn YouTube.
+
+## Thư [#mail]
+
+Gửi thư đặt lại mật khẩu (khi ai đó bấm quên mật khẩu) và thư mời vào không gian làm việc, qua dịch vụ [Resend](https://resend.com). Không có thư thì Gomfeed không gửi thư nào: lời mời là một đường link bạn tự gửi, còn mật khẩu quên thì [đặt lại từ ứng dụng](/docs/desktop/accounts#reset-password).
+
+1. Tạo tài khoản Resend. Ở **Domains**, thêm một tên miền của bạn (tên miền phụ như `mail.example.com` là đủ). Thêm các bản ghi DNS mà Resend hiện, ở nơi bạn quản lý tên miền.
+2. Chờ Resend đánh dấu tên miền là **Verified**.
+3. Ở **API Keys**, tạo một khóa có quyền **Sending access**. Khóa bắt đầu bằng `re_`.
+4. Dán khóa vào ô **Khóa** của thẻ **Thư**. Điền **Địa chỉ gửi** bằng một địa chỉ thuộc tên miền đã xác minh, ví dụ `Gomfeed <no-reply@mail.example.com>`. Cần cả hai ô.
+
+Đường link trong thư dùng địa chỉ mọi người mở Gomfeed. Khi đang [chia sẻ qua internet](/docs/desktop/other-devices#share-with-tailscale), đó là địa chỉ công khai. Khi không chia sẻ, đó là địa chỉ của máy này, chỉ máy này mở được.
+
+## AI của hệ thống [#ai-for-the-whole-server]
+
+Phân loại bài, tìm và chấm điểm Khách tiềm năng, viết bình luận nháp và gợi ý ngành khi tạo không gian làm việc. AI này dùng cho mọi không gian làm việc chưa có AI riêng. Chọn **Nhà cung cấp** là **Không dùng** thì các việc này không chạy.
+
+| **Nhà cung cấp** | Cần điền |
+|---|---|
+| **Ollama** | Chạy model ngay trên máy bạn. Cài [Ollama](https://ollama.com), tải một model, rồi điền **Địa chỉ dịch vụ AI** là `http://127.0.0.1:11434`. Không cần khóa. |
+| **Anthropic** | Tạo khóa ở [Anthropic Console](https://console.anthropic.com/), mục **API Keys**, rồi dán vào ô **Khóa**. Không cần địa chỉ. |
+| **Tương thích OpenAI** | Dịch vụ nào nói được giao thức chat của OpenAI. Điền **Địa chỉ dịch vụ AI** (thường kết thúc bằng `/v1`), và **Khóa** nếu dịch vụ cần. |
+
+Để tải model cho Ollama:
+
+```sh
+ollama pull <tên-model>
+```
+
+**Model phân loại bài** là ô bắt buộc. Mọi việc có ô model để trống đều dùng model này. Nó chạy trên từng bài, nên hãy chọn model nhỏ và rẻ.
+
+Các việc **Tìm Khách tiềm năng**, **Chấm điểm Khách tiềm năng**, **Viết bình luận nháp** và **Gợi ý ngành** có thể có model riêng. Viết bình luận và gợi ý ngành chạy ít hơn nhiều, nên bạn có thể cho chúng model mạnh hơn.
+
+**Kiểm tra khóa** hỏi thử nhà cung cấp bằng cài đặt trong cửa sổ, chưa lưu gì. Ô khóa để trống thì dùng khóa đã lưu. Kết quả là một câu, ví dụ **Khóa dùng được: AI đã trả lời.** hoặc **Sai khóa: nhà cung cấp không nhận khóa này.**
+
+Chọn **Không dùng** rồi lưu sẽ xóa mọi cài đặt AI, kể cả khóa.
+
+## Đọc website (Firecrawl) [#reading-websites-firecrawl]
+
+Khi tạo không gian làm việc, Gomfeed đọc website của doanh nghiệp để gợi ý ngành. Không có khóa thì người dùng tả doanh nghiệp bằng lời thay vì đưa link.
+
+1. Tạo tài khoản ở [firecrawl.dev](https://firecrawl.dev).
+2. Chép khóa API ở trang tổng quan. Khóa bắt đầu bằng `fc-`.
+3. Dán vào ô **Khóa** của thẻ **Đọc website (Firecrawl)**, rồi lưu.
+
+Mỗi không gian làm việc đọc tối đa 20 link mỗi ngày.
+
+## Tìm nhóm qua Google (Serper) [#finding-groups-on-google-serper]
+
+Mỗi tuần một lần, Gomfeed tìm các nhóm Facebook công khai của từng ngành. Có khóa [Serper](https://serper.dev), Gomfeed tìm trên kết quả Google trước. Không có khóa thì Gomfeed tìm trên DuckDuckGo và Bing, ít nhóm hơn.
+
+1. Tạo tài khoản ở serper.dev.
+2. Chép khóa API ở trang tổng quan.
+3. Dán vào ô **Khóa** của thẻ **Tìm nhóm qua Google (Serper)**, rồi lưu.
+
+Gomfeed gửi tối đa 120 lượt tìm mỗi tuần, mỗi lượt tốn một credit của Serper.

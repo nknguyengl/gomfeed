@@ -3,87 +3,110 @@ title: Install the Gomfeed app on a computer
 description: Install the Gomfeed app on macOS or Windows to read private groups and post comments with your own accounts.
 ---
 
-The Gomfeed app is a small program that runs on your computer. It opens Chrome to read feeds and post comments with your real social accounts.
+This page is for owners and admins who want Gomfeed to read and post from a computer. The Gomfeed app is a small program that runs on your computer. It opens Chrome to read posts and post comments with your real social accounts.
 
-You **do not need** the app if you post replies yourself. It is only needed to post from your computer, read private groups, or read X, Instagram and personal feeds.
+You **do not need** the app if you post replies yourself. It is only needed to post from your computer, read private groups, read TikTok, or read X, Instagram and personal feeds.
 
-Only owners and admins can add computers and social accounts.
+<Callout>
+This page connects a computer to an existing Gomfeed. To run all of Gomfeed on your own computer, see [Gomfeed on your computer](/docs/desktop).
+</Callout>
 
-## What you need
+## What you need [#requirements]
 
 - A Mac (Apple silicon or Intel, macOS 13 or later) or a PC with 64-bit Windows 10 or 11.
 - Google Chrome installed.
+- A Gomfeed account with the owner or admin role. Only these roles can add computers and social accounts.
 
-## Install the Gomfeed app
+## Install the Gomfeed app [#install-the-app]
 
-In Gomfeed, open **Agents** and press **Add a computer**. It works best to open that page on the computer you want to set up.
+It works best to do these steps on the computer you want to set up.
 
-1. **Download the app**: a .dmg for a Mac, an .exe for Windows.
-2. **Open the app the first time**: Gomfeed has no Apple or Microsoft certificate yet, so the computer warns once. The **Add a computer** page shows each step to get past the warning on your system. On a Mac this needs the password of an administrator account.
-3. **Follow the app**: the **Set up Gomfeed** window goes through five steps: **Google Chrome**, **Install Gomfeed**, **Sign in to Gomfeed** (your browser opens Gomfeed and you click **Allow**), **Sign in to social networks** (click **Open Chrome** and sign in to your accounts), and **Done**.
-
-After that, Gomfeed runs in the background whenever the computer is on, and stays in the menu bar (Mac) or the system tray (Windows) even when you close the window. From that icon you can **Pause** or **Resume**, turn posting comments on or off, **Open Chrome to sign in to social networks** to sign in to a network again, or **Open setup** to go through the steps again. **Quit** only closes the icon; Gomfeed keeps running in the background.
+1. In Gomfeed, open **Agents** and press **Add a computer**.
+2. **Download the app**: a .dmg for a Mac, an .exe for Windows.
+3. **Open the app the first time**: Gomfeed has no Apple or Microsoft certificate yet, so the computer warns once. The **Add a computer** page shows each step to get past the warning on your system. On a Mac this needs the password of an administrator account.
+4. The app asks **How do you use this computer?**. Choose **Connect to an existing Gomfeed** and click **Connect**.
+5. **Follow the app**: the **Set up Gomfeed** window goes through five steps:
+   - **Google Chrome**: the app checks that Chrome is on the computer.
+   - **Install Gomfeed**: click **Install**. The app downloads the part that runs in the background (about 60 MB); no computer password needed.
+   - **Sign in to Gomfeed**: paste your Gomfeed address into **Gomfeed address** and click **Sign in**. Your browser opens Gomfeed; sign in if asked, then click **Allow**.
+   - **Sign in to social networks**: click **Open Chrome**, sign in to the accounts you want Gomfeed to use, and keep that Chrome window open until you see **Signed in**. Not now? Click **Skip, do it later**.
+   - **Done**: the app runs its last checks.
 
 The computer runs Gomfeed under the person who approves it, and stops working if they leave the workspace.
 
 <Callout title="A server without a screen">
-On the **Add a computer** page, open the **Advanced: a server without a screen (for technical users)** fold and press **Create code** to get a **Sign-up code**. The code is shown once, works for one computer, and expires within an hour. This route uses the command line; see the end of this page.
+A computer without a screen is set up from the command line with a **Sign-up code**. See [Using Gomfeed from the command line](/docs/command-line#no-browser).
 </Callout>
 
-## Add social accounts
+## Check [#check]
 
-Open **Accounts**, press **Add account**, pick the platform, then assign the account to a browser profile on a computer. An unassigned account gets no jobs. In the **May post** column, choose which members may post comments with that account.
+- The **Set up Gomfeed** window says Gomfeed is running in the background.
+- The Gomfeed icon sits in the menu bar (Mac) or the system tray (Windows) and shows **Running**.
+- In **Agents** in Gomfeed, your computer is in the list.
 
-To assign several accounts at once, tick the boxes at the start of their rows, press **Assign computer** and pick the computer. Gomfeed picks a free profile of that computer for each platform, one account of each platform per profile. Any account it could not assign, for example because the computer has no free profile left for that platform, is listed with the reason.
+## The Gomfeed icon [#tray-menu]
+
+Gomfeed runs in the background whenever the computer is on, even when you close the window. Click the Gomfeed icon to:
+
+| Item | What it does |
+| --- | --- |
+| **Pause** / **Resume** | Stop or restart reading and posting |
+| **Turn on posting comments** / **Turn off posting comments** | Allow or stop posting comments from this computer |
+| **Open Chrome to sign in to social networks** | Sign in again when an account was signed out |
+| **Open setup** | Show the **Set up Gomfeed** window again |
+| **Open the error logs (for support)** | Open the folder to send to whoever helps you when something fails |
+| **Quit (Gomfeed keeps running in the background)** | Closes the icon only; Gomfeed keeps running |
+
+## Add social accounts [#add-social-accounts]
+
+1. Open **Accounts**, press **Add account** and pick the platform.
+2. Assign the account to a browser profile on a computer. An unassigned account gets no jobs.
+3. In the **May post** column, choose which members may post comments with that account.
+
+To assign several accounts at once, tick the boxes at the start of their rows, press **Assign computer** and pick the computer. Gomfeed picks a free profile of that computer for each platform; each profile holds one account of each platform. Any account it could not assign, for example because the computer has no free profile left for that platform, is listed with the reason.
 
 The login sessions stay in the Chrome the Gomfeed app uses on your computer. The app uses its own Chrome profile and never touches yours. Gomfeed never takes your social media passwords.
 
-## Allow posting comments
+## Allow posting comments [#allow-posting]
 
-By default the computer only reads. To let it post approved comments from this computer, click the Gomfeed icon in the menu bar (Mac) or the system tray (Windows), choose **Turn on posting comments**, read the warning, then click **Turn on posting comments** again. To stop, choose **Turn off posting comments** in the same place: it takes effect at once, without asking. The item shows only once Gomfeed is signed in.
+By default the computer only reads.
 
-In **Agents**, each computer shows **Posting on** or **Posting off**. With a command-line install, use `gomfeed writes on` and `gomfeed writes off` (see the command table below).
+1. Click the Gomfeed icon and choose **Turn on posting comments**. The item shows only once Gomfeed is signed in.
+2. Read the warning, then click **Turn on posting comments** again.
 
-## Update the app
+To stop, choose **Turn off posting comments** in the same place. It takes effect at once, without asking. In **Agents**, each computer shows **Posting on** or **Posting off**.
 
-The Gomfeed app looks for a new version once a day, but only tells you: it downloads nothing on its own. When there is one, the foot of the **Set up Gomfeed** window shows **A new Gomfeed is available**, and the icon in the menu bar (Mac) or the system tray (Windows) gets **Update Gomfeed to …**. Click **Update** in either place: the app downloads the new version, installs it and opens again. Gomfeed keeps running in the background meanwhile.
+## Update the app [#update-the-app]
 
-The app installs only versions Gomfeed released. A changed file is refused, and the app keeps the version it has. On a Mac, the computer may ask for an administrator's password if the app cannot replace itself. An app installed before this feature needs the new version downloaded and installed once, as the first time.
+The app looks for a new version once a day, but only tells you: it installs nothing on its own.
 
-## Install from the command line (advanced)
+1. When there is one, the foot of the **Set up Gomfeed** window shows **A new Gomfeed is available**, and the Gomfeed icon's menu gets **Update Gomfeed to …**.
+2. Click **Update** in either place. The app downloads the new version, installs it and opens again. Gomfeed keeps running in the background meanwhile.
 
-Open **Advanced (command line)** on the **Add a computer** page if you are used to Terminal or PowerShell. This installs for your user only and needs no administrator rights.
+The app installs only versions Gomfeed released. A changed file is refused, and the app keeps the version it has. An app installed before this feature needs the new version downloaded and installed once, as the first time.
 
-The **Add a computer** page shows these commands with your Gomfeed address. Here `https://gomfeed.example.com` is only an example.
+## Troubleshooting [#troubleshooting]
 
-**1. Install.** Run the command for your system:
+- The app shows **Drag Gomfeed into Applications** (Mac): you opened Gomfeed from its installer. Drag the Gomfeed icon into the Applications folder, close the window, then open Gomfeed from Applications.
+- The app shows **Google Chrome is needed**: click **Download Google Chrome**, install Chrome in its default place, then click **Try again**.
+- Windows will not open the app and offers no way to run it anyway: Smart App Control is on. [Install from the command line](/docs/command-line#install) instead. Turning Smart App Control off also works, but turning it back on means reinstalling Windows.
+- The icon shows **Social network sign-in needed**: choose **Open Chrome to sign in to social networks** and sign in again.
+- The icon shows **Sign in to Gomfeed needed**: choose **Open setup** and do the **Sign in to Gomfeed** step again.
+- On a Mac, the computer asks for an administrator's password while updating: the app cannot replace itself. Enter the password of an administrator account.
+- The app says it is not allowed to replace itself, or could not update: the app you have keeps running. Download the new version from [gomfeed.com/en/download](https://gomfeed.com/en/download/) and install it over the old one.
+- Still stuck: choose **Open the error logs (for support)** and send the files in it to whoever helps you.
 
-```sh title="macOS (Terminal)"
-curl -fsSL https://gomfeed.example.com/install.sh | sh
-```
+## Stop using a computer [#stop-using-a-computer]
 
-```powershell title="Windows (PowerShell)"
-irm https://gomfeed.example.com/install.ps1 | iex
-```
+1. In **Agents**, open the computer's **Advanced** menu and choose **Revoke**. The accounts assigned to it are unassigned.
+2. A revoked computer stays in the list. Press **Delete** to remove it for good, with the history of its jobs. Posted comments and leads are kept.
 
-**2. Set up.** Run `gomfeed setup --url https://gomfeed.example.com`. It opens Gomfeed so you can approve the computer, opens Chrome so you can log in to the social networks, and starts Gomfeed in the background. If the computer says `gomfeed` is not found, open a new terminal window and run it again.
+If the computer still has jobs in progress, or comments with an unknown result, settle them first under **Comments with unclear result** in **Outreach**.
 
-| Command | What it does |
-| --- | --- |
-| `gomfeed status` | Shows the state of Gomfeed on this computer |
-| `gomfeed doctor` | Checks the connection, Chrome and the logins |
-| `gomfeed profile open <name>` | Opens a profile's Chrome window to log in again |
-| `gomfeed writes on`, `off`, `status` | Turns posting comments on or off, or shows it |
+Removing the app from the computer does not stop the part that runs in the background. To remove everything, see [Remove Gomfeed from a computer](/docs/command-line#uninstall).
 
-To remove a command-line install:
+The same **Advanced** menu has **Reset connection key**, which changes the key the computer uses to connect to Gomfeed. The computer uses the new key on its next connection.
 
-- macOS: `curl -fsSL https://gomfeed.example.com/install.sh | sh -s -- --uninstall`
-- Windows: download [install.ps1](/install.ps1), then run `powershell -ExecutionPolicy Bypass -File install.ps1 -Uninstall`
+## Use the command line [#command-line]
 
-Uninstalling keeps the login, the logs and the Chrome profiles Gomfeed uses, and prints where they are so you can delete them yourself.
-
-## Stop using a computer
-
-In **Agents**, open the computer's **Advanced** menu and choose **Revoke** so its accounts are unassigned. A revoked computer stays in the list; press **Delete** to remove it for good, with its task history. Comments already posted and leads are kept. If the computer is still working on a task, or has a comment with an unclear result, settle it under **Comments with unclear result** in **Outreach** first.
-
-The same **Advanced** menu has **Reset connection key**, which changes the key the computer uses to connect to Gomfeed; the computer uses the new key the next time it connects.
+If you are used to Terminal or PowerShell, you can install and control Gomfeed with commands. See [Using Gomfeed from the command line (advanced)](/docs/command-line).

@@ -1,0 +1,74 @@
+---
+title: Sign in with Google and Facebook
+description: Turn on Continue with Google and Continue with Facebook, create the OAuth apps, and how Gomfeed matches accounts.
+---
+
+The sign-in and sign-up pages show **Continue with Google** and **Continue with Facebook** for each provider the server has an OAuth app for. Each provider is turned on by itself.
+
+## Before you start [#before-you-start]
+
+- The server runs on HTTPS, with `BETTER_AUTH_URL` set to its public address.
+- The URLs of your own privacy policy and terms. Gomfeed ships none, and both Google and Meta ask for them.
+
+## Turn on social sign-in [#turn-on-social-sign-in]
+
+| Variable | What it does | Example |
+|---|---|---|
+| `HUB_GOOGLE_CLIENT_ID`, `HUB_GOOGLE_CLIENT_SECRET` | The OAuth client of a Google Cloud project. Both together turn Google on. | `…apps.googleusercontent.com` |
+| `HUB_FACEBOOK_CLIENT_ID`, `HUB_FACEBOOK_CLIENT_SECRET` | The App ID and App secret of a Meta app. Both together turn Facebook on. | |
+
+Note:
+
+- One variable of a pair without the other stops the hub at start. Empty counts as unset.
+- The secrets are secrets: keep them out of git. The hub never writes them to its log.
+- The callback address is built on `BETTER_AUTH_URL`.
+
+## Create the Google client [#google-client]
+
+1. In the [Google Cloud console](https://console.cloud.google.com/), pick or create a project.
+2. Under **Google Auth Platform**, set up the app: name, support email, and the URLs of your privacy policy and terms. The default scopes `openid`, `email` and `profile` need no review by Google.
+3. **Clients** → **Create client** → **Web application**. Under **Authorized redirect URIs**, add:
+
+   ```text
+   https://gomfeed.example.com/api/auth/callback/google
+   ```
+
+4. Copy the Client ID and Client secret into the two variables, then run `up` again.
+5. **Audience** → **Publish app**, so the status is **In production**. While it is in **Testing**, only the test users listed there can sign in.
+
+## Create the Meta app [#meta-app]
+
+1. In [Meta for Developers](https://developers.facebook.com/apps/), create an app with the use case "Authenticate and request data from users with Facebook Login".
+2. **Facebook Login** → **Settings**. Under **Valid OAuth Redirect URIs**, add:
+
+   ```text
+   https://gomfeed.example.com/api/auth/callback/facebook
+   ```
+
+   Keep **Use Strict Mode for redirect URIs** on.
+3. Permissions: `email` and `public_profile`. Neither needs App Review.
+4. **App settings** → **Basic**: fill in the URLs of your privacy policy and terms. For user data deletion, choose "Data deletion instructions URL" and point it to a page of yours that says how to ask for an account to be deleted. Gomfeed handles deletion requests by hand.
+5. Copy the App ID and App secret into the two variables, run `up` again, then switch the app to **Live**.
+
+Note: Meta may ask for business verification. While you wait, turn on Google alone.
+
+## Check [#check]
+
+- The sign-in page shows a button for the provider you turned on.
+- Try signing in with an account that has no role on the Google or Meta app. If it gets in, the app is public.
+
+## How accounts are matched [#account-matching]
+
+- The first sign-in with a provider creates a new account, with the provider's name, picture and email.
+- **Google** links to an existing account with the same email only when both emails are verified. A password account is never verified, so it is never linked. Nobody can take an address by signing up with it first.
+- **Facebook** never links. With an email that already has an account, the page says to sign in with email and password.
+- A Facebook account with no email (registered by phone) is refused. The page suggests Google or email.
+
+## When something goes wrong [#troubleshooting]
+
+| What the person sees | Why, and what to do |
+|---|---|
+| A Google error page | The app is still in **Testing**, or the callback address does not match. Publish the app and check the address. |
+| Facebook says the URL is not valid | The callback address in Meta does not match `BETTER_AUTH_URL`. |
+| The sign-in page says the email already has an account | The existing account was made with a password. The person signs in with the password. |
+| No button | One variable of the pair is missing, or `up` has not run again. Run the [config check](/docs/self-host/settings#config-check). |

@@ -1,0 +1,94 @@
+---
+title: Gomfeed trên máy tính của bạn
+description: Dành cho người chạy cả Gomfeed trên máy Mac hoặc Windows của mình bằng ứng dụng Gomfeed.
+---
+
+Ứng dụng Gomfeed có thể chạy cả Gomfeed ngay trên máy tính của bạn. Cả nhóm mở Gomfeed trong trình duyệt, miễn là máy này đang bật. Các trang trong mục này dành cho người cài và trông coi máy đó.
+
+## Cách này hợp với ai [#who-it-fits]
+
+Lần đầu mở, ứng dụng hỏi **Bạn dùng máy tính này thế nào?**. Bạn chọn một lần, ứng dụng nhớ lựa chọn đó.
+
+| Lựa chọn | Hợp khi |
+|---|---|
+| **Chạy Gomfeed ngay trên máy này** | Nhóm nhỏ, có một máy Mac hoặc Windows hay bật. Không cần thuê máy chủ, không cần gõ lệnh. |
+| **Kết nối với Gomfeed đã có** | Gomfeed của nhóm đã chạy ở máy khác. Máy này chỉ đọc mạng xã hội qua Chrome. Xem [Cài ứng dụng Gomfeed trên máy tính](/docs/computer-agent). |
+| Tự cài bằng Docker | Bạn có máy chủ riêng và quen dòng lệnh. Xem [Tự chạy máy chủ](/docs/self-host). |
+
+## Cần chuẩn bị [#before-you-start]
+
+- Máy Mac (macOS 13 trở lên) hoặc máy Windows 10, 11 bản 64-bit.
+- Lần đầu, ứng dụng tải khoảng 140 MB và cần chừng 1 GB trống.
+- Ứng dụng Gomfeed đã tải và mở được. Cách bỏ qua cảnh báo lần mở đầu có ở [Cài ứng dụng Gomfeed trên máy tính](/docs/computer-agent).
+
+## Bắt đầu [#start]
+
+1. Mở ứng dụng Gomfeed, ở **Chạy Gomfeed ngay trên máy này** bấm **Chạy trên máy này**.
+2. Chờ ứng dụng tải và chuẩn bị Gomfeed. Cửa sổ báo từng bước, ví dụ **Đang chuẩn bị dữ liệu…**. Lần đầu mất vài phút, bạn cứ để cửa sổ mở.
+3. Khi Gomfeed chạy, trình duyệt mở trang đăng ký. Tạo tài khoản của bạn, rồi tạo không gian làm việc.
+
+Nếu mạng bị ngắt giữa lúc tải, lần thử sau ứng dụng tải tiếp từ chỗ đã dừng.
+
+**Kiểm tra:** cửa sổ hiện **Gomfeed đang chạy trên máy này**, kèm **Địa chỉ** và nút **Mở Gomfeed**.
+
+## Các mục trong cửa sổ [#the-window]
+
+Thanh bên trái chia các mục thành bốn nhóm:
+
+| Nhóm | Mục | Dùng để |
+|---|---|---|
+| **Gomfeed trên máy này** | **Trạng thái** | Xem Gomfeed có đang chạy, địa chỉ, dung lượng; bật chạy cùng máy; cho [máy khác trong mạng](/docs/desktop/other-devices#local-network) truy cập |
+| | **Tài khoản** | Chọn quản trị viên, đặt lại mật khẩu ([Quản trị viên và mật khẩu](/docs/desktop/accounts)) |
+| **Bảo trì** | **Cập nhật** | [Cập nhật Gomfeed và ứng dụng](/docs/desktop/updates) |
+| | **Sao lưu** | [Sao lưu và khôi phục](/docs/desktop/backups) |
+| **Truy cập từ xa** | **Chia sẻ** | [Mở Gomfeed từ điện thoại và máy ở xa](/docs/desktop/other-devices#share-with-tailscale) |
+| **Nâng cao** | **Khóa dịch vụ** | [Khóa của YouTube, thư, AI và các dịch vụ khác](/docs/desktop/service-keys) |
+
+Nhóm **Nâng cao** gập sẵn. Bấm vào tên nhóm để thấy mục bên trong.
+
+Chân thanh bên có **Ngôn ngữ**: **Theo hệ thống**, **Tiếng Việt** hoặc **English**. Lựa chọn này đổi ngôn ngữ của ứng dụng, không đổi ngôn ngữ của trang web Gomfeed.
+
+## Chạy nền và mở cùng máy [#startup]
+
+Gomfeed chạy khi ứng dụng mở, và dừng khi bạn thoát ứng dụng. Ở mục **Trạng thái**, thẻ **Dung lượng và khởi động** có hai công tắc, cả hai đều bật sẵn:
+
+- **Mở cùng máy tính**: Gomfeed tự chạy khi bạn mở máy.
+- **Chạy nền khi đóng cửa sổ**: đóng cửa sổ thì Gomfeed vẫn chạy, biểu tượng nằm ở thanh menu (Mac) hoặc khay hệ thống (Windows). Nếu tắt công tắc này, đóng cửa sổ sẽ hỏi **Thoát Gomfeed?** rồi dừng Gomfeed.
+
+Menu của biểu tượng có **Mở Gomfeed**, **Mở cửa sổ trạng thái**, **Mở thư mục nhật ký lỗi (cho người hỗ trợ)** và **Thoát (Gomfeed trên máy này dừng theo)**. Khi bạn thoát, cả nhóm không mở được Gomfeed cho tới khi bạn mở lại ứng dụng.
+
+Mục **Trạng thái** còn có **Dừng** và **Khởi động lại**.
+
+## Đọc mạng xã hội ngay trên máy này [#collect-on-this-computer]
+
+Máy chạy Gomfeed cũng đọc được nhóm và trang bằng Chrome, như máy của thành viên. Khi máy chưa làm việc này, mục **Trạng thái** báo **Agent trên máy này chưa có tài khoản mạng xã hội để đọc nhóm.**
+
+1. Bấm **Đăng nhập mạng xã hội**. Cửa sổ cài đặt mở ra, có nút **Quay lại** để về cửa sổ trạng thái.
+2. Làm theo các bước như ở [Cài ứng dụng Gomfeed trên máy tính](/docs/computer-agent). Ứng dụng không hỏi địa chỉ: nó tự nối tới Gomfeed trên máy này.
+3. Khi trình duyệt mở Gomfeed, đăng nhập bằng tài khoản của chính bạn.
+
+## Dữ liệu nằm ở đâu [#where-data-lives]
+
+Mọi thứ Gomfeed giữ trên máy này nằm trong một thư mục dữ liệu: kho dữ liệu, các bản sao lưu, nhật ký lỗi và khóa bảo mật.
+
+| Máy | Thư mục dữ liệu |
+|---|---|
+| Mac | `~/Library/Application Support/com.gomfeed.desktop/server/` |
+| Windows | `C:\ProgramData\GomFeed\<mã tài khoản Windows của bạn>\` |
+
+Trên Windows, chỉ tài khoản của bạn và hệ thống đọc được thư mục này. Gỡ ứng dụng không xóa thư mục này ([Gỡ ứng dụng](/docs/desktop/backups#uninstall)).
+
+## Khi có lỗi [#errors]
+
+Mỗi lỗi hiện một câu dễ hiểu trước, kèm một nút như **Thử lại**.
+
+1. Làm theo câu hướng dẫn trong lỗi.
+2. Nếu vẫn lỗi, bấm **Chi tiết** để xem mã lỗi.
+3. Bấm **Sao chép thông tin lỗi**. Ứng dụng chép mã lỗi kèm phiên bản, loại máy và thời điểm.
+4. Gửi phần vừa chép cho người hỗ trợ bạn, hoặc báo ở [GitHub Issues của Gomfeed](https://github.com/nknguyengl/gomfeed/issues).
+
+Người hỗ trợ có thể cần thêm nhật ký lỗi. Bấm **Mở thư mục nhật ký lỗi** ở góc trên mục **Trạng thái**. Cuối mục này còn hai phần gập sẵn cho người hỗ trợ: **Các phần của Gomfeed (nâng cao)** và **Chi tiết kỹ thuật (cho người hỗ trợ)**.
+
+<Callout title="Dành cho lập trình viên">
+Cách ứng dụng chạy và cập nhật Gomfeed bên trong có ở [Ứng dụng máy tính](/docs/developers/desktop-app).
+</Callout>

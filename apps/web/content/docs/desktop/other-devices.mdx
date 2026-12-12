@@ -1,0 +1,86 @@
+---
+title: Mở Gomfeed từ máy khác
+description: Dành cho người chạy Gomfeed trên máy tính, để máy khác trong cùng mạng, hoặc điện thoại và máy ở xa, mở được Gomfeed.
+---
+
+Ban đầu, chỉ máy chạy Gomfeed mở được Gomfeed. Trang này chỉ cách cho người khác vào: trong cùng mạng Wi-Fi, hoặc từ bất cứ đâu qua internet.
+
+## Trong cùng mạng [#local-network]
+
+Dùng khi mọi người ngồi chung văn phòng hoặc dùng chung Wi-Fi.
+
+1. Mở mục **Trạng thái**.
+2. Bật **Cho máy khác trong mạng truy cập**. Gomfeed tạm dừng vài giây.
+3. Dòng **Trong mạng nội bộ** hiện địa chỉ của máy này trong mạng, dạng `http://192.168.…`.
+4. Gửi địa chỉ đó cho mọi người. Họ mở trong trình duyệt và đăng nhập như thường.
+
+**Kiểm tra:** một máy khác cùng mạng mở được trang đăng nhập Gomfeed.
+
+Địa chỉ này không được mã hóa. Chỉ dùng trong mạng bạn tin, như mạng ở nhà hay văn phòng. Ở nơi khác, hãy dùng chia sẻ qua internet bên dưới.
+
+**Khi có trục trặc:** nếu dòng **Trong mạng nội bộ** báo **Máy này chưa vào mạng nào**, hãy nối máy vào Wi-Fi hoặc mạng dây.
+
+## Chia sẻ qua internet [#share-with-tailscale]
+
+Mục **Chia sẻ** cho Gomfeed một địa chỉ công khai dạng `https://gomfeed.<tên-mạng>.ts.net`. Điện thoại và máy ở xa mở địa chỉ này mà không cần cài gì, không cần chỉnh modem. Gomfeed dùng dịch vụ Tailscale để làm việc này.
+
+Máy này cũng không phải cài thêm gì. Gomfeed có sẵn kết nối Tailscale riêng. Kết nối này hiện trong tài khoản Tailscale của bạn như một máy riêng, tên `gomfeed`.
+
+### Trước khi bật [#before-you-turn-it-on]
+
+- **Địa chỉ là công khai.** Ai có địa chỉ đều mở được trang đăng nhập, và tự tạo tài khoản và không gian làm việc riêng.
+- **Địa chỉ có thể bị tìm ra, không chỉ được chia sẻ.** Chứng chỉ của địa chỉ được ghi vào sổ chứng chỉ công khai, không xóa được, và có máy dò đọc sổ đó. Khi thử, một địa chỉ mới bị máy dò ghé trong vòng 2 phút. Chỉ bật chia sẻ khi cần.
+- **Tên mạng Tailscale nằm trong địa chỉ.** Ai cũng tra được, nên đừng đặt tên người hay số điện thoại trong đó.
+- **Mỗi lần bật hoặc tắt, mọi người phải đăng nhập lại.** Gomfeed khởi động lại, vì mỗi lần đăng nhập gắn với một địa chỉ. Agent trên máy này vẫn chạy.
+- **Quản trị viên vào được `/admin` qua địa chỉ công khai.** Chỉ chọn [quản trị viên](/docs/desktop/accounts#administrators) có mật khẩu mạnh.
+- **Chia sẻ tự ngắt khi khóa Tailscale hết hạn**, thường 180 ngày sau khi đăng nhập. Ứng dụng báo trước 14 ngày.
+- **Nhật ký ở lại máy này.** Gomfeed không gửi nhật ký cho Tailscale, và Tailscale không giữ dữ liệu Gomfeed.
+
+### Bật chia sẻ [#turn-sharing-on]
+
+Cần một tài khoản Tailscale. Chưa có thì tạo miễn phí ở bước 2.
+
+1. Mở mục **Chia sẻ** trong nhóm **Truy cập từ xa**, bấm **Bật chia sẻ**.
+2. **Đăng nhập Tailscale:** trình duyệt mở trang đăng nhập của Tailscale. Đăng nhập, hoặc tạo tài khoản.
+3. **Duyệt máy:** chỉ khi tài khoản Tailscale của bạn yêu cầu duyệt máy mới. Bấm **Mở trang máy**, duyệt máy tên `gomfeed`. Chia sẻ tự bật sau đó.
+4. **Cho phép chia sẻ:** chỉ khi mạng Tailscale của bạn chưa cho phép việc này. Trong trang Tailscale vừa mở, đồng ý cho Gomfeed chia sẻ ra internet. Đóng nhầm trang thì bấm **Mở lại trang**.
+
+Gomfeed chờ tối đa 15 phút cho các bước này. Những lần sau không cần làm lại.
+
+**Kiểm tra:** thẻ **Chia sẻ qua internet** hiện **Đang bật** và **Địa chỉ công khai**. Bấm **Sao chép địa chỉ** để gửi cho thành viên ở xa, hoặc quét mã QR để **Mở trên điện thoại**. Bấm **Mở thử** để xem trang.
+
+Công tắc **Bật lại khi mở ứng dụng** (bật sẵn) tự bật lại chia sẻ nếu nó đang bật lúc bạn thoát ứng dụng.
+
+**Khi có trục trặc:**
+
+- **"Tài khoản Tailscale của bạn chưa cho phép chia sẻ ra internet."** Chỉ người tạo tài khoản Tailscale (hoặc người quản trị mạng Tailscale đó) bật được quyền này. Nhờ người đó làm, rồi bấm **Thử lại**. Hoặc dùng tài khoản Tailscale của riêng bạn.
+- **"Bạn chưa làm xong bước trong trang web vừa mở."** Quá 15 phút chưa xong. Làm xong bước đó rồi bấm **Thử lại**.
+- **"Chưa bật được chia sẻ qua internet."** Bấm **Thử lại**. Vẫn lỗi thì bấm **Sao chép thông tin lỗi** và báo trên [GitHub Issues của Gomfeed](https://github.com/nknguyengl/gomfeed/issues).
+- **Trên Windows, tường lửa hỏi `gomfeed-tunnel` có được dùng mạng không.** Hãy cho phép. Nếu không, người ở xa vẫn vào được nhưng chậm hơn.
+
+### Tên trong địa chỉ [#address-name]
+
+Địa chỉ dùng tên `gomfeed`. Nếu tài khoản Tailscale đã có một máy tên đó, ví dụ máy còn lại từ lần đăng nhập trước, Tailscale đặt tên mới là `gomfeed-1`, và địa chỉ đổi theo. Cửa sổ luôn hiện địa chỉ đang dùng.
+
+Để lấy lại tên `gomfeed`:
+
+1. Trên [trang máy của Tailscale](https://login.tailscale.com/admin/machines), xóa máy `gomfeed` cũ.
+2. Trong ứng dụng, bấm **Đăng xuất Tailscale**.
+3. Bấm **Bật chia sẻ** lại.
+
+Nếu địa chỉ đổi, gửi địa chỉ mới cho cả nhóm.
+
+### Đăng xuất Tailscale [#sign-out]
+
+**Đăng xuất Tailscale** tắt chia sẻ và làm máy này quên đăng nhập Tailscale. Lần bật sau, bạn đăng nhập lại, bằng tài khoản nào cũng được. Máy `gomfeed` vẫn nằm trên trang máy của Tailscale cho tới khi bạn xóa nó.
+
+Hãy đăng xuất trước khi chuyển dữ liệu Gomfeed sang máy khác (chép thư mục, khôi phục từ Time Machine, hay dùng Trợ lý Di chuyển của Mac). Như vậy hai máy không dùng chung một khóa Tailscale. Rồi đăng nhập lại trên máy mới.
+
+### Khi chia sẻ ngừng [#when-sharing-stops]
+
+- **Máy tắt, Gomfeed dừng hoặc ứng dụng thoát:** địa chỉ không mở được. Lần chạy sau, chia sẻ tự bật lại.
+- **Máy ngủ dậy hoặc đổi mạng:** Gomfeed kiểm tra kết nối mỗi phút và tự nối lại.
+- **Nối lại thất bại hai lần liền:** cửa sổ báo **Mất kết nối**, và menu của biểu tượng báo chia sẻ qua internet đã ngắt. Gomfeed tự thử lại mỗi phút; bạn cũng có thể bấm **Thử lại**. Thành viên trong cùng mạng vẫn dùng bình thường.
+- **Khóa Tailscale sắp hết hạn:** ứng dụng báo trước 14 ngày. Mở trang máy của Tailscale, chọn máy `gomfeed`, bấm **Disable key expiry**. Hoặc đăng xuất rồi đăng nhập lại.
+
+Mục **Tài khoản Tailscale** trong **Chia sẻ** hiện **Chia sẻ tự ngắt vào** ngày nào, hoặc **Không hết hạn**.

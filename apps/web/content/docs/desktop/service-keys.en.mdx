@@ -1,0 +1,95 @@
+---
+title: Service keys
+description: For anyone who runs Gomfeed on their computer, to get and paste the keys for YouTube, mail, AI, Firecrawl and Serper.
+---
+
+Gomfeed uses a few outside services, and each needs a key. You paste the keys on the **Service keys** tab, in the sidebar's **Advanced** group. The **How to get a key** button on each card opens the matching part of this page.
+
+A service left empty is off. The rest of Gomfeed keeps working as usual.
+
+## Save a key [#save-keys]
+
+1. Unfold the **Advanced** group and choose **Service keys**.
+2. Paste the key in the service's **Key** box. Click **Show key** to look at what you pasted.
+3. The bar at the bottom shows how many changes are unsaved. Click **Save and restart** (or **Save** while Gomfeed is stopped). Click **Discard changes** to drop them.
+
+Gomfeed checks the new settings before saving them. A box in the wrong form is marked **This value is not in the right form.** and nothing is saved. Good settings are saved, and Gomfeed restarts in about 10 seconds.
+
+**Check:** the service's card shows **Set**.
+
+**When something goes wrong:** if Gomfeed cannot run with the new settings, the app goes back to the old ones by itself and says **Gomfeed did not start with the new settings, so it went back to the old ones.** Check what you changed, then save again.
+
+## How keys are kept [#how-keys-are-kept]
+
+- Keys stay on this computer only. The window never shows a saved key again, only **Set** or **Not set**, with **Replace** and **Remove**.
+- Ordinary backups hold no keys. Only a `.gfbackup` file with **Settings and security keys** carries them ([.gfbackup files](/docs/desktop/backups#gfbackup-files)).
+- After deleting the data, or when restoring on another computer, enter the keys again ([Keys after a restore](/docs/desktop/backups#keys-after-restore)).
+- **Fill in from an old settings file (.env)** reads the settings file of an older Gomfeed, such as a Docker install. The app fills the boxes as unsaved changes and names the items it skipped. Look them over before you save.
+
+## YouTube [#youtube]
+
+Reads the comments under YouTube videos to find leads. Without a key, YouTube sources do not run; the other networks still do.
+
+1. Open the [Google Cloud console](https://console.cloud.google.com/) and create a project (or pick one you have).
+2. Under **APIs & Services → Library**, find **YouTube Data API v3** and enable it.
+3. Under **APIs & Services → Credentials**, choose **Create credentials → API key**. Restrict the key to the YouTube Data API v3.
+4. Paste the key (it starts with `AIza`) in the **Key** box of the **YouTube** card, then save.
+
+Google gives each project 100 searches and 10,000 units for everything else per day. Gomfeed stays within that by itself.
+
+Google's policy asks whoever runs YouTube sources to publish a privacy policy that mentions YouTube API Services. Gomfeed does not ship one, so write your own before adding a YouTube source.
+
+## Mail [#mail]
+
+Sends password reset mail (when someone clicks forgot password) and workspace invitations, through [Resend](https://resend.com). Without mail, Gomfeed sends nothing: an invitation is a link you send yourself, and a forgotten password is [reset from the app](/docs/desktop/accounts#reset-password).
+
+1. Create a Resend account. Under **Domains**, add a domain of yours (a subdomain like `mail.example.com` is enough). Add the DNS records Resend shows where you manage the domain.
+2. Wait until Resend marks the domain **Verified**.
+3. Under **API Keys**, create a key with **Sending access**. It starts with `re_`.
+4. Paste the key in the **Key** box of the **Mail** card. Fill in the **Sender** with an address on the verified domain, for example `Gomfeed <no-reply@mail.example.com>`. Both boxes are needed.
+
+The links in the mail use the address people open Gomfeed at. While [sharing on the internet](/docs/desktop/other-devices#share-with-tailscale), that is the public address. Otherwise it is this computer's address, which only this computer can open.
+
+## AI for the whole Gomfeed [#ai-for-the-whole-server]
+
+Sorts posts, finds and scores leads, drafts comments, and suggests an industry when a workspace is created. This AI serves every workspace without its own AI. With **Provider** set to **None**, these jobs do not run.
+
+| **Provider** | What to fill in |
+|---|---|
+| **Ollama** | Runs a model right on your computer. Install [Ollama](https://ollama.com), pull a model, then set the **AI service address** to `http://127.0.0.1:11434`. No key. |
+| **Anthropic** | Create a key in the [Anthropic Console](https://console.anthropic.com/) under **API Keys** and paste it in **Key**. No address. |
+| **OpenAI-compatible** | Any service that speaks OpenAI's chat protocol. Fill in the **AI service address** (it usually ends in `/v1`), and the **Key** if the service needs one. |
+
+To pull a model for Ollama:
+
+```sh
+ollama pull <model-name>
+```
+
+The **Model that sorts posts** box is required. Every job with an empty model box uses this model. It runs on every post, so choose a small, cheap model.
+
+**Finding leads**, **Scoring leads**, **Drafting comments** and **Suggesting an industry** can each have their own model. Drafting comments and suggesting an industry run far less often, so they can take a stronger model.
+
+**Check key** asks the provider with the settings in the window, without saving anything. An empty key box uses the saved key. The answer is one sentence, such as **The key works: the AI answered.** or **Wrong key: the provider refused it.**
+
+Choosing **None** and saving removes every AI setting, keys included.
+
+## Reading websites (Firecrawl) [#reading-websites-firecrawl]
+
+When a workspace is created, Gomfeed reads the business's website to suggest its industry. Without a key, people describe their business in words instead of giving a link.
+
+1. Create an account at [firecrawl.dev](https://firecrawl.dev).
+2. Copy the API key from the dashboard. It starts with `fc-`.
+3. Paste it in the **Key** box of the **Reading websites (Firecrawl)** card, then save.
+
+Each workspace reads at most 20 links a day.
+
+## Finding groups on Google (Serper) [#finding-groups-on-google-serper]
+
+Once a week, Gomfeed looks for public Facebook groups for each industry. With a [Serper](https://serper.dev) key, Gomfeed searches Google results first. Without one, it searches DuckDuckGo and Bing and finds fewer groups.
+
+1. Create an account at serper.dev.
+2. Copy the API key from the dashboard.
+3. Paste it in the **Key** box of the **Finding groups on Google (Serper)** card, then save.
+
+Gomfeed sends at most 120 searches a week, and each costs one Serper credit.

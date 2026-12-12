@@ -1,0 +1,46 @@
+---
+title: Quản trị viên và mật khẩu
+description: Dành cho người chạy Gomfeed trên máy tính, để chọn quản trị viên và đặt lại mật khẩu cho người bị quên.
+---
+
+Mục **Tài khoản** liệt kê các tài khoản đã đăng ký trên Gomfeed này, kèm số không gian làm việc của mỗi tài khoản. Bạn chọn ai là quản trị viên và đặt lại mật khẩu cho người không đăng nhập được, không cần sửa file hay gõ lệnh. Nút **Hướng dẫn** trong mục này mở trang bạn đang đọc.
+
+Danh sách chỉ hiện khi Gomfeed đang chạy. Nếu thấy **Chưa có tài khoản nào.**, hãy mở Gomfeed và đăng ký trước.
+
+## Chọn quản trị viên [#administrators]
+
+Quản trị viên mở được các trang hệ thống ở `/admin` trong Gomfeed: tài khoản, không gian làm việc, ngành và hoạt động của Gomfeed.
+
+1. Mở mục **Tài khoản**.
+2. Đánh dấu ô **Quản trị viên** ở dòng của những người bạn tin tưởng. Tối đa 20 người.
+3. Bấm **Lưu và khởi động lại** ở thanh dưới cùng. Gomfeed tạm dừng vài giây.
+
+Muốn bỏ quyền của ai, bỏ dấu ở dòng đó rồi lưu.
+
+**Kiểm tra:** người được chọn đăng nhập Gomfeed và mở được trang `/admin`.
+
+<Callout title="Khi đang chia sẻ qua internet">
+Trang `/admin` cũng mở được qua địa chỉ công khai, chỉ được bảo vệ bằng đăng nhập. Chỉ chọn quản trị viên có mật khẩu mạnh. Xem [Trước khi bật](/docs/desktop/other-devices#before-you-turn-it-on).
+</Callout>
+
+## Đặt lại mật khẩu [#reset-password]
+
+Dùng khi ai đó không đăng nhập được, dù Gomfeed có gửi được thư hay không.
+
+1. Ở dòng của tài khoản đó, bấm **Đặt lại mật khẩu**.
+2. Hộp **Đặt lại mật khẩu cho** … hiện ra. Bấm **Mở trang đặt mật khẩu**.
+3. Trình duyệt trên máy này mở trang đặt mật khẩu mới. Đặt mật khẩu mới cho tài khoản đó.
+4. Báo mật khẩu mới cho chủ tài khoản, và không ai khác.
+
+Trang này chỉ dùng được một lần, trong 1 giờ. Đặt xong, mọi phiên đăng nhập cũ của tài khoản bị đăng xuất.
+
+Đường link đặt mật khẩu không hiện trong cửa sổ và không ghi vào nhật ký. Gomfeed chỉ ghi lại là đã đặt lại mật khẩu cho tài khoản nào.
+
+**Kiểm tra:** chủ tài khoản đăng nhập được bằng mật khẩu mới.
+
+## Khi có trục trặc [#when-something-goes-wrong]
+
+- **Trang đặt mật khẩu báo hết hạn hoặc đã dùng.** Làm lại từ bước 1 để có trang mới.
+- **"Gomfeed không nhận danh sách quản trị viên này; chưa lưu gì."** Kiểm tra số quản trị viên không quá 20, rồi lưu lại.
+- **Mục Tài khoản báo lỗi thay vì hiện danh sách.** Gomfeed có thể đang dừng. Mở mục **Trạng thái**, bấm **Khởi động**, rồi quay lại.
+- **Muốn người khác tự đặt lại mật khẩu khi quên.** Bật [gửi thư](/docs/desktop/service-keys#mail).

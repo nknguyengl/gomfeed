@@ -1,0 +1,109 @@
+---
+title: Desktop app
+description: Inside the Gomfeed desktop app, for people changing its code. The parts, the data folder, server updates and how they roll back, backups and keys, the release checks.
+---
+
+This page is for developers changing [`apps/desktop/`](https://github.com/nknguyengl/gomfeed/tree/main/apps/desktop). People using the app read [Gomfeed on your computer](/docs/desktop): every button, tab and option is described there.
+
+## The parts [#parts]
+
+The app is Tauri 2, with a React (shadcn) interface in `apps/desktop/ui/` and the Rust side in [`apps/desktop/src-tauri/src/`](https://github.com/nknguyengl/gomfeed/tree/main/apps/desktop/src-tauri/src). It has two roles for a computer:
+
+- **A member's computer.** The app installs and updates the agent with the same scripts members run by hand, then talks to the agent only through `gomfeed ... --json` (`cli.rs`, `engine.rs`). It needs at least agent `MIN_ENGINE` (0.1.3), the first version that prints `--json`; the release workflow refuses to build the app for a lower version.
+- **The computer that runs the server.** The `server` module runs the bundled Postgres, hub and web app, in that order, watches them, restarts them when they fail, and stops them with the app. The hub and the web app both listen on loopback only; the web app is the front door and forwards `/api` to the hub.
+
+A few modules worth knowing in `server/`:
+
+| Module | What it does |
+|---|---|
+| `paths.rs` | The per-user data folder |
+| `payload.rs` | The signed server payload: Node, the hub, the web app and Postgres |
+| `update.rs` | Server updates, restores, deleting the data, and how they roll back |
+| `backup.rs`, `bundle.rs`, `schedule.rs` | Backups, `.gfbackup` files, the backup schedule |
+| `secrets.rs`, `integrations.rs` | The server's secrets and the outside services' keys |
+| `remote.rs` | Sharing through `gomfeed-tunnel` ([Tunnel](/docs/developers/tunnel)) |
+| `watchdog.rs` | Stops the server when the app ends without stopping it |
+| `check.rs`, `update_check.rs` | `--server-check` and `--update-check`, used by CI and the release checks |
+
+The app's own updates are in `app_update.rs` ([Releases](/docs/developers/releases#desktop-app-updates)).
+
+## Build and run [#build]
+
+`tauri-build` wants the bundled tunnel (`bundle.externalBin`) before any `cargo build`, test or clippy of the app, so build the tunnel first (Go is needed):
+
+```sh
+pnpm --filter desktop tunnel
+```
+
+Then:
+
+```sh
+pnpm --filter desktop tauri dev     # runs the app with its interface on http://localhost:1420
+pnpm --filter desktop test          # interface tests (vitest)
+pnpm --filter desktop typecheck
+cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --locked
+cargo clippy --manifest-path apps/desktop/src-tauri/Cargo.toml --locked --all-targets -- -D warnings
+```
+
+CI runs the same steps on macOS and Windows (the `desktop` job in [`ci.yml`](https://github.com/nknguyengl/gomfeed/blob/main/.github/workflows/ci.yml)).
+
+## Data folder [#data-folder]
+
+When the app runs the server, everything the server keeps is in one folder, readable by that user only:
+
+| System | Folder |
+|---|---|
+| macOS | `~/Library/Application Support/com.gomfeed.desktop/server/` |
+| Windows | `C:\ProgramData\GomFeed\<the account's SID>\` |
+
+The app's own settings folder (`com.gomfeed.desktop`) holds `role.json` (what this computer is for) and `prefs.json` (the app's own choices). A field this version does not know is ignored, so an older or newer app reads the same file.
+
+**Why the Windows path looks like that.** Every path handed to a Postgres binary must be ASCII: initdb, the data folder, the log and `pg_dump`'s output all fail on other characters. So the folder lives under `C:\ProgramData` and is named after the user's SID, never under the profile folder, whose name may carry accents. Only that account and the system can read it.
+
+**Deleting half way.** **Delete data…** first sets a `deleting` marker; a delete cut half way (the app killed, a file held by another program) is finished by the next start.
+
+## Server updates and rollback [#server-updates]
+
+The server is released on its own, tagged `server-v<version>`, with an index signed with the agent's release key ([Releases](/docs/developers/releases#server-payload)). The app reads releases from `https://releases.gomfeed.com`, never from GitHub. The archive is checked against the size and SHA-256 the index lists before a byte of it is unpacked.
+
+An update always:
+
+1. dumps the database;
+2. writes the marker `maintenance.json` in the data folder, with `from`, `to` and the dump's name;
+3. stops Gomfeed, switches to the new version and starts it, which runs its migrations;
+4. removes the marker once the new version has started.
+
+If any step fails, the app restores the dump, starts the version before again and says so in the window; it does not try that version again on its own. If the power is cut or the app is killed half way, the next start finds the marker and puts the version before and its data back. If the marker cannot be read, Gomfeed does not start and says so, rather than guess. If removing the marker fails after the work is done, `Saved::committed` names its dump, so the next start does not undo finished work. Restores and deleting the data use the same mechanism ([`update.rs`](https://github.com/nknguyengl/gomfeed/blob/main/apps/desktop/src-tauri/src/server/update.rs)).
+
+Other rules:
+
+| Rule | Where |
+|---|---|
+| Look for a new version 10 minutes after the app starts, then every 24 hours; a failed automatic backup is tried again after 1 hour | `FIRST_CHECK`, `CHECK_EVERY`, `BACKUP_RETRY` in `update.rs` |
+| No backup and no update while the disk has less than 2 GB plus twice the last dump free | `PAYLOAD_ROOM` in `update.rs` |
+| A release that needs a newer app (`minAppVersion` in its index) is not installed | `packaging/server/min-app-version.txt` |
+| A server never runs on a database a newer server migrated: `prestart` refuses, so a backup taken under a newer version cannot be restored under an older one | [`prestart.ts`](https://github.com/nknguyengl/gomfeed/blob/main/apps/hub/src/platform/db/prestart.ts) |
+
+### Postgres major [#postgres-major]
+
+Only a Postgres of the same major is accepted. The app compares the cluster's `PG_VERSION` with the major the release carries (`packaging/server/postgres-version.txt`); when they differ, the update is refused with the code `PG_MAJOR`. Major Postgres upgrades are not supported yet: they need `pg_upgrade` or a dump and restore, which the app does not do.
+
+## Backups and keys [#backups-and-keys]
+
+- Backups (`hub backup`) are written to `backups/` in the data folder, whose path is ASCII. When the person picks a copy folder, the app writes a `.gfbackup` file of each backup there. A restore feeds the dump to `pg_restore` on its input, so a backup in a folder with accents restores as well.
+- A `.gfbackup` is a tar of `manifest.json`, `hub.dump` and, when chosen, `config.json`. With a password, the whole tar is encrypted with age (scrypt). Unpacking trusts nothing in the file: only the three known names, each once, as plain files ([`bundle.rs`](https://github.com/nknguyengl/gomfeed/blob/main/apps/desktop/src-tauri/src/server/bundle.rs)).
+- The server's six secrets are made from the OS random source on the first run and kept in `secrets.json`; the key that encrypts stored secrets (the KEK) is there. Outside services' keys are in `integrations.json`. They reach child processes through the environment, never through arguments or logs, and the window only learns whether a key is set.
+- Dumps never hold the KEK, so a leaked dump reveals no secrets. Only a `.gfbackup` with **Settings and security keys** carries them, and never the Postgres password.
+
+## Release checks [#release-checks]
+
+Two scripts run the real app against real releases, on macOS and Windows:
+
+- [`check-desktop-server.sh`](https://github.com/nknguyengl/gomfeed/blob/main/packaging/server/check-desktop-server.sh) runs a signed server release the way the app does: `--server-check` starts and stops twice, kills the hub and waits for the app to start it again, then checks nothing is left running and no secret reached a log. While the server runs, the sign-in page must load through the web app.
+- [`check-desktop-update.sh`](https://github.com/nknguyengl/gomfeed/blob/main/packaging/server/check-desktop-update.sh) makes three releases from one built payload: N, N+1 with a migration that adds a table, and a broken one whose migration fails. Then it checks:
+  - an update that keeps every row;
+  - a failed update that puts the version and data before back;
+  - a restore from a folder with accented letters;
+  - the app killed while the new version migrates, then the next start repairing it.
+
+Both use their own data folder (`--data`, `--work`), so a run on your own computer leaves your real data alone.

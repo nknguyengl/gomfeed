@@ -1,0 +1,122 @@
+---
+title: Member app updates
+description: Where the app on members' computers updates from, the project's release host, and how to serve releases yourself.
+---
+
+The Gomfeed app on members' computers updates itself from a fixed release address, baked into every build. Most self-hosted servers need to do nothing: the project's releases use `https://releases.gomfeed.com/`.
+
+## How the app updates itself [#how-agents-update]
+
+- The release address is baked into the build and cannot change for computers that already installed it. A build without one updates only by installing again. How to build with your own address: [Releases](/docs/developers/releases).
+- The address must be a plain https static host. GitHub Releases cannot serve it, since the app refuses redirects.
+- The release host need not be trusted. The app installs only when `index.json.sig` verifies against the key in its build and the file matches the hash in the signed index. Whoever controls the host can withhold or roll back an update, but cannot make the app run anything unsigned.
+- The app takes a new version only once the hub sets `HUB_MIN_AGENT_VERSION` ([Moving members' apps to a new version](/docs/self-host/upgrades#roll-out-agents)).
+
+## Layout [#layout]
+
+```text
+index.json                                    the newest version, cached 60 s
+index.json.sig                                its ed25519 signature, cached 60 s
+<version>/agent-<version>-<platform>.tar.gz   one per platform, never changed, cached a year
+```
+
+Note:
+
+- Nothing is ever deleted, so a computer that skipped some versions still finds the one the index names.
+- The host must not list its contents: the root and any missing file answer 404.
+- Use a name you will keep for a long time. Never a temporary address such as a tunnel or a preview domain.
+
+## The project's release host [#project-release-host]
+
+`https://releases.gomfeed.com/` is filled automatically each time a GitHub Release is published. Every file is checked against `SHA256SUMS.txt` and the index against `index.json.sig` before upload, and nothing is ever deleted.
+
+| Path | What |
+|---|---|
+| `download/<tag>/<file>` | Every file of the release `<tag>` |
+| `latest/download/<file>` | The files of the newest stable release |
+| `index.json`, `index.json.sig`, `<version>/` | The app's self-update files |
+| `server-releases.json` | The list of server releases, read by the desktop app's update check |
+
+The install scripts and the web download buttons use this host. `GOMFEED_DOWNLOAD_URL` replaces it with another host of the same layout.
+
+## Get the release files [#release-source]
+
+The sections below are only for a release host of your own. Each run of the release workflow ends with a `release-source` artifact, in the layout above:
+
+```sh
+gh run download <run id> --name release-source --dir ~/agent-release-<version>
+```
+
+Or rebuild it from the published GitHub Release:
+
+```sh
+gh release download v<version> --pattern 'index.json*' --pattern 'agent-*' --dir <dir>
+mkdir <dir>/<version> && mv <dir>/agent-* <dir>/<version>/
+```
+
+## Option 1: a bucket [#bucket]
+
+[`publish-release.sh`](https://github.com/nknguyengl/gomfeed/blob/main/packaging/agent/publish-release.sh) uploads one release to an S3 bucket, or any rclone remote, served publicly at the release address. Do not share it with a backup bucket: this one is public.
+
+The publishing machine, once:
+
+1. Install `rclone` and Node, and keep a checkout of the repository.
+2. Create an access key with object read and write on this bucket only.
+3. Set the configuration as environment variables, or in a file passed with `--env-file`, mode 600, outside the repository:
+
+   ```sh
+   RELEASE_DEST=releases:<bucket>
+   RELEASE_BASE_URL=https://releases.example.com/
+   RCLONE_CONFIG_RELEASES_TYPE=s3
+   RCLONE_CONFIG_RELEASES_PROVIDER=<provider>
+   RCLONE_CONFIG_RELEASES_ACCESS_KEY_ID=<access key id>
+   RCLONE_CONFIG_RELEASES_SECRET_ACCESS_KEY=<secret access key>
+   RCLONE_CONFIG_RELEASES_ENDPOINT=https://<s3 endpoint>
+   RCLONE_CONFIG_RELEASES_NO_CHECK_BUCKET=true
+   ```
+
+## Publish a release [#publish-a-release]
+
+1. Rehearse. The script verifies the signature and prints the three uploads without running them:
+
+   ```sh
+   packaging/agent/publish-release.sh --dry-run ~/agent-release-<version>
+   ```
+
+2. Publish:
+
+   ```sh
+   packaging/agent/publish-release.sh ~/agent-release-<version>
+   ```
+
+   The script verifies again, uploads `<version>/`, then `index.json.sig`, then `index.json`, then reads them back through `RELEASE_BASE_URL`. Running it again is safe.
+3. Check the host:
+
+   ```sh
+   curl -sI https://releases.example.com/              # 404: no listing
+   curl -sI https://releases.example.com/index.json    # 200 after the first release
+   ```
+
+Note:
+
+- Rolling back means publishing a higher version. Do not upload an older `index.json`: the app never installs a version older than the one it runs.
+- `--archives-only` adds only the `<version>/` folder of an older release and leaves the index as it is.
+- `--keys FILE` rehearses with another public key, only together with `--dry-run`.
+
+## Option 2: the hub serves the files [#hub-serves-releases]
+
+Caddy in [`compose.proxy.yaml`](https://github.com/nknguyengl/gomfeed/blob/main/compose.proxy.yaml) serves a folder on the server at `https://gomfeed.example.com/agent-releases/`. Only builds made with that address use it, so choose before building.
+
+| Variable | What it does | Default |
+|---|---|---|
+| `HUB_AGENT_RELEASES_DIR` | The folder on the server, mounted read-only | `./agent-releases` |
+
+1. Verify the release files:
+
+   ```sh
+   node apps/agent/scripts/release-manifest.ts verify --release ~/agent-release-<version>
+   ```
+
+2. Copy them into the folder: the `<version>/` folder first, the index last.
+
+Note: if the folder does not exist, Docker creates an empty one, and every request answers 404. Caddy never lists it and hides files starting with a dot.

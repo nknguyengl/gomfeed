@@ -1,0 +1,74 @@
+---
+title: Sending mail
+description: Turn on password reset and invitation mail through Resend, verify the sending domain, and fix mail that does not arrive.
+---
+
+The server sends two kinds of mail through [Resend](https://resend.com): password reset and workspace invitations. Without mail Gomfeed still runs, but there is no forgotten-password page and invitation links are copied by hand.
+
+## Before you start [#before-you-start]
+
+- A Resend account.
+- Access to the DNS of the domain you send mail from.
+
+## Turn on mail [#turn-on-mail]
+
+1. [Verify the domain](#verify-the-domain) in Resend.
+2. Create an API key in Resend, with permission to send only.
+3. Set two variables in `.env`:
+
+   | Variable | What it does | Example |
+   |---|---|---|
+   | `HUB_RESEND_API_KEY` | The Resend API key. A secret. | `re_…` |
+   | `HUB_MAIL_FROM` | The sender, on the verified domain | `Gomfeed <no-reply@mail.example.com>` |
+
+4. Run your `up` command again so the hub gets the new variables.
+
+<Callout title="Set both or neither">
+With only one of the two, the hub stops at start. Run the [config check](/docs/self-host/settings#config-check) to see which one is missing.
+</Callout>
+
+## What changes with mail on [#what-changes]
+
+- **Forgotten password:** the sign-in page shows **Forgot your password?**. The mail holds a link that works once, for 60 minutes. The page answers the same whether or not the email has an account.
+- **Invitations** are mailed as well. The button that copies the invitation link stays.
+- Sign-up and sign-in do not change.
+
+Note:
+
+- Links in the mail are built on `BETTER_AUTH_URL`, so it must be the public address.
+- The mail is in the language chosen in the browser that made the request (the person resetting, or the inviter), Vietnamese by default.
+- Each address gets at most one mail of a kind every 5 minutes.
+
+## Verify the domain in Resend [#verify-the-domain]
+
+1. In Resend, go to **Domains** → **Add domain**. Use a subdomain, for example `mail.example.com`, so the main domain's mail is untouched.
+2. Add the records Resend shows at your DNS provider:
+   - SPF: the `TXT` and `MX` records on the `send` subdomain.
+   - DKIM: the `TXT` record `resend._domainkey`.
+   - DMARC, if the domain has none: `_dmarc` with a value such as `v=DMARC1; p=none;`.
+3. Wait until Resend marks the domain **Verified**, then set `HUB_MAIL_FROM` to an address on it.
+
+## Check [#check]
+
+- The sign-in page shows **Forgot your password?**.
+- Ask for a password reset for your own account. The log has a `mail sent` line:
+
+  ```sh
+  docker compose logs hub | grep mail
+  ```
+
+## When mail does not arrive [#mail-not-arriving]
+
+Look at the hub log first: `docker compose logs hub | grep mail`.
+
+| What the log shows | What to do |
+|---|---|
+| `mail failed` with `403` or `422` | The domain is not verified, or `HUB_MAIL_FROM` is not on it. |
+| `mail failed` with `401` | The key is wrong or revoked. Create a new one. |
+| `mail failed` with `429` | Resend is limiting. Wait, then try again. |
+| `could not be reached` or `did not answer` | The server cannot reach the network. Check its connection. |
+| `mail skipped` | A mail of that kind went to this address less than 5 minutes ago. Wait, then try again. |
+| No line at all, for a forgotten password | That email has no account. |
+| `mail sent` but the inbox is empty | Look in Resend's **Emails** log (delivered, bounced, suppressed) and in the spam folder. |
+
+While you fix it, the inviter can still copy the invitation link from the members page. Someone who forgot their password can be [reset from the command line](/docs/self-host/settings#sign-up).

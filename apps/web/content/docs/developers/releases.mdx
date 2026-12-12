@@ -1,0 +1,284 @@
+---
+title: Phát hành
+description: Cách bản phát hành của agent, ứng dụng máy tính và server được ký, khóa nằm ở đâu, chạy workflow phát hành, release URL, build trên Mac, ký Apple và cập nhật ứng dụng.
+---
+
+Trang này dành cho người phát hành Gomfeed: maintainer của dự án, hoặc một fork tự phát hành bản build của mình. Cách thành viên cài một bản phát hành nằm trong [Cài ứng dụng Gomfeed trên máy tính](/docs/computer-agent) và [Dùng Gomfeed bằng dòng lệnh](/docs/command-line).
+
+Có hai workflow phát hành:
+
+| Workflow | Tag | Phát hành gì |
+|---|---|---|
+| [`release-agent.yml`](https://github.com/nknguyengl/gomfeed/blob/main/.github/workflows/release-agent.yml) | `v<version>` | Agent (macOS arm64, x64 và Windows x64) và ứng dụng máy tính |
+| [`release-server.yml`](https://github.com/nknguyengl/gomfeed/blob/main/.github/workflows/release-server.yml) | `server-v<version>` | Payload server mà ứng dụng máy tính chạy ([Payload server](#server-payload)) |
+
+Comment ở đầu mỗi file là tài liệu tham chiếu cho các chế độ và job của nó. Khi một người publish bản nháp, [`publish-r2.yml`](https://github.com/nknguyengl/gomfeed/blob/main/.github/workflows/publish-r2.yml) chép bản phát hành lên host `https://releases.gomfeed.com`.
+
+## Vì sao cần khóa riêng của dự án [#why-a-project-key]
+
+Binary macOS có chữ ký Apple ([Ký Apple](#apple-signing)), file Windows chưa có chữ ký Authenticode. Agent không dựa vào cái nào trong hai thứ đó:
+
+- Mỗi bản phát hành mang một manifest chứa SHA-256 của các file, và index các bản phát hành cũng được ký. Cả hai được ký bằng khóa ed25519 của dự án, có nửa công khai được ghim trong bản build.
+- Launcher kiểm tra toàn bộ thư mục của một phiên bản với manifest trước mỗi lần chạy. Agent kiểm tra index và mọi file tải về trước khi dùng.
+- Một file bị sửa, thêm hoặc xóa sẽ chặn phiên bản đó.
+
+**Bản đóng gói không có khóa ghim sẽ không chạy.** Launcher của service dừng ngay với mã thoát 78 và ghi log `no pinned release key: this build cannot run, see apps/agent/release/manifest-public-keys.txt`. `launcher verify` trong thư mục cài thoát 1, và `gomfeed doctor` báo `this build pins no release public key`. Không có chế độ nào chỉ chạy bằng hash file. Chỉ chế độ test của workflow tự ghim một khóa, khóa dùng một lần; vì thế các bản build đó mang hậu tố `-test`.
+
+**Thư mục cài là thư mục riêng của thành viên.** gomfeed cài theo từng user, nên các chương trình khác của thành viên ghi được vào thư mục cài cũng như vùng cập nhật. Một chương trình như vậy có thể khiến agent chạy một bản phát hành cũ hơn đã ký, nhưng không bao giờ chạy được thứ chưa ký ([Agent](/docs/developers/agent#signatures)).
+
+## Khóa ký bản phát hành [#release-signing-key]
+
+**Tạo khóa** trên một máy tin cậy, offline nếu được:
+
+```sh
+node apps/agent/scripts/release-manifest.ts keygen --out <file>
+```
+
+Lệnh ghi khóa riêng vào `<file>` (PKCS#8 PEM, mode 0600) và không ghi đè file đã có. Nó in khóa công khai, 64 ký tự hex, ra stdout.
+
+**Nơi giữ khóa riêng.** Người phát hành chỉ giữ khóa riêng ở hai chỗ:
+
+- kho bí mật của chính họ (trình quản lý mật khẩu hoặc ổ đĩa mã hóa), làm bản để khôi phục;
+- GitHub Actions secret **`AGENT_MANIFEST_SIGNING_KEY`** của environment **`release`** trong repository, chứa toàn bộ nội dung PEM:
+
+  ```sh
+  gh secret set AGENT_MANIFEST_SIGNING_KEY --env release < <file>
+  ```
+
+Rồi xóa `<file>`. Khóa không bao giờ nằm trong repository, trong `.env` hay trên một hub. Một fork phát hành bản của mình thì tạo khóa riêng và ghim nửa công khai của nó.
+
+**Ghim khóa công khai.** Thêm khóa công khai đã in thành một dòng trong [`apps/agent/release/manifest-public-keys.txt`](https://github.com/nknguyengl/gomfeed/blob/main/apps/agent/release/manifest-public-keys.txt) và commit. Comment đầu file nêu định dạng. Cả bundle của agent lẫn launcher đọc file này lúc build; build launcher lỗi nếu một dòng sai hoặc có hơn hai khóa. Chế độ release cần ít nhất một khóa ở đây, và secret ký phải khớp một trong số đó, nếu không lần chạy lỗi ở bước kiểm tra. Khóa hiện tại được tạo ngày 2026-11-28; nửa công khai của nó là dòng duy nhất trong file.
+
+### Đổi khóa [#rotate-the-key]
+
+File nhận hai khóa, nên agent đang chạy không bao giờ gặp bản phát hành mà nó không kiểm tra được:
+
+1. Tạo khóa mới và ghim nó **cạnh** khóa cũ.
+2. Phát hành một phiên bản vẫn ký bằng khóa cũ, và để nó tới mọi agent (nâng `HUB_MIN_AGENT_VERSION` lên phiên bản đó). Từ đây các bản build tin cả hai khóa.
+3. Thay secret bằng khóa riêng mới và bỏ khóa công khai cũ khỏi file. Từ đây các bản phát hành được ký bằng khóa mới.
+
+Agent chưa nhận phiên bản ở bước 2 sẽ không kiểm tra được các bản phát hành sau bước 3, và phải được cài lại (`install.sh` hoặc `install.ps1`).
+
+Nếu khóa riêng bị lộ, đổi khóa theo cùng cách, và coi mọi bản phát hành ký sau lúc lộ là không tin được.
+
+## Chạy workflow [#run-the-workflow]
+
+`release-agent.yml` build gomfeed cho macOS (arm64, x64) và Windows (x64):
+
+- archive tự cập nhật đã ký và index;
+- archive cài theo user `gomfeed-<version>-<platform>.tar.gz` (macOS) và `.zip` (Windows);
+- ứng dụng máy tính ([Ứng dụng máy tính](#desktop-app)).
+
+Rồi nó giải nén từng archive cài trên một runner không có quyền admin, chạy `gomfeed --version`, `launcher verify` và `gomfeed doctor`, và kiểm tra một file bị sửa bị từ chối.
+
+| Chế độ | Bắt đầu bằng | Khóa và secret |
+|---|---|---|
+| Test | Chạy tay từ một nhánh (**Actions → release-agent → Run workflow**); chạy tay trên tag bị từ chối | Khóa dùng một lần cho lần chạy, không cần secret hay duyệt. Mọi artifact có hậu tố `-test`. Không bao giờ có release URL: trong repository công khai ai đăng nhập GitHub cũng tải được khóa dùng một lần đó, nên bản test không bao giờ được tự cập nhật. |
+| Release | Push tag `v<version>` | Lỗi nếu không có khóa ghim. Ký, các job ký Apple và publish chạy trong environment `release`. |
+
+Trong chế độ release:
+
+- Phiên bản lấy từ [`apps/agent/package.json`](https://github.com/nknguyengl/gomfeed/blob/main/apps/agent/package.json). Tag phải khớp nó và phải cao hơn mọi tag `v*` khác.
+- Cho environment `release` một người duyệt bắt buộc và chỉ cho tag `v*` được bảo vệ deploy vào nó, để lần chạy release chờ duyệt. `codesign-macos`, `sign`, `desktop-sign-macos`, `desktop-updater` và `publish` chạy trong `release`, nên mỗi job hỏi duyệt một lần. Duyệt từng job sau khi kiểm tra lần chạy đến từ đúng tag.
+- Release URL, địa chỉ agent tải bản cập nhật, là biến repository `AGENT_RELEASE_BASE_URL` ([Release URL](#release-url)). Không có nó, lần chạy cảnh báo, và agent từ bản build đó chỉ cập nhật được bằng cách cài lại.
+- Địa chỉ mà `gomfeed login` và `gomfeed setup` dùng khi không có `--url` là biến repository `GOMFEED_DEFAULT_URL` (ví dụ `https://gomfeed.example.com`), được build vào bundle. Không có nó, thành viên truyền `--url` (hoặc đặt `GOMFEED_URL`); trang Agent luôn hiện lệnh có `--url`.
+
+Các job của `release-agent.yml`, theo thứ tự: `prepare`, `test`, `bundle-js`, `platform`, `codesign-macos`, `sign`, `package`, `smoke`, `desktop-app`, `desktop-sign-macos`, `desktop-updater`, `attest`, `publish`.
+
+**Attest.** Job `attest` xác thực nguồn gốc build (`actions/attest-build-provenance`) cho mọi archive cài, archive cập nhật, index, bundle JS, binary `launcher` và `gomfeed` và bộ cài ứng dụng, ở cả hai chế độ, và ghi `SHA256SUMS.txt`. Nó là job duy nhất có quyền `id-token` và `attestations`. Chỉ attestation của lần chạy release đến từ ref `refs/tags/v*`, là thứ mà `gh attestation verify --source-ref` kiểm tra ([Kiểm tra một bản tải về](/docs/command-line#check-a-download)).
+
+**Publish** tạo một GitHub Release **nháp** tag `v<version>` với các archive cài, ứng dụng máy tính, `SHA256SUMS.txt` và các file tự cập nhật (`index.json`, `index.json.sig`, `agent-<version>-<platform>.tar.gz`). Nó chỉ chạy ở chế độ release, chỉ sau khi được duyệt trong `release`, và là job duy nhất có `contents: write`. Kiểm tra bản nháp rồi publish nó bằng tay. Việc publish khởi động `publish-r2.yml`, chép bản phát hành lên `https://releases.gomfeed.com`. Script cài, nút tải về trên web và việc tự cập nhật của agent đọc ở đó, nên từ lúc này chúng phục vụ phiên bản mới.
+
+### Release URL [#release-url]
+
+Agent không cập nhật thẳng từ GitHub Releases được: agent tải với redirect bị từ chối, còn link tải của GitHub redirect; index cũng đặt archive dưới thư mục `<version>/`. Vì vậy release URL là một host tĩnh https thường, phục vụ:
+
+```text
+index.json                                    phiên bản mới nhất, cache ngắn
+index.json.sig                                chữ ký ed25519 của nó
+<version>/agent-<version>-<platform>.tar.gz   mỗi nền tảng một file, không bao giờ đổi sau khi publish
+```
+
+Release URL của dự án là `https://releases.gomfeed.com/`, giá trị của `AGENT_RELEASE_BASE_URL`. Nó được build vào binary, nên mọi agent của bản build đó hỏi đúng địa chỉ này suốt thời gian chạy bản build đó: không bao giờ dùng địa chỉ tạm như một tunnel. Có hai cách phục vụ nó, một bucket tương thích S3 (hoặc bất kỳ remote rclone nào) được điền bằng [`publish-release.sh`](https://github.com/nknguyengl/gomfeed/blob/main/packaging/agent/publish-release.sh), hoặc chính hub ([Cập nhật ứng dụng thành viên](/docs/self-host/agent-updates)).
+
+### Sau khi publish [#after-publishing]
+
+1. `publish-r2.yml` đưa các file tự cập nhật lên release URL bằng `publish-release.sh`: kiểm tra bản phát hành, tải lên thư mục phiên bản, rồi chữ ký và index, và không bao giờ xóa gì. Kiểm tra lần chạy của nó xanh.
+2. Với release URL của riêng bạn, hoặc khi Actions không chạy được, tải artifact `release-source` của lần chạy (`index.json`, `index.json.sig` và thư mục `<version>/`) rồi tự publish: bằng `publish-release.sh` (`--dry-run` trước, rồi chạy thật), hoặc chép thư mục vào `HUB_AGENT_RELEASES_DIR` của hub.
+3. Rồi nâng `HUB_MIN_AGENT_VERSION` ([Cập nhật ứng dụng thành viên](/docs/self-host/agent-updates)).
+
+### Kiểm tra một bản phát hành [#verify-a-download]
+
+- `node apps/agent/scripts/release-manifest.ts verify` kiểm tra một manifest hoặc index với các khóa đã ghim.
+- `verify --release <thư mục>` kiểm tra toàn bộ nguồn phát hành trước khi publish.
+- Chạy script không có tham số để xem cách dùng.
+
+Người dùng kiểm tra một file tải về bằng `SHA256SUMS.txt` và `gh attestation verify` ([Kiểm tra một bản tải về](/docs/command-line#check-a-download)).
+
+## Build trên Mac không dùng Actions [#build-locally]
+
+Khi workflow không chạy được (không runner nào nhận job, hoặc Actions đang lỗi), [`packaging/agent/build-release-local.sh`](https://github.com/nknguyengl/gomfeed/blob/main/packaging/agent/build-release-local.sh) build cùng bản phát hành trên một máy Mac. Nó xuất một bản sạch của một git ref bằng `git archive`, không bao giờ dùng working tree, rồi chạy các bước của chế độ release theo thứ tự của workflow:
+
+1. các test;
+2. bundle;
+3. ba cây phiên bản và launcher, launcher Windows được cross-build bằng `cargo xwin`;
+4. ký Apple;
+5. manifest và index đã ký;
+6. archive cài và `SHA256SUMS.txt`;
+7. smoke test cho darwin-arm64, và darwin-x64 qua Rosetta. Smoke test Windows cần Windows nên bị bỏ qua.
+
+Nó không publish gì. Cuối cùng nó in các lệnh cho GitHub Release và `publish-release.sh`.
+
+```sh
+packaging/agent/build-release-local.sh --out ~/agent-release-<version> --ref v<version> \
+  --release-url https://releases.example.com/ --default-url https://gomfeed.example.com
+```
+
+Trước lần chạy đầu:
+
+```sh
+cargo install --locked cargo-xwin
+rustup target add aarch64-apple-darwin x86_64-apple-darwin x86_64-pc-windows-msvc
+```
+
+| Tùy chọn | Ý nghĩa |
+|---|---|
+| `--key FILE` | Khóa ký manifest, chỉ đọc ở các bước ký, phải khớp khóa đã ghim (`--help` cho đường dẫn mặc định). Lấy nó từ kho bí mật cho lần chạy và xóa file sau đó. Không khớp thì kiểm tra lỗi trước khi đóng gói gì. |
+| `--p12` | Chứng chỉ Apple. Không có nó, binary macOS được ký bằng chứng chỉ tự ký, như workflow làm khi không có secret Apple. |
+| `--help` | Mọi tùy chọn |
+
+Thư mục output có `release/` (đầu vào `release-source` của `publish-release.sh`), `dist/` và `downloads/` (các file của GitHub Release cùng `SHA256SUMS.txt`).
+
+Bản build tại máy không có attestation, nên `gh attestation verify` lỗi với các file của nó. Push tag vẫn khởi động workflow: hủy lần chạy đó để nó không chạy đua với bản phát hành tại máy. Script này không build ứng dụng máy tính ([Ứng dụng máy tính](#desktop-app)).
+
+## Ký Apple cho macOS [#apple-signing]
+
+Chữ ký Apple đi kèm thêm, khóa của dự án vẫn giữ: chúng cho macOS chạy binary dưới hardened runtime, còn agent vẫn chỉ tin manifest đã ký. Workflow ký bằng [`packaging/agent/macos/signing.sh`](https://github.com/nknguyengl/gomfeed/blob/main/packaging/agent/macos/signing.sh):
+
+1. **`codesign-macos`**, một job riêng trên runner macOS, chạy sau `platform` và trước `sign`. Nó không cài dependency và không chạy mã của dự án: chỉ checkout và script. Nó ký `node` trong mỗi cây phiên bản macOS, cùng binary `launcher` và `gomfeed`, với chứng chỉ Developer ID Application, hardened runtime và timestamp an toàn. `node` còn nhận hai entitlement mà compiler của V8 cần, trong [`node-entitlements.plist`](https://github.com/nknguyengl/gomfeed/blob/main/packaging/agent/macos/node-entitlements.plist): `com.apple.security.cs.allow-jit` và `com.apple.security.cs.allow-unsigned-executable-memory`.
+2. **`sign`** nhận các cây macOS đã ký và ghi lại `manifest.json` của chúng (`release-manifest.ts create`), vì việc ký đã đổi `node`. Chỉ sau đó manifest và index mới được ký bằng khóa dự án. Ký một binary sau khi manifest của nó đã được hash sẽ khiến launcher từ chối phiên bản đó.
+3. **`package`** đóng các binary và cây đã ký vào archive cài. Chúng không được notarize: `install.sh` tải bằng curl, không đặt cờ quarantine, nên Gatekeeper không kiểm tra chúng.
+
+Mỗi chứng chỉ được import vào một keychain mới của lần chạy và bị xóa cuối job, kể cả khi job lỗi. Ở **chế độ test**, binary được ký bằng chứng chỉ tự ký dùng một lần tạo trên runner, nên đường ký được chạy thử mà không cần tài khoản Apple.
+
+**Secret** cho chế độ release, trong environment `release` cạnh `AGENT_MANIFEST_SIGNING_KEY`, đều không bắt buộc:
+
+| Secret | Nội dung |
+|---|---|
+| `MACOS_APP_CERT_P12` | Chứng chỉ Developer ID Application và khóa riêng của nó, xuất từ Keychain Access dạng `.p12`, mã hóa base64 |
+| `MACOS_APP_CERT_PASSWORD` | Mật khẩu xuất `.p12` |
+| `MACOS_SELF_SIGNED_P12` | Khi chưa có Developer ID: chứng chỉ tự ký lâu dài cho ứng dụng máy tính ([Chứng chỉ tự ký](#self-signed-certificate)), mã hóa base64 |
+| `MACOS_SELF_SIGNED_PASSWORD` | Mật khẩu `.p12` của nó |
+
+Chứng chỉ Developer ID được tạo trong tài khoản Apple Developer, mục **Certificates, Identifiers & Profiles**; chỉ chủ tài khoản tạo được. `signing.sh release-keychain` chọn chứng chỉ theo cùng cách cho engine và ứng dụng: Developer ID khi có hai secret của nó, không thì chứng chỉ tự ký lâu dài, không nữa thì một chứng chỉ tạo cho lần chạy.
+
+Không có Developer ID, chế độ release ký không có timestamp của Apple và cảnh báo. Cài bằng `curl | sh` và `irm | iex` vẫn chạy, vì các lần tải đó không mang cờ quarantine, còn archive tải bằng trình duyệt bị Gatekeeper chặn. Thêm các secret thì bản phát hành sau chuyển sang Developer ID.
+
+## Ứng dụng máy tính [#desktop-app]
+
+Workflow cũng build ứng dụng Gomfeed ([`apps/desktop`](https://github.com/nknguyengl/gomfeed/tree/main/apps/desktop)) cho thành viên không bao giờ mở terminal. Ứng dụng mang `install.sh` và `install.ps1` và chạy chúng, nên nó cài agent từ bản phát hành mới nhất đã publish.
+
+- Job `desktop-app` build trên `macos-15` (universal: arm64 và x86_64) và `windows-latest`, với phiên bản của bản phát hành, bất kể `apps/desktop/package.json` ghi gì.
+- Nó từ chối phiên bản thấp hơn `MIN_ENGINE` của ứng dụng ([`engine.rs`](https://github.com/nknguyengl/gomfeed/blob/main/apps/desktop/src-tauri/src/engine.rs)), là 0.1.3: ứng dụng sẽ coi engine như vậy là quá cũ và cài lại nó liên tục. Vì vậy `apps/agent/package.json` phải ghi 0.1.3 trở lên trước mọi lần chạy, kể cả chế độ test.
+
+Mỗi bộ cài được publish hai lần, dưới tên cố định cho link `releases/latest/download/<tên>` của web và dưới tên có phiên bản:
+
+| File | Là gì |
+|---|---|
+| `Gomfeed-universal.dmg`, `Gomfeed-<version>-universal.dmg` | Disk image macOS; ứng dụng đề nghị được chuyển vào Applications |
+| `Gomfeed-Setup-x64.exe`, `Gomfeed-Setup-<version>-x64.exe` | Bộ cài Windows, theo user (không cần admin), có bootstrapper WebView2 cho máy chưa có WebView2 |
+| `Gomfeed-<version>-universal.app.tar.gz` | Riêng ứng dụng macOS đã ký, file mà ứng dụng đã cài tự cập nhật từ đó |
+| `*.app.tar.gz.sig`, `Gomfeed-Setup-<version>-x64.exe.sig`, `desktop-update.json` | Chữ ký cập nhật của ứng dụng và file liệt kê chúng ([Cập nhật ứng dụng](#desktop-app-updates)) |
+
+`attest` xác thực các file này và liệt kê chúng trong `SHA256SUMS.txt` cùng phần còn lại.
+
+**Ký trên macOS.** `desktop-app` cài dependency và chạy build script của chúng, nên nó không giữ secret nào và build ứng dụng chưa ký (`tauri build --no-sign --bundles app`). `desktop-sign-macos` chạy trong environment `release` mà không cài gì:
+
+1. nó lấy danh tính từ `signing.sh release-keychain`;
+2. ký `gomfeed-tunnel` đi kèm trước, rồi ký cả bundle ứng dụng (việc này ký `gomfeed-desktop` và niêm phong resource, nhưng để các file chạy khác chưa ký, nên phải ký tunnel trước);
+3. tạo disk image bằng `hdiutil` (ứng dụng và một link Applications).
+
+Chỉ Developer ID ký disk image: Gatekeeper từ chối mount một image tải về được ký bởi danh tính khác, còn image chưa ký để việc kiểm tra cho ứng dụng bên trong. Chỉ ký các file bên trong sẽ để bundle không được niêm phong, và macOS sẽ báo ứng dụng "bị hỏng", không có cách nào mở. Chứng chỉ được import dạng không xuất được.
+
+Bước smoke mount disk image và kiểm tra:
+
+- disk image chưa ký, hoặc với Developer ID thì chữ ký hợp lệ;
+- chữ ký của ứng dụng hợp lệ và đã niêm phong (`codesign --verify --deep --strict`), và do danh tính mà job đã chọn tạo ra;
+- có cả hai kiến trúc;
+- script cài có trong bundle;
+- `gomfeed-desktop --version` in đúng phiên bản phát hành.
+
+Nó cũng hỏi Gatekeeper (`spctl -a -vv`), vốn chỉ được *từ chối* ứng dụng vì thiếu chữ ký Apple tin cậy đã notarize, không bao giờ được báo ứng dụng không hợp lệ hay bị hỏng. Sự từ chối đó là điều thành viên thấy khi tải bằng trình duyệt: macOS chặn lần mở đầu, và **System Settings → Privacy & Security → Open Anyway** mở nó.
+
+**Notarize sau.** Khi có Developer ID, thêm `notarytool submit --wait` cho disk image và `stapler staple` vào `desktop-sign-macos`, sau bước ký. Khi đó kiểm tra Gatekeeper ở bước smoke phải chấp nhận ứng dụng, và các bước mở chặn macOS trong hướng dẫn trên web có thể bỏ.
+
+**Windows.** Bộ cài chưa ký cho tới khi có Authenticode ([Ký Windows](#windows-signing)), nên SmartScreen cảnh báo với mỗi bản phát hành mới: **More info → Run anyway**. Bước smoke cài im lặng (`/S`) vào profile của runner, kiểm tra ứng dụng, script cài và phiên bản của nó, rồi gỡ cài.
+
+**Phát hành trước web.** Nút tải về trên web redirect tới `latest/download/<tên>` trên host phát hành, được `publish-r2.yml` điền từ bản phát hành `v*` ổn định mới nhất. File ở đó chỉ được thêm hoặc thay, không bao giờ bị xóa. `build-release-local.sh` không build ứng dụng, và bản phát hành của nó cũng thành bản mới nhất (script cài đọc `latest`). Vì vậy sau một bản phát hành tại máy, nút tải về vẫn phục vụ ứng dụng của bản trước, mà `SHA256SUMS.txt` mới không còn liệt kê, cho tới bản phát hành kế tiếp qua workflow.
+
+### Chứng chỉ tự ký [#self-signed-certificate]
+
+Dùng **một chứng chỉ tự ký lâu dài** cho tới khi có Developer ID. macOS nhận diện ứng dụng bằng chứng chỉ của nó, nên một chứng chỉ mới mỗi lần chạy sẽ khiến mỗi bản phát hành trông như một ứng dụng mới: mục khởi động cùng máy và lời hỏi keychain sẽ quay lại sau mỗi lần cập nhật. Tạo chứng chỉ một lần, trên bất kỳ máy Mac nào, và lưu nó trong environment `release`:
+
+```sh
+export P12_PASSWORD="$(openssl rand -hex 24)"
+packaging/agent/macos/signing.sh self-signed --out gomfeed-self-signed.p12 --password-env P12_PASSWORD \
+  --days 3650 --name Gomfeed
+base64 -i gomfeed-self-signed.p12 | gh secret set MACOS_SELF_SIGNED_P12 --env release
+printf '%s' "$P12_PASSWORD" | gh secret set MACOS_SELF_SIGNED_PASSWORD --env release
+```
+
+Giữ `gomfeed-self-signed.p12` và mật khẩu của nó trong kho bí mật của bạn, ngoài repository. Mất chứng chỉ thì thành viên phải bấm "Open Anyway" thêm một lần. Không có hai secret đó, job cảnh báo và ký bằng một chứng chỉ tạo cho lần chạy.
+
+### Cập nhật ứng dụng [#desktop-app-updates]
+
+Ứng dụng đã cài kiểm tra `latest/download/desktop-update.json` trên host phát hành mỗi ngày một lần và cài phiên bản ổn định mới hơn khi người dùng bấm ([Cập nhật Gomfeed](/docs/desktop/updates)).
+
+- **Khóa updater.** File cập nhật được ký bằng một khóa minisign riêng, khác khóa dự án của agent. Nửa công khai của nó là `plugins.updater.pubkey` trong [`tauri.conf.json`](https://github.com/nknguyengl/gomfeed/blob/main/apps/desktop/src-tauri/tauri.conf.json). `requireSignedVersion` bật, nên ứng dụng cũng từ chối một file được ký cho phiên bản khác với phiên bản mà danh sách công bố.
+- **Nơi giữ khóa.** Người phát hành giữ khóa riêng (đã mã hóa), mật khẩu của nó và nửa công khai trong các file chỉ họ đọc được, ngoài repository, cùng một bản trong kho bí mật. Ứng dụng chỉ tin khóa này, nên mất nó nghĩa là mọi ứng dụng đã cài phải được cài lại bằng tay một lần.
+- **Secret.** Environment `release` giữ `TAURI_SIGNING_PRIVATE_KEY` (nội dung file khóa riêng) và `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. Đặt chúng từ file, để không cái nào đi qua terminal hay lịch sử shell:
+
+  ```sh
+  gh secret set TAURI_SIGNING_PRIVATE_KEY --env release < <file khóa riêng>
+  gh secret set TAURI_SIGNING_PRIVATE_KEY_PASSWORD --env release < <file mật khẩu>
+  ```
+
+- **Các job.** `desktop-sign-macos` đóng `Gomfeed.app` đã ký vào `Gomfeed-<version>-universal.app.tar.gz` bằng `tar` của hệ thống (đúng `Gomfeed.app/` ở gốc, không có file AppleDouble), và bước smoke của nó giải nén và kiểm tra lại chữ ký. `desktop-updater`:
+  - cài dependency đã khóa của ứng dụng mà không chạy build script của chúng (`--ignore-scripts`);
+  - chỉ chạy Tauri CLI đã ghim và script manifest, và chỉ giữ hai secret trên;
+  - ký archive và bộ cài Windows có phiên bản bằng `tauri signer sign --app-version`;
+  - ghi `desktop-update.json` bằng [`updater-manifest.ts`](https://github.com/nknguyengl/gomfeed/blob/main/apps/desktop/scripts/updater-manifest.ts) và kiểm tra mọi chữ ký với khóa trong `tauri.conf.json`, nên bản phát hành có khóa sai hoặc thiếu secret sẽ lỗi trước khi publish gì.
+
+  Danh sách trỏ tới `download/v<version>/`, không bao giờ tới `latest/`. Cả hai loại Mac nhận archive universal.
+- **Chế độ test.** `prepare` tạo một khóa updater dùng một lần, `desktop-app` build nửa công khai của nó vào ứng dụng của lần chạy đó (`--config plugins.updater.pubkey`), và `desktop-updater` ký bằng nửa riêng. Vì vậy bản test từ chối mọi bản cập nhật thật, và ứng dụng thật từ chối file test.
+- **Đổi khóa.** Tạo khóa mới (`pnpm --dir apps/desktop exec tauri signer generate --write-keys …`), đặt nửa công khai vào `tauri.conf.json`, và phát hành bản build đó vẫn ký bằng secret **cũ**: ứng dụng đã cài tin khóa cũ, cập nhật lên bản build tin khóa mới, và chỉ sau đó secret mới đổi sang khóa mới. Bỏ qua bản phát hành đó thì mọi ứng dụng đã cài không cập nhật được cho tới khi được cài lại bằng tay.
+
+## Payload server [#server-payload]
+
+Ứng dụng máy tính chạy cả một server Gomfeed tải nó về như một payload riêng: Node, hub cùng dependency production, web server và một Postgres 18 đã lược bớt, mỗi target một archive. Nó được phát hành bởi `release-server.yml`, tách khỏi agent. Các job: `prepare`, `build`, `codesign-macos`, `sign`, `smoke`, `attest`, `publish`.
+
+- **Build.** [`build-server-payload.sh`](https://github.com/nknguyengl/gomfeed/blob/main/packaging/server/build-server-payload.sh) build payload cho máy nó chạy, từ `git archive` của `HEAD`.
+  - Bản build web có địa chỉ hub `http://127.0.0.1:<port>` được build vào, port lấy từ [`hub-port.txt`](https://github.com/nknguyengl/gomfeed/blob/main/packaging/server/hub-port.txt).
+  - Postgres lấy từ archive được ghim trong [`postgres-version.txt`](https://github.com/nknguyengl/gomfeed/blob/main/packaging/server/postgres-version.txt), kiểm tra với SHA-256 của nó. Script chỉ giữ chương trình, extension và thư viện mà hub dùng.
+  - Dependency của hub được cắt còn những gì Node thật sự với tới từ hub, nên các peer không bắt buộc như `next` (do `better-auth` kéo vào) bị loại.
+- **Bố cục.** `node/`, `hub/`, `web/`, `postgres/` và `VERSION`. Không có symbolic link, chỉ có đường dẫn ASCII. Phiên bản là của `apps/hub/package.json`.
+- **Ký.** Trên macOS, mọi file Mach-O được ký với hardened runtime bằng `signing.sh codesign`, cùng cách chọn chứng chỉ như agent ([Ký Apple](#apple-signing)). Chứng chỉ tự ký không có Team ID, nên hardened runtime sẽ từ chối mọi thư viện mà payload nạp. Với chứng chỉ như vậy, `node` nhận [`self-signed-node-entitlements.plist`](https://github.com/nknguyengl/gomfeed/blob/main/packaging/server/macos/self-signed-node-entitlements.plist) và các chương trình khác nhận [`self-signed-entitlements.plist`](https://github.com/nknguyengl/gomfeed/blob/main/packaging/server/macos/self-signed-entitlements.plist), cả hai có `disable-library-validation`. Developer ID chỉ cần entitlement JIT của Node.
+- **Index.** Mỗi archive `server-<version>-<platform>.tar.zst` được liệt kê cùng kích thước và SHA-256 trong `index.json`, ký bằng khóa dự án của agent ([Vì sao cần khóa riêng](#why-a-project-key)). Ứng dụng kiểm tra index với khóa ghim và archive với index trước khi giải nén. Index còn giữ `minAppVersion`, lấy từ [`min-app-version.txt`](https://github.com/nknguyengl/gomfeed/blob/main/packaging/server/min-app-version.txt): ứng dụng cũ hơn không cài bản phát hành đó và đề nghị cập nhật ứng dụng trước. Nâng nó khi một bản server cần thứ mà chỉ ứng dụng mới hơn có.
+- **Kiểm tra.** Trên mỗi target, job smoke:
+  1. giải nén archive và chạy [`smoke-server-payload.sh`](https://github.com/nknguyengl/gomfeed/blob/main/packaging/server/smoke-server-payload.sh): tạo cluster database, chạy `hub prestart` hai lần, kiểm tra extension, chạy `hub backup` và liệt kê dump, khởi động hub và web, đọc một feed RSSHub công khai, và kiểm tra không secret nào lọt vào log;
+  2. cho ứng dụng máy tính build từ cùng commit cài bản phát hành đã ký và chạy nó bằng `check-desktop-server.sh`, rồi kill ứng dụng trong lúc server chạy và kiểm tra Postgres, hub và web app dừng theo;
+  3. chạy `check-desktop-update.sh` ([Kiểm tra khi phát hành](/docs/developers/desktop-app#release-checks));
+  4. đổi một byte và kiểm tra archive bị từ chối.
+
+  Chạy cùng kiểm tra trên Mac: `build-server-payload.sh --out <thư mục>`, rồi `smoke-server-payload.sh --tree <thư mục>/tree`.
+- **Chế độ.** Như workflow của agent: chạy tay từ nhánh là chế độ test, với khóa và chứng chỉ dùng một lần và artifact có hậu tố `-test`; push tag `server-v<version>` là chế độ release và dùng environment `release`. Publish tạo một GitHub Release nháp `server-v<version>` với `index.json`, `index.json.sig`, các archive và `SHA256SUMS.txt`. Khi một người publish nó, `publish-r2.yml` chép nó vào `download/server-v<version>/` trên host phát hành và thêm nó vào `server-releases.json` ở đó.
+- **Ứng dụng tìm ở đâu.** Ứng dụng đọc `https://releases.gomfeed.com/server-releases.json` để tìm phiên bản mới nhất trên kênh của nó (`GOMFEED_RELEASES_API` thay địa chỉ đó), rồi tải `index.json`, chữ ký và archive từ `download/server-v<version>/` (`GOMFEED_DOWNLOAD_URL` thay host). Nó không bao giờ gọi GitHub, nên giới hạn API không xác thực của GitHub không áp dụng. Danh sách không được ký; thứ ứng dụng tin là `index.json.sig` của mỗi phiên bản.
+- **Kênh.** Một phiên bản có hậu tố, như `server-v1.4.0-beta.2`, được publish dạng pre-release của GitHub. Ứng dụng chỉ đề nghị pre-release trên kênh **Thử nghiệm**; trên kênh **Ổn định**, mặc định, nó bỏ qua chúng. Bản nháp không bao giờ được đề nghị. Pre-release được ký và kiểm tra như mọi bản phát hành, nên kênh chỉ đổi phiên bản nào được đề nghị, không đổi cách tin. Người chuyển từ **Thử nghiệm** về **Ổn định** ở lại pre-release cho tới khi có phiên bản thường mới hơn, vì phiên bản chỉ đi lên.
+
+Payload chưa được notarize; việc đó chờ Developer ID, như ứng dụng máy tính.
+
+## Ký Windows (sau này) [#windows-signing]
+
+Authenticode bằng `signtool`, với khóa trong HSM hoặc dịch vụ ký trên cloud, cho launcher, `gomfeed.exe` và bộ cài ứng dụng máy tính. Như ký Apple, nó đi kèm thêm khóa dự án. Tauri ký bộ cài khi `bundle.windows.signCommand` được đặt.
+
+Những gì chưa được kiểm chứng trong việc phát hành nằm ở [Chỗ chưa kiểm chứng](/docs/developers/known-gaps#releases).

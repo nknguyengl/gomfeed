@@ -1,0 +1,94 @@
+---
+title: Dành cho lập trình viên
+description: Dự án Gomfeed gồm những phần nào, cách cài môi trường, chạy và kiểm tra khi đóng góp mã.
+---
+
+Mục này dành cho người đọc hoặc sửa mã nguồn Gomfeed. Trang này nói kho mã gồm những phần nào, cách cài môi trường và các lệnh kiểm tra. Các trang sau đi sâu vào từng phần và trỏ tới mã thay vì chép lại.
+
+Mã nguồn: [github.com/nknguyengl/gomfeed](https://github.com/nknguyengl/gomfeed), giấy phép Apache-2.0.
+
+## Các phần ghép lại thế nào [#how-it-fits-together]
+
+| Phần | Việc nó làm |
+|---|---|
+| [`apps/hub/`](https://github.com/nknguyengl/gomfeed/tree/main/apps/hub) | Máy chủ: NestJS trên Postgres 18. Giữ dữ liệu của mọi workspace, lên lịch mọi job, đọc nguồn công khai qua [RSSHub](https://github.com/DIYgod/RSSHub) không cần cookie, và chạy các tác vụ LLM. Các workspace tách nhau bằng row-level security; đăng nhập qua better-auth. |
+| [`apps/web/`](https://github.com/nknguyengl/gomfeed/tree/main/apps/web) | Web app trên Next.js 16: các trang của workspace (`/` mở `/app`), hướng dẫn ở `/docs` và back office ở `/admin`. Chạy cạnh hub sau Caddy và gọi hub qua rewrite `/api` cùng origin. Xem [Web app](/docs/developers/web-app). |
+| [`apps/site/`](https://github.com/nknguyengl/gomfeed/tree/main/apps/site) | gomfeed.com: trang giới thiệu tĩnh, trang tải về và cùng bộ hướng dẫn, triển khai lên Cloudflare. Máy chủ tự cài không cần nó. Xem [gomfeed.com](/docs/developers/site). |
+| [`apps/agent/`](https://github.com/nknguyengl/gomfeed/tree/main/apps/agent) | Lệnh `gomfeed`, chạy trên máy của từng thành viên. Agent đọc nhóm Facebook kín, bảng tin đã đăng nhập, tìm kiếm TikTok, và đăng câu trả lời đã duyệt, trong một Chrome profile riêng mà thành viên đăng nhập một lần. Agent tự mở mọi kết nối tới hub, nên chạy được sau NAT. Xem [Agent](/docs/developers/agent). |
+| [`apps/agent-launcher/`](https://github.com/nknguyengl/gomfeed/tree/main/apps/agent-launcher) | Launcher viết bằng Rust: kiểm tra chữ ký của bản agent, giám sát nó và quay về bản trước khi bản mới bị lỗi. |
+| [`apps/desktop/`](https://github.com/nknguyengl/gomfeed/tree/main/apps/desktop) | Ứng dụng Gomfeed cho macOS và Windows (Tauri). Cài agent, hoặc chạy cả máy chủ Gomfeed trên máy tính. Xem [Ứng dụng máy tính](/docs/developers/desktop-app). |
+| [`apps/tunnel/`](https://github.com/nknguyengl/gomfeed/tree/main/apps/tunnel) | `gomfeed-tunnel` (Go): chia sẻ web app ra internet qua Tailscale Funnel. Xem [gomfeed-tunnel](/docs/developers/tunnel). |
+| [`packages/contracts/`](https://github.com/nknguyengl/gomfeed/tree/main/packages/contracts) | Các schema zod dùng chung cho hub, web app và agent, gồm cả giao thức agent. |
+| [`packages/browser-commands/`](https://github.com/nknguyengl/gomfeed/tree/main/packages/browser-commands) | Các lệnh trình duyệt agent chạy trong Chrome của thành viên. |
+| [`packages/web-kit/`](https://github.com/nknguyengl/gomfeed/tree/main/packages/web-kit) | Thương hiệu, theme, bố cục hướng dẫn và tên file tải về, dùng chung cho web app và site. |
+
+Hub làm gì, vì sao được xây như vậy và mỗi tính năng nằm ở đâu: [Kiến trúc](/docs/developers/architecture).
+
+## Cài môi trường [#set-up]
+
+Kho mã là một pnpm workspace.
+
+1. Cài Node 26. Kho có file `.nvmrc`:
+
+   ```sh
+   nvm install 26
+   ```
+
+2. Bật corepack và cài các gói:
+
+   ```sh
+   corepack enable && pnpm i
+   ```
+
+3. Chạy kiểm tra từ thư mục gốc:
+
+   ```sh
+   pnpm test
+   pnpm typecheck
+   pnpm build
+   ```
+
+Một số phần cần thêm công cụ:
+
+- Docker cho `pnpm --filter hub test:db`, `pnpm --filter web dev:hub` và các script smoke.
+- Go (phiên bản trong [`apps/tunnel/go.mod`](https://github.com/nknguyengl/gomfeed/blob/main/apps/tunnel/go.mod)) để build `gomfeed-tunnel`.
+- Rust cho launcher và ứng dụng máy tính.
+
+## Các lệnh hay dùng [#commands]
+
+| Lệnh | Việc nó làm |
+|---|---|
+| `pnpm --filter hub test` | Unit test của hub. |
+| `pnpm --filter hub test:db` | Test của hub với Postgres 18 thật trong testcontainers; cần Docker. |
+| `pnpm --filter web dev` | Web app Next.js ở `http://127.0.0.1:3200`, gọi hub ở `HUB_URL` (mặc định `http://127.0.0.1:3100`). |
+| `pnpm --filter web dev:hub` | Một hub dùng tạm cho web app ở cổng 3100 (Docker, Ollama thật). Ctrl+C xóa dữ liệu của nó; `kill -USR2` khởi động lại mà giữ dữ liệu. |
+| `pnpm --filter web test` | Test component của web app. |
+| `pnpm --filter site dev` | gomfeed.com ở `http://127.0.0.1:3300`. |
+| `pnpm --filter agent test` | Unit test của agent; không test nào mở Chrome. |
+| `pnpm --filter agent gomfeed <lệnh>` | Chạy agent từ mã nguồn ([Agent](/docs/developers/agent#run-from-source)). |
+| `pnpm --filter desktop tunnel` | Build `gomfeed-tunnel` vào `apps/desktop/src-tauri/binaries/`. Mọi lần `cargo` build, clippy hay test của ứng dụng máy tính đều cần nó trước. |
+| `scripts/compose-smoke.sh` | Build image, chạy stack ở cổng 3300 với secret ngẫu nhiên và chạy smoke check. Đặt `SMOKE_DOWN=1` để gỡ stack sau đó. |
+| `scripts/proxy-smoke.sh` | Build image hub và web, kiểm tra stack sau Caddy ở `https://localhost:8443`. |
+| `pnpm boundaries` | Kiểm tra ranh giới module bằng dependency-cruiser (`.dependency-cruiser.cjs`). |
+| `pnpm boundaries:check` | Chứng minh mỗi luật ranh giới vẫn bắt được vi phạm. |
+| `pnpm lint:promises` | Tìm promise bị bỏ quên trong hub, agent và contracts. |
+
+CLI của hub vẫn giữ `import-sqlite` và `cutover` cho dữ liệu của bản collector một người dùng trước đây, bản này không còn trong kho.
+
+## Hỗ trợ đến đâu [#support-level]
+
+- Hub chạy trong Docker. CI chạy test của workspace trên macOS, Windows và Linux.
+- Agent: macOS và Windows, kiểm tra bằng tay và trong CI. Linux chưa có service.
+- Những gì chưa được kiểm chứng: [Những điểm chưa kiểm chứng](/docs/developers/known-gaps).
+
+## Các trang trong mục này [#pages]
+
+- [Kiến trúc](/docs/developers/architecture): mục đích, các phần, các bất biến, vòng đời một khách tiềm năng.
+- [Web app](/docs/developers/web-app): chạy, route, khung ứng dụng, token, ngôn ngữ, lớp dữ liệu.
+- [gomfeed.com](/docs/developers/site): route, chạy, triển khai.
+- [Agent](/docs/developers/agent): chạy từ mã nguồn, launcher, chữ ký bảo vệ gì.
+- [Ứng dụng máy tính](/docs/developers/desktop-app): phần bên trong của máy chủ chạy trên máy tính.
+- [Phát hành](/docs/developers/releases): khóa ký, workflow, cập nhật ứng dụng, gói máy chủ.
+- [gomfeed-tunnel](/docs/developers/tunnel): lệnh, sự kiện, build và thử.
+- [Những điểm chưa kiểm chứng](/docs/developers/known-gaps).
+- [Viết hướng dẫn](/docs/developers/writing-guides): chuẩn của mọi trang hướng dẫn.

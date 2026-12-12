@@ -1,0 +1,104 @@
+---
+title: Running on a server
+description: The extra compose files, keeping the host safe, reading sources through an exit node, and running without Docker.
+---
+
+This page is for a public server that runs for the long term: choosing the extra compose files, keeping the host safe, and reading sources through another address.
+
+## The extra compose files [#running-on-a-server]
+
+A public server runs [`compose.yaml`](https://github.com/nknguyengl/gomfeed/blob/main/compose.yaml) with `compose.proxy.yaml`, plus the files it needs:
+
+| File | Adds | Needs |
+|---|---|---|
+| [`compose.proxy.yaml`](https://github.com/nknguyengl/gomfeed/blob/main/compose.proxy.yaml) | Caddy and the web app ([HTTPS](/docs/self-host/https#behind-caddy)) | `HUB_DOMAIN` |
+| [`compose.tunnel.yaml`](https://github.com/nknguyengl/gomfeed/blob/main/compose.tunnel.yaml) | A Cloudflare Tunnel in front of Caddy ([HTTPS](/docs/self-host/https#cloudflare-tunnel)) | `HUB_TUNNEL_TOKEN` |
+| [`compose.tailscale.yaml`](https://github.com/nknguyengl/gomfeed/blob/main/compose.tailscale.yaml) | Public reads through a Tailscale exit node ([below](#exit-node)) | `TS_AUTHKEY`, `TS_EXIT_NODE` |
+
+Every compose command must use the same files. Define a shorthand:
+
+```sh
+dc() { docker compose -f compose.yaml -f compose.proxy.yaml -f compose.tailscale.yaml "$@"; }
+```
+
+The other pages write `docker compose`. Read it as your `dc`.
+
+Note:
+
+- Leaving out a file changes the whole stack. For example, an `up` without `compose.tailscale.yaml` reads public sources from the server's own address.
+- Do not run `docker compose config` without `--quiet` on the server: it prints every secret in `.env`.
+- Operator commands run inside the running hub: `docker compose exec hub node apps/hub/dist/cli.js <command>`. Add `--help` to list them all. With the proxy, `docker compose run hub ...` fails with "Address already in use".
+
+## Keeping the host safe [#the-host]
+
+The stack runs on any Linux machine with Docker Engine and the compose plugin. With every part on, it uses about 1.4 GB of memory.
+
+- **SSH keys only:** `PasswordAuthentication no` and `KbdInteractiveAuthentication no` in the SSH configuration.
+- **A firewall that opens only SSH, 80 and 443.** With a tunnel, SSH alone. Docker writes its own iptables rules, and a published port bypasses `ufw`. After every upgrade, run `sudo ss -ltnp` to make sure only the ports you meant listen on a public address.
+- **Security updates installed automatically**, for example `unattended-upgrades`.
+- **Container logs limited** in `/etc/docker/daemon.json`: `{ "log-driver": "local", "log-opts": { "max-size": "20m", "max-file": "5" } }`.
+- **`.env` readable only by you** (`chmod 600`). Keep a copy of `HUB_KEK` apart from the backups ([Backups](/docs/self-host/backups#what-is-backed-up)).
+
+The values a public server needs, besides the passwords and the KEK:
+
+| Variable | What it does | Example |
+|---|---|---|
+| `HUB_DOMAIN` | The public name | `gomfeed.example.com` |
+| `BETTER_AUTH_URL` | The address the browser sees | `https://gomfeed.example.com` |
+| `HUB_TRUSTED_ORIGINS` | Addresses allowed to sign in. Unset, or a list that starts with `BETTER_AUTH_URL`. | `https://gomfeed.example.com` |
+| `HUB_LLM_*` | The AI provider ([AI](/docs/self-host/ai)) | |
+| `HUB_IMAGE`, `WEB_IMAGE` | One tag per release, to keep a way back to the old one | `gomfeed-hub:<commit>`, `gomfeed-web:<commit>` |
+
+## Reading sources through an exit node [#exit-node]
+
+The hub reads public sources through RSSHub, from the server's own address. Datacenter addresses are often blocked: Facebook may refuse every group read, and Reddit may refuse searches. [`compose.tailscale.yaml`](https://github.com/nknguyengl/gomfeed/blob/main/compose.tailscale.yaml) sends these reads through a [Tailscale](https://tailscale.com) exit node, such as a machine on a home connection. Only RSSHub uses this route. The hub, its AI calls and Caddy go out directly.
+
+1. On the exit node, run `tailscale set --advertise-exit-node`, then allow it as an exit node in the Tailscale admin console.
+2. In `.env`, set the variables:
+
+   | Variable | What it does | Example or default |
+   |---|---|---|
+   | `TS_AUTHKEY` | An auth key for the server | |
+   | `TS_EXIT_NODE` | The exit node's Tailscale name or `100.x` address | `home-pc` |
+   | `TS_HOSTNAME` | The server's name in the tailnet | `gomfeed-hub` |
+   | `PROXY_URL_REGEX` | Only matching addresses go through the exit node | Unset: every read |
+
+3. Add `-f compose.tailscale.yaml` to every compose command.
+4. Approve the new machine in the Tailscale admin console unless the key is pre-approved, and disable its key expiry.
+5. Give the server a tag, for example `tag:gomfeed-hub`, and grant that tag only `autogroup:internet`. The server then reaches the internet and no other device of the tailnet.
+
+Note:
+
+- Do not run `tailscale set` inside the container. The next start refuses it and the container restarts in a loop.
+- While the exit node is off, reads through it fail with `UPSTREAM_BROKEN`. They never fall back to the server's address, so the exit node must stay on.
+
+**Check:** `docker compose exec tailscale tailscale status` marks the exit node as in use. The command below prints the exit node's address, not the server's:
+
+```sh
+docker run --rm --network container:social-collector-hub-tailscale-1 curlimages/curl -s -x socks5h://127.0.0.1:1055 https://ifconfig.me
+```
+
+## Running without Docker [#without-docker]
+
+Without Compose, one command does the work of `db-init` and `migrate`. Run it before every start of the hub. It is safe to repeat:
+
+```sh
+node apps/hub/dist/cli.js prestart
+```
+
+It creates the database if it does not exist, creates the roles and sets their passwords, then runs `migrate`. It backs up only when a migration is pending.
+
+| Variable | What it does | Example |
+|---|---|---|
+| `HUB_ADMIN_DATABASE_URL` | A superuser on the hub's database | `postgres://postgres:<password>@localhost:5432/hub` |
+| `MIGRATION_DATABASE_URL` | `hub_owner` with its password | `postgres://hub_owner:<password>@localhost:5432/hub` |
+| `HUB_APP_PASSWORD`, `HUB_SYSTEM_PASSWORD` | The passwords `DATABASE_URL` and `SYSTEM_DATABASE_URL` use | |
+| `HUB_BACKUP_DIR` | Where the backup before a migration goes | `/var/backups/gomfeed` |
+
+Note:
+
+- Both URLs must name the same server and database. The database must be UTF-8.
+- Passwords use printable ASCII only, with no spaces.
+- `pg_dump` comes from `PATH`, so put the `bin` folder of the Postgres you run first in `PATH`.
+- For a Postgres that listens only on a unix socket, put the socket folder in the `host` parameter: `postgres://hub_app:<password>@localhost:5432/hub?host=/path/to/socket-dir`.
+- Without Caddy, the web app can be the only front door, on loopback. Set `HUB_TRUST_PROXY=loopback` and `HOST=127.0.0.1` for the hub.

@@ -1,0 +1,99 @@
+---
+title: gomfeed.com
+description: Trang công khai gomfeed.com (apps/site) gồm những route nào, chạy trên máy ra sao và được triển khai lên Cloudflare thế nào.
+---
+
+Trang này dành cho lập trình viên sửa [`apps/site/`](https://github.com/nknguyengl/gomfeed/tree/main/apps/site) hoặc triển khai gomfeed.com. Máy chủ tự cài không cần site này.
+
+gomfeed.com nói Gomfeed làm gì, tải ứng dụng ở đâu, và chứa hướng dẫn. Nó chỉ là file tĩnh:
+
+- `next build` xuất mọi trang ra `apps/site/out/`;
+- Cloudflare phục vụ thư mục đó làm static asset của Worker `gomfeed-site`, không có Worker script;
+- không gì trên site đọc cookie, header hay phiên.
+
+Site không có đăng ký, đăng nhập hay trang tài khoản: những thứ đó thuộc về máy chủ mà mỗi người chạy (web app tự cài mở ở `/app`).
+
+## Các route [#routes]
+
+Tiếng Việt ở gốc, tiếng Anh dưới `/en`. Ngôn ngữ chỉ lấy từ đường dẫn.
+
+| Đường dẫn | Trang |
+|---|---|
+| `/`, `/en/` | Trang giới thiệu (`src/features/landing/`). |
+| `/download/`, `/en/download/` | Ứng dụng máy tính cho macOS và Windows, lệnh cài agent, và link tới cách chạy máy chủ riêng (`src/features/download/`). |
+| `/docs/…`, `/en/docs/…` | Hướng dẫn. Tìm kiếm được phục vụ từ file `search.json` đã xuất. |
+| `/install.sh`, `/install.ps1` | Script cài agent, chép từ `packaging/install/` lúc build (`scripts/copy-install-scripts.ts`) và phục vụ dạng văn bản thuần (`public/_headers`). |
+| `/robots.txt`, `/sitemap.xml` | Mọi trang ở cả hai ngôn ngữ. |
+| mọi đường dẫn khác | `out/404.html` với mã 404 (`src/app/global-not-found.tsx`). |
+
+Mọi địa chỉ kết thúc bằng `/` (`trailingSlash`), vì `out/download/index.html` trả lời `/download/`.
+
+Nút tải về trỏ tới `https://releases.gomfeed.com/latest/download/<file>`, dùng tên file trong [`packages/web-kit/src/desktop-download.ts`](https://github.com/nknguyengl/gomfeed/blob/main/packages/web-kit/src/desktop-download.ts).
+
+- HTML tĩnh luôn trỏ tới `/download/`.
+- Trong trình duyệt, nút đổi sang file macOS hoặc Windows khi biết hệ điều hành (`use-desktop-os.ts`).
+- Điện thoại và máy tính bảng giữ `/download/`.
+
+## Mã dùng chung [#shared-code]
+
+- **Hướng dẫn.** `src/lib/docs-source.ts` biên dịch chính các file MDX của web app (`apps/web/content/docs`), nên máy chủ tự cài và gomfeed.com hiện cùng nội dung. Một hướng dẫn trỏ tới hướng dẫn khác bằng đường dẫn `/docs/...`, cả hai nơi đều phục vụ, và không nêu host nào. Chuẩn viết: [Viết hướng dẫn](/docs/developers/writing-guides).
+- **Web kit.** Thương hiệu, theme, bố cục hướng dẫn và tên file tải về đến từ [`packages/web-kit`](https://github.com/nknguyengl/gomfeed/tree/main/packages/web-kit), cả hai ứng dụng cùng dùng.
+
+## Chạy trên máy [#run-it]
+
+```sh
+pnpm --filter site dev        # http://127.0.0.1:3300
+pnpm --filter site build      # xuất ra apps/site/out
+pnpm --filter site test:out   # mọi link trong out/ phải là file site phục vụ
+```
+
+## Triển khai [#deploy]
+
+[`.github/workflows/deploy-site.yml`](https://github.com/nknguyengl/gomfeed/blob/main/.github/workflows/deploy-site.yml) chạy khi một lần push lên `main` thay đổi một trong những thứ sau:
+
+- site;
+- web kit hoặc contracts;
+- hướng dẫn;
+- script cài;
+- các file của workspace (lockfile, cấu hình pnpm).
+
+Cũng có thể chạy tay từ `main`. Nó có hai job:
+
+| Job | Việc nó làm |
+|---|---|
+| `build` | Cài workspace, chạy test, xuất site và kiểm tra link, không dùng secret nào. |
+| `deploy` | Chỉ nhận các file đã xuất và chạy `wrangler deploy` với [`apps/site/wrangler.jsonc`](https://github.com/nknguyengl/gomfeed/blob/main/apps/site/wrangler.jsonc). Nó dùng wrangler được ghim trong [`.github/deploy-site/package-lock.json`](https://github.com/nknguyengl/gomfeed/blob/main/.github/deploy-site/package-lock.json), nên token không bao giờ chạy cạnh các dependency của workspace. |
+
+Job `site` của CI chạy cùng các kiểm tra ở mỗi lần push.
+
+Job deploy đọc `CLOUDFLARE_API_TOKEN` và `CLOUDFLARE_ACCOUNT_ID` từ environment `site` của kho GitHub, environment này chỉ triển khai từ `main`. Token cần hai quyền:
+
+- Account · Workers Scripts · Edit;
+- Zone gomfeed.com · Workers Routes · Edit.
+
+Muốn triển khai từ một máy đã chạy `wrangler login`, build rồi chạy trong `apps/site`:
+
+```sh
+npx wrangler deploy
+```
+
+## Domain [#domain]
+
+- Worker phục vụ `gomfeed.com` dưới dạng custom domain. Cloudflare giữ bản ghi DNS và chứng chỉ cho nó, nên zone không có bản ghi riêng cho apex.
+- `www.gomfeed.com` là một bản ghi proxied `AAAA 100::`. Một Redirect Rule của zone chuyển nó bằng mã 301 tới `https://gomfeed.com` với cùng path và query.
+- Luật chỉ khớp `https://`, nên zone còn bật "Always Use HTTPS" (SSL/TLS → Edge Certificates): request `http://` được chuyển sang `https://` trước, rồi luật mới áp dụng.
+- Cả hai nằm trong Cloudflare dashboard, token deploy không thay đổi được chúng.
+- `releases.gomfeed.com` (nơi phát hành trên R2) và các bản ghi mail không liên quan tới site.
+
+Muốn rollback, triển khai lại một phiên bản cũ, hoặc gỡ custom domain trong dashboard:
+
+```sh
+cd apps/site
+npx wrangler rollback
+```
+
+## Thêm một hệ điều hành để tải [#add-a-download-system]
+
+1. Thêm hệ điều hành và file phát hành của nó vào `DESKTOP_OSES` và `DOWNLOAD_ASSETS` trong `packages/web-kit/src/desktop-download.ts`, và dạy `detectDesktopOs` nhận ra nó.
+2. Thêm chữ cho nó vào `apps/site/messages/{vi,en}.json`: `landing.way.<os>`, `download.<os>` và `download.cli.<os>`.
+3. Trang tải về hiện một thẻ và một lệnh cài cho mỗi hệ điều hành trong `DESKTOP_OSES`. Kiểm tra ghi chú của thẻ hợp với hệ điều hành mới, và `installCommand` cho đúng shell của nó.

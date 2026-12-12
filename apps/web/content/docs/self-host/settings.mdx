@@ -1,0 +1,101 @@
+---
+title: Cài đặt chung
+description: Đăng ký, kiểm tra cấu hình, đường dẫn hỗ trợ, khôi phục không gian làm việc đã xóa, bot Zalo và đọc website.
+---
+
+Trang này gom các cài đặt máy chủ không thuộc trang riêng nào. Mỗi mục độc lập: chỉ đọc mục bạn cần.
+
+Lưu ý: trên máy chủ, chạy mọi lệnh `docker compose` ở trang này với đúng các file `-f` như lúc khởi động (xem [Các file compose bổ sung](/docs/self-host/server#running-on-a-server)). Thiếu chúng, `up` dựng lại hub mà không có thiết lập của Caddy và trang web ngừng chạy.
+
+## Đăng ký [#sign-up]
+
+Đăng ký luôn mở. Ai vào được địa chỉ máy chủ đều tạo được tài khoản, bằng email và mật khẩu hoặc bằng Google, Facebook, và được đăng nhập ngay. Không có mã mời, không có thư xác minh.
+
+Để giữ người lạ ở ngoài máy chủ công khai, đặt cả trang sau Cloudflare Access, hoặc chỉ chạy trong mạng riêng.
+
+Lưu ý:
+
+- Không ai chứng minh mình sở hữu email khi đăng ký. Người khác có thể lấy trước một địa chỉ, nhưng không đọc được gì của ai. Chủ thật lấy lại bằng **Quên mật khẩu?**, việc này cần [gửi thư](/docs/self-host/mail).
+- Ai đăng nhập bằng email được mời, từ đường dẫn mời, là người nhận lời mời. Hãy giữ đường dẫn mời kín.
+- Mỗi không gian làm việc tạo tối đa 10 lời mời trong 24 giờ, kể cả lời mời đã hủy.
+
+**Đặt lại mật khẩu khi không có thư.** Một người quên mật khẩu trên máy chủ chưa bật thư:
+
+1. Tìm id của họ:
+
+   ```sh
+   docker compose exec hub node apps/hub/dist/cli.js system users list
+   ```
+
+2. Tạo mã đặt lại:
+
+   ```sh
+   docker compose exec hub node apps/hub/dist/cli.js system users reset-link <user-id>
+   ```
+
+3. Gửi riêng cho họ `https://gomfeed.example.com/reset-password?token=<token>`. Mã dùng được một lần, trong 60 phút. Đặt mật khẩu mới thì mọi phiên của tài khoản bị đăng xuất.
+
+## Kiểm tra cấu hình [#config-check]
+
+Lệnh này đọc biến môi trường đúng như hub lúc khởi động, không kết nối gì:
+
+```sh
+docker compose exec hub node apps/hub/dist/cli.js config check
+```
+
+Đúng thì in `{"ok":true}`. Sai thì in tên từng biến và lý do (`missing`, `invalid`, hoặc ví dụ `required with HUB_RESEND_API_KEY`). Lệnh không bao giờ in giá trị.
+
+Lưu ý: hub đang dừng vì cấu hình sai thì `exec` không chạy được. Khi đó dùng `docker compose run --rm --no-deps hub node apps/hub/dist/cli.js config check` mà không có `compose.proxy.yaml`.
+
+## Đường dẫn hỗ trợ [#support-link]
+
+| Biến | Dùng để | Ví dụ |
+|---|---|---|
+| `HUB_SUPPORT_URL` | Nơi thành viên hỏi và góp ý. Hiện dưới khung đăng nhập và trong menu tài khoản. Một trang `https:` hoặc một địa chỉ `mailto:`, tối đa 500 ký tự. Không đặt: ẩn. | `mailto:help@example.com` |
+
+Giá trị khác những dạng trên làm hub dừng lúc khởi động.
+
+## Không gian làm việc đã xóa [#deleted-workspaces]
+
+Chủ không gian làm việc xóa nó ở **Cài đặt** → **Không gian làm việc** → **Xóa không gian làm việc**. Từ lúc đó không ai vào được, lịch đọc và bot dừng. Sau 30 ngày, nó bị xóa hẳn lúc 03:00 UTC.
+
+Trong 30 ngày đó, bạn khôi phục được:
+
+```sh
+docker compose exec hub node apps/hub/dist/cli.js system deleted-workspaces
+docker compose exec hub node apps/hub/dist/cli.js system restore-workspace <id hoặc slug> --reason "Chủ nhờ khôi phục"
+```
+
+Lệnh đầu liệt kê không gian chờ xóa và ngày xóa. Lệnh sau trả lại nguyên trạng. Ứng dụng thành viên và bot chạy lại trong một phút. Lời mời đã bị hủy vẫn bị hủy. Bạn cũng khôi phục được từ [trang quản trị](/docs/self-host/admin#back-office).
+
+## Bot Zalo [#zalo-bots]
+
+Quản trị viên không gian làm việc thêm bot Zalo ở **Cài đặt** → **Thông báo qua chat**, cạnh Telegram và Discord. Zalo chỉ báo tin: mỗi khách tiềm năng mới có bản nháp, và mỗi lần có trả lời. Tin không chứa tên người viết, bài, bản nháp hay câu trả lời.
+
+1. Trong ứng dụng Zalo, mở Zalo Bot Creator, tạo bot và chép token.
+2. Dán token ở trang **Thông báo qua chat**.
+3. Mỗi thành viên lấy mã ở **Chat của tôi** và gửi `/link <mã>` cho bot trong chat riêng.
+
+Lưu ý:
+
+- **Mỗi token chỉ dùng ở một máy chủ.** Hai máy chủ dùng chung token sẽ lấy mất tin nhắn của nhau mà không báo lỗi.
+- Gói miễn phí của Zalo Bot cho 50 người dùng và 3.000 tin mỗi tháng. Quá mức, bot chuyển trạng thái `quota` và thử lại sau một giờ.
+- Zalo từ chối token thì bot dừng và báo `unauthorized`. Lưu token mới để chạy lại.
+
+## Đọc website và fanpage [#reading-a-website]
+
+Trình thiết lập không gian làm việc đọc được link website hoặc fanpage của doanh nghiệp. Không có khóa đọc thì ô link bị ẩn, và trình thiết lập chỉ hỏi mô tả.
+
+| Biến | Dùng để | Ví dụ hoặc mặc định |
+|---|---|---|
+| `HUB_FIRECRAWL_API_KEY` | Đọc website qua [Firecrawl](https://firecrawl.dev). Là khóa bí mật. | |
+| `HUB_FIRECRAWL_URL` | Địa chỉ Firecrawl, nếu bạn tự chạy | `https://api.firecrawl.dev` |
+
+Lưu ý:
+
+- Hub không tự mở website. Nó chỉ gửi link công khai cho Firecrawl, và từ chối link có mật khẩu, địa chỉ IP, `localhost` hoặc tên mạng nội bộ.
+- Một website tốn khoảng 1 đến 4 lượt Firecrawl. Gói miễn phí cho khoảng 2 đến 3 lần đọc mỗi phút trên toàn máy chủ.
+- Fanpage được đọc từ bản xem trước công khai của Facebook. Facebook hay ẩn nó, nên không phải lúc nào cũng đọc được.
+- Mỗi không gian làm việc đọc tối đa 20 link mỗi ngày.
+- Firecrawl tự chạy phải nằm trong mạng chỉ ra được internet công khai.
+- Firecrawl lỗi thì trình thiết lập báo `READER_UNAVAILABLE` và chuyển sang hỏi mô tả.

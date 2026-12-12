@@ -1,0 +1,104 @@
+---
+title: Trang quản trị
+description: Bật trang Quản trị hệ thống, che nó bằng Cloudflare Access, và đọc phòng tín hiệu.
+---
+
+Trang **Quản trị hệ thống** ở `/admin` làm được phần lớn lệnh `system` trên web: không gian làm việc, tài khoản, ngành và nguồn chung, kho bài chung, tìm nhóm và nhật ký hệ thống.
+
+Lưu ý: trên máy chủ, chạy mọi lệnh `docker compose` ở trang này với đúng các file `-f` như lúc khởi động (xem [Các file compose bổ sung](/docs/self-host/server#running-on-a-server)). Thiếu chúng, `up` dựng lại hub mà không có thiết lập của Caddy và trang web ngừng chạy.
+
+## Bật trang quản trị [#back-office]
+
+1. Tìm id tài khoản của người quản trị:
+
+   ```sh
+   docker compose exec hub node apps/hub/dist/cli.js system users list
+   ```
+
+2. Đặt các id vào `.env`, rồi tạo lại hub. Dùng `up -d`, không dùng `restart`, vì `restart` giữ biến cũ:
+
+   ```text
+   HUB_SYSTEM_ADMINS=<id 1>,<id 2>
+   ```
+
+   Rồi chạy:
+
+   ```sh
+   docker compose up -d hub
+   ```
+
+| Biến | Dùng để | Ví dụ |
+|---|---|---|
+| `HUB_SYSTEM_ADMINS` | Id (uuid) của người quản trị, cách nhau bằng dấu phẩy, tối đa 20. Để trống thì trang quản trị tắt. | |
+
+Trang có các mục: **Tín hiệu hệ thống**, **Không gian làm việc**, **Tài khoản**, **Ngành**, **Tìm nhóm**, **Kho bài chung**, **Nhật ký hệ thống**. Ngành ưu tiên có ít nguồn được đánh dấu **Còn mỏng**.
+
+Lưu ý:
+
+- Mọi lần bị từ chối đều trả 404: chưa đăng nhập, không phải quản trị, thiếu chữ ký Cloudflare Access. Hub ghi lý do vào log.
+- Mỗi thao tác ghi cần một lý do dài 3 tới 400 ký tự. Mỗi người tối đa 30 thao tác ghi mỗi phút.
+- Mọi thao tác ghi, và hai trang có email (chi tiết không gian làm việc, danh sách tài khoản), đều vào **Nhật ký hệ thống**.
+- `system check-secrets`, `migrate` và việc sửa `HUB_SYSTEM_ADMINS` chỉ làm trên máy chủ.
+
+## Che trang quản trị bằng Cloudflare Access [#cloudflare-access]
+
+Trên máy chủ công khai, làm bước này trước khi đặt `HUB_SYSTEM_ADMINS`.
+
+1. Trong Cloudflare Zero Trust, tạo một ứng dụng Access cho `gomfeed.example.com/admin*` và `gomfeed.example.com/api/system*`. Chỉ cho phép email của người quản trị.
+2. Đặt hai biến, rồi chạy `docker compose up -d hub`:
+
+| Biến | Dùng để | Ví dụ |
+|---|---|---|
+| `HUB_ACCESS_TEAM_DOMAIN` | Tên miền nhóm Zero Trust | `team.cloudflareaccess.com` |
+| `HUB_ACCESS_AUD` | Thẻ AUD của ứng dụng Access | |
+
+Khi có cả hai, hub kiểm chữ ký Access trên mọi yêu cầu `/api/system/*`. Yêu cầu không đi qua Cloudflare nhận 404, kể cả khi có cookie của quản trị. Thiếu hai biến thì hub ghi cảnh báo lúc khởi động.
+
+Lưu ý: đổi tên nhóm Zero Trust thì đặt `HUB_ACCESS_TEAM_DOMAIN` mới, tạo lại hub, rồi đăng nhập Access lại.
+
+## Việc không hoàn tác được [#irreversible]
+
+Hai việc này chỉ quay lại được bằng [khôi phục từ bản sao lưu](/docs/self-host/backups#restore-a-hub). Hộp xác nhận ghi "Không có thao tác nào hoàn tác được việc này.":
+
+- Xóa một nguồn chung của ngành. Thêm lại sẽ có id mới.
+- Gỡ một ngành kèm chuyển không gian làm việc sang ngành khác.
+
+Đừng triển khai hub khi đang gỡ ngành kèm chuyển. Việc này chạy trong một giao dịch, dừng giữa chừng thì mọi thứ quay lại như trước.
+
+## Tắt quyền quản trị khẩn cấp [#emergency-off]
+
+1. Xóa id khỏi `HUB_SYSTEM_ADMINS`, rồi chạy `docker compose up -d hub`.
+2. Đăng xuất mọi phiên của tài khoản đó:
+
+   ```sh
+   docker compose exec postgres psql -U postgres -d hub -c "delete from session where user_id = '<id>'"
+   ```
+
+3. Đổi mật khẩu tài khoản đó.
+
+## Phòng tín hiệu [#signal-room]
+
+`/admin` mở ở **Tín hiệu hệ thống**: những gì hub đọc, phân loại và biến thành khách tiềm năng trong 24 giờ qua, và những gì đang hỏng. Trang tự cập nhật. Cảnh báo chỉ hiện trên màn hình, không gửi Telegram.
+
+| Cảnh báo | Mức vàng | Mức đỏ |
+|---|---|---|
+| Đọc một kênh lỗi, 60 phút qua, ít nhất 10 lần đọc | ≥ 30% | ≥ 60% |
+| Một máy của thành viên mất kết nối (bỏ qua sau 7 ngày) | > 30 phút | |
+| Gọi AI của một việc lỗi, 60 phút qua, ít nhất 20 lần | ≥ 10% | ≥ 30% |
+| Không đọc gì dù có nguồn | | 15 phút |
+| Kho bài chung bật mà chưa có model phân loại | | ngay |
+| Ngành đang dùng mà không có nguồn chung | ngay | |
+| Ngành đã ngừng vẫn còn không gian làm việc dùng | ngay | |
+
+Cách xử lý:
+
+- **Chưa có model phân loại:** đặt `HUB_LLM_MODEL_CLASSIFY` ([AI](/docs/self-host/ai#llm-provider)), rồi `docker compose up -d hub`.
+- **Ngành không có nguồn chung:** thêm nguồn ([Nguồn chung của một ngành](/docs/self-host/industries-and-sources#industry-sources)), hoặc chạy `docker compose exec hub node apps/hub/dist/cli.js group-discovery request <industry-id> --reason R`.
+- **Ngành đã ngừng vẫn được dùng:** nhờ chủ từng không gian làm việc chọn ngành khác trong cài đặt khách tiềm năng.
+
+Hub giữ tín hiệu 7 ngày. Xem tay bằng `psql`:
+
+```sh
+docker compose exec postgres psql -U postgres -d hub -c "select kind, severity, count(*) from signal_events where at > now() - interval '24 hours' group by 1, 2 order by 1, 2"
+docker compose exec postgres psql -U postgres -d hub -c "select * from signal_alerts"
+```

@@ -1,0 +1,120 @@
+---
+title: Agent
+description: Running the gomfeed agent from source, where it keeps its data, how it updates itself, what the launcher does and what the signatures protect.
+---
+
+This page is for developers running the agent from source (Linux included) or changing [`apps/agent/`](https://github.com/nknguyengl/gomfeed/tree/main/apps/agent) and [`apps/agent-launcher/`](https://github.com/nknguyengl/gomfeed/tree/main/apps/agent-launcher). Members install the agent with the app ([Install the Gomfeed app on a computer](/docs/computer-agent)) or with one command ([Using Gomfeed from the command line](/docs/command-line)).
+
+The agent runs on the member's own machine, next to Chrome. Its command is `gomfeed`.
+
+- It only runs the job kinds in its allowlist, and only with the profiles named at login.
+- It refuses to post comments until the member turns writes on for that machine (`gomfeed writes on`).
+- The packaged agent runs on macOS (arm64 and x64) and Windows (x64), installs per user without sudo or administrator rights, and bundles its own Node, the command host (with playwright-core) and the browser commands, so the machine needs only Google Chrome. Linux has no package: run the agent from source.
+
+## Run from source [#run-from-source]
+
+On any system, Linux included, run the same commands as the packaged agent through pnpm:
+
+```sh
+pnpm --filter agent gomfeed <command>
+```
+
+1. Log this machine in:
+
+   ```sh
+   pnpm --filter agent gomfeed login --url <web url>
+   ```
+
+   It opens the browser to approve this computer (macOS and Windows). On Linux, add `--token` and paste a one-time `enr_` token an admin copies from the Agents page; it expires after an hour. Each `--profile <name>` names one agent profile (default `Default`); the agent keeps a separate Chrome profile for each.
+2. For each profile, run `profile open <name>`. It opens that profile's Chrome window: log in there once to each network the profile collects from. Jobs open the same Chrome profile and close only the window they opened.
+3. `doctor` checks the hub, the credentials, Chrome, and which networks each profile is logged in to (while its window is open).
+4. `daemon start` creates a LaunchAgent on macOS or a Scheduled Task on Windows that runs the agent from source. Linux has no service: run it yourself
+
+   ```sh
+   pnpm --filter agent gomfeed daemon start --foreground
+   ```
+
+`setup` does these four steps in one go. `gomfeed --help` lists every command ([`apps/agent/src/main.ts`](https://github.com/nknguyengl/gomfeed/blob/main/apps/agent/src/main.ts)).
+
+Google Chrome must be installed; set `GOMFEED_CHROME_PATH` if it is not in the usual place.
+
+The agent's unit tests never start Chrome:
+
+```sh
+pnpm --filter agent test
+```
+
+## Data directory [#data-directory]
+
+| System | Data (config, device secret, job journal, logs) |
+|---|---|
+| macOS | `~/Library/Application Support/gomfeed-agent` |
+| Windows | `%APPDATA%\gomfeed-agent` |
+| Linux | `$XDG_DATA_HOME/gomfeed-agent` (default `~/.local/share`) |
+
+That directory holds:
+
+- the config;
+- the device secret;
+- the job journal;
+- the agent's Chrome profiles, in `browsers/<profile>` (under `%LOCALAPPDATA%` on Windows), so the user's own Chrome profiles are never touched;
+- downloaded updates, in `updates/` (under `%LOCALAPPDATA%` on Windows, because one version is large and should not roam).
+
+A packaged agent also has an install root (the launcher, `gomfeed`, the installed version): `~/Library/Application Support/gomfeed-agent/app/` on macOS, `%LOCALAPPDATA%\gomfeed-agent\app\` on Windows. On macOS, `~/.local/bin/gomfeed` is a link into it.
+
+`GOMFEED_AGENT_HOME` moves the data, the updates and the Chrome profiles into one directory; it does not move the install root. On Windows, `daemon start` refuses while that variable is set, because the Scheduled Task cannot pass it on. These rules live in [`apps/agent/src/paths.ts`](https://github.com/nknguyengl/gomfeed/blob/main/apps/agent/src/paths.ts).
+
+## Self-update [#self-update]
+
+- **When.** Only when the agent's version is below the hub's `HUB_MIN_AGENT_VERSION`. The hub sends such an agent no jobs, so nothing is interrupted.
+- **From where.** The agent fetches the signed release index from the release URL built into the package: a plain https host, `https://releases.gomfeed.com/` for the project's releases ([Releases](/docs/developers/releases#release-url)). It downloads the newest version only if that version is at least the hub's minimum, and verifies it completely. Then it exits so the launcher can switch to it. If there is nothing usable yet, it waits and checks again later.
+- **Who decides.** The hub admin, by raising `HUB_MIN_AGENT_VERSION` ([Member app updates](/docs/self-host/agent-updates)).
+- **Updating now.** `gomfeed update` downloads and verifies the newest release the same way, without waiting for the hub, and restarts a running daemon into it. Running the install script again also upgrades.
+- **A build without a release URL** does not update itself: `gomfeed doctor` shows `self-update` as a warning, and installing again is the only way to upgrade. Test builds of the release workflow have no release URL.
+- **Versions only go up.** The agent never accepts an older version from the index, and the launcher never runs a version older than the one in the install root. A bad release is fixed by publishing a higher version; lowering `HUB_MIN_AGENT_VERSION` does not bring an agent back down.
+
+A fork uses its own builds by setting `GOMFEED_DOWNLOAD_URL` to a release host with the same layout (`<url>/latest/download/<file>` and `<url>/download/v<version>/<file>`). A fork's releases must be signed with a key its own builds pin: the archives carry their own launcher, which trusts only the keys built into it ([Releases](/docs/developers/releases#release-signing-key)).
+
+## Launcher [#launcher]
+
+The launcher (Rust, `apps/agent-launcher/`) starts the agent and checks the whole version folder against its signed manifest before every start. The constants it shares with the agent are in [`contract.rs`](https://github.com/nknguyengl/gomfeed/blob/main/apps/agent-launcher/src/contract.rs); the agent side asserts the same values against `apps/agent/test/fixtures/release/contract.json`.
+
+| Agent exit code | What the launcher does |
+|---|---|
+| `0` | Normal stop, revoked, or drained on request. The launcher exits 0 so the OS does not restart it. |
+| `75` | A new version is staged in `next`: switch and restart. After 3 `75` exits in a row without a usable update, the launcher pauses. |
+| `78` | The environment is not ready (setup needed, the lock held, or a build without a pinned key). Never counted against the version. |
+| `65` | The agent's own integrity check failed: mark the version bad and roll back now. |
+
+**Rollback.** If a new version crashes 3 times within 2 minutes of starting, or fails its integrity check, the launcher marks it bad and goes back to the previous version, or to the install root's version. The agent never downloads a version marked bad again; it waits for a newer one.
+
+In `updates/` the launcher keeps `current`, `previous`, `next`, `launcher-state.json`, `launcher.lock` and `versions/`. To see why a rollback happened:
+
+- `gomfeed doctor`: the `self-update` line shows `rolled back from <a> to <b> at <time> (<reason>)` until the hub has been told, and lists the versions marked bad;
+- on the hub, the workspace audit log gets an `agent.update_rolled_back` entry with the failed version and the reason;
+- `updates/launcher-state.json` keeps the last rollback;
+- `gomfeed daemon logs`: launcher lines start with `[launcher]`.
+
+**Node's environment.** The launcher starts Node without `NODE_OPTIONS`, `NODE_PATH` and `NODE_REPL_EXTERNAL_MODULE` (`STRIPPED_NODE_ENV` in `contract.rs`), because they could load code the manifest does not cover. Setting them has no effect on the daemon. `NODE_EXTRA_CA_CERTS` is kept, for proxies with their own certificate authority. The launcher passes `AGENT_INSTALL_ROOT` and `AGENT_VERSION` to the agent.
+
+**A packaged agent's `gomfeed doctor`** adds two checks at the top:
+
+- `install`: which version runs, from where, and whether every file matches the signed manifest;
+- `self-update`: whether the agent can update itself, versions it skips, and the last rollback.
+
+The daemon stops right away and its log says `no pinned release key: this build cannot run`: the build was made without a release key. Install a signed build ([Releases](/docs/developers/releases#why-a-project-key)).
+
+## What the signatures protect [#signatures]
+
+Each release is signed with the project's own ed25519 key, and the agent refuses files that do not match it. The macOS binaries also carry an Apple signature; the Windows files have no Authenticode signature.
+
+The signatures do not protect everything:
+
+- The agent runs as the member, and everything it runs from is in the member's own folders: the install root and the update area.
+- Another program running as the same user can change those files, including the install root's version, so the installed version is no longer a rollback floor such a program cannot lower. It could also change files between the launcher's check and Node loading them.
+- The signature check of the whole version before every start still applies: a changed, added or removed file stops that version.
+- Such a program could already read the agent's credentials and the Chrome profiles, so this adds little risk.
+
+## Revoke [#revoke]
+
+When an admin revokes the agent, its pending jobs are cancelled and its accounts are unassigned. The agent's next request then gets 401.

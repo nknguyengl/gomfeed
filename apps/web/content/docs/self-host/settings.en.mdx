@@ -1,0 +1,101 @@
+---
+title: General settings
+description: Sign-up, checking the configuration, the support link, restoring deleted workspaces, Zalo bots and reading websites.
+---
+
+This page gathers the server settings that have no page of their own. Each section stands alone: read only the one you need.
+
+Note: on a server, run every `docker compose` command on this page with the same `-f` files you started it with (see [The extra compose files](/docs/self-host/server#running-on-a-server)). Without them, `up` recreates the hub without Caddy's settings and the site goes down.
+
+## Sign-up [#sign-up]
+
+Sign-up is always open. Anyone who reaches the server's address can create an account, with an email and a password or with Google or Facebook, and is signed in at once. There is no invite code and no verification email.
+
+To keep strangers out of a public server, put the whole site behind Cloudflare Access, or run it only on a private network.
+
+Note:
+
+- Nobody proves they own the email they sign up with. Someone can take an address first, but reads nothing of anyone else's. The real owner takes it back with **Forgot your password?**, which needs [mail](/docs/self-host/mail).
+- Whoever signs in with the invited email, from the invitation link, accepts the invitation. Keep invitation links private.
+- A workspace may create at most 10 invitations in 24 hours, cancelled ones included.
+
+**Resetting a password without mail.** For someone who forgot their password on a server without mail:
+
+1. Find their id:
+
+   ```sh
+   docker compose exec hub node apps/hub/dist/cli.js system users list
+   ```
+
+2. Create a reset token:
+
+   ```sh
+   docker compose exec hub node apps/hub/dist/cli.js system users reset-link <user-id>
+   ```
+
+3. Send them, privately, `https://gomfeed.example.com/reset-password?token=<token>`. The token works once, for 60 minutes. Setting the new password signs out every session of the account.
+
+## Checking the configuration [#config-check]
+
+This command reads the environment exactly as the hub does at start, without connecting to anything:
+
+```sh
+docker compose exec hub node apps/hub/dist/cli.js config check
+```
+
+When all is well it prints `{"ok":true}`. Otherwise it prints each variable's name and the reason (`missing`, `invalid`, or for example `required with HUB_RESEND_API_KEY`). It never prints a value.
+
+Note: when the hub has stopped because of a bad configuration, `exec` cannot run. Use `docker compose run --rm --no-deps hub node apps/hub/dist/cli.js config check` instead, without `compose.proxy.yaml`.
+
+## The support link [#support-link]
+
+| Variable | What it does | Example |
+|---|---|---|
+| `HUB_SUPPORT_URL` | Where members ask for help and send feedback. Shown under the sign-in card and in the account menu. An `https:` page or a `mailto:` address, at most 500 characters. Unset: hidden. | `mailto:help@example.com` |
+
+Any other form stops the hub at start.
+
+## Deleted workspaces [#deleted-workspaces]
+
+A workspace owner deletes it in **Settings** → **Workspace** → **Delete workspace**. From then on nobody can open it, and its schedules and bots stop. After 30 days it is removed for good, at 03:00 UTC.
+
+Within those 30 days, you can restore it:
+
+```sh
+docker compose exec hub node apps/hub/dist/cli.js system deleted-workspaces
+docker compose exec hub node apps/hub/dist/cli.js system restore-workspace <id or slug> --reason "Owner asked to restore"
+```
+
+The first lists the workspaces waiting for removal and their dates. The second brings one back as it was. Member apps and bots resume within a minute. Invitations cancelled by the deletion stay cancelled. You can also restore from the [back office](/docs/self-host/admin#back-office).
+
+## Zalo bots [#zalo-bots]
+
+A workspace admin adds a Zalo bot in **Settings** → **Chat apps**, next to Telegram and Discord. Zalo only notifies: once for each new lead with a draft, and once for each reply. Messages carry no author name, post, draft or reply text.
+
+1. In the Zalo app, open Zalo Bot Creator, create a bot and copy its token.
+2. Paste the token on the **Chat apps** page.
+3. Each member gets a code in **My chats** and sends `/link <code>` to the bot in a private chat.
+
+Note:
+
+- **Use each token on one server only.** Two servers sharing a token steal each other's messages without any error.
+- The free Zalo Bot plan allows 50 users and 3,000 messages a month. Past it, the bot shows `quota` and tries again after an hour.
+- If Zalo refuses the token, the bot stops and shows `unauthorized`. Save a new token to start it again.
+
+## Reading websites and fanpages [#reading-a-website]
+
+The workspace setup can read the link of a business's website or fanpage. Without a reader key the link field is hidden, and setup asks only for a description.
+
+| Variable | What it does | Example or default |
+|---|---|---|
+| `HUB_FIRECRAWL_API_KEY` | Reads websites through [Firecrawl](https://firecrawl.dev). A secret. | |
+| `HUB_FIRECRAWL_URL` | Firecrawl's address, if you run your own | `https://api.firecrawl.dev` |
+
+Note:
+
+- The hub never opens the website itself. It sends Firecrawl only the public link, and refuses a link with a password, an IP address, `localhost` or a private network name.
+- A website costs about 1 to 4 Firecrawl credits. The free plan allows about 2 to 3 reads a minute across the whole server.
+- A fanpage is read from Facebook's public link preview. Facebook often hides it, so it does not always work.
+- Each workspace may read at most 20 links a day.
+- A Firecrawl of your own must run on a network that reaches only the public internet.
+- When Firecrawl fails, setup shows `READER_UNAVAILABLE` and asks for a description instead.

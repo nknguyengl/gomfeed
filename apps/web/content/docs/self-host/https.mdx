@@ -1,0 +1,92 @@
+---
+title: HTTPS
+description: Đặt Gomfeed sau Caddy, sau một Cloudflare Tunnel, hoặc sau proxy của riêng bạn.
+---
+
+Gomfeed cần HTTPS trên một địa chỉ cho cả hub và ứng dụng web. Có ba cách. Cách đầu tiên hợp với hầu hết máy chủ.
+
+## Cần chuẩn bị [#before-you-start]
+
+- Máy chủ đã chạy được theo [Cài nhanh](/docs/self-host/quick-start).
+- Một tên miền. Với Cloudflare Tunnel, tên miền nằm trên Cloudflare.
+
+## Sau Caddy [#behind-caddy]
+
+[`compose.proxy.yaml`](https://github.com/nknguyengl/gomfeed/blob/main/compose.proxy.yaml) thêm Caddy và ứng dụng web. Caddy đặt cả hai trên một địa chỉ:
+
+- `/api/*`, `/agent/*` và `/healthz` tới hub.
+- `/agent-releases/` tới file tĩnh ([Cập nhật ứng dụng thành viên](/docs/self-host/agent-updates#hub-serves-releases)).
+- Mọi đường dẫn khác tới ứng dụng web.
+
+```sh
+docker compose -f compose.yaml -f compose.proxy.yaml build hub web
+docker compose -f compose.yaml -f compose.proxy.yaml up --detach --wait
+```
+
+| Biến | Dùng để | Ví dụ hoặc mặc định |
+|---|---|---|
+| `HUB_DOMAIN` | Tên công khai. Nhiều tên cách nhau bằng dấu phẩy, mỗi tên có chứng chỉ riêng. | `gomfeed.example.com` |
+| `HUB_TLS` | `auto`: chứng chỉ công khai, hoặc CA riêng của Caddy cho `localhost`. `internal`: luôn dùng CA riêng của Caddy. | `auto` |
+| `BETTER_AUTH_URL` | `https://` cộng `HUB_DOMAIN`. | `https://gomfeed.example.com` |
+| `HUB_HTTP_PORT`, `HUB_HTTPS_PORT` | Cổng trên máy chủ nếu 80, 443 đã bận. | `80`, `443` |
+| `WEB_IMAGE` | Tag ảnh của ứng dụng web. Đặt mỗi bản phát hành một tag để còn quay lại. | `social-collector-web:local` |
+| `HUB_PROXY_NET_PREFIX` | Ba số đầu của mạng riêng giữa Caddy, hub và web. Chỉ đổi khi trùng mạng nội bộ. | `172.31.254` |
+
+Lưu ý:
+
+- Với proxy này, hub và web không mở cổng ra ngoài. Mọi kết nối đi qua Caddy.
+- Không cần đặt `HUB_BIND_ADDRESS` hay `HUB_TRUST_PROXY`: proxy bỏ qua chúng.
+- `HUB_TLS` nhận giá trị khác `auto` và `internal` thì Caddy từ chối cấu hình.
+
+## Sau Cloudflare Tunnel [#cloudflare-tunnel]
+
+[`compose.tunnel.yaml`](https://github.com/nknguyengl/gomfeed/blob/main/compose.tunnel.yaml) thêm `cloudflared` trước Caddy. Máy chủ không mở cổng nào, và địa chỉ IP của nó không nằm trong bản ghi DNS nào.
+
+1. Tạo tunnel và trỏ tên miền vào nó:
+
+   ```sh
+   cloudflared tunnel create gomfeed
+   cloudflared tunnel route dns gomfeed gomfeed.example.com
+   cloudflared tunnel token gomfeed
+   ```
+
+2. Đặt token in ra vào `HUB_TUNNEL_TOKEN` trong `.env`.
+3. Thêm file tunnel vào mọi lệnh compose:
+
+   ```sh
+   docker compose -f compose.yaml -f compose.proxy.yaml -f compose.tunnel.yaml up --detach --wait
+   ```
+
+File này tự đặt `HUB_TLS=internal`, vì Cloudflare giữ chứng chỉ công khai. Caddy chỉ tin địa chỉ khách trong `CF-Connecting-IP` khi nó đến từ `cloudflared` hoặc dải IP của Cloudflare. Danh sách nằm ở `trusted_proxies` trong [`Caddyfile`](https://github.com/nknguyengl/gomfeed/blob/main/deploy/caddy/Caddyfile).
+
+## Proxy của riêng bạn [#your-own-proxy]
+
+Nếu bạn tự chạy proxy thay cho Caddy, hãy cho hub biết proxy nào được tin. Hub dùng địa chỉ khách để giới hạn số lần đăng nhập và ghép máy.
+
+| Biến | Dùng để | Ví dụ hoặc mặc định |
+|---|---|---|
+| `HUB_TRUST_PROXY` | Proxy mà hub tin `X-Forwarded-For` của nó: số bước nhảy (`1` đến `99`), hoặc danh sách `loopback`, `linklocal`, `uniquelocal`, địa chỉ IP, dải CIDR. `true`, `*` và `0` bị từ chối. | Không đặt: địa chỉ TCP |
+| `HUB_BIND_ADDRESS` | Địa chỉ cổng HTTP thường của hub trên máy chủ. | `0.0.0.0` |
+| `HUB_PORT` | Cổng HTTP thường của hub. | `3000` |
+
+<Callout type="warn" title="Chỉ proxy được chạm tới cổng của hub">
+Khi đặt `HUB_TRUST_PROXY`, đặt `HUB_BIND_ADDRESS=127.0.0.1` hoặc chặn cổng bằng tường lửa. Nếu không, bất kỳ máy nào chạm được cổng đều giả được địa chỉ và thoát khỏi giới hạn.
+</Callout>
+
+Proxy của bạn phải chuyển ngay, không đệm và không nén, các luồng sự kiện: `/api/w/<ws>/events` và các đường dẫn kết thúc bằng `/industries/suggest/stream`. Nên bật HTTP/2: mỗi thẻ trình duyệt giữ một luồng mở, và HTTP/1.1 chỉ cho sáu kết nối mỗi địa chỉ.
+
+## Kiểm tra [#check]
+
+```sh
+curl -s -o /dev/null -w '%{http_code}\n' https://gomfeed.example.com/healthz
+curl -s -o /dev/null -w '%{http_code}\n' https://gomfeed.example.com/api/me
+```
+
+Lệnh đầu trả 200, lệnh sau trả 401.
+
+## Khi có trục trặc [#troubleshooting]
+
+- **Caddy không lấy được chứng chỉ:** tên miền chưa trỏ về máy chủ, hoặc cổng 80, 443 bị chặn. Xem `docker compose logs caddy`.
+- **Tên miền trong mạng LAN không có DNS công khai:** đặt `HUB_TLS=internal`. Trình duyệt sẽ cần tin CA riêng của Caddy.
+- **Proxy không lên:** dải `172.31.254` trùng mạng nội bộ. Đổi `HUB_PROXY_NET_PREFIX`.
+- **Mọi người cùng bị giới hạn đăng nhập:** hub không tin proxy, nên thấy mọi yêu cầu từ một địa chỉ. Đặt `HUB_TRUST_PROXY`.

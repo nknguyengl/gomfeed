@@ -1,0 +1,92 @@
+---
+title: HTTPS
+description: Put Gomfeed behind Caddy, behind a Cloudflare Tunnel, or behind a proxy of your own.
+---
+
+Gomfeed needs HTTPS on one address for both the hub and the web app. There are three ways. The first suits most servers.
+
+## Before you start [#before-you-start]
+
+- A server that runs as in the [Quick start](/docs/self-host/quick-start).
+- A domain. For a Cloudflare Tunnel, the domain is on Cloudflare.
+
+## Behind Caddy [#behind-caddy]
+
+[`compose.proxy.yaml`](https://github.com/nknguyengl/gomfeed/blob/main/compose.proxy.yaml) adds Caddy and the web app. Caddy puts both on one address:
+
+- `/api/*`, `/agent/*` and `/healthz` go to the hub.
+- `/agent-releases/` goes to static files ([Member app updates](/docs/self-host/agent-updates#hub-serves-releases)).
+- Every other path goes to the web app.
+
+```sh
+docker compose -f compose.yaml -f compose.proxy.yaml build hub web
+docker compose -f compose.yaml -f compose.proxy.yaml up --detach --wait
+```
+
+| Variable | What it does | Example or default |
+|---|---|---|
+| `HUB_DOMAIN` | The public name. Several names, comma-separated, each get their own certificate. | `gomfeed.example.com` |
+| `HUB_TLS` | `auto`: a public certificate, or Caddy's own CA for `localhost`. `internal`: always Caddy's own CA. | `auto` |
+| `BETTER_AUTH_URL` | `https://` plus `HUB_DOMAIN`. | `https://gomfeed.example.com` |
+| `HUB_HTTP_PORT`, `HUB_HTTPS_PORT` | Host ports if 80 and 443 are taken. | `80`, `443` |
+| `WEB_IMAGE` | Tag of the web app image. Give each release its own tag to keep a way back. | `social-collector-web:local` |
+| `HUB_PROXY_NET_PREFIX` | First three numbers of the private network of Caddy, hub and web. Change it only if it clashes with a local network. | `172.31.254` |
+
+Note:
+
+- With this proxy, the hub and the web app publish no port. Every connection goes through Caddy.
+- You do not set `HUB_BIND_ADDRESS` or `HUB_TRUST_PROXY`: the proxy ignores them.
+- Caddy refuses its configuration when `HUB_TLS` is anything but `auto` or `internal`.
+
+## Behind a Cloudflare Tunnel [#cloudflare-tunnel]
+
+[`compose.tunnel.yaml`](https://github.com/nknguyengl/gomfeed/blob/main/compose.tunnel.yaml) adds `cloudflared` in front of Caddy. The server publishes no port, and its IP address is in no DNS record.
+
+1. Create a tunnel and route the domain to it:
+
+   ```sh
+   cloudflared tunnel create gomfeed
+   cloudflared tunnel route dns gomfeed gomfeed.example.com
+   cloudflared tunnel token gomfeed
+   ```
+
+2. Put the printed token in `HUB_TUNNEL_TOKEN` in `.env`.
+3. Add the tunnel file to every compose command:
+
+   ```sh
+   docker compose -f compose.yaml -f compose.proxy.yaml -f compose.tunnel.yaml up --detach --wait
+   ```
+
+The file sets `HUB_TLS=internal` itself, since Cloudflare holds the public certificate. Caddy believes the visitor's address in `CF-Connecting-IP` only when it comes from `cloudflared` or Cloudflare's IP ranges. The list is `trusted_proxies` in the [`Caddyfile`](https://github.com/nknguyengl/gomfeed/blob/main/deploy/caddy/Caddyfile).
+
+## A proxy of your own [#your-own-proxy]
+
+If you run your own proxy instead of Caddy, tell the hub which proxy to trust. The hub uses the visitor's address to limit sign-ins and enrollments.
+
+| Variable | What it does | Example or default |
+|---|---|---|
+| `HUB_TRUST_PROXY` | Proxies whose `X-Forwarded-For` the hub believes: a hop count (`1` to `99`), or a list of `loopback`, `linklocal`, `uniquelocal`, IP addresses and CIDR ranges. `true`, `*` and `0` are refused. | Unset: the TCP address |
+| `HUB_BIND_ADDRESS` | Address of the hub's plain HTTP port on the host. | `0.0.0.0` |
+| `HUB_PORT` | The hub's plain HTTP port. | `3000` |
+
+<Callout type="warn" title="Only the proxy may reach the hub's port">
+When you set `HUB_TRUST_PROXY`, set `HUB_BIND_ADDRESS=127.0.0.1` or block the port with a firewall. Otherwise any machine that reaches the port can forge its address and escape the limits.
+</Callout>
+
+Your proxy must pass the event streams on at once, without buffering or compression: `/api/w/<ws>/events` and the paths that end in `/industries/suggest/stream`. Turn on HTTP/2: each browser tab keeps a stream open, and HTTP/1.1 allows only six connections per address.
+
+## Check [#check]
+
+```sh
+curl -s -o /dev/null -w '%{http_code}\n' https://gomfeed.example.com/healthz
+curl -s -o /dev/null -w '%{http_code}\n' https://gomfeed.example.com/api/me
+```
+
+The first answers 200, the second 401.
+
+## When something goes wrong [#troubleshooting]
+
+- **Caddy gets no certificate:** the domain does not point to the server yet, or ports 80 and 443 are blocked. See `docker compose logs caddy`.
+- **A LAN name without public DNS:** set `HUB_TLS=internal`. Browsers then need to trust Caddy's own CA.
+- **The proxy does not come up:** the `172.31.254` range clashes with a local network. Change `HUB_PROXY_NET_PREFIX`.
+- **Everyone hits the sign-in limit together:** the hub does not trust the proxy, so every request seems to come from one address. Set `HUB_TRUST_PROXY`.

@@ -5,9 +5,11 @@ import { describe, expect, it } from 'vitest';
 import { KNOWN_AUDIT_ACTIONS } from '@/features/audit/audit-actions';
 import { JOB_KIND_KEYS } from '@/lib/agent-display';
 import { AUTH_ERROR_CODES } from '@/lib/auth-errors';
+import { TECHNICAL_WORD } from '@/test/technical-word';
 
 import en from '../../messages/en.json';
 import vi from '../../messages/vi.json';
+
 import { resolveLocale } from './config';
 
 function keyPaths(node: unknown, prefix = ''): string[] {
@@ -78,11 +80,6 @@ const OPERATOR_NAMESPACES = new Set(['admin', 'signals', 'kit']);
 /** The text a reader sees: ICU argument names such as `{job}` or `{count, plural, ...}` are code. */
 const visibleText = (message: string) => message.replace(/\{\s*\w+/g, '{');
 
-/**
- * Words a seller does not use. A Vietnamese sentence says "không gian làm việc", "mã", "điểm tối
- * thiểu", "AI" and so on instead; a code or command is shown under Details or in an advanced fold.
- */
-const TECHNICAL_WORD = /(?<![\p{L}\p{N}_])(workspace|token|slug|IANA|LLM|prompt|ngưỡng|UUID|JSON|API|webhook|cron|backend|proxy|cookie)s?(?![\p{L}\p{N}_])/iu;
 
 /**
  * The only seller strings that may keep a technical word, each because the seller meets the same

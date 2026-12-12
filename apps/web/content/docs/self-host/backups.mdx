@@ -1,0 +1,155 @@
+---
+title: Sao lưu và khôi phục
+description: Hub sao lưu những gì, cách sao lưu ngay, tập khôi phục, khôi phục một hub và gửi bản sao ra khỏi máy chủ.
+---
+
+Dịch vụ `backup` sao lưu cơ sở dữ liệu của hub vào volume `backups`, tự động. Trang này nói bản sao lưu chứa gì và cách lấy lại. Ứng dụng Gomfeed trên máy tính có trang riêng: [Sao lưu trên ứng dụng](/docs/desktop/backups).
+
+Lưu ý: trên máy chủ, chạy mọi lệnh `docker compose` ở trang này với đúng các file `-f` như lúc khởi động (xem [Các file compose bổ sung](/docs/self-host/server#running-on-a-server)). Thiếu chúng, `up` dựng lại hub mà không có thiết lập của Caddy và trang web ngừng chạy.
+
+## Sao lưu những gì [#what-is-backed-up]
+
+| Biến | Dùng để | Mặc định |
+|---|---|---|
+| `HUB_BACKUP_INTERVAL_SECONDS` | Khoảng giữa hai lần sao lưu. Tối thiểu 60. | `86400` (một ngày) |
+| `HUB_BACKUP_KEEP_DAYS` | Xóa bản cũ hơn số ngày này, sau mỗi lần sao lưu thành công | `14` |
+
+- Dịch vụ sao lưu một lần khi khởi động, rồi theo chu kỳ. Lần lỗi không xóa bản nào.
+- `migrate` cũng sao lưu trước mỗi lần đổi cấu trúc cơ sở dữ liệu.
+- `backup` không tự chạy theo `hub`: khởi động bằng `docker compose up --detach --wait hub backup`. Lệnh `docker compose up --detach --wait` không nêu dịch vụ nào cũng khởi động nó.
+
+Lưu ý:
+
+- **KEK không nằm trong bản sao lưu.** Khóa bí mật đã lưu (token bot, khóa AI) được mã hóa bằng KEK. Bản sao lưu thiếu KEK khôi phục được mọi thứ trừ các khóa đó. Giữ KEK ở chỗ khác, như trình quản lý mật khẩu, lâu bằng các bản sao lưu.
+- File đính kèm (volume `artifacts` hoặc bucket S3) không nằm trong bản sao lưu.
+- Volume `backups` ở cùng máy với cơ sở dữ liệu. Muốn an toàn hơn, xem [Bản sao ngoài máy chủ](#offsite-copies).
+
+## Sao lưu ngay [#back-up-now]
+
+```sh
+docker compose exec backup node apps/hub/dist/cli.js backup
+docker compose exec backup cat /backups/last-success
+docker compose cp backup:/backups/<file trong last-success> ./
+```
+
+`backup --no-prune` không xóa bản cũ. `--keep-days N` dùng số ngày khác.
+
+## Tập khôi phục [#restore-drill]
+
+Trước khi cần, hãy chứng minh bản sao lưu và KEK dùng được với nhau:
+
+```sh
+HUB_KEK_FILE=<file chứa KEK> scripts/hub-restore-drill.sh <file sao lưu>
+```
+
+Script khôi phục vào một stack tạm trên `127.0.0.1:3400`, chạy `migrate`, khởi động hub, rồi chạy `system check-secrets`. Lệnh báo lỗi nếu có khóa không giải mã được bằng KEK đó. Script in thời gian mỗi bước, tổng là thời gian khôi phục thật của bạn. Nó không đọc `.env`.
+
+- Đưa KEK bằng `HUB_KEK=<KEK>` hoặc `HUB_KEK_FILE=<file>`, không dùng cả hai.
+- `DRILL_PORT` đổi cổng (mặc định 3400). `KEEP=1` để stack tạm chạy tiếp cho bạn xem.
+
+Chạy lại sau khi đổi KEK, và thỉnh thoảng trên một bản gần đây.
+
+## Khôi phục một hub [#restore-a-hub]
+
+1. Dừng mọi thứ đang ghi:
+
+   ```sh
+   docker compose stop hub backup
+   ```
+
+2. Khôi phục bản sao lưu, từ thư mục gốc của repo:
+
+   ```sh
+   docker compose exec -T postgres pg_restore --username=postgres --dbname=hub --clean --if-exists --exit-on-error --no-password < <file sao lưu>
+   ```
+
+   Trên máy mới, tạo các role trước: `docker compose up --detach --wait postgres`, rồi `docker compose up --no-deps db-init`.
+3. Đảm bảo hub nhận đúng KEK đang dùng lúc tạo bản sao lưu.
+4. Khởi động lại: `docker compose up -d`. `migrate` chỉ chạy các thay đổi mới hơn bản sao lưu.
+5. Kiểm tra khóa bí mật:
+
+   ```sh
+   docker compose exec hub node apps/hub/dist/cli.js system check-secrets --actor <tên bạn>
+   ```
+
+   Không gian làm việc nào lỗi thì KEK không khớp. Thành viên nhập lại khóa trong cài đặt.
+
+Lưu ý:
+
+- Bản sao lưu từ hub mới hơn bị từ chối: `migrate` dừng và không đổi gì. Chạy phiên bản đó hoặc mới hơn.
+- Mọi việc sau thời điểm sao lưu bị mất. Máy đăng nhập sau thời điểm đó phải đăng nhập lại bằng `gomfeed login --force`.
+- Chuyển hub Docker vào ứng dụng trên máy tính: xem [Chuyển từ Docker](/docs/desktop/move-from-docker).
+
+## Bản sao ngoài máy chủ [#offsite-copies]
+
+[`offsite-backup.sh`](https://github.com/nknguyengl/gomfeed/blob/main/deploy/backup/offsite-backup.sh) chép bản sao lưu mới nhất và volume `artifacts` mỗi đêm, mã hóa bằng `age`, lên một bucket S3 mà `rclone` tới được. Không bắt buộc.
+
+KEK không nằm trong các bản sao này. Cất nó riêng, tách khỏi khóa riêng `age` và thông tin đăng nhập bucket. Mất khóa nào là mất thứ khóa đó bảo vệ: khóa `age` mở các bản sao, KEK mở các khóa bí mật bên trong.
+
+Bucket, làm một lần:
+
+1. Tạo bucket riêng tư. Bật **object lock** hoặc **retention rule**, ví dụ 30 ngày, để không ai xóa được bản sao.
+2. Thêm **lifecycle rule** xóa sau thời gian dài hơn, ví dụ 45 ngày.
+3. Tạo khóa truy cập chỉ cho bucket này, chỉ đọc, ghi và liệt kê đối tượng.
+
+Máy chủ, làm một lần:
+
+1. Cài `age`, `rclone` và `curl`.
+2. Trên **máy của bạn, không phải máy chủ**, tạo cặp khóa: `age-keygen -o gomfeed-backup.key`. Cất file vào trình quản lý mật khẩu. Chỉ khóa công khai `age1...` lên máy chủ.
+3. Tạo cấu hình rclone, ví dụ `/etc/gomfeed/rclone.conf`, quyền 600, với một remote cho nhà cung cấp của bạn ([hướng dẫn S3 của rclone](https://rclone.org/s3/)). Một remote tương thích S3 chung:
+
+   ```text
+   [s3]
+   type = s3
+   provider = Other
+   access_key_id = <access key id>
+   secret_access_key = <secret access key>
+   endpoint = https://<địa chỉ S3 của nhà cung cấp>
+   acl = private
+   no_check_bucket = true
+   ```
+
+   Với Cloudflare R2, dùng `provider = Cloudflare` và `endpoint = https://<account id>.r2.cloudflarestorage.com`. Với rclone cũ (1.60, bản Ubuntu đóng gói), thêm `no_head = true`: bước kiểm tra sau mỗi lần tải lên nhận `501 Not Implemented` từ R2 dù tải lên đã thành công.
+4. Tạo một check trên [Healthchecks.io](https://healthchecks.io): chu kỳ 1 ngày, gia hạn 2 giờ.
+5. Tạo `/etc/gomfeed/offsite-backup.env`, quyền 600, ngoài repo:
+
+   ```sh
+   AGE_RECIPIENT=age1...
+   RCLONE_DEST=s3:<bucket>/hub
+   HC_PING_URL=https://hc-ping.com/<uuid>
+   RCLONE_CONFIG=/etc/gomfeed/rclone.conf
+   ```
+
+   Không bắt buộc: `COMPOSE_PROJECT` (mặc định `social-collector-hub`), `STATE_DIR` (mặc định `/var/lib/gomfeed-offsite-backup`), `MAX_AGE_HOURS` (26), `HELPER_IMAGE` (mặc định `alpine:3.22`). Dùng file khác: `--env-file <file>`.
+6. Thử, rồi chạy thật, từ thư mục repo: `sudo deploy/backup/offsite-backup.sh --dry-run`, rồi bỏ `--dry-run`. Lần thử kiểm tra mọi thứ nhưng chỉ ghi bản không mã hóa vào một thư mục tạm, không tải lên, không báo Healthchecks và không ghi nhận gì. Lần chạy thật chỉ ghi nhận bản sao lưu đã tải lên khi cả hai lần tải lên đều thành công, nên lần lỗi sẽ được thử lại đêm sau.
+7. Đặt lịch sau lần sao lưu hằng ngày, ví dụ trong `/etc/cron.d/gomfeed-offsite-backup`:
+
+   ```text
+   30 3 * * * root <đường dẫn repo>/deploy/backup/offsite-backup.sh >>/var/log/gomfeed-offsite-backup.log 2>&1
+   ```
+
+| Thông báo | Lý do |
+|---|---|
+| `newest dump ... is N h old` | Dịch vụ `backup` không sao lưu một ngày rồi. Xem `docker compose logs backup`. |
+| `newest dump ... was already uploaded` | Chưa có bản mới từ lần trước. |
+| `no volume <project>_backups` | `COMPOSE_PROJECT` không khớp tên project của stack. |
+| `upload of ... failed` | Khóa, địa chỉ hoặc quyền bucket sai. Thử `rclone lsf s3:<bucket>`. |
+
+## Khôi phục từ bucket [#restore-from-bucket]
+
+Trên máy có khóa riêng `age`:
+
+```sh
+rclone lsf s3:<bucket>/hub/
+rclone copy s3:<bucket>/hub/<time>/ ./restore/
+age --decrypt --identity gomfeed-backup.key --output hub.dump ./restore/<dump>.age
+mkdir -p artifacts
+age --decrypt --identity gomfeed-backup.key ./restore/artifacts.tar.gz.age | tar -xzf - -C ./artifacts
+HUB_KEK_FILE=<file chứa KEK> scripts/hub-restore-drill.sh hub.dump
+```
+
+Rồi làm theo [Khôi phục một hub](#restore-a-hub). Chép file đính kèm vào volume:
+
+```sh
+docker run --rm -v social-collector-hub_artifacts:/dst -v "$PWD/artifacts:/src:ro" alpine:3.22 cp -a /src/. /dst/
+```

@@ -3,25 +3,25 @@ title: Approve leads in Telegram and Discord
 description: Get drafted lead cards in Telegram or Discord and approve, edit or skip them right in the chat.
 ---
 
-When a new lead is drafted, linked members get a card in Telegram or Discord. From that card you approve, edit or skip the lead without opening Gomfeed.
+This page is for people who want to approve leads right in a chat app. When a new lead is drafted, linked members get a card in Telegram or Discord. From that card you approve, edit or skip the lead without opening Gomfeed.
 
-Zalo only notifies: each new drafted lead sends a message with the platform, the score and a link, and approving, editing or skipping happens on the web.
+Zalo only notifies: each new drafted lead sends a message with the platform, the score and a link. Approving, editing or skipping happens on the web.
 
-## Admins: connect the bot
+**What you need**: an owner or admin connects the bot once for the whole workspace. Then each member links their own chat.
+
+## Admins: connect the bot [#connect-a-bot]
 
 Go to **Settings** › **Chat apps**. Only owners and admins see this page.
 
 **Telegram**
 
-1. Create a bot with BotFather in Telegram and copy its token.
+1. In Telegram, create a bot with BotFather and copy its token.
 2. Paste the token in **Bot token** under Telegram bot and save.
-
-If the status says the bot is used by another program, another program is using this token. Create a separate bot for Gomfeed.
 
 **Discord**
 
 1. Create an application in the Discord developer portal, add a bot to it and copy the token.
-2. Turn on Developer Mode in Discord: open **User Settings** › **Advanced** and turn on **Developer Mode**.
+2. In Discord, open **User Settings** › **Advanced** and turn on **Developer Mode**.
 3. Enter the token and the **Server ID**: right-click the server in Discord, then choose **Copy Server ID**.
 4. Press **Add the bot to the server**.
 
@@ -32,16 +32,40 @@ If the status says the bot is used by another program, another program is using 
 
 The free Zalo Bot plan allows 50 users and 3,000 messages a month. Over the quota, Gomfeed stops sending and tries again every hour.
 
-Disconnecting deletes the token and removes every member's link. Cards already sent stop working.
+Disconnecting a bot deletes its token and removes every member's link. Cards already sent stop working.
 
-## Members: link your chat
+## Members: link your chat [#link-your-chat]
 
-Go to **My chats**:
+Go to **My chats**, then follow the app you use:
 
-- **Telegram**: press **Get Telegram link code**, then press **Open in Telegram** and send the code to the bot before it expires.
-- **Discord**: press **Get Discord link code**, then in the workspace's Discord server, type the line shown on the page exactly into the chat box and send it. Cards arrive as direct messages from the bot, so allow direct messages from server members in the server's privacy settings.
-- **Zalo**: press **Get Zalo link code**, then in Zalo open a private chat with the workspace's bot and send it the code.
+- **Telegram**: press **Get Telegram link code**, press **Open in Telegram** and send the code to the bot before it expires.
+- **Discord**: press **Get Discord link code**. In the workspace's Discord server, type the line shown on the page exactly into the chat box and send it. Cards arrive as direct messages from the bot, so allow direct messages from server members in the server's privacy settings.
+- **Zalo**: press **Get Zalo link code**. In Zalo, open a private chat with the workspace's bot and send it the code.
 
-If Telegram shows **Bot blocked**, send `/start` to the bot again. If Discord shows **DMs closed**, allow direct messages from server members, then press a button on a card the bot sent you or link again with a new code. You can **Unlink** at any time.
+You can **Unlink** at any time. The **Viewer** role cannot approve drafts, so members with that role get no cards.
 
-The **Viewer** role cannot approve leads, so members with that role get no cards.
+## Use a lead card [#use-a-card]
+
+A card shows the platform, the score, the author, the start of the post, the draft and a link to the lead in Gomfeed. A long draft is cut short on the card, but **Approve** still posts the whole draft. The buttons:
+
+| Button | What it does |
+| --- | --- |
+| **Approve** (with the account name) | Approves and posts with that account |
+| **Skip** | Skips the lead |
+| **Edit** | Edits the draft. In Telegram, reply to the bot's message with the new draft |
+| **Other account…** | Picks another account to post with, when you have several on that platform |
+
+A card shows only the buttons you may use right now. Once the lead is handled, the card shows its new state and no buttons.
+
+## Check [#check]
+
+- In **My chats**, the app you just linked shows **Linked**.
+- A new drafted lead arrives as a card (Telegram, Discord) or a message (Zalo).
+
+## Troubleshooting [#troubleshooting]
+
+- Telegram shows **Bot blocked**: send `/start` to the bot again.
+- Discord shows **DMs closed**: allow direct messages from server members, then press a button on a card the bot sent you, or link again with a new code.
+- The status says the bot is used by another program: another program is using this token. Create a separate bot for Gomfeed.
+- The link code says it expired: get a new one in **My chats**.
+- A card has no **Approve** button: you have no account you may post with on that platform. Ask an admin to allow you in the **May post** column under **Accounts**.

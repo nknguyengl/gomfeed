@@ -1,0 +1,104 @@
+---
+title: AI
+description: Choose the server's AI provider, check the key, let workspaces use providers of their own, and measure a model.
+---
+
+Every workspace runs its AI tasks (sorting posts, finding leads, scoring, drafting replies, suggesting industries) on the provider you set in `.env`. Leave it unset and no AI task runs.
+
+Note: on a server, run every `docker compose` command on this page with the same `-f` files you started it with (see [The extra compose files](/docs/self-host/server#running-on-a-server)). Without them, `up` recreates the hub without Caddy's settings and the site goes down.
+
+## The server's AI provider [#llm-provider]
+
+| Variable | What it does | Example |
+|---|---|---|
+| `HUB_LLM_KIND` | The kind of provider: `anthropic`, `openai_compatible` or `ollama` | `openai_compatible` |
+| `HUB_LLM_BASE_URL` | Required for `openai_compatible` and `ollama`. Refused with `anthropic`. | `https://llm.example.com/v1` |
+| `HUB_LLM_API_KEY` | Required for `anthropic`. A secret. | |
+| `HUB_LLM_MODEL_CLASSIFY` | Required. The model of every task without a model of its own. | |
+| `HUB_LLM_MODEL_DETECT`, `HUB_LLM_MODEL_SCORE`, `HUB_LLM_MODEL_DRAFT`, `HUB_LLM_MODEL_SUGGEST_INDUSTRY` | Optional model per task | |
+
+After a change, run your `up` command again.
+
+## An OpenAI-compatible address [#openai-compatible]
+
+Any address that speaks the OpenAI chat completions API works: a provider, a gateway, or a server of your own such as vLLM. Pick a small, cheap model for sorting, finding leads and scoring, which run on every post. Pick a stronger one for drafting and suggesting industries, which run far less often.
+
+```sh
+HUB_LLM_KIND=openai_compatible
+HUB_LLM_BASE_URL=https://llm.example.com/v1
+HUB_LLM_API_KEY=...
+HUB_LLM_MODEL_CLASSIFY=<small model>
+HUB_LLM_MODEL_DRAFT=<stronger model>
+HUB_LLM_MODEL_SUGGEST_INDUSTRY=<stronger model>
+```
+
+For an AI server on the Docker host itself, use `http://host.docker.internal:8000/v1`. The name works on Linux too.
+
+## Anthropic and Ollama [#anthropic-and-ollama]
+
+```sh
+# Anthropic: needs a key, takes no address
+HUB_LLM_KIND=anthropic
+HUB_LLM_API_KEY=...
+HUB_LLM_MODEL_CLASSIFY=<model>
+
+# Ollama on the Docker host
+HUB_LLM_KIND=ollama
+HUB_LLM_BASE_URL=http://host.docker.internal:11434
+HUB_LLM_MODEL_CLASSIFY=qwen2.5:7b
+```
+
+Note: `HUB_OLLAMA_URL` and `HUB_CLASSIFY_MODEL` are deprecated. The hub reads them only while `HUB_LLM_KIND` is empty, and refuses to start with both `HUB_LLM_KIND` and `HUB_OLLAMA_URL`. Move to `HUB_LLM_*`.
+
+## Workspace providers [#workspace-providers]
+
+| Variable | What it does | Default |
+|---|---|---|
+| `HUB_WORKSPACE_LLM` | `on`: each workspace can add providers of its own in **Settings** → **AI**, and pick which tasks run on them. | `off` |
+| `HUB_LLM_ALLOWED_HOSTS` | AI servers on a private network that a workspace's provider may call. Public providers need no entry. The address of `HUB_LLM_BASE_URL` is always allowed. | `http://10.0.0.5:8000,vllm.lan:8000` |
+
+With `off`, the **AI providers** page is not in a workspace's settings.
+
+## Checking the key and address [#llm-check]
+
+```sh
+docker compose exec hub node apps/hub/dist/cli.js llm check
+```
+
+It sends the sorting model one tiny request and prints one line. It needs no database and never prints the key.
+
+| Result | Means |
+|---|---|
+| `{"ok":true}` | The key and address work. |
+| `AUTH` | The provider refused the key. |
+| `UNREACHABLE` | The address does not answer. |
+| `TIMEOUT` | No answer within 15 seconds. |
+| `BLOCKED` | The address is not one the hub may call. |
+| `CONFIG` | A variable is missing or wrong. |
+| `FAILED` | Anything else, such as a wrong model name or a rate limit. |
+
+## Measuring a model [#measure-a-model]
+
+`hub eval leads` runs the lead-finding step over a file of labelled posts, then prints precision, recall, F1 and the token counts. Multiply the tokens by the provider's prices to know the cost. It writes nothing to the database.
+
+1. Make an `eval` folder. In it, prepare `labels.jsonl`, one post per line: `{"text": "...", "author": "...", "channel": "facebook", "label": true}`. `label` is `true` when the post is a lead.
+2. Prepare `eval/profile.json`: an industry profile, in the shape `system industries show` prints, without the id and status ([Industries](/docs/self-host/industries-and-sources#industries)).
+3. Run it on the candidate model, with the hub's image, before you put it in `.env`. Put the key in the shell's `HUB_LLM_API_KEY` first:
+
+   ```sh
+   docker run --rm -v "$PWD/eval:/eval:ro" \
+     -e HUB_LLM_KIND=openai_compatible -e HUB_LLM_BASE_URL=https://llm.example.com/v1 -e HUB_LLM_API_KEY \
+     -e HUB_LLM_MODEL_CLASSIFY=small -e HUB_LLM_MODEL_DETECT=large \
+     social-collector-hub:local node apps/hub/dist/cli.js eval leads --hub-llm \
+     --file /eval/labels.jsonl --industry /eval/profile.json
+   ```
+
+   Replace `social-collector-hub:local` with your `HUB_IMAGE` if you set one.
+
+| Flags | The model measured |
+|---|---|
+| `--hub-llm` | The provider in the `HUB_LLM_*` variables, on the lead-finding model (`HUB_LLM_MODEL_DETECT`, else `HUB_LLM_MODEL_CLASSIFY`) |
+| `--ollama URL --model M` | An Ollama server |
+| `--provider ID --workspace ID` | A provider stored in a workspace. Needs `DATABASE_URL` and `HUB_KEK`. |
+
+`--prompt detect@vN` picks another prompt version. `--not-leads EXAMPLES.jsonl` (one `{"text", "reason"}` per line) adds "not a lead" examples; only the first 5 are used.

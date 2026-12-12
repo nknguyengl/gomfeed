@@ -1,0 +1,53 @@
+---
+title: Chỗ chưa kiểm chứng
+description: Những gì đã được build và test nhưng chưa chạy trong điều kiện thật, gom theo từng phần, để các trang hướng dẫn khác gọn.
+---
+
+Trang này dành cho lập trình viên và người tự chạy máy chủ muốn biết phần nào của Gomfeed đã được build và test nhưng chưa chạy trong điều kiện thật. Các trang hướng dẫn khác mô tả cách mọi thứ hoạt động; trang này giữ những chỗ chưa được thấy tận mắt.
+
+Danh sách đúng tới ngày 2026-12-12. Khi một mục được kiểm chứng, xóa nó khỏi đây trong cùng thay đổi.
+
+## Cài agent [#agent-install]
+
+- Script cài, launcher và daemon trên Windows chưa bao giờ chạy trên một máy Windows thật. `install.ps1` được PSScriptAnalyzer kiểm tra và test của nó chạy trên CI Windows; job smoke Windows của workflow phát hành chạy archive và launcher trên runner và qua. Chưa biết SmartScreen hay Defender có cảnh báo các file chưa ký sau `irm | iex` không.
+- Chưa ai đo thời gian một lần cài và setup đầy đủ trên máy sạch.
+
+## Ứng dụng máy tính [#desktop-app]
+
+- Ngoài runner CI (bộ cài Windows được cài và gỡ trên đó), ứng dụng chưa chạy trên một máy sạch nào. Ma trận kiểm tra thật vẫn chờ chạy: macOS 14, 15 và 26, Windows 10 và 11, Smart App Control, và một máy không có WebView2. Cho tới lúc đó, các hình màn hình mở chặn trong `apps/web/public/agents/` là hình vẽ thay thế; ảnh chụp thật sẽ thay chúng với cùng tên file.
+- Ứng dụng tự cập nhật chưa chạy trên máy thật. 0.1.9 là bản đầu tiên mang updater và được cài bằng tay; bản phát hành sau nó là lần tự cập nhật thật đầu tiên. Đường Windows (bộ cài chạy với `/P /UPDATE`) chưa chạy ngoài test của chính plugin.
+- Nâng major Postgres trong ứng dụng chưa được hỗ trợ ([Postgres major](/docs/developers/desktop-app#postgres-major)).
+
+## Chia sẻ qua tunnel [#tunnel]
+
+Chia sẻ qua `gomfeed-tunnel` mới chạy trên macOS. Trên Windows nó được build và test trên CI, nhưng chưa máy Windows thật nào bật chia sẻ, nên lời hỏi của firewall và đường đi qua relay mới là dự kiến, chưa được thấy ([Tunnel](/docs/developers/tunnel)).
+
+## Phát hành [#releases]
+
+Đã chạy được trong repository này:
+
+- `release-agent.yml` ở chế độ release: v0.1.7 và v0.1.9 qua mọi job, kể cả `desktop-updater` ở v0.1.9 (bản phát hành có `desktop-update.json` và các file `.sig`).
+- `release-server.yml` ở chế độ release: server-v0.1.0 qua mọi job.
+- `publish-r2.yml` tự chép v0.1.8, v0.1.9 và server-v0.1.2 khi chúng được publish. v0.1.7, server-v0.1.0 và server-v0.1.1 được chép bằng tay.
+
+Còn mở:
+
+- **Publish đôi khi bị 403.** Job `publish` tạo bản nháp đôi khi bị từ chối với HTTP 403 "Resource not accessible by integration", dù có `contents: write`: v0.1.8 của `release-agent.yml`, server-v0.1.1 và server-v0.1.2 của `release-server.yml`. Các bản nháp đó được tạo bằng tay từ artifact của lần chạy sau khi kiểm tra checksum và attestation. Chưa rõ nguyên nhân.
+- **Chưa có Developer ID.** Ký bằng chứng chỉ Developer ID thật và notarize (ứng dụng và payload server) chờ một tài khoản Apple Developer.
+- **Chưa ký Windows.** File Windows không có chữ ký Authenticode ([Ký Windows](/docs/developers/releases#windows-signing)).
+- **Bản build tại máy không có ứng dụng.** `build-release-local.sh` không build ứng dụng máy tính: một bản phát hành làm bằng nó không có file `Gomfeed-*` và không có `desktop-update.json`, nên ứng dụng đã cài giữ phiên bản đang có cho tới bản phát hành kế tiếp qua workflow.
+
+## Máy chủ tự chạy [#self-host]
+
+- Cấu hình proxy đã chạy sau Cloudflare Tunnel với CA riêng của Caddy. Nó chưa chạy với chứng chỉ công khai từ Caddy, cũng chưa chạy với hai tên trong `HUB_DOMAIN`.
+- Báo lỗi: một sự kiện thử từ mỗi container đã tới Sentry. Chưa kiểm tra Sentry lưu gì cho một lỗi request thật.
+- Mail mới chạy với transport giả trong test. Chưa gửi qua Resend với khóa thật, domain đã xác minh và hộp thư thật.
+- Đăng nhập bằng Google và Facebook mới chạy với provider giả trong test. Chưa dùng ứng dụng Google hay Meta thật nào, nên màn hình đồng ý, trạng thái publish và kiểm tra redirect của chúng chưa được thấy.
+
+## Sao lưu [#backups]
+
+- Bài diễn tập khôi phục mới chạy trên dump nhỏ từ các stack thử. Chưa đo thời gian khôi phục một database lớn.
+- Việc khôi phục trên một hub thật mới chạy một lần; hãy diễn tập trên stack của bạn ([Sao lưu và khôi phục](/docs/self-host/backups)).
+- Script sao lưu ngoài máy mới chạy với Cloudflare R2: tải lên, tải về và giải mã trên máy khác với `pg_restore --list` đọc được dump, và một lần xóa bị từ chối dưới bucket lock. Chưa thử nhà cung cấp tương thích S3 khác.
+- Việc credential chỉ cho object trong bucket không đổi được luật của bucket dựa vào tài liệu của nhà cung cấp, chưa thử.
+- Chưa chạy đầy đủ `scripts/hub-restore-drill.sh` trên một bản chép từ bucket.

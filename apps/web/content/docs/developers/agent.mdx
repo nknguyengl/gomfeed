@@ -1,0 +1,120 @@
+---
+title: Agent
+description: Chạy agent gomfeed từ mã nguồn, nơi agent giữ dữ liệu, cách nó tự cập nhật, launcher làm gì và chữ ký bảo vệ gì.
+---
+
+Trang này dành cho lập trình viên chạy agent từ mã nguồn (kể cả trên Linux) hoặc sửa [`apps/agent/`](https://github.com/nknguyengl/gomfeed/tree/main/apps/agent) và [`apps/agent-launcher/`](https://github.com/nknguyengl/gomfeed/tree/main/apps/agent-launcher). Thành viên cài agent bằng ứng dụng ([Cài ứng dụng Gomfeed trên máy tính](/docs/computer-agent)) hoặc bằng một lệnh ([Dùng Gomfeed bằng dòng lệnh](/docs/command-line)).
+
+Agent chạy trên máy của chính thành viên, cạnh Chrome. Lệnh của nó là `gomfeed`.
+
+- Nó chỉ chạy các loại job trong danh sách cho phép, và chỉ với các profile được nêu lúc đăng nhập.
+- Nó từ chối đăng bình luận cho tới khi thành viên bật quyền ghi cho máy đó (`gomfeed writes on`).
+- Bản đóng gói chạy trên macOS (arm64 và x64) và Windows (x64), cài theo từng user không cần sudo hay quyền admin, và mang theo Node, command host (với playwright-core) và các lệnh trình duyệt, nên máy chỉ cần Google Chrome. Linux không có gói: chạy agent từ mã nguồn.
+
+## Chạy từ mã nguồn [#run-from-source]
+
+Trên mọi hệ điều hành, kể cả Linux, chạy các lệnh giống bản đóng gói qua pnpm:
+
+```sh
+pnpm --filter agent gomfeed <lệnh>
+```
+
+1. Đăng nhập máy này:
+
+   ```sh
+   pnpm --filter agent gomfeed login --url <địa chỉ web>
+   ```
+
+   Lệnh mở trình duyệt để duyệt máy này (macOS và Windows). Trên Linux, thêm `--token` và dán một token `enr_` dùng một lần mà admin chép từ trang Agent; token hết hạn sau một giờ. Mỗi `--profile <tên>` đặt tên một agent profile (mặc định `Default`); agent giữ một Chrome profile riêng cho mỗi profile.
+2. Với mỗi profile, chạy `profile open <tên>`. Lệnh mở cửa sổ Chrome của profile đó: đăng nhập một lần vào từng mạng mà profile đọc. Job mở cùng Chrome profile và chỉ đóng cửa sổ chúng đã mở.
+3. `doctor` kiểm tra hub, thông tin đăng nhập, Chrome, và profile nào đã đăng nhập mạng nào (khi cửa sổ của nó đang mở).
+4. `daemon start` tạo một LaunchAgent trên macOS hoặc một Scheduled Task trên Windows để chạy agent từ mã nguồn. Linux không có service: tự chạy
+
+   ```sh
+   pnpm --filter agent gomfeed daemon start --foreground
+   ```
+
+`setup` làm cả bốn bước một lần. `gomfeed --help` liệt kê mọi lệnh ([`apps/agent/src/main.ts`](https://github.com/nknguyengl/gomfeed/blob/main/apps/agent/src/main.ts)).
+
+Cần cài Google Chrome; đặt `GOMFEED_CHROME_PATH` nếu Chrome không ở chỗ thường gặp.
+
+Unit test của agent không mở Chrome:
+
+```sh
+pnpm --filter agent test
+```
+
+## Thư mục dữ liệu [#data-directory]
+
+| Hệ điều hành | Dữ liệu (cấu hình, secret của máy, nhật ký job, log) |
+|---|---|
+| macOS | `~/Library/Application Support/gomfeed-agent` |
+| Windows | `%APPDATA%\gomfeed-agent` |
+| Linux | `$XDG_DATA_HOME/gomfeed-agent` (mặc định `~/.local/share`) |
+
+Thư mục đó giữ:
+
+- cấu hình;
+- secret của máy;
+- nhật ký job;
+- các Chrome profile của agent, trong `browsers/<profile>` (dưới `%LOCALAPPDATA%` trên Windows), nên Chrome profile của chính người dùng không bao giờ bị đụng tới;
+- bản cập nhật đã tải, trong `updates/` (dưới `%LOCALAPPDATA%` trên Windows, vì một phiên bản khá lớn và không nên roaming).
+
+Bản đóng gói còn có một thư mục cài (launcher, `gomfeed`, phiên bản đã cài): `~/Library/Application Support/gomfeed-agent/app/` trên macOS, `%LOCALAPPDATA%\gomfeed-agent\app\` trên Windows. Trên macOS, `~/.local/bin/gomfeed` là một link vào đó.
+
+`GOMFEED_AGENT_HOME` chuyển dữ liệu, bản cập nhật và Chrome profile vào một thư mục; nó không chuyển thư mục cài. Trên Windows, `daemon start` từ chối khi biến này được đặt, vì Scheduled Task không chuyển tiếp được nó. Các luật này nằm trong [`apps/agent/src/paths.ts`](https://github.com/nknguyengl/gomfeed/blob/main/apps/agent/src/paths.ts).
+
+## Tự cập nhật [#self-update]
+
+- **Khi nào.** Chỉ khi phiên bản của agent thấp hơn `HUB_MIN_AGENT_VERSION` của hub. Hub không gửi job cho agent như vậy, nên không gì bị ngắt giữa chừng.
+- **Từ đâu.** Agent tải index bản phát hành đã ký từ release URL được build vào gói: một host https thường, `https://releases.gomfeed.com/` với bản phát hành của dự án ([Phát hành](/docs/developers/releases#release-url)). Nó chỉ tải phiên bản mới nhất nếu phiên bản đó ít nhất bằng mức tối thiểu của hub, và kiểm tra toàn bộ. Rồi nó thoát để launcher chuyển sang. Nếu chưa có gì dùng được, nó chờ và kiểm tra lại sau.
+- **Ai quyết định.** Admin của hub nâng `HUB_MIN_AGENT_VERSION` ([Cập nhật ứng dụng thành viên](/docs/self-host/agent-updates)).
+- **Cập nhật ngay.** `gomfeed update` tải và kiểm tra bản mới nhất theo cùng cách, không chờ hub, và khởi động lại daemon đang chạy vào bản đó. Chạy lại script cài cũng nâng cấp.
+- **Bản build không có release URL** không tự cập nhật: `gomfeed doctor` hiện `self-update` là cảnh báo, và cài lại là cách duy nhất để nâng cấp. Bản test của workflow phát hành không có release URL.
+- **Phiên bản chỉ đi lên.** Agent không bao giờ nhận phiên bản cũ hơn từ index, và launcher không bao giờ chạy phiên bản cũ hơn bản trong thư mục cài. Bản lỗi được sửa bằng cách phát hành phiên bản cao hơn; hạ `HUB_MIN_AGENT_VERSION` không đưa agent về bản cũ.
+
+Một fork dùng bản build của mình bằng cách đặt `GOMFEED_DOWNLOAD_URL` tới nơi phát hành có cùng bố cục (`<url>/latest/download/<file>` và `<url>/download/v<version>/<file>`). Bản phát hành của fork phải được ký bằng khóa mà chính bản build của nó ghim: các archive mang launcher riêng, launcher chỉ tin các khóa được build vào nó ([Phát hành](/docs/developers/releases#release-signing-key)).
+
+## Launcher [#launcher]
+
+Launcher (Rust, `apps/agent-launcher/`) khởi động agent và kiểm tra toàn bộ thư mục phiên bản với manifest đã ký trước mỗi lần chạy. Các hằng số dùng chung với agent nằm trong [`contract.rs`](https://github.com/nknguyengl/gomfeed/blob/main/apps/agent-launcher/src/contract.rs); phía agent kiểm tra cùng giá trị với `apps/agent/test/fixtures/release/contract.json`.
+
+| Mã thoát của agent | Ý nghĩa với launcher |
+|---|---|
+| `0` | Dừng bình thường, bị thu hồi hoặc được yêu cầu dừng. Launcher thoát 0 để hệ điều hành không khởi động lại. |
+| `75` | Một phiên bản mới đã sẵn trong `next`: chuyển sang và khởi động lại. Sau 3 lần `75` liên tiếp mà không có bản cập nhật dùng được, launcher tạm dừng. |
+| `78` | Môi trường chưa sẵn sàng (cần setup, lock đang bị giữ, hoặc bản build không có khóa ghim). Không bao giờ tính là lỗi của phiên bản. |
+| `65` | Agent tự kiểm tra tính toàn vẹn thất bại: đánh dấu phiên bản hỏng và quay về ngay. |
+
+**Quay về bản trước.** Nếu một phiên bản mới crash 3 lần trong 2 phút đầu sau khi khởi động, hoặc không qua kiểm tra toàn vẹn, launcher đánh dấu nó hỏng và quay về phiên bản trước, hoặc về phiên bản trong thư mục cài. Agent không bao giờ tải lại phiên bản đã bị đánh dấu hỏng; nó chờ bản mới hơn.
+
+Trong thư mục `updates/`, launcher giữ `current`, `previous`, `next`, `launcher-state.json`, `launcher.lock` và `versions/`. Muốn xem vì sao đã quay về:
+
+- `gomfeed doctor`: dòng `self-update` hiện `rolled back from <a> to <b> at <time> (<reason>)` cho tới khi hub được báo, và liệt kê các phiên bản bị đánh dấu hỏng;
+- trên hub, nhật ký của workspace có mục `agent.update_rolled_back` với phiên bản lỗi và lý do;
+- `updates/launcher-state.json` giữ lần quay về gần nhất;
+- `gomfeed daemon logs`: các dòng của launcher bắt đầu bằng `[launcher]`.
+
+**Môi trường của Node.** Launcher khởi động Node không có `NODE_OPTIONS`, `NODE_PATH` và `NODE_REPL_EXTERNAL_MODULE` (`STRIPPED_NODE_ENV` trong `contract.rs`), vì chúng có thể nạp mã mà manifest không bao. Đặt chúng không ảnh hưởng gì tới daemon. `NODE_EXTRA_CA_CERTS` được giữ, cho proxy có CA riêng. Launcher truyền `AGENT_INSTALL_ROOT` và `AGENT_VERSION` cho agent.
+
+**`gomfeed doctor` của bản đóng gói** thêm hai kiểm tra ở đầu:
+
+- `install`: phiên bản nào đang chạy, từ đâu, và mọi file có khớp manifest đã ký không;
+- `self-update`: agent có tự cập nhật được không, các phiên bản nó bỏ qua, và lần quay về gần nhất.
+
+Daemon dừng ngay và log ghi `no pinned release key: this build cannot run`: bản build được làm mà không có khóa phát hành. Cài một bản đã ký ([Phát hành](/docs/developers/releases#why-a-project-key)).
+
+## Chữ ký bảo vệ gì [#signatures]
+
+Mỗi bản phát hành được ký bằng khóa ed25519 của dự án, và agent từ chối file không khớp. Binary macOS còn mang chữ ký Apple; file Windows không có chữ ký Authenticode.
+
+Chữ ký không bảo vệ được mọi thứ:
+
+- Agent chạy với quyền của thành viên, và mọi thứ nó chạy nằm trong thư mục của chính thành viên: thư mục cài và vùng cập nhật.
+- Một chương trình khác chạy với cùng user có thể sửa các file đó, kể cả phiên bản trong thư mục cài, nên phiên bản đã cài không còn là mức sàn mà chương trình như vậy không hạ được. Nó cũng có thể sửa file giữa lúc launcher kiểm tra và lúc Node nạp chúng.
+- Kiểm tra chữ ký toàn bộ phiên bản trước mỗi lần chạy vẫn áp dụng: một file bị sửa, thêm hay xóa sẽ chặn phiên bản đó.
+- Chương trình như vậy vốn đã đọc được thông tin đăng nhập của agent và các Chrome profile, nên điều này thêm rất ít rủi ro.
+
+## Thu hồi [#revoke]
+
+Khi admin thu hồi agent, các job đang chờ của nó bị hủy và các tài khoản của nó bị bỏ gán. Lần request sau của agent nhận 401.

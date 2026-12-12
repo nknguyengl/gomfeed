@@ -1,0 +1,74 @@
+---
+title: Đăng nhập bằng Google và Facebook
+description: Bật nút Tiếp tục với Google và Tiếp tục với Facebook, tạo ứng dụng OAuth, và cách Gomfeed ghép tài khoản.
+---
+
+Trang đăng nhập và đăng ký có nút **Tiếp tục với Google** và **Tiếp tục với Facebook** cho mỗi nhà cung cấp mà máy chủ đã có ứng dụng OAuth. Mỗi nhà cung cấp bật riêng.
+
+## Cần chuẩn bị [#before-you-start]
+
+- Máy chủ chạy trên HTTPS, với `BETTER_AUTH_URL` là địa chỉ công khai.
+- URL chính sách quyền riêng tư và điều khoản của riêng bạn. Gomfeed không kèm sẵn, mà Google và Meta đều đòi.
+
+## Bật đăng nhập mạng xã hội [#turn-on-social-sign-in]
+
+| Biến | Dùng để | Ví dụ |
+|---|---|---|
+| `HUB_GOOGLE_CLIENT_ID`, `HUB_GOOGLE_CLIENT_SECRET` | Ứng dụng OAuth trong một dự án Google Cloud. Đủ cả hai thì bật Google. | `…apps.googleusercontent.com` |
+| `HUB_FACEBOOK_CLIENT_ID`, `HUB_FACEBOOK_CLIENT_SECRET` | App ID và App secret của một ứng dụng Meta. Đủ cả hai thì bật Facebook. | |
+
+Lưu ý:
+
+- Chỉ đặt một biến trong cặp thì hub dừng lúc khởi động. Để trống được tính là không đặt.
+- Các secret là khóa bí mật: giữ ngoài git. Hub không bao giờ ghi chúng vào log.
+- Địa chỉ gọi lại dựa trên `BETTER_AUTH_URL`.
+
+## Tạo ứng dụng Google [#google-client]
+
+1. Trong [Google Cloud console](https://console.cloud.google.com/), chọn hoặc tạo một dự án.
+2. Vào **Google Auth Platform**, thiết lập ứng dụng: tên, email hỗ trợ, URL chính sách quyền riêng tư và điều khoản. Các quyền mặc định `openid`, `email`, `profile` không cần Google duyệt.
+3. **Clients** → **Create client** → **Web application**. Ở **Authorized redirect URIs**, thêm:
+
+   ```text
+   https://gomfeed.example.com/api/auth/callback/google
+   ```
+
+4. Chép Client ID và Client secret vào hai biến, rồi chạy lại lệnh `up`.
+5. **Audience** → **Publish app**, để trạng thái là **In production**. Khi còn **Testing**, chỉ người dùng thử có tên trong danh sách mới đăng nhập được.
+
+## Tạo ứng dụng Meta [#meta-app]
+
+1. Trong [Meta for Developers](https://developers.facebook.com/apps/), tạo ứng dụng với trường hợp dùng "Authenticate and request data from users with Facebook Login".
+2. **Facebook Login** → **Settings**. Ở **Valid OAuth Redirect URIs**, thêm:
+
+   ```text
+   https://gomfeed.example.com/api/auth/callback/facebook
+   ```
+
+   Giữ **Use Strict Mode for redirect URIs** bật.
+3. Quyền: `email` và `public_profile`. Cả hai không cần App Review.
+4. **App settings** → **Basic**: điền URL chính sách quyền riêng tư và điều khoản. Ở phần xóa dữ liệu người dùng, chọn "Data deletion instructions URL" và trỏ tới một trang của bạn nói cách yêu cầu xóa tài khoản. Gomfeed xử lý yêu cầu xóa bằng tay.
+5. Chép App ID và App secret vào hai biến, chạy lại lệnh `up`, rồi chuyển ứng dụng sang **Live**.
+
+Lưu ý: Meta có thể đòi xác minh doanh nghiệp. Trong lúc chờ, chỉ bật Google.
+
+## Kiểm tra [#check]
+
+- Trang đăng nhập có nút cho nhà cung cấp bạn vừa bật.
+- Đăng nhập thử bằng một tài khoản không có vai trò trong ứng dụng Google hoặc Meta. Nếu vào được, ứng dụng đã công khai.
+
+## Cách ghép tài khoản [#account-matching]
+
+- Lần đầu đăng nhập bằng một nhà cung cấp, người đó có tài khoản mới, với tên, ảnh và email từ nhà cung cấp.
+- **Google** chỉ ghép vào tài khoản có sẵn cùng email khi cả hai email đều đã xác minh. Tài khoản tạo bằng mật khẩu không bao giờ được xác minh, nên không bao giờ bị ghép. Không ai chiếm được địa chỉ bằng cách đăng ký trước.
+- **Facebook** không bao giờ ghép. Email đã có tài khoản thì trang báo đăng nhập bằng email và mật khẩu.
+- Tài khoản Facebook không có email (đăng ký bằng số điện thoại) bị từ chối. Trang gợi ý dùng Google hoặc email.
+
+## Khi có trục trặc [#troubleshooting]
+
+| Người dùng thấy | Lý do và việc cần làm |
+|---|---|
+| Trang lỗi của Google | Ứng dụng còn ở **Testing**, hoặc địa chỉ gọi lại không khớp. Xuất bản ứng dụng và kiểm tra địa chỉ. |
+| Facebook báo URL không hợp lệ | Địa chỉ gọi lại trong Meta không khớp `BETTER_AUTH_URL`. |
+| Trang đăng nhập báo email đã có tài khoản | Tài khoản có sẵn được tạo bằng mật khẩu. Người đó đăng nhập bằng mật khẩu. |
+| Không thấy nút | Thiếu một biến trong cặp, hoặc chưa chạy lại `up`. Chạy [kiểm tra cấu hình](/docs/self-host/settings#config-check). |

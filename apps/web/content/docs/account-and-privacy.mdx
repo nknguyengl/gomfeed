@@ -3,9 +3,19 @@ title: Tài khoản, thành viên và quyền riêng tư
 description: Mời thành viên, phân vai trò, đổi ngôn ngữ, giao diện và xóa không gian làm việc.
 ---
 
-## Mời thành viên
+Trang này dành cho chủ sở hữu và quản trị viên quản lý thành viên, và cho mọi người muốn biết Gomfeed giữ dữ liệu của mình ra sao.
 
-Vào **Cài đặt** › **Thành viên**, nhập email, chọn vai trò rồi bấm **Mời**. Người được mời nhận email mời. Gomfeed cũng tạo một đường dẫn mời: bấm **Chép đường dẫn** và gửi cho người được mời. Lời mời có hạn dùng, hiện ở cột **Hết hạn**.
+## Mời thành viên [#invite-members]
+
+1. Vào **Cài đặt** › **Thành viên**.
+2. Ở **Mời thành viên**, nhập email, chọn **Vai trò** rồi bấm **Mời**.
+3. Bấm **Chép đường dẫn** và gửi đường dẫn mời cho người được mời, qua Zalo hay bất kỳ kênh nào.
+
+Nếu Gomfeed của bạn đã bật gửi thư, người được mời cũng nhận email mời. Đường dẫn mời luôn dùng được, kể cả khi không có thư.
+
+Lời mời dùng được trong 7 ngày. Ngày hết hạn hiện ở cột **Hết hạn** trong **Lời mời đang chờ**. Muốn rút lại, bấm **Hủy lời mời**.
+
+## Vai trò [#roles]
 
 | Vai trò | Làm được gì |
 | --- | --- |
@@ -14,27 +24,44 @@ Vào **Cài đặt** › **Thành viên**, nhập email, chọn vai trò rồi b
 | **Nhân viên** | Xử lý khách tiềm năng: sửa, duyệt, bỏ qua |
 | **Chỉ xem** | Xem nguồn, bài và khách tiềm năng, nhưng không duyệt được |
 
-## Ngôn ngữ và giao diện
+Đổi vai trò của một người ngay trong danh sách thành viên. Bấm **Gỡ** để cho họ rời không gian làm việc; họ mất quyền vào ngay.
+
+## Kiểm tra [#check]
+
+- Lời mời mới nằm trong **Lời mời đang chờ**.
+- Khi người được mời mở đường dẫn, rồi đăng nhập hoặc tạo tài khoản, họ hiện trong danh sách thành viên.
+
+## Ngôn ngữ và giao diện [#language-and-theme]
 
 Bấm vào tên bạn ở cuối thanh bên:
 
-- **Giao diện**: Tự động, Sáng hoặc Tối.
+- **Giao diện**: tự động, sáng hoặc tối.
 - **Ngôn ngữ**: Tiếng Việt hoặc English. Trang hướng dẫn này cũng đổi theo.
 
-## Nhật ký hoạt động
+## Nhật ký hoạt động [#audit-log]
 
 **Vận hành** › **Nhật ký hoạt động** ghi lại ai đã làm gì: duyệt, bỏ qua khách tiềm năng, đổi cài đặt, thêm thành viên.
 
-## Xóa không gian làm việc
+## Xóa không gian làm việc [#delete-everything]
 
-Chỉ chủ sở hữu làm được. Vào **Cài đặt**, bấm **Xóa không gian làm việc…**, gõ đúng tên không gian làm việc và mật khẩu của bạn, rồi bấm **Xóa vĩnh viễn**.
+Chỉ chủ sở hữu làm được.
 
-Mọi thành viên mất quyền truy cập ngay. Lịch đọc nguồn, bot và các máy chạy Gomfeed đều dừng. Dữ liệu được giữ thêm một thời gian (con số hiện trên màn hình xóa) rồi bị xóa hẳn. Muốn khôi phục trong thời gian đó, hãy liên hệ quản trị viên hệ thống.
+1. Vào **Cài đặt** và bấm **Xóa không gian làm việc…**.
+2. Gõ đúng tên không gian làm việc và mật khẩu của bạn.
+3. Bấm **Xóa vĩnh viễn**.
 
-Hiện chưa có chức năng tự xóa tài khoản. Muốn xóa, hãy nhờ quản trị viên hệ thống.
+Mọi thành viên mất quyền vào ngay. Lịch đọc nguồn, bot và các máy chạy Gomfeed đều dừng. Dữ liệu được giữ thêm một thời gian (con số hiện trên màn hình xóa) rồi bị xóa hẳn. Muốn khôi phục trong thời gian đó, hãy liên hệ người quản trị hệ thống, thường là người đã cài Gomfeed.
 
-## Dữ liệu của bạn
+Hiện chưa có chức năng tự xóa tài khoản. Muốn xóa, hãy nhờ người quản trị hệ thống.
+
+## Dữ liệu của bạn [#your-data]
 
 - Phiên đăng nhập mạng xã hội nằm trên máy của bạn, trong Chrome mà ứng dụng Gomfeed dùng. Gomfeed không nhận mật khẩu mạng xã hội.
 - Gomfeed chỉ đọc bài ở nơi công khai hoặc nơi tài khoản của bạn đã vào được.
-- Bài đã đọc, khách tiềm năng và bản nháp được lưu trên máy chủ cài Gomfeed. Quản trị viên hệ thống quyết định máy chủ đó đặt ở đâu và dịch vụ AI nào đọc bài.
+- Bài đã đọc, khách tiềm năng và bản nháp được lưu trên máy chủ cài Gomfeed. Người quản trị hệ thống quyết định máy chủ đó đặt ở đâu và dịch vụ AI nào đọc bài.
+
+## Khi có trục trặc [#troubleshooting]
+
+- Người được mời không nhận được email: Gomfeed của bạn có thể chưa bật gửi thư. Bấm **Chép đường dẫn** và gửi đường dẫn cho họ.
+- Đường dẫn mời báo hết hạn: hủy lời mời cũ và mời lại.
+- Không thấy mục **Thành viên**: chỉ chủ sở hữu và quản trị viên quản lý thành viên.

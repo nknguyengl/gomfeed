@@ -1,0 +1,94 @@
+---
+title: Gomfeed on your computer
+description: For anyone who runs all of Gomfeed on their own Mac or Windows computer with the Gomfeed app.
+---
+
+The Gomfeed app can run all of Gomfeed right on your computer. The whole team opens Gomfeed in the browser while this computer is on. The pages in this section are for the person who sets up and looks after that computer.
+
+## Who this fits [#who-it-fits]
+
+The first time it opens, the app asks **How do you use this computer?**. You choose once, and the app remembers.
+
+| Choice | Fits when |
+|---|---|
+| **Run Gomfeed on this computer** | A small team with a Mac or Windows computer that is usually on. No server to rent, no commands to type. |
+| **Connect to an existing Gomfeed** | The team's Gomfeed already runs on another computer. This one only reads social networks through Chrome. See [Install the Gomfeed app](/docs/computer-agent). |
+| Install with Docker yourself | You have your own server and know the command line. See [Run your own server](/docs/self-host). |
+
+## Before you start [#before-you-start]
+
+- A Mac (macOS 13 or later) or a 64-bit Windows 10 or 11 computer.
+- The first time, the app downloads about 140 MB and needs about 1 GB free.
+- The Gomfeed app downloaded and opening. How to get past the warning on first open is in [Install the Gomfeed app](/docs/computer-agent).
+
+## Get started [#start]
+
+1. Open the Gomfeed app. Under **Run Gomfeed on this computer**, click **Run on this computer**.
+2. Wait while the app downloads and sets up Gomfeed. The window tells each step, for example **Preparing the data…**. The first time takes a few minutes; keep the window open.
+3. When Gomfeed runs, the browser opens the sign-up page. Create your account, then your workspace.
+
+If the connection drops during the download, the next try continues where it stopped.
+
+**Check:** the window shows **Gomfeed is running on this computer**, with the **Address** and an **Open Gomfeed** button.
+
+## The window's tabs [#the-window]
+
+The left sidebar puts the tabs in four groups:
+
+| Group | Tab | Used for |
+|---|---|---|
+| **Gomfeed on this computer** | **Status** | Whether Gomfeed runs, its address and storage; starting with the computer; letting [other computers on the network](/docs/desktop/other-devices#local-network) in |
+| | **Accounts** | Choosing administrators, resetting passwords ([Administrators and passwords](/docs/desktop/accounts)) |
+| **Maintenance** | **Updates** | [Updating Gomfeed and the app](/docs/desktop/updates) |
+| | **Backups** | [Back up and restore](/docs/desktop/backups) |
+| **Remote access** | **Sharing** | [Opening Gomfeed from phones and computers elsewhere](/docs/desktop/other-devices#share-with-tailscale) |
+| **Advanced** | **Service keys** | [Keys for YouTube, mail, AI and other services](/docs/desktop/service-keys) |
+
+The **Advanced** group starts folded. Click its name to show its tab.
+
+The foot of the sidebar has **Language**: **System**, **Tiếng Việt** or **English**. It changes the app's language, not the language of the Gomfeed website.
+
+## Running in the background and at login [#startup]
+
+Gomfeed runs while the app runs, and stops when you quit the app. On the **Status** tab, the **Storage and startup** card has two switches, both on at first:
+
+- **Open at login**: Gomfeed starts when you turn the computer on.
+- **Keep running when the window closes**: closing the window leaves Gomfeed running, with its icon in the menu bar (Mac) or the system tray (Windows). With this off, closing the window asks **Quit Gomfeed?** and then stops Gomfeed.
+
+The icon's menu has **Open Gomfeed**, **Open the status window**, **Open the error logs (for support)** and **Quit (Gomfeed on this computer stops too)**. Once you quit, the team cannot open Gomfeed until you open the app again.
+
+The **Status** tab also has **Stop** and **Restart**.
+
+## Reading social networks on this computer too [#collect-on-this-computer]
+
+The computer that runs Gomfeed can also read groups and pages in Chrome, like a member's computer. Until it does, the **Status** tab says **The agent on this computer has no social network account to read groups with yet.**
+
+1. Click **Sign in to social networks**. The setup window opens, with a **Back** button to the status window.
+2. Follow the steps as in [Install the Gomfeed app](/docs/computer-agent). The app asks no address: it connects to the Gomfeed on this computer by itself.
+3. When the browser opens Gomfeed, sign in with your own account.
+
+## Where the data lives [#where-data-lives]
+
+Everything Gomfeed keeps on this computer is in one data folder: the data, the backups, the error logs and the security keys.
+
+| Computer | Data folder |
+|---|---|
+| Mac | `~/Library/Application Support/com.gomfeed.desktop/server/` |
+| Windows | `C:\ProgramData\GomFeed\<your Windows account's ID>\` |
+
+On Windows, only your account and the system can read this folder. Removing the app does not delete it ([Removing the app](/docs/desktop/backups#uninstall)).
+
+## When something goes wrong [#errors]
+
+Each error shows a plain sentence first, with one button such as **Try again**.
+
+1. Do what the sentence says.
+2. If it keeps failing, click **Details** to see the error code.
+3. Click **Copy error details**. The app copies the code with the app version, the system and the time.
+4. Send what you copied to whoever supports you, or report it on [Gomfeed's GitHub Issues](https://github.com/nknguyengl/gomfeed/issues).
+
+Support may also ask for the logs. Click **Open the error logs** at the top of the **Status** tab. The bottom of that tab also has two folded parts for support: **Gomfeed's parts (advanced)** and **Technical details (for support)**.
+
+<Callout title="For developers">
+How the app runs and updates Gomfeed inside is in [Desktop app](/docs/developers/desktop-app).
+</Callout>

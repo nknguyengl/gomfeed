@@ -1,4 +1,18 @@
 {
   "title": "Guides",
-  "pages": ["index", "getting-started", "sources", "leads", "computer-agent", "approvals", "account-and-privacy", "faq"]
+  "pages": [
+    "---Using Gomfeed---",
+    "index",
+    "getting-started",
+    "sources",
+    "leads",
+    "computer-agent",
+    "command-line",
+    "approvals",
+    "account-and-privacy",
+    "faq",
+    "desktop",
+    "self-host",
+    "developers"
+  ]
 }

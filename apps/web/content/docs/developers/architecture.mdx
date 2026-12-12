@@ -1,0 +1,121 @@
+---
+title: Kiến trúc
+description: Hub làm gì, vì sao được xây như vậy và mỗi tính năng nằm ở đâu, cho người đọc mã lần đầu.
+---
+
+Trang này dành cho lập trình viên muốn hiểu hub trước khi đọc mã. Chi tiết hành vi thuộc về mã và test được trỏ tới ở đây; trang này không chép lại.
+
+## Mục đích [#purpose]
+
+Nhiều tổ chức dùng chung một hub. Mỗi tổ chức chọn ngành mình bán, tìm bài trên mạng xã hội của những người có thể là khách, nhờ LLM soạn câu trả lời, và để một thành viên duyệt. Câu trả lời sau đó được đăng đúng một lần từ tài khoản của chính thành viên đó, trong hạn mức đăng, và các phản hồi nhận được sẽ được theo dõi.
+
+Ngoài phạm vi: tính tiền và gói (mọi workspace có mọi tính năng), bản SQLite một người dùng, và tự chuyển giữa các tài khoản dùng chung khi một tài khoản lỗi.
+
+## Các phần [#parts]
+
+| Phần | Vai trò |
+|---|---|
+| `apps/hub/` | Máy chủ NestJS trên Postgres. Giữ dữ liệu của mọi workspace và lên lịch mọi job. |
+| `apps/web/` | Web app Next.js 16, có hướng dẫn (`/docs`) và back office. Chạy như một máy chủ riêng và gọi hub qua rewrite `/api` cùng origin ([Web app](/docs/developers/web-app)). Chạy trên máy chủ: [Chạy trên máy chủ](/docs/self-host/server). |
+| `apps/agent/` | Chạy trên máy của từng thành viên, chạy các lệnh trình duyệt trong một Chrome profile nó quản lý cho mỗi agent profile, thành viên đăng nhập một lần. |
+| `apps/desktop/` | Ứng dụng Gomfeed (Tauri) cho người không mở terminal: cài agent và dẫn qua các bước cài đặt, hoặc chạy cả máy chủ Gomfeed trên máy tính, rồi nằm ở thanh menu hoặc khay hệ thống ([Ứng dụng máy tính](/docs/developers/desktop-app)). |
+| `apps/agent-launcher/` | Launcher gốc: kiểm tra cây bản phát hành đã ký của agent, giám sát nó và quay về bản trước khi bản cập nhật bị lỗi. |
+| `packages/contracts/` | Schema zod dùng chung cho hub, web app và agent, gồm cả giao thức agent. |
+| `packages/browser-commands/` | Các lệnh trình duyệt agent chạy trong Chrome của thành viên: đọc feed và phản hồi, đăng bình luận. |
+
+## Các bất biến [#invariants]
+
+Những luật này đúng ở mọi nơi và là lý do của phần lớn cấu trúc:
+
+- **Phiên đăng nhập mạng xã hội không bao giờ rời máy của thành viên.** Hub không giữ cookie hay mật khẩu mạng xã hội nào. Hub chỉ gửi job, agent chạy job trong Chrome profile đã đăng nhập của thành viên. Đây là lý do có agent.
+- **Workspace được tách trong cơ sở dữ liệu, không chỉ trong mã.** Mọi truy vấn chạy trong một transaction của tenant dưới row-level security.
+  - Truy cập chéo workspace chỉ qua `withSystem`. `pnpm boundaries` (dependency-cruiser) chỉ cho phép nó trong `apps/hub/src/modules/identity/system-admin.ts`, `system-admin-reads.ts`, phần giữ signal log bên cạnh (`system-signal-reads.ts`, `system-signal-alerts.ts`), và `apps/hub/src/platform/db/migrate-data.ts`.
+  - Back office tới các hàm này qua HTTP chỉ bằng các route có `@SystemScoped()` (route scope `system`). Guard của chúng nhận các user id trong `HUB_SYSTEM_ADMINS` sau Cloudflare Access và trả 404 cho mọi người khác. Kết nối dùng một pool `hub_system` nhỏ (`hub-system-admin`), tự đóng khi rảnh ([Back office](/docs/self-host/admin)).
+- **Một lần ghi không bao giờ được thử lại khi đã bắt đầu.** Một bình luận có thể đã đăng được đánh dấu `unknown`, rồi được giải quyết bằng một lần kiểm tra hoặc bởi một người, không bao giờ bằng cách đăng lại. Đăng trùng tốn hơn bỏ lỡ.
+- **Bằng chứng đã đăng luôn thắng.** Một kết quả đến muộn, một lần kiểm tra hay một người xác nhận đã đăng đều đưa khách tiềm năng sang `posted`, dù giữa chừng có chuyện gì. Các bước chuyển hợp lệ nằm trong [`lead-state.ts`](https://github.com/nknguyengl/gomfeed/blob/main/apps/hub/src/modules/leads/domain/lead-state.ts).
+- **Kho bài chung của ngành chỉ giữ bài từ nguồn công khai của người vận hành.** Các bảng `pool_*` (trong `collect/schema.ts`) không giữ dữ liệu workspace nào.
+  - Lúc chạy, hub chỉ chạm tới chúng trong một pool frame (`withPool`, [`with-pool.ts`](https://github.com/nknguyengl/gomfeed/blob/main/apps/hub/src/platform/db/with-pool.ts), nơi không đặt workspace nào).
+  - Một workspace chỉ đọc chúng qua các hàm `lookup` lấy ngành từ cài đặt của chính workspace đó.
+  - Bài từ nguồn riêng của workspace, công khai hay qua tài khoản, không bao giờ vào kho chung. Nhãn của kho chỉ được ghi lên bài của workspace khi văn bản đã lưu trùng với văn bản của kho.
+- **Signal log không mang nội dung bài và không có dữ liệu cá nhân.** `signal_events` giữ số đếm, mã lỗi, kênh, id workspace và id ngành, và nội dung thông báo của người vận hành. Một lần đọc kho chung có thể mang nhãn nguồn do người vận hành đặt trong catalog.
+  - Chỉ ghi qua hàm `signals.emit` (`SECURITY DEFINER`, [`signal-functions.sql`](https://github.com/nknguyengl/gomfeed/blob/main/apps/hub/drizzle/custom/signal-functions.sql)) bên trong transaction của việc nó báo, nên việc bị rollback không để lại signal.
+  - Nó báo trên kênh Postgres riêng `hub_signals`, không bao giờ trên `hub_events` của workspace.
+  - `hub_app` chỉ được gọi hàm đó: không đọc, sửa hay xóa được `signal_events` hoặc `signal_alerts`. Phòng tín hiệu của back office đọc chúng qua `withSystem`.
+- **Secret được mã hóa khi lưu bằng một khóa mà cơ sở dữ liệu không giữ.** Khóa LLM và token bot được niêm phong bằng KEK, khóa này không nằm trong bản sao lưu nào ([Sao lưu](/docs/self-host/backups)). Các trang chỉ hiện bốn ký tự cuối.
+
+## Vòng đời một khách tiềm năng [#lead-lifecycle]
+
+Một bài trở thành khách tiềm năng rồi đi qua các bước sau, mỗi bước thuộc một module của hub trong [`apps/hub/src/modules/`](https://github.com/nknguyengl/gomfeed/tree/main/apps/hub/src/modules):
+
+1. **Thu thập** (`collect/`): hub lên lịch job `read.feed` cho các nguồn của workspace (các loại trong `CHANNELS`, `packages/contracts/src/api/sources.ts`), agent trả về bài. Bài được lọc trùng theo kênh và id. Catalog của ngành không được từng workspace đọc và không nằm trong nguồn của nó: hub đọc mỗi feed của catalog một lần vào kho chung, mọi workspace cùng ngành kéo bài mới đã gắn nhãn ([bên dưới](#decisions)).
+2. **Phân loại** (`classify/`): LLM của hub gắn chủ đề cho mỗi bài của mọi workspace đang thu thập. Khi workspace có ngành, nó còn đánh dấu bài có thể là khách của ngành đó (`classify/domain/topic-prompt.ts`).
+3. **Phát hiện và soạn** (`leads/`, `llm/`): cho mọi workspace có ngành (`lookup.lead_workspaces` trong `apps/hub/drizzle/custom/lookup-functions.sql`).
+   - Bài được đánh dấu cho ngành, hoặc chứa một từ khóa của workspace, được LLM sàng lọc và chấm điểm theo ngưỡng của workspace, rồi LLM soạn câu trả lời.
+   - Bài chứa một từ khóa loại trừ không bao giờ được gửi tới LLM (`notExcluded` trong `leads/app/lead-matching.ts`). Từ khóa loại trừ có ít nhất hai từ (`isExcludeKeyword` trong contracts), vì nó được so ở bất kỳ đâu trong bài, bỏ qua dấu, và một từ như "bán" cũng sẽ khớp "bạn".
+   - Prompt sàng lọc còn cho model xem 5 bài gần nhất của workspace mà thành viên đã bỏ qua với lý do "không phải khách".
+   - Lý do phát hiện và chấm điểm được viết bằng `lead_settings.language` của workspace (mặc định tiếng Việt), không theo ngôn ngữ từng người xem: model viết lý do một lần, mọi thành viên đọc cùng văn bản đó. Prompt nằm trong `leads/prompts/`.
+4. **Duyệt** (`approval/`): một thành viên nhận xử lý khách, sửa bản nháp rồi duyệt hoặc bỏ qua, trên web, Telegram hoặc Discord. Zalo chỉ báo tin: thành viên đã liên kết nhận nền tảng, điểm và một đường dẫn, rồi duyệt trên web. Trên web, thành viên cũng có thể tự đăng bình luận và đánh dấu đã đăng (xem bước Đăng). Mỗi lúc chỉ một thành viên giữ một khách.
+5. **Đăng** (`outreach/`): khách đã duyệt được xếp lịch trong giờ đăng của workspace và trong hạn mức của tài khoản (`outreach/domain/slot-rules.ts`). Agent chạy `write.comment`, rồi `verify.comment` kiểm tra bình luận có thật ở đó.
+   - **Đăng tay**: chỉ từ `drafted` hoặc `pending_approval`, và không bao giờ khi một `write.comment` của khách đó còn có thể đăng (`queued`, `leased`, `started` hoặc `unknown`). Thành viên chép bản nháp, đăng lên bài và đánh dấu `posted` (hành động `posted_manually` trong `approval/app/lead-approval.ts`, audit `lead.posted_manually`).
+   - Khách ghi lại ai đăng và lúc nào (`leads.manual_posted_by`, `manual_posted_at`). Bình luận vào `posted_comments` không có job, không có tài khoản và có cờ `manual`, nên các kiểm tra trùng của lần đăng sau bằng agent (cùng bài, cùng tác giả trong thời gian chờ, văn bản giống) vẫn thấy nó. Nó không xếp job, không giữ chỗ trong hạn mức, không có `verify.comment` và không theo dõi phản hồi.
+6. **Theo dõi** (`tracking/`): job `read.replies` kiểm tra phản hồi dưới bình luận theo lịch thưa dần (`HUB_REPLY_CHECK_OFFSETS`, luật dừng trong `tracking/domain/reply-schedule.ts`). Thành viên được báo khi có phản hồi mới.
+
+## Tính năng nằm ở đâu [#capabilities]
+
+| Tính năng | Web | Hub |
+|---|---|---|
+| Đăng ký, đăng nhập, workspace, thành viên và vai trò | `/sign-up`, `/login`, `/select-workspace`, `settings/members` | `identity/` (better-auth) |
+| Nhật ký các thao tác quan trọng | `audit` | `identity/` |
+| Đăng ký agent và quản lý tài khoản mạng xã hội | `agents`, `agents/enroll`, `accounts` | `agents/`, `accounts/` |
+| Nguồn và bài đã thu thập: nguồn riêng, tóm tắt theo loại những gì hệ thống đọc cho ngành, và bài của cả hai | `sources`, `items` | `collect/` |
+| Nguồn của từng ngành, do người vận hành giữ | không có (các lệnh `system industry-sources`) | `collect/`, `identity/` |
+| Ngành, từ khóa, ngưỡng và cài đặt soạn | `settings/topics` | `leads/` |
+| Nhà cung cấp LLM riêng của workspace, chỉ khi `HUB_WORKSPACE_LLM=on` | `settings/llm` | `llm/` |
+| Tổng quan: radar khách 24 giờ | `/w/[ws]` (Tổng quan) | `leads/` (theo khung phát hiện, `since` và `sort=recent`), `collect/` (`GET /items/activity`) |
+| Khách tiềm năng và bản nháp, cập nhật không cần tải lại | `leads`, `leads/$leadId` | `leads/`, `approval/adapters/web/` |
+| Bot Telegram, Discord, Zalo và liên kết chat của thành viên | `settings/integrations`, `profile/links` | `approval/adapters/telegram/`, `discord/`, `zalo/` |
+| Giờ đăng, hạn mức, tăng dần, tự đăng | `settings/outreach`, `outreach` | `outreach/` |
+| Bài chưa rõ kết quả | `outreach/unknown` | `outreach/` |
+| Phản hồi dưới bình luận đã đăng, số chưa xem | `replies` | `tracking/` |
+| Back office và phòng tín hiệu | `/admin`, `/admin/signals` | `identity/` (`/api/system/*`), `discovery/` |
+
+Lệnh của agent: `gomfeed --help` ([`apps/agent/src/main.ts`](https://github.com/nknguyengl/gomfeed/blob/main/apps/agent/src/main.ts)). Lệnh của người vận hành: CLI của hub ([`apps/hub/src/cli.ts`](https://github.com/nknguyengl/gomfeed/blob/main/apps/hub/src/cli.ts)).
+
+## Các quyết định nên biết [#decisions]
+
+- **Tự đăng bị khóa cho tới khi chủ sở hữu chấp nhận rủi ro** đăng tự động vi phạm điều khoản của mạng xã hội. Việc chấp nhận được ghi lại ai và lúc nào, có audit.
+- **Tài khoản mới đăng tăng dần.** Tài khoản mạng xã hội mới đăng ở mức giảm trong những ngày đầu (`rampedLimits` trong `outreach/domain/slot-rules.ts`), vì tài khoản mới đăng hết mức là kiểu bị khóa. Có thể tắt cho từng tài khoản, ví dụ tài khoản nhập vào đã có lịch sử.
+- **Mọi workspace chạy trên nhà cung cấp LLM của hub, không giới hạn.** Người vận hành đặt một nhà cung cấp (`HUB_LLM_*`), nên workspace không cần khóa riêng. Hub đếm số lần gọi trong tháng của mỗi workspace theo hai nhóm, `classify` và `lead` (`LLM_CALL_TASKS` trong contracts), chỉ để biết chi phí: back office hiện chúng ở trang workspace (`llm/app/llm-usage.ts`), không gì phải chờ chúng.
+- **Nhà cung cấp LLM riêng của workspace tắt mặc định.** Với `HUB_WORKSPACE_LLM=on`, workspace thêm được nhà cung cấp và chuyển tác vụ sang đó; hub không đếm các lần gọi này. Địa chỉ đó không được trỏ tới địa chỉ nội bộ trừ khi người vận hành ghi vào `HUB_LLM_ALLOWED_HOSTS`, để workspace không dùng hub chạm vào mạng nội bộ.
+- **Catalog ngành bắt đầu trống.** Thành viên có `lead:configure` nhờ LLM khớp workspace với một ngành trong catalog hoặc đề xuất ngành mới. Ngành đề xuất chỉ workspace đó thấy cho tới khi system admin duyệt cho mọi người ([Ngành và nguồn](/docs/self-host/industries-and-sources)).
+- **"Không phải khách" dạy lần sàng lọc sau; nó không chấm lại khách cũ.**
+  - Khi thành viên bỏ qua một khách với lý do này, hub giữ lựa chọn đó trên khách (`leads.skip_kind`). 5 bài gần nhất như vậy, kèm lý do, vào prompt phát hiện làm ví dụ (`detect@v5`, `recentNotLeads` trong `leads/app/lead-records.ts`, đọc dưới RLS của workspace).
+  - Trong cùng hộp thoại, thành viên có `lead:configure` thêm được từ khóa loại trừ lấy từ bài.
+  - Chấm lại khách đã tìm sẽ tốn lần gọi model cho bài thành viên đã xem. Ví dụ tốn khoảng 400 token đầu vào mỗi lần phát hiện khi đủ 5; workspace không phản hồi gì thì không tốn thêm. Từ khóa loại trừ không tốn gì, vì chúng giữ bài khỏi LLM.
+  - Ngành có từ khóa loại trừ mặc định (`industries.default_exclude_keywords`), được điền vào cài đặt và trình cài đặt khi workspace chọn ngành, như từ khóa mặc định.
+- **Nguồn của ngành là tài sản của hệ thống, không của workspace.** Người vận hành giữ nguồn công khai theo ngành (`industry_sources`, chỉ ghi với vai trò `hub_system`). Hệ thống đọc chúng; không workspace nào giữ chúng làm nguồn hay đọc cả danh sách. Thành viên chỉ thấy hệ thống đọc bao nhiêu nguồn mỗi loại (`lookup.pool_summary`) và không bật tắt, chạy, sửa hay xóa được. Mỗi nguồn trong danh sách riêng của workspace là nguồn nó tự thêm, hoặc nguồn mà gợi ý ngành nêu khi ngành chưa có catalog (`addSuggestedSources` trong `collect/app/system-sources.ts`); nguồn gợi ý không bao giờ thành mục catalog. Không giới hạn số nguồn riêng.
+- **Mỗi feed của catalog được đọc và gắn nhãn một lần, trong kho chung.** Hub đọc mỗi feed một lần mỗi vòng (`collect/app/pool-collector.ts`) và gắn nhãn mỗi bài trong 7 ngày gần nhất một lần cho mỗi ngành bằng model của hub (`classify/app/pool-classifier.ts`, ghi trong `pool_llm_calls`, không tính cho workspace nào). Chỉ làm cho ngành có workspace dùng hoặc được người vận hành ưu tiên (`lookup.pool_catalog`; ngành ưu tiên chưa ai dùng được tối đa 300 lần gọi mỗi ngày). Khi model đó lỗi, bài chờ quá 30 phút nhận nhãn không có kết luận, để việc giao bài vẫn chạy và bộ phân loại của workspace gắn nhãn nó.
+  - **Đăng ký và bài mồi**: khi workspace chọn hoặc đổi ngành, nó được đăng ký lại từ đầu vào kho chung của ngành (`pool_subscriptions`, một dòng mỗi workspace: con trỏ ở nhãn mới nhất của ngành, các opt-out bị bỏ). Nó nhận ngay 30 bài khớp mới nhất trong 7 ngày mà catalog phục vụ nó, đã gắn nhãn, không cần lần gọi phân loại (`collect/app/pool-seed.ts`). Bài workspace đã có giữ văn bản của nó; khi văn bản đó trùng của kho, nó nhận nhãn của kho.
+  - **Giao bài**: mỗi nhịp thu thập kéo, cho mỗi workspace, trang nhãn kế tiếp sau con trỏ mà một feed phục vụ nó đã đọc: nguồn catalog đang bật của ngành đã duyệt mà nó không opt-out (`lookup.pool_delivery`, `collect/app/pool-delivery.ts`). Việc này chạy trong transaction tenant của chính workspace; kéo, không đẩy, nên không lần ghi nào vượt qua workspace. Rev của nhãn được cấp dưới một khóa để con trỏ không vượt nhãn đang ghi. Mỗi bài ghi lại các feed đã phục vụ nó (`item_pool_feeds`). Đăng ký đã theo kịp được xem mỗi 10 phút; trong giờ đầu, khi workspace chưa có bài, mỗi phút. Giao bài không tạo lượt chạy. Vì con trỏ chỉ tiến, nguồn catalog bật lại hay opt-out được gỡ chỉ áp dụng cho bài mới.
+  - **Opt-out** (`pool_feed_optouts`) bỏ một workspace khỏi từng feed. Chúng chỉ đến từ các nguồn catalog mà thành viên đã tắt trước khi có đăng ký; chỉ người vận hành gỡ được.
+  - Không có model phân loại của hub, hoặc với `HUB_POOL=off`, không gì được gắn nhãn hay giao, workspace không nhận bài catalog nào; nguồn riêng vẫn chạy. `HUB_POOL=off` không còn là cách rollback.
+  - Kho chung không lấy bài từ workspace: văn bản đó có thể đến từ lần đọc bằng tài khoản. Người vận hành xem các feed bằng `system pool feeds`.
+- **Kho chung giữ một suất RSSHub riêng.** Mỗi tiến trình hub chạy tối đa `RSSHUB_CONCURRENCY` (2) lần đọc ẩn danh cùng lúc, và lần đọc của workspace (nguồn riêng, chạy ngay, thăm dò nhóm) giữ tối đa `WORKSPACE_SLOTS` (1) suất (`collect/app/rsshub-slots.ts`). Mỗi nhịp thu thập bắt đầu tối đa một lần đọc ẩn danh cho mỗi workspace, các workspace lần lượt được đi trước (`collect/app/collect-runner.ts`): workspace nhiều nguồn đọc mỗi nguồn thưa hơn, và không bao giờ chặn workspace khác.
+- **Hub tự tìm nhóm Facebook của một ngành.** Discovery (`discovery/`) tìm trên các công cụ tìm kiếm miễn phí và lấy id nhóm thấy trong feed của tài khoản (chỉ id, không gì khác của bài workspace). Nó đọc ẩn danh một mẫu của mỗi nhóm và thêm nhóm vào catalog của ngành khi ít nhất 15% bài là của người mua. Mọi lần ghi vào catalog đi qua hàm `lookup`, chỉ giới hạn ở dòng discovery tạo. Một tuần sau nó chỉ tắt nhóm đã chết; tỷ lệ người mua thấp không bao giờ tắt nhóm ([Ngành và nguồn](/docs/self-host/industries-and-sources)).
+- **Nguồn nhóm Facebook được đặt nhãn bằng tên nhóm.** Khóa của nhóm thường là số, nên nguồn nhóm chưa ai đặt nhãn lấy tên nhóm làm `label`: tên discovery đã đọc (`lookup.group_titles`), hoặc tên feed mang khi hub tự đọc nhóm (`collect/app/collect-runner.ts`). Nhãn do thành viên viết không bao giờ bị thay.
+- **Thứ đọc nguồn không được nêu tên với thành viên.** API nói nguồn được đọc thế nào, `public` hay `account`; web và lỗi thành viên thấy không bao giờ nêu tên phần mềm phía sau. Lỗi gốc của lần đọc hỏng vẫn nằm trong cơ sở dữ liệu cho người vận hành.
+- **Mỗi workspace dùng bot riêng.** Token và chat của workspace này không bao giờ lẫn với workspace khác.
+- **Workspace nằm trong đường dẫn** (`/api/w/:ws`, `/w/:ws` trên web app), để hai tab ở hai workspace không bao giờ làm nhầm chỗ.
+- **Danh sách chia trang khi được yêu cầu.** Bài, nhật ký, bài đăng và job của agent nhận `page`, `perPage` (mặc định 50, tối đa 100) và `sort=<trường>.<asc|desc>`, trả kèm tổng số; bộ lọc nhận giá trị cách nhau bằng dấu phẩy, truy vấn dừng sau 5 giây. Thành viên và lời mời luôn chia trang như vậy. Nguồn, tài khoản, agent, nhà cung cấp model và hạn mức làm như vậy khi có `page`, không có thì trả cả danh sách như cũ. Dạng dữ liệu nằm trong [`paging.ts`](https://github.com/nknguyengl/gomfeed/blob/main/packages/contracts/src/api/paging.ts).
+- **Agent hỏi hub để nhận việc.** Nó long-poll `/agent/v1` và khai báo các loại job nó chạy được, nên hub không cần với tới máy thành viên và agent cũ không bao giờ nhận job nó không biết.
+- **Bản phát hành được ký bởi dự án, không dựa vào đường truyền.** Agent và launcher đều kiểm tra một manifest ed25519 trên toàn bộ cây bản phát hành, với khóa được ghim lúc build. Bản build không có khóa ghim sẽ không chạy ([Phát hành](/docs/developers/releases#why-a-project-key)).
+
+## Trước lần dùng đầu [#before-first-use]
+
+Người vận hành phải cài những thứ sau; không cái nào có giá trị mặc định:
+
+- triển khai hub, HTTPS và sao lưu: [Chạy máy chủ riêng](/docs/self-host), [Sao lưu](/docs/self-host/backups);
+- nhà cung cấp LLM của hub, `HUB_LLM_*` ([AI](/docs/self-host/ai)); không có nó thì không tác vụ LLM nào chạy;
+- khóa ký bản phát hành và nơi phát hành: [Phát hành](/docs/developers/releases);
+- agent trên máy từng thành viên: [Cài ứng dụng trên máy tính](/docs/computer-agent);
+- cho mỗi workspace: tùy chọn token bot Telegram, Discord hoặc Zalo, và việc chấp nhận rủi ro tự đăng.

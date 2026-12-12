@@ -1,0 +1,122 @@
+---
+title: Cập nhật ứng dụng thành viên
+description: Ứng dụng trên máy của thành viên tự cập nhật từ đâu, máy chủ phát hành của dự án, và cách tự phục vụ bản phát hành.
+---
+
+Ứng dụng Gomfeed trên máy của thành viên tự cập nhật từ một địa chỉ phát hành cố định, ghi sẵn trong mỗi bản dựng. Phần lớn máy chủ tự chạy không cần làm gì: bản phát hành của dự án dùng `https://releases.gomfeed.com/`.
+
+## Cách ứng dụng tự cập nhật [#how-agents-update]
+
+- Địa chỉ phát hành được ghi vào bản dựng và không đổi được cho các máy đã cài. Bản dựng không có địa chỉ thì chỉ cập nhật bằng cách cài lại. Cách dựng với địa chỉ của bạn: [Phát hành](/docs/developers/releases).
+- Địa chỉ phải là máy chủ tĩnh qua https. GitHub Releases không dùng được, vì ứng dụng từ chối chuyển hướng.
+- Máy chủ phát hành không cần tin cậy. Ứng dụng chỉ cài khi `index.json.sig` khớp khóa ghi trong bản dựng và file khớp mã băm trong chỉ mục đã ký. Ai giữ máy chủ chỉ có thể giữ lại hoặc lùi bản cập nhật, không thể bắt ứng dụng chạy thứ chưa ký.
+- Ứng dụng chỉ nhận bản mới khi hub đặt `HUB_MIN_AGENT_VERSION` ([Đưa ứng dụng của thành viên lên bản mới](/docs/self-host/upgrades#roll-out-agents)).
+
+## Cấu trúc thư mục [#layout]
+
+```text
+index.json                                    bản mới nhất, cache 60 giây
+index.json.sig                                chữ ký ed25519, cache 60 giây
+<version>/agent-<version>-<platform>.tar.gz   một file mỗi nền tảng, không bao giờ đổi, cache một năm
+```
+
+Lưu ý:
+
+- Không bao giờ xóa gì, để máy bỏ qua vài bản vẫn tìm thấy bản chỉ mục nêu.
+- Máy chủ không được liệt kê nội dung: gốc và file thiếu trả 404.
+- Dùng tên miền bạn giữ lâu dài. Không dùng địa chỉ tạm như tunnel hay tên miền xem trước.
+
+## Máy chủ phát hành của dự án [#project-release-host]
+
+`https://releases.gomfeed.com/` được điền tự động mỗi lần một GitHub Release được phát hành. Nó kiểm mọi file theo `SHA256SUMS.txt` và chỉ mục theo `index.json.sig` trước khi tải lên, và không bao giờ xóa.
+
+| Đường dẫn | Nội dung |
+|---|---|
+| `download/<tag>/<file>` | Mọi file của bản phát hành `<tag>` |
+| `latest/download/<file>` | File của bản ổn định mới nhất |
+| `index.json`, `index.json.sig`, `<version>/` | File tự cập nhật của ứng dụng |
+| `server-releases.json` | Danh sách bản máy chủ, ứng dụng trên máy tính đọc để kiểm cập nhật |
+
+Script cài và nút tải trên web dùng máy chủ này. `GOMFEED_DOWNLOAD_URL` thay bằng máy chủ khác có cùng cấu trúc.
+
+## Lấy bộ file phát hành [#release-source]
+
+Các phần dưới chỉ dành cho máy chủ phát hành của riêng bạn. Mỗi lần workflow phát hành chạy xong có artifact `release-source`, đúng cấu trúc trên:
+
+```sh
+gh run download <run id> --name release-source --dir ~/agent-release-<version>
+```
+
+Hoặc dựng lại từ GitHub Release đã phát hành:
+
+```sh
+gh release download v<version> --pattern 'index.json*' --pattern 'agent-*' --dir <dir>
+mkdir <dir>/<version> && mv <dir>/agent-* <dir>/<version>/
+```
+
+## Cách 1: một bucket [#bucket]
+
+[`publish-release.sh`](https://github.com/nknguyengl/gomfeed/blob/main/packaging/agent/publish-release.sh) tải một bản phát hành lên bucket S3, hoặc remote rclone bất kỳ, được phục vụ công khai ở địa chỉ phát hành. Đừng dùng chung bucket sao lưu: bucket này công khai.
+
+Máy phát hành, làm một lần:
+
+1. Cài `rclone` và Node, giữ một bản sao repo.
+2. Tạo khóa truy cập chỉ đọc và ghi đối tượng trên bucket này.
+3. Đặt cấu hình bằng biến môi trường, hoặc trong file truyền qua `--env-file`, quyền 600, ngoài repo:
+
+   ```sh
+   RELEASE_DEST=releases:<bucket>
+   RELEASE_BASE_URL=https://releases.example.com/
+   RCLONE_CONFIG_RELEASES_TYPE=s3
+   RCLONE_CONFIG_RELEASES_PROVIDER=<provider>
+   RCLONE_CONFIG_RELEASES_ACCESS_KEY_ID=<access key id>
+   RCLONE_CONFIG_RELEASES_SECRET_ACCESS_KEY=<secret access key>
+   RCLONE_CONFIG_RELEASES_ENDPOINT=https://<s3 endpoint>
+   RCLONE_CONFIG_RELEASES_NO_CHECK_BUCKET=true
+   ```
+
+## Phát hành một bản [#publish-a-release]
+
+1. Chạy thử. Script kiểm chữ ký và in ba lần tải lên mà không chạy:
+
+   ```sh
+   packaging/agent/publish-release.sh --dry-run ~/agent-release-<version>
+   ```
+
+2. Phát hành:
+
+   ```sh
+   packaging/agent/publish-release.sh ~/agent-release-<version>
+   ```
+
+   Script kiểm lại, tải `<version>/` lên, rồi `index.json.sig`, rồi `index.json`, rồi đọc lại qua `RELEASE_BASE_URL`. Chạy lại an toàn.
+3. Kiểm tra máy chủ:
+
+   ```sh
+   curl -sI https://releases.example.com/              # 404: không liệt kê
+   curl -sI https://releases.example.com/index.json    # 200 sau lần phát hành đầu
+   ```
+
+Lưu ý:
+
+- Quay lại nghĩa là phát hành một bản cao hơn. Đừng tải lên `index.json` cũ: ứng dụng không bao giờ cài bản cũ hơn bản đang chạy.
+- `--archives-only` chỉ thêm thư mục `<version>/` của một bản cũ, giữ nguyên chỉ mục.
+- `--keys FILE` thử với khóa công khai khác, chỉ dùng cùng `--dry-run`.
+
+## Cách 2: hub tự phục vụ [#hub-serves-releases]
+
+Caddy trong [`compose.proxy.yaml`](https://github.com/nknguyengl/gomfeed/blob/main/compose.proxy.yaml) phục vụ một thư mục trên máy chủ ở `https://gomfeed.example.com/agent-releases/`. Chỉ bản dựng có địa chỉ này mới dùng nó, nên hãy chọn trước khi dựng.
+
+| Biến | Dùng để | Mặc định |
+|---|---|---|
+| `HUB_AGENT_RELEASES_DIR` | Thư mục trên máy chủ, gắn chỉ đọc | `./agent-releases` |
+
+1. Kiểm bộ file phát hành:
+
+   ```sh
+   node apps/agent/scripts/release-manifest.ts verify --release ~/agent-release-<version>
+   ```
+
+2. Chép vào thư mục: thư mục `<version>/` trước, chỉ mục sau cùng.
+
+Lưu ý: thư mục chưa có thì Docker tạo thư mục trống, và mọi yêu cầu trả 404. Caddy không liệt kê và ẩn file bắt đầu bằng dấu chấm.

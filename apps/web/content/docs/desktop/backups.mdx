@@ -1,0 +1,105 @@
+---
+title: Sao lưu và khôi phục
+description: Dành cho người chạy Gomfeed trên máy tính, để giữ bản sao dữ liệu, khôi phục khi cần và xóa hẳn dữ liệu.
+---
+
+Mục **Sao lưu** giữ bản sao dữ liệu Gomfeed: bài đã gom, Khách tiềm năng, bản nháp và lịch sử thao tác. Đầu mục hiện **Lần gần nhất**, **Lần kế tiếp** và số bản **Đang giữ**.
+
+## Các loại bản sao lưu [#backup-kinds]
+
+| Loại | Khi nào có | Bị xóa tự động? |
+|---|---|---|
+| **Tự động** | Theo lịch ở **Sao lưu tự động** | Có, khi vượt số bản **Giữ lại** |
+| **Trước cập nhật** | Ứng dụng tự làm trước mỗi lần cập nhật hoặc khôi phục | Không |
+| **Thủ công** | Khi bạn bấm **Sao lưu ngay** | Không |
+
+Mọi bản nằm trong thư mục `backups/` của [thư mục dữ liệu](/docs/desktop#where-data-lives). Mỗi dòng có **Khôi phục**, **Xuất…**, **Hiện trong Finder** (Mac) hoặc **Hiện trong Explorer** (Windows), và **Xóa bản sao lưu**.
+
+## Sao lưu tự động [#automatic-backups]
+
+Thẻ **Sao lưu tự động** bật sẵn với các cài đặt sau:
+
+| Cài đặt | Việc nó làm | Mặc định |
+|---|---|---|
+| **Tần suất** | **Hằng ngày**, hoặc **Hằng tuần** vào một **Thứ** bạn chọn | **Hằng ngày** |
+| **Giờ sao lưu** | Giờ theo đồng hồ của máy | 02:00 |
+| **Giữ lại** | Số bản tự động được giữ, từ 1 tới 60 | 14 bản gần nhất |
+
+Đổi xong, bấm **Lưu** ở thanh dưới cùng cửa sổ.
+
+- Sao lưu chỉ chạy khi Gomfeed đang chạy. Lần bị lỡ vì máy tắt sẽ được làm ngay khi có thể.
+- Lần sao lưu lỗi được thử lại sau 1 giờ.
+- Khi ổ đĩa sắp đầy, ứng dụng ngừng sao lưu và báo **Ổ đĩa sắp đầy: sao lưu và cập nhật đang tạm dừng.** Gomfeed cần ít nhất 2 GB trống, cộng gấp đôi cỡ bản sao lưu gần nhất.
+
+## Sao lưu ngay [#back-up-now]
+
+1. Bấm **Sao lưu ngay**.
+2. Nếu đã chọn thư mục **Chép thêm vào**, bạn có thể đánh dấu **Cài đặt và khóa bảo mật** và đặt **Mật khẩu (không bắt buộc)**. Hai lựa chọn này chỉ áp dụng cho bản chép vào thư mục đó.
+3. Bấm **Sao lưu**.
+
+**Kiểm tra:** ứng dụng báo **Đã sao lưu.** và danh sách có thêm một dòng **Thủ công**.
+
+## Chép thêm sang chỗ khác [#copy-folder]
+
+Bản sao lưu nằm cùng ổ đĩa với dữ liệu. Nếu ổ đĩa hỏng, mất cả hai. Hãy chép thêm sang chỗ khác:
+
+1. Ở **Chép thêm vào**, bấm **Chọn…** và chọn một ổ ngoài hoặc thư mục đồng bộ đám mây.
+2. Ở **Nội dung bản chép**, **Kho dữ liệu** luôn có. Đánh dấu **Cài đặt và khóa bảo mật** nếu muốn khôi phục được sang máy khác mà không phải nhập lại khóa.
+3. Nếu vừa đổi **Nội dung bản chép**, bấm **Lưu** ở thanh dưới cùng.
+
+Từ đó, mỗi bản sao lưu được chép thêm vào thư mục này thành một file `.gfbackup`. Bấm **Bỏ chọn** để ngừng chép.
+
+<Callout title="Bản chép tự động không có mật khẩu">
+Nếu đánh dấu **Cài đặt và khóa bảo mật**, ai mở được thư mục chép thêm cũng đọc được khóa. Chỉ chọn thư mục mà mình bạn mở được.
+</Callout>
+
+## File .gfbackup [#gfbackup-files]
+
+File `.gfbackup` chứa dữ liệu và ghi chú bản đó tạo lúc nào, từ phiên bản Gomfeed nào.
+
+- **Có kèm cài đặt và khóa bảo mật:** file còn chứa khóa dịch vụ và các khóa giúp đọc dữ liệu đã mã hóa. Ai có file này là mở được mọi bí mật của Gomfeed. Hãy giữ nó như giữ mật khẩu.
+- **Mật khẩu:** mã hóa cả file. Gomfeed không lưu mật khẩu này. Quên mật khẩu thì không mở được file, và không có cách lấy lại.
+- **Xuất một bản:** bấm **Xuất…** ở một dòng, chọn nội dung và mật khẩu, rồi bấm **Chọn thư mục và xuất**.
+
+Mật khẩu chỉ đặt được khi bạn tự tạo file, bằng **Sao lưu ngay** hoặc **Xuất…**. Bản chép tự động không bao giờ có mật khẩu.
+
+## Khôi phục [#restore]
+
+1. Bấm **Khôi phục** ở một dòng. Hoặc bấm **Khôi phục từ file…** để chọn một file `.gfbackup` hay `.dump` từ nơi khác.
+2. Đọc hộp xác nhận. Nếu file có mật khẩu, nhập vào ô **Mật khẩu của file**.
+3. Xác nhận. Gomfeed tạm dừng trong lúc khôi phục.
+
+Trước khi thay dữ liệu, ứng dụng sao lưu dữ liệu hiện tại. Bản đó hiện trong danh sách, nên bạn khôi phục nó được nếu muốn quay lại.
+
+**Kiểm tra:** ứng dụng báo **Đã khôi phục dữ liệu.**
+
+**Khi có trục trặc:**
+
+- **"Mật khẩu chưa đúng."** Nhập lại mật khẩu đã đặt khi tạo file.
+- **"Bản sao lưu này tạo từ Gomfeed bản mới hơn."** [Cập nhật Gomfeed](/docs/desktop/updates#update-gomfeed) trước, rồi khôi phục.
+- **Khôi phục lỗi giữa chừng.** Ứng dụng đưa dữ liệu trước đó về.
+
+## Khóa sau khi khôi phục [#keys-after-restore]
+
+Các khóa đã lưu (khóa dịch vụ, mã của bot Zalo hay Discord) được mã hóa bằng một khóa bảo mật trên máy này. Bản sao lưu thường không chứa khóa đó, nên ai lấy được bản sao lưu cũng không đọc được chúng.
+
+- **Khôi phục trên chính máy này:** các khóa đọc được như trước.
+- **Sau khi xóa dữ liệu, hoặc trên máy khác:** mọi thứ về lại, trừ các khóa. Bạn nhập lại chúng, hoặc dùng file `.gfbackup` có kèm cài đặt và khóa bảo mật.
+- **File có kèm khóa** sẽ thay khóa của máy này. Khóa cũ của máy được giữ cùng bản sao lưu làm ngay trước đó. Khôi phục bản đó là khóa cũ về lại.
+
+Nếu ứng dụng báo **"Đã khôi phục, nhưng khóa bảo mật của máy này không đọc được các khóa đã lưu trong dữ liệu"**, hãy nhập lại các khóa ở [Khóa dịch vụ](/docs/desktop/service-keys) và trong cài đặt không gian làm việc. Hoặc khôi phục bản làm ngay trước đó để quay về như cũ.
+
+## Xóa toàn bộ dữ liệu [#delete-everything]
+
+1. Cuối mục **Sao lưu**, ở **Vùng nguy hiểm**, bấm **Xóa dữ liệu…**.
+2. Gõ `gomfeed` để xác nhận, rồi bấm **Xóa vĩnh viễn**.
+
+Ứng dụng dừng Gomfeed và xóa thư mục dữ liệu: dữ liệu, các bản sao lưu trong đó, nhật ký và khóa bảo mật. Nếu bạn đã [chia sẻ qua internet](/docs/desktop/other-devices#share-with-tailscale), chia sẻ tắt và máy này quên đăng nhập Tailscale. Sau đó ứng dụng hỏi lại **Bạn dùng máy tính này thế nào?**
+
+Các bản trong thư mục chép thêm vẫn được giữ, nhưng không chứa khóa (trừ khi bạn đã đánh dấu **Cài đặt và khóa bảo mật**). Nếu việc xóa bị ngắt giữa chừng, lần mở sau ứng dụng xóa nốt.
+
+## Gỡ ứng dụng vẫn giữ dữ liệu [#uninstall]
+
+Gỡ ứng dụng không xóa thư mục dữ liệu: kéo ứng dụng vào Thùng rác trên Mac, hoặc gỡ trong phần Ứng dụng của Windows. Cài lại ứng dụng là thấy lại Gomfeed với các tài khoản cũ.
+
+Trên Windows, ô xóa dữ liệu ứng dụng trong trình gỡ cài đặt chỉ xóa cài đặt riêng của ứng dụng, không xóa thư mục dữ liệu. Muốn xóa hẳn, dùng **Xóa dữ liệu…** trước khi gỡ.

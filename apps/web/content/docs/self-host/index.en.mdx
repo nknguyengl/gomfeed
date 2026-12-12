@@ -1,0 +1,66 @@
+---
+title: Run your own server
+description: Run your own Gomfeed server with Docker Compose, on a Linux server with HTTPS.
+---
+
+This section is for people who run their own Gomfeed server with Docker Compose. You install it, turn on HTTPS, configure it, back it up and upgrade it.
+
+## Who this is for [#who-this-is-for]
+
+- People comfortable with the command line, Docker and a Linux server.
+- Teams that want every member on one address, for example `https://gomfeed.example.com`.
+
+There is no shared hosted service. You run the server, with your own AI provider and your own accounts.
+
+## Desktop app or Docker [#desktop-or-docker]
+
+| How it runs | Good for |
+|---|---|
+| [The Gomfeed app](/docs/desktop) | One person or a small team, on one Mac or Windows computer. No command line. |
+| Docker Compose (this section) | A Linux server that is always on, with a domain and HTTPS. |
+
+Already on Docker and moving to the app: see [Move from Docker to the app](/docs/desktop/move-from-docker).
+
+## What you need [#what-you-need]
+
+- A Linux machine with Docker Engine and the compose plugin. With every part on, the server uses about 1.4 GB of memory.
+- A domain that points to the server, or a Cloudflare Tunnel.
+- An AI provider: an OpenAI-compatible address, Anthropic, or Ollama.
+- A copy of the source: `git clone https://github.com/nknguyengl/gomfeed.git`.
+
+Members still install [the Gomfeed app on their own computer](/docs/computer-agent) to read private groups and TikTok, and to post comments.
+
+## Responsibility for compliance [#compliance]
+
+Gomfeed collects posts, names and comments written by real people. **Whoever runs the server is solely responsible for how it is used**, in particular for:
+
+- Complying with the personal-data law where you operate and where the people who wrote the posts live. For example Vietnam's Law on Personal Data Protection (No. 91/2025/QH15) and the EU's GDPR.
+- Complying with the terms of every platform you read from or post to, and with the rules of every group.
+- Publishing your own privacy policy and terms of use to your members and to anyone whose data you process.
+
+The software ships with no privacy policy and no terms of use. Nothing here is legal advice. See sections 7 and 8 of the [license](https://github.com/nknguyengl/gomfeed/blob/main/LICENSE).
+
+## How it fits together [#how-it-fits-together]
+
+- **hub**: the server, on Postgres. It keeps the data, runs the reading schedules and calls the AI.
+- **web**: the web app, with the workspace pages, the guides at `/docs` and the back office at `/admin`.
+- **caddy**: sits in front of hub and web and serves HTTPS on one address.
+- **backup**: backs up the database every day.
+- **The app on members' computers**: opens its own connection to the server, so it works behind NAT.
+
+How it works inside: see [Architecture](/docs/developers/architecture).
+
+## Pages in this section [#pages]
+
+1. [Quick start](/docs/self-host/quick-start)
+2. [HTTPS](/docs/self-host/https)
+3. [Running on a server](/docs/self-host/server)
+4. [General settings](/docs/self-host/settings)
+5. [Sending mail](/docs/self-host/mail)
+6. [Sign in with Google and Facebook](/docs/self-host/social-sign-in)
+7. [AI](/docs/self-host/ai)
+8. [Industries and shared sources](/docs/self-host/industries-and-sources)
+9. [Back office](/docs/self-host/admin)
+10. [Backups and restore](/docs/self-host/backups)
+11. [Upgrades](/docs/self-host/upgrades)
+12. [Member app updates](/docs/self-host/agent-updates)

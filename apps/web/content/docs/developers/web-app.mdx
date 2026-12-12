@@ -1,0 +1,317 @@
+---
+title: Web app
+description: Cách chạy, các route, khung ứng dụng, token, ngôn ngữ và lớp dữ liệu của web app Gomfeed (apps/web).
+---
+
+Trang này dành cho lập trình viên sửa web app trong [`apps/web/`](https://github.com/nknguyengl/gomfeed/tree/main/apps/web). Web app chạy Next.js 16 (App Router) trên shadcn base-nova và ReUI, theo design system (DS) của Gomfeed. Nó gọi hub và thay cho SPA Vite trước đây, đã bị gỡ. Trên máy chủ, nó chạy như một image Docker sau Caddy, cạnh hub ([bên dưới](#docker-behind-caddy), [Chạy trên máy chủ](/docs/self-host/server)).
+
+## Chạy [#run-it]
+
+| Lệnh | Việc nó làm |
+|---|---|
+| `pnpm --filter web dev` | Máy chủ dev ở `http://127.0.0.1:3200`. |
+| `pnpm --filter web test` | Test component và unit (vitest, jsdom). |
+| `pnpm --filter web typecheck` | `next typegen`, rồi `tsc --noEmit`. |
+| `pnpm --filter web lint` | ESLint. |
+| `pnpm --filter web build` | Bản build production; `pnpm --filter web start` phục vụ nó ở cổng 3200. |
+| `pnpm --filter web dev:hub` | Một hub dùng tạm ở `http://127.0.0.1:3100` cho web app ([bên dưới](#local-hub)). |
+
+Theme và ngôn ngữ nằm trong menu tài khoản ở chân sidebar.
+
+### Với một hub chạy trên máy [#local-hub]
+
+Chạy hai lệnh ở hai terminal, rồi mở `http://127.0.0.1:3200` và đăng ký:
+
+```sh
+pnpm --filter web dev:hub
+pnpm --filter web dev
+```
+
+`dev:hub` chạy [`apps/hub/scripts/e2e-hub.ts`](https://github.com/nknguyengl/gomfeed/blob/main/apps/hub/scripts/e2e-hub.ts) và cần Docker. Nó dựng:
+
+- Postgres 18 trong một container Docker;
+- hub ở cổng 3100, chỉ nhận `http://127.0.0.1:3200` và `http://localhost:3200` làm origin (hub từ chối lần ghi từ origin khác với `FORBIDDEN`);
+- Telegram, Discord và Zalo giả.
+
+Lưu ý:
+
+- **LLM.** Bài được gắn nhãn và khách được chấm điểm bằng Ollama thật: `OLLAMA_URL` (mặc định `http://127.0.0.1:11434`) và `E2E_CLASSIFY_MODEL` (mặc định `qwen2.5:7b`, phải pull trước).
+- **Dữ liệu.** Ctrl+C trên `dev:hub` dừng hub và xóa container, cùng mọi tài khoản và workspace trong đó. Muốn khởi động lại hub mà giữ dữ liệu, gửi `kill -USR2 <pid của tiến trình node e2e-hub>`.
+- **Hub khác.** Web app gọi hub ở `HUB_URL` (chỉ origin; mặc định `http://127.0.0.1:3100`, `src/data/hub/hub-url.ts`). `next.config.ts` ghi nó vào rewrite của bản build, nên sau khi đổi phải chạy lại `dev` hoặc build lại.
+
+### Trong Docker, sau Caddy [#docker-behind-caddy]
+
+[`apps/web/Dockerfile`](https://github.com/nknguyengl/gomfeed/blob/main/apps/web/Dockerfile) build web app với `output: 'standalone'` ([`next.config.ts`](https://github.com/nknguyengl/gomfeed/blob/main/apps/web/next.config.ts)) thành một image nhỏ, chạy `node apps/web/server.js` bằng user không phải root ở cổng 3200. Build từ thư mục gốc của kho; `compose.proxy.yaml` làm vậy với service `web`, và Caddy gửi cho nó mọi đường dẫn hub không phục vụ ([HTTPS](/docs/self-host/https)).
+
+| Biến | Ý nghĩa |
+|---|---|
+| `HUB_URL` | Mặc định `http://hub:3000`, hub trên mạng compose. Vừa là build argument (cho rewrite `/api`), vừa là biến môi trường lúc chạy mà server rendering đọc ở mỗi request. Thiếu nó lúc chạy, mọi trang render ở server đều lỗi dù rewrite vẫn chạy. |
+| `NEXT_PUBLIC_SENTRY_DSN` | Build argument ([Báo lỗi](#error-reporting)). |
+
+Health check tải một asset đã build, `/icon.svg`, để hub khởi động lại không làm web bị đánh dấu không khỏe.
+
+### Chung một domain với hub, không dùng Docker [#one-domain-without-docker]
+
+Image của hub chỉ phục vụ API. Muốn đặt cả hai sau một origin công khai mà không dùng proxy đi kèm:
+
+- gửi `/api/*`, `/agent/*` và `/healthz` tới hub;
+- gửi mọi đường dẫn khác tới web app (`next start`, build với `HUB_URL` là địa chỉ nội bộ của hub);
+- giữ `BETTER_AUTH_URL` là origin công khai, và ghi nó vào `HUB_TRUSTED_ORIGINS` cùng mọi origin nội bộ mà bạn cũng mở web app.
+
+`compose.tunnel.yaml` đi kèm gửi cả hostname tới Caddy. Một tunnel không có Caddy tách nó bằng hai luật ingress cho cùng hostname: luật đầu có `path: ^/(api|agent)(/|$)|^/healthz$` tới hub, luật sau không có path tới web app.
+
+## Các route [#routes]
+
+Mọi trang dưới `/w/[ws]` kiểm tra phiên và quyền ở server (`src/data/session.ts`). `src/proxy.ts` đưa đường dẫn của mỗi trang vào một header của request, để các kiểm tra này đưa người dùng về đúng trang sau khi đăng nhập.
+
+- Không có phiên: tới `/login?next=<trang này>`.
+- Workspace người dùng không thuộc: tới `/select-workspace`.
+- Không có quyền: tới trang bị cấm (`forbidden()`).
+- Workspace id không phải uuid trả 404; id viết hoa được chuyển về chữ thường.
+
+| Đường dẫn | Quyền | Màn hình |
+|---|---|---|
+| `/` | không | Chuyển tới `/app` (`next.config.ts`). Trang giới thiệu và trang tải về nằm trên gomfeed.com, một site tĩnh riêng ([gomfeed.com](/docs/developers/site)). |
+| `/app` | phiên | Workspace mặc định của người dùng, hoặc `/select-workspace`; lối vào sau khi đăng nhập. |
+| `/login`, `/sign-up`, `/invite/[id]`, `/select-workspace` | không / phiên | Đăng nhập, đăng ký, nhận lời mời, chọn hoặc tạo workspace. |
+| `/new-workspace`, `/w/[ws]/onboarding` | phiên / `lead:configure` (`/onboarding/run`: `source:manage`) | Trình cài đặt ([bên dưới](#setup-wizard)). |
+| `/cli/authorize` | phiên | Nơi `gomfeed login` mở trình duyệt: thành viên chọn workspace mà agent CLI đăng nhập vào (`features/agents/cli-authorize.tsx`). Request sai dạng hiện lỗi và không có gì để duyệt. |
+| `/install.sh`, `/install.ps1`, `/download/mac`, `/download/windows`, `/download/checksums` | không | Script cài agent (chép từ `packaging/install/` vào `public/` lúc build), và các chuyển hướng tới file đó của bản phát hành mới nhất (`app/download/[os]/route.ts`), lấy từ `GOMFEED_DOWNLOAD_URL`, nếu không thì từ nơi phát hành `https://releases.gomfeed.com`, bản sao GitHub Releases của kho này ([Phát hành](/docs/developers/releases#release-url)). |
+| `/forgot-password`, `/reset-password` | không | Xin link đặt lại mật khẩu và đặt mật khẩu mới từ link đó. Chỉ khi `/api/public-config` trả `mail: true`; nếu không, chúng chuyển tới `/login` và trang đăng nhập không hiện link tới chúng. Đăng ký luôn đăng nhập tài khoản mới ngay và đi tiếp tới `next`, dù có mail hay không. |
+| `/docs`, `/docs/...`, `/docs-search` | không | Hướng dẫn ([bên dưới](#docs-route)). |
+| `/robots.txt`, `/sitemap.xml` | không | Dựng từ origin của request (`app/robots.ts`, `app/sitemap.ts`). Crawler chỉ được đọc `/docs`, sitemap liệt kê mọi trang hướng dẫn; mọi trang dưới `(app)/` có `noindex`. |
+| `/w/[ws]` | `workspace:read` | Tổng quan: radar khách 24 giờ, rồi việc cần chú ý, các lượt chạy gần nhất và các kênh. |
+| `/w/[ws]/sources`, `/items` | `workspace:read` | Nguồn: các nguồn riêng của workspace, dưới một thẻ cho biết hệ thống đọc gì cho ngành (`system-summary-card.tsx`, từ `GET /api/w/:ws/sources/system-summary`): mỗi loại một dòng với số lượng, không bao giờ có tên nguồn, và lúc bài gần nhất đến. Không giới hạn nguồn riêng. Bài viết. |
+| `/w/[ws]/leads`, `/outreach`, `/outreach/unknown`, `/replies` | `lead:read` | Khách tiềm năng, Tiếp cận, bài chưa rõ kết quả, Phản hồi. Hộp thoại Bỏ qua có lựa chọn "không phải khách" (`features/leads/lead-decision.tsx`), gửi đi là `kind: 'not_a_lead'`; thành viên có `lead:configure` thêm được từ khóa loại trừ chọn từ bài được trích ở đó. Nếu lưu chúng lỗi, khách vẫn bị bỏ qua và một toast dẫn tới cài đặt. |
+| `/w/[ws]/leads/[leadId]` | `lead:read` | Chuyển tới `/leads?lead=<leadId>`; 404 với khách không tồn tại. |
+| `/w/[ws]/agents`, `/accounts` | `workspace:read` | Agent, Tài khoản. |
+| `/w/[ws]/agents/enroll` | `agent:manage` | Đăng ký một agent. |
+| `/w/[ws]/settings` | không | Chuyển tới `/settings/workspace`. |
+| `/w/[ws]/settings/workspace`, `/members` | `workspace:read` | Cài đặt workspace, thành viên và lời mời. |
+| `/w/[ws]/settings/topics`, `/outreach` | `lead:read` | Cài đặt khách với bộ chọn ngành (`features/settings/industry-picker.tsx`), từ khóa, từ khóa loại trừ và, với mỗi từ khóa loại trừ đã lưu, số bài gần đây nó đã chặn (`GET /api/w/:ws/topics/exclusions`). Cả cài đặt tiếp cận. |
+| `/w/[ws]/settings/llm` | `llm:manage` | Nhà cung cấp LLM riêng của workspace và cách chia tác vụ; 404 và ẩn khỏi menu, trừ khi hub chạy với `HUB_WORKSPACE_LLM=on`. |
+| `/w/[ws]/settings/integrations` | `secret:manage` | Bot Telegram, Discord và Zalo. |
+| `/w/[ws]/profile/links` | `workspace:read` | Liên kết Telegram, Discord và Zalo của chính thành viên. |
+| `/w/[ws]/audit` | `audit:read` | Nhật ký. |
+| `/kit` | không | Tham chiếu DS: component, token và các điểm khác DS. |
+| `/admin`, `/admin/signals`, `/workspaces`, `/users`, `/industries`, `/pool`, `/discovery`, `/audit` | system admin | Back office ([bên dưới](#admin-routes)). |
+
+Trong một trang, các hành động theo quyền mà `/api/me` liệt kê cho workspace (`src/lib/permissions.ts`). Client không có bảng vai trò, và hub kiểm tra mọi lần gọi.
+
+### Trình cài đặt [#setup-wizard]
+
+Mã nằm trong `features/onboarding/`.
+
+- Trên `/new-workspace`, workspace chưa tồn tại: tên và múi giờ đi trước, bản nháp nằm trong sessionStorage dưới khóa `new`, gợi ý gửi tới `/api/me/industries/suggest/stream`.
+- Lưu sẽ tạo workspace (`workspaceAuth.create`), rồi ghi ngành và cài đặt (`save-onboarding.ts`). Lần lưu lỗi giữ id của workspace đã tạo trong bản nháp, nên thử lại không tạo thêm workspace.
+- `/w/[ws]/onboarding` chạy cùng các bước trên một workspace có sẵn.
+- Bước từ khóa hiện, theo loại, những gì hệ thống đọc cho một ngành đã khớp có catalog (`catalogKinds`), nếu không thì các nguồn mà gợi ý nêu.
+- Trình cài đặt không bật nguồn nào: có catalog thì hub không thêm gì vào nguồn của workspace; không có thì nó thêm các nguồn gợi ý làm nguồn riêng.
+- Màn hình chạy lần đầu (`/w/[ws]/onboarding/run`, `run-screen.tsx`) đọc các nguồn đã thêm và chờ tối đa `RUN_TIMEOUT_MS` cho những bài đầu tiên hệ thống giao (`GET /sources/system-summary`, `lastDeliveredAt`). Quá thời gian đó, nó báo những bài đầu sẽ đến ở Tổng quan.
+
+### Hướng dẫn [#docs-route]
+
+- Các trang hướng dẫn công khai được build bằng fumadocs từ `content/docs/` (route group `(docs)/`, nguồn trong `lib/docs-source.ts`, theme trong `features/docs/`). Cùng nội dung đó được gomfeed.com phục vụ ([gomfeed.com](/docs/developers/site)).
+- Mỗi trang là `name.mdx` (tiếng Việt) với `name.en.mdx` bên cạnh. Ngôn ngữ theo `gf_locale` như phần còn lại của web app, không có locale trong URL; trang không có bản tiếng Anh thì dùng bản tiếng Việt.
+- `/docs-search` trả lời ô tìm kiếm từ cùng các trang, lọc theo ngôn ngữ.
+- `features/docs/docs-content.test.ts` kiểm tra mọi trang. Luật đầy đủ: [Viết hướng dẫn](/docs/developers/writing-guides#checks).
+- Khung đăng nhập và menu tài khoản có link tới `/docs`.
+
+### Back office [#admin-routes]
+
+Mã nằm trong `features/admin/`, các lần gọi hub trong `data/hub/system/`. Hướng dẫn cho người vận hành: [Back office](/docs/self-host/admin).
+
+- Layout gọi `requireSystemAdmin()`: không có phiên thì tới `/login`, người dùng mà `/api/me` không đánh dấu `systemAdmin` nhận 404. Mọi lần ghi hỏi lý do.
+- `/admin` chuyển tới `/admin/signals`, phòng tín hiệu (`features/admin/signals/`): một ảnh chụp được đọc một lần, rồi mỗi tín hiệu từ luồng SSE của hub được thêm bằng một reducer thuần (`signal-state.ts`). Nó đọc lại khi luồng kết nối lại hoặc khi một tín hiệu nêu thứ chỉ hub đếm được.
+- Theme tối, font hiển thị và chuyển động của phòng tín hiệu nằm trong `signal-room.css`. Chỉ trên route này, khung back office bỏ sidebar và mang `.signal-shell` (`features/admin/shell/admin-frame.tsx`): phòng chiếm cả màn hình trên một nền tối, thanh trên cùng liệt kê các mục thay cho sidebar, và phòng vừa một màn hình từ 1280px. Các mục khác giữ theme của web app. Với reduced motion, hạt và hiệu ứng đếm dừng.
+- Workspace và ngành có trang chi tiết ở `/[id]`. Trang của một workspace có thêm các bảng sức khỏe (`features/admin/workspaces/workspace-health.tsx`): 7 ngày gần nhất, đăng ký kho chung với lần giao gần nhất và số opt-out, nguồn riêng với các nguồn lỗi và tham số của chúng, agent, tài khoản mạng xã hội.
+- `/admin/discovery` liệt kê ứng viên và lượt tìm của bộ tìm nhóm và cho phép yêu cầu nó tìm cho một ngành (`features/admin/discovery/`).
+
+## Khung ứng dụng [#app-shell]
+
+Khung theo `c-sidebar-1` của ReUI, chỉnh cho Gomfeed (`src/app/(app)/w/[ws]/layout.tsx`, `src/components/app/`):
+
+- **Bố cục.** Sidebar là biến thể `inset`. Từ 901px trở lên, màn hình nằm trong một thẻ bên cạnh, giữ chiều cao viewport và cuộn bên trong. Hẹp hơn thì trang cuộn và sidebar là một drawer.
+  - Nút trên thanh trên cùng, dải ở mép sidebar, hoặc Cmd/Ctrl+B thu sidebar thành một hàng icon, như `c-sidebar-2` của ReUI: tên hiện thành tooltip, còn số đếm, menu dòng và nhãn nhóm bị ẩn; nguồn lỗi vẫn đánh dấu icon Nguồn bằng chấm đỏ.
+  - Layout đọc cookie `sidebar_state`, nên tải lại vẫn giữ lựa chọn.
+- **Đầu.** Bộ chuyển workspace hiện workspace và vai trò của người xem, chuyển workspace và có link tạo workspace mới.
+- **Menu.** Các mục đến từ `nav-config.ts`.
+  - Nguồn hiện số nguồn đang lỗi, Khách tiềm năng hiện số khách chờ duyệt (`50+` khi quá một trang).
+  - Số đếm dùng query key riêng dưới tiền tố của danh sách (`navSourcesQuery`, `navPendingLeadsQuery`). Một key dùng chung sẽ đưa cho màn hình dữ liệu server chưa từng render, vì sidebar hydrate trước boundary được stream của màn hình.
+  - Menu dòng chứa link vào bộ lọc URL của màn hình đó. Một test kiểm tra mỗi link parse được.
+  - Dấu + cạnh Thu thập mở sheet thêm nguồn.
+- **Chân.** Menu tài khoản chứa thành viên, theme, ngôn ngữ, liên kết chat và đăng xuất.
+- **Thanh trên cùng.** Breadcrumb hiện workspace và màn hình hiện tại, với chip trực tiếp (trạng thái luồng sự kiện) ở bên phải.
+
+## Cấu trúc thư mục [#layout]
+
+| Đường dẫn | Chứa |
+|---|---|
+| `src/app/` | Các route, dưới hai root layout. `(docs)/` chứa hướng dẫn với provider của fumadocs. `(app)/` chứa mọi trang khác, với provider, theme và toast của web app. Chuyển giữa hai bên tải trang lại từ đầu. Đường dẫn không route nào khớp render `global-not-found.tsx` trong layout của web app. Màn hình workspace nằm trong group `(app)/w/[ws]/(screens)/` với `loading.tsx` của nó; `w/[ws]/leads/[leadId]/` nằm ngoài để chuyển hướng hoặc 404 được quyết định trước khi stream gì. |
+| `src/features/<screen>/` | Mỗi màn hình một thư mục, cộng `kit/` cho các ví dụ của `/kit`. |
+| `src/components/ui/`, `components/reui/`, `components/data-table/`, `hooks/use-mobile.ts`, `hooks/use-data-table.ts`, `lib/data-table-*.ts` | Sinh bởi shadcn CLI (`data-table/` và hook của nó đến từ DiceUI). Chỉ sửa để khớp DS; mọi chỗ sửa được liệt kê trên `/kit` ([Khác DS](#deviations-from-the-ds)). Giấy phép: `apps/web/THIRD_PARTY_NOTICES`. |
+| `src/components/app/` | Component riêng dựng trên component đã sinh (khung, `Panel`, `AppDataTable`, `FilterPills`, `StatusBadge`, …). |
+| `src/data/` | Lớp dữ liệu ([bên dưới](#data-layer)). |
+| `src/lib/` | Định dạng, parser URL, giai đoạn của khách, so khớp văn bản. |
+| `src/styles/` | `theme.test.ts`, kiểm tra theme mà web app import từ `packages/web-kit/src/styles/` (`tokens.css`, giá trị DS, và `theme.css`, biến shadcn/ReUI). |
+| `messages/` | `vi.json` và `en.json`. |
+
+## Token [#tokens]
+
+- `packages/web-kit/src/styles/tokens.css` giữ giá trị DS dưới tên DS (`--bg`, `--surface`, `--text-muted`, …). Khi DS và shadcn dùng một tên cho hai nghĩa, shadcn giữ tên: màu thương hiệu của DS là `--brand` (không phải `--accent`), tông trạng thái xanh là `--tone-info` (không phải `--info`).
+- `packages/web-kit/src/styles/theme.css` ánh xạ các giá trị đó lên biến shadcn/ReUI (`--primary`, `--muted-foreground`, …), trong một khối `:root` và một khối `.dark`. Component chỉ đọc tên shadcn/ReUI, nên đổi token là tới mọi component đã cài mà không phải sửa chúng. `theme.test.ts` kiểm tra file này.
+- Mã web app tự viết được dùng thêm:
+  - `bg-brand`, `text-link`, `bg-surface-raised`, `text-subtle`, `border-subtle`;
+  - `shadow-subtle`, `shadow-elevated`, `shadow-rail` (dòng hoặc thẻ được chọn), `shadow-card` (viền mảnh của thẻ);
+  - các cặp tông trạng thái (`text-ok` trên `bg-ok-bg`, và `warn`, `err`, `tone-info`, `off`);
+  - điểm nhấn khách nóng (`text-hot`, `bg-hot`, `bg-hot-bg`, `border-hot/30`; từ điểm 75 trở lên, `HOT_SCORE` trong `@gomfeed/contracts`);
+  - `focus-mark` / `focus-mark-inset` (viền focus của DS).
+
+  `--brand` không bao giờ là màu chữ.
+- Không có hex hay px thô trong `.tsx` (trừ sàn `min-w-[…px]`). `src/test/conventions.test.ts` kiểm tra điều này, cùng các biến thể badge và nút mà DS cho phép, và việc không file nào được phát hành import fixture test hay fetcher giả trong `src/test/`.
+- Breakpoint theo DS (640, 900, 1180px, tính cả biên), cộng `xl` ở 1440px khi danh sách và chi tiết nằm cạnh nhau. `use-mobile.ts` dùng biên 900px, không phải 768px của shadcn; `theme.test.ts` giữ hai giá trị bằng nhau.
+- Với `prefers-reduced-motion`, mọi animation và transition kết thúc ngay; spinner chỉ chậm lại.
+
+## Khác DS [#deviations-from-the-ds]
+
+ReUI giữ cấu trúc component; kích thước, bo góc, focus, màu badge, thẻ, nút (co khi nhấn, viền và nền của nút phá hủy), pill trượt và lưới chấm của trạng thái trống theo DS. Các điểm cố ý khác DS được liệt kê trên trang `/kit`, từ `kit.deviations` trong file message, để danh sách nằm một chỗ. Tóm tắt:
+
+- Nội dung chiếm toàn bộ chiều rộng (DS dừng ở 1360px).
+- Danh sách và chi tiết chỉ nằm cạnh nhau từ 1440px (`xl`); hẹp hơn, chi tiết mở trong hộp thoại (`components/app/detail-split.tsx`). DS chia từ 1180px, nơi bảng Bài viết phải cuộn ngang, và không cho modal cho chi tiết danh sách.
+- Chữ nhỏ nhất 12px.
+- Dưới 901px: nút, ô nhập và select cao 40px, pill 32px, chữ trong ô nhập 16px.
+- Viền focus phía trong cho các dòng tràn mép trong thẻ.
+- Màu nền chọn 7% ở cả hai theme (màu tối của DS không đạt 4.5:1 cho chữ mờ).
+- Control bị tắt ở độ mờ 50%, không phải 30%.
+- Placeholder màu mờ, không phải màu subtle, vì màu đó không đủ tương phản.
+
+Khi các nguồn DS mâu thuẫn, web app theo các lựa chọn sau:
+
+- **Form.** `preview/components-forms.html` thắng DESIGN.md và `css/app.css`. Focus làm viền thành màu thương hiệu, không có ring; thẻ Segmented được chọn có viền và nền thương hiệu.
+- **Bảng.** Bảng dày của các trang nguồn (control 32px, ô 13px) thắng `preview/components-table.html` (ô tìm 36px, dòng 60px, ô 13.5px).
+- **Toast.** Toast đảo màu của `colors_and_type.css` thắng toast xanh trong `css/app.css`: chỉ chữ, góc dưới phải, mỗi lần một cái, biến mất sau 2.6s. Nó xác nhận một hành động đã xong; lỗi cần xử lý không phải là toast.
+- **Nút chính.** Tối đa một nút chính trên mỗi đầu trang hoặc chân drawer. Nút chính trong bảng chi tiết, như Nhận xử lý, được phép.
+- **Nhãn trường.** Giữ màu `FieldLabel` của shadcn.
+- **Icon kênh.** Dùng bo góc tag 6px, không phải 5px nằm ngoài thang.
+- **Bối cảnh sản phẩm.** DS mô tả một console nội bộ chỉ có tiếng Anh. Web app ưu tiên tiếng Việt và hướng tới người dùng cá nhân, nên luật giọng văn của DS chỉ áp dụng cho giọng, không cho ngôn ngữ.
+
+### Bảng và panel [#tables-and-panels]
+
+- Mọi bảng danh sách là một `AppDataTable` (`components/app/data-table/app-data-table.tsx`) trên `useDataTable` của DiceUI ở chế độ server: hub chia trang, sắp xếp, lọc và trả tổng số.
+- Trang, cỡ trang, sắp xếp và bộ lọc cột nằm trong URL (`page`, `perPage`, `sort`, cộng tiền tố như `jobs.` khi màn hình có hai bảng). Tìm kiếm tự do, kiểu khớp, khoảng thời gian và nguồn (`q`, `match`, `since`, `source`) thuộc `useTableExtraFilters` (`lib/use-table-extra-filters.ts`); mọi thay đổi bộ lọc quay về trang 1.
+- `lib/data-table-hub-query.ts` biến URL đó thành truy vấn hub, nên render ở server và trình duyệt dùng chung một query key.
+- Nhấn một dòng mở chi tiết mà không đụng tới lựa chọn checkbox, vốn chỉ bao trang đang xem.
+- Danh sách và chi tiết nằm trong một `Panel` (`components/app/panel.tsx`): một thẻ DS với thanh công cụ, dòng tiêu đề, các phần và chân đếm. Tổng quan dùng thẳng `Card` cho hàng dưới; radar được vẽ bởi `features/dashboard/radar/` ([bên dưới](#data-layer)).
+
+Cùng danh sách trên `/kit` nêu mọi chỗ sửa file do CLI sinh: kích thước DS, viền focus và chiều cao 40px trên mobile của control, kiểu nhấn và kiểu phá hủy của nút, tiêu đề thẻ và sheet, chiều rộng mobile và tiêu đề drawer dịch được của sidebar, lưới chấm trạng thái trống, toast DS trong `ui/sonner.tsx` (vị trí và hiệu ứng trượt trong `theme.css`), breakpoint 900px trong `hooks/use-mobile.ts`, và bảng dữ liệu DiceUI (nhãn qua next-intl, định dạng ngày và cỡ control của web app, 50 dòng một trang, tắt khóa `search` của hook).
+
+## Ngôn ngữ (next-intl) [#language]
+
+- Tiếng Việt là mặc định và là văn bản gốc; tiếng Anh thứ hai. Locale nằm trong cookie `gf_locale`, không có locale trong URL (`src/i18n/config.ts`). Thời gian hiện theo `Asia/Ho_Chi_Minh`.
+- Thêm chuỗi vào cả `messages/vi.json` và `messages/en.json`. `messages.test.ts` lỗi khi hai bộ khóa khác nhau hoặc có giá trị rỗng; khóa gõ sai làm lỗi `typecheck`.
+- Số nhiều dùng ICU: tiếng Việt chỉ cần `other`, tiếng Anh cần `one` và `other`. Ngày và số đi qua `src/lib/format.ts` và các định dạng có tên trong `config.ts`.
+- Viết tiếng Việt theo giọng sản phẩm: ngắn, động từ đi đầu, không dịch từng chữ từ prototype tiếng Anh.
+- Hướng dẫn trong `content/docs/` viết cùng giọng, dùng đúng nhãn giao diện từ `messages/` in đậm, và có cả hai ngôn ngữ.
+- Không bao giờ nêu tên phần mềm đọc nguồn, trong chữ hay trong mã. Nói nguồn được đọc thế nào: `sources.reads.public` ("Nguồn công khai") hoặc `sources.reads.account` ("Đọc bằng tài khoản của bạn"). `src/test/conventions.test.ts` lỗi khi gặp các tên đó.
+- Không bao giờ hiện lỗi thô. Câu nói chuyện gì đã xảy ra và cần làm gì; mã lỗi, id job hay thông báo gốc của hub chỉ nằm sau **Chi tiết** / **Details** (`FormAlert` và `details` của `describe-error`). Không mã, id hay lệnh nào nằm trong câu người bán hàng đọc.
+- Viết thương hiệu là "Gomfeed" (chữ thường `gomfeed` chỉ trong lệnh). Tiếng Việt đặt dấu trên nguyên âm chính: hủy, xóa, khóa, hóa, tùy.
+- Điểm là 0–1 trong API và cơ sở dữ liệu, hiện và nhập dưới dạng phần trăm (`src/lib/percent.ts`).
+
+`src/i18n/messages.test.ts` kiểm tra cách dùng từ ngoài các namespace `admin`, `signals` và `kit` của người vận hành, vốn giữ thuật ngữ kỹ thuật:
+
+- người bán hàng không bao giờ đọc "lead" hay "hub" trong tiếng Việt, hay "hub" trong tiếng Anh;
+- chuỗi tiếng Việt cho người bán hàng không có workspace, token, slug, IANA, LLM, prompt, ngưỡng, UUID, JSON, API, webhook, cron, backend, proxy, cookie, trừ các khóa liệt kê kèm lý do trong `TECHNICAL_WORD_ALLOWED`;
+- không có "(Mã: …)" / "(Code: …)" trong câu, thương hiệu không bao giờ là "Gom Feed", và tiếng Việt không bao giờ viết huỷ, xoá, khoá, hoá, tuỳ;
+- mỗi hành động trong nhật ký (`features/audit/audit-actions.ts`) và mỗi loại job có câu của nó ở cả hai ngôn ngữ.
+
+### Bảng thuật ngữ [#glossary]
+
+| Tiếng Anh | Tiếng Việt |
+|---|---|
+| Sources | Nguồn |
+| Items | Bài viết |
+| Leads | Khách tiềm năng |
+| Outreach | Tiếp cận |
+| Replies | Phản hồi |
+| Agents (màn hình) | Agent: chỉ là tên màn hình; trong câu nói "máy" hoặc "máy chạy Gomfeed" |
+| Agent, computer (trong câu) | Máy; ứng dụng máy tính là "ứng dụng Gomfeed trên máy tính" |
+| Enrollment / connection code | Mã đăng ký (máy mới), mã kết nối ("Cấp lại mã kết nối") |
+| Accounts | Tài khoản |
+| Ramp-up (tài khoản mới đăng một nửa hạn mức) | Tài khoản mới: "đăng một nửa hạn mức" |
+| Posting limits, budget | Hạn mức (đăng) |
+| Comment (thứ Gomfeed đăng) | Bình luận |
+| Reply (thứ khách trả lời) | Phản hồi; "trả lời" chỉ trong "soạn trả lời", "bản nháp trả lời" |
+| Members | Thành viên |
+| Member role | Nhân viên |
+| Workspace | Không gian làm việc (không bao giờ "workspace" trong tiếng Việt) |
+| Integrations (trang bot) | Thông báo qua chat |
+| Run | Lượt chạy (một lần đọc nguồn; việc của một máy là "việc") |
+| Draft | Bản nháp |
+| Claim / handler | Nhận xử lý / Người xử lý |
+| File | File (không phải "tệp") |
+| Brand | Gomfeed |
+
+Trạng thái của khách được dịch dưới `states.leadStatus`, mỗi giá trị của `LEAD_STATUSES` trong `@gomfeed/contracts` một mục.
+
+## Trạng thái trên URL (nuqs) [#url-state]
+
+Bộ lọc và dòng đang mở nằm trong URL, nên một link hay một lần tải lại hiện đúng màn hình đó. Parser nằm trong `src/lib/search-params.ts` và import từ `nuqs/server`, nên trang ở server cũng đọc được.
+
+- Giá trị parser không biết được đọc là mặc định, không bao giờ là lỗi. Giá trị mặc định không ghi vào URL.
+- Tìm kiếm (`q`) thay mục lịch sử và cập nhật URL tối đa mỗi 300ms.
+- Kênh và kiểu khớp lấy giá trị từ contracts; không có nghĩa là tất cả.
+- `since` giữ một mốc có sẵn (`24h`, `7d`, `30d`, `all`). Thời điểm cắt được tính khi đọc danh sách.
+- Dòng đang mở (`item`, `lead`) và sheet thêm nguồn (`new`) thêm một mục lịch sử, nên nút Back đóng chúng. Dòng đang mở chỉ nhận uuid, viết thường; giá trị khác đọc là không chọn gì.
+- Khách tiềm năng lọc theo giai đoạn (`all`, `review`, `pending`, `posted`, `closed`). `src/lib/lead-stage.ts` ánh xạ mỗi giai đoạn sang trạng thái của contracts; một test kiểm tra mỗi trạng thái thuộc đúng một giai đoạn.
+- Nhật ký lọc theo một `action`, một động từ có dấu chấm; giá trị khác đọc là không lọc. Bộ lọc và các dòng hiện mỗi hành động thành một câu (`audit.actions.*`), đối tượng theo tên hub trả (`targetName`) và metadata thành chi tiết dễ đọc (`features/audit/audit-actions.ts`).
+
+## Lớp dữ liệu [#data-layer]
+
+- **Cùng origin.** Trình duyệt gọi `/api/...` trên web app; `next.config.ts` rewrite nó tới hub, nên cookie phiên và kiểm tra CSRF của hub thấy origin của web app. `proxyTimeout` của rewrite là 120s, vì luồng sự kiện im 25s giữa các ping và idle timeout mặc định là 30s.
+- **Hub client.** `src/data/hub/` có một module cho mỗi khu vực (`sources.ts`, `leads.ts`, `settings.ts`, …), kiểu theo `@gomfeed/contracts`. Mỗi module nhận một `HubFetcher`; `request.ts` parse câu trả lời bằng schema của contracts và biến lỗi của hub thành `HubError` với `ErrorCode` của hub.
+- **Đọc ở server.** Một trang kiểm tra phiên (`requirePermission`), rồi prefetch dữ liệu bằng `serverFetcher`, vốn chuyển tiếp cookie của request, không bao giờ cache và bỏ cuộc sau 10s. Dữ liệu tới client qua `HydrationBoundary`, nên lần vẽ đầu có dữ liệu và không có skeleton. Server chỉ đọc: mọi lần ghi đến từ trình duyệt.
+- **Đọc và ghi ở client.** Màn hình dùng các factory TanStack Query trong `src/data/queries.ts` với `useHubFetcher()` (`src/data/data-source-context.tsx`). Query key dùng chung, nên prefetch của server và query của client chung một mục cache. `query-adapters.ts` biến trạng thái URL thành truy vấn của contracts. Secret (token bot, khóa LLM) được gửi qua một mutation không cache và được reset sau đó; hub chỉ trả lại bốn ký tự cuối.
+- **Sự kiện trực tiếp.** Layout của workspace mở một `EventSource` trên `/api/w/:ws/events` (`src/lib/use-hub-events.ts`). Sự kiện làm mất hiệu lực các query nó chạm tới; sau khi kết nối lại hoặc một `resync`, mọi query của workspace bị mất hiệu lực. Chip trực tiếp hiện trạng thái luồng.
+- **Bảo mật header.** Các trang mang header của chính hub (`X-Frame-Options: DENY`, `frame-ancestors 'none'`, `nosniff`, `Referrer-Policy: same-origin`; `SECURITY_HEADERS` trong `next.config.ts`). Chưa có CSP đầy đủ.
+- **Test.** Component render bằng `renderWithApp` (`src/test/render.tsx`) với một fetcher giả trên các fixture trong `src/test/` (`createFakeFetcher`); trang ở server được test bằng cùng fetcher.
+
+### Tổng quan và radar [#dashboard-radar]
+
+Hub không có endpoint cho Tổng quan:
+
+- `src/data/dashboard-view.ts` tính các số của Tổng quan từ những danh sách mà các màn hình khác đọc.
+- `src/data/radar-view.ts` tính radar từ một lần đọc khách của 24 giờ qua (`radarLeadsQuery`: `GET /leads?since=…&sort=recent`, `detectedAt` mới nhất trước):
+  - góc của mỗi điểm (khu vực của kênh) và bán kính (tuổi của khách), với các khách có thể chồng nhau gom thành một điểm có số đếm (`radarBlips`);
+  - dải tóm tắt, bốn khách mới nhất trong dock;
+  - feed (khách đã bắt, khách trong cùng một phút thành một dòng, trộn với lượt chạy gần nhất của mỗi nguồn) và khách nào vừa đến.
+- `itemActivityQuery` (`GET /items/activity?since=…`: bài đọc lần đầu theo giờ và kênh, cùng số bài khớp ngành) cho dải theo giờ, bụi trên mặt radar và các số của thẻ ngày trống. Nó không bắt buộc: hub không có route này chỉ làm ẩn các phần đó.
+- `latestLeadsQuery` (khách mới nhất ở mọi tuổi) chỉ chạy vào ngày không có khách, cho "Khách gần nhất" của dock.
+- `systemSummaryQuery` (những gì hệ thống đọc cho ngành, theo loại) được đếm như nguồn: các loại của nó có khu vực trên radar, được đếm trong chip đang nghe (nghe khi hệ thống đọc bất cứ gì, có agent hay không), đánh dấu bước nguồn của thẻ bắt đầu và, khi đã có bài, bước đọc đầu tiên. Workspace có loại của hệ thống nhưng không có nguồn riêng vẫn có Tổng quan, với thẻ tóm tắt thay cho thẻ lượt chạy và kênh.
+
+`features/dashboard/radar/` vẽ radar:
+
+- mặt và tia quét (`radar-stage.tsx`; tia chỉ quay khi workspace đang nghe, tab đang hiện và chuyển động được cho phép);
+- pill kênh, feed "Đang diễn ra", dock "Khách vừa bắt được";
+- thẻ "Nguồn đang nghe" (năm nguồn riêng đang bật có nhiều khách nhất trong ngày, rồi mỗi loại hệ thống đọc cho ngành một dòng);
+- dải hoạt động 24 giờ, thẻ ngày trống "Vì sao chưa có khách?";
+- một sheet mở khách tại chỗ (`?lead=<id>`, cùng `LeadDetailContent` với màn hình Khách tiềm năng).
+
+Một khách là nóng từ `HOT_SCORE` (0.75) trở lên trên toàn web app. Khi một lần đọc mang về một khách màn hình chưa hiện, được phát hiện dưới mười lăm phút trước (một lượt chạy bận chấm điểm khách vài phút sau khi bắt), `use-arrival-choreography.ts` phát hiệu ứng đến bằng Web Animations API (điểm được bắt, vòng sóng, tia tới dock, thẻ trồi lên vị trí đầu) và một live region lịch sự đọc nó. Với reduced motion hoặc tab bị ẩn, chỉ live region lên tiếng. Không sự kiện nào được bịa ra: radar chỉ hiện khách mà hub trả về.
+
+## Báo lỗi [#error-reporting]
+
+Khi đặt `NEXT_PUBLIC_SENTRY_DSN` lúc build, lỗi được gửi tới Sentry từ:
+
+- trình duyệt (`src/instrumentation-client.ts`);
+- server Next (`src/instrumentation.ts`, gồm `onRequestError` cho lần render ở server bị lỗi);
+- trang lỗi gốc (`global-error.tsx`).
+
+Để trống hoặc không đặt, Sentry không bao giờ được khởi tạo và SDK của nó không bao giờ được tải: trình duyệt và trang lỗi gốc chỉ import nó khi có DSN. Next ghi `NEXT_PUBLIC_*` vào bundle, nên đổi DSN cần build lại.
+
+`src/lib/error-reporting.ts` giữ các tùy chọn chung cho mọi runtime và các bộ lọc riêng, test trong `error-reporting.test.ts`:
+
+- Mọi URL bị bỏ query và fragment, nên URL `/reset-password?token=…` không bao giờ tới Sentry cùng token.
+- Header `cookie` và `authorization`, body của request và response, và breadcrumb của console bị bỏ.
+- Không thu thông tin người dùng, cookie hay biến cục bộ; tracing tắt.
+
+Phía hub: [Cài đặt](/docs/self-host/settings).

@@ -1,0 +1,120 @@
+---
+title: Quick start
+description: Run Gomfeed with Docker Compose behind HTTPS, create the first account and open the back office.
+---
+
+This page takes you from a copy of the source to a Gomfeed server on HTTPS, with your first account.
+
+## Before you start [#before-you-start]
+
+- Docker Engine with the compose plugin.
+- A domain that points to the server, for example `gomfeed.example.com`. For a trial on your own machine, use `localhost`.
+- An AI provider ([AI](/docs/self-host/ai)).
+- A copy of the source, with your shell in its root folder.
+
+## 1. Fill in .env [#fill-in-env]
+
+Copy [`.env.example`](https://github.com/nknguyengl/gomfeed/blob/main/.env.example) to `.env`, then fill in the required values:
+
+```sh
+cp .env.example .env
+chmod 600 .env
+```
+
+| Variable | What it does | Example |
+|---|---|---|
+| `POSTGRES_PASSWORD`, `HUB_OWNER_PASSWORD`, `HUB_APP_PASSWORD`, `HUB_SYSTEM_PASSWORD` | Database passwords. They go inside URLs, so use URL-safe characters only. | `openssl rand -hex 24` |
+| `HUB_KEK` | The key that encrypts stored secrets (bot tokens, AI keys). | `openssl rand -base64 32` |
+| `BETTER_AUTH_SECRET` | Signs sign-in sessions, at least 32 characters. | `openssl rand -hex 32` |
+| `HUB_DOMAIN` | The server's public name. | `gomfeed.example.com` |
+| `BETTER_AUTH_URL` | The address the browser sees. | `https://gomfeed.example.com` |
+| `HUB_LLM_*` | The AI provider ([AI](/docs/self-host/ai)). | |
+
+<Callout title="Keep HUB_KEK somewhere else">
+Backups do not hold `HUB_KEK`. Lose it and every stored secret is lost. Keep a copy in a password manager, apart from the backups. Never commit `.env`.
+</Callout>
+
+## 2. Start it [#start-the-stack]
+
+```sh
+docker compose -f compose.yaml -f compose.proxy.yaml build hub web
+docker compose -f compose.yaml -f compose.proxy.yaml up --detach --wait
+```
+
+The first build takes a few minutes. Caddy gets a certificate for `HUB_DOMAIN` by itself. HTTPS details are in [HTTPS](/docs/self-host/https).
+
+## 3. Create the first account [#first-account]
+
+Open `https://gomfeed.example.com/sign-up` and create an account. Then follow [Sign up and set up](/docs/getting-started).
+
+<Callout title="Anyone can sign up">
+Sign-up is always open: anyone who reaches this address can create an account, with no code and no verification email. To keep strangers out, see [Sign-up](/docs/self-host/settings#sign-up).
+</Callout>
+
+## 4. Open the back office for yourself [#admin-access]
+
+1. Get your account's id:
+
+   ```sh
+   docker compose exec hub node apps/hub/dist/cli.js system users list
+   ```
+
+2. Put that id in `HUB_SYSTEM_ADMINS` in `.env`.
+3. Run the `up` command from step 2 again. Do not use `restart`: it keeps the old environment.
+
+On a public server, set up Cloudflare Access before this step ([Cloudflare Access](/docs/self-host/admin#cloudflare-access)).
+
+## Check [#check]
+
+- `docker compose -f compose.yaml -f compose.proxy.yaml ps -a` shows every service `healthy`, and `db-init` and `migrate` as `Exited (0)`: they ran once and finished.
+- `https://gomfeed.example.com/healthz` answers 200.
+- You can sign in and reach your workspace.
+
+## When something goes wrong [#troubleshooting]
+
+- **The server does not start, and the log names a variable as `missing` or `invalid`:** run the [config check](/docs/self-host/settings#config-check) to see the variable's name.
+- **No certificate:** check that the domain points to the server and ports 80 and 443 are open.
+- **The proxy does not come up and reports a network clash:** change `HUB_PROXY_NET_PREFIX` ([HTTPS](/docs/self-host/https#behind-caddy)).
+
+## Start order [#start-order]
+
+Compose runs the services in this order:
+
+1. `postgres`.
+2. `db-init`: creates the `hub_owner`, `hub_app` and `hub_system` roles and sets their passwords.
+3. `migrate`: backs up the database to the `backups` volume, then applies the migrations.
+4. `hub` and `backup`, once `migrate` has finished.
+
+## Upgrade cautions [#upgrade-cautions]
+
+- Give migrations a lock timeout once, as the superuser: `ALTER ROLE hub_owner SET lock_timeout = '10s';`. A migration that waits for a busy table then fails instead of stalling the server. All migrations run in one transaction, so running `migrate` again is enough.
+- If you run more than one hub process, stop the old-version ones before `migrate`.
+- A database created by the old migration chain, before the baseline, cannot move onto it: `migrate` refuses and changes nothing.
+
+The full upgrade steps are in [Upgrades](/docs/self-host/upgrades).
+
+## KEK from a Docker secret [#kek-from-a-secret]
+
+Leave `HUB_KEK` empty and set `HUB_KEK_FILE` to the path where the secret is mounted, for example `/run/secrets/hub_kek`. The server refuses to start if both are set, or neither.
+
+## Uploaded files on S3 [#artifacts-on-s3]
+
+Screenshots and other files the member app uploads go to the `artifacts` volume. To use S3 or an S3-compatible store, add these variables to the `environment` of the `hub` service in [`compose.yaml`](https://github.com/nknguyengl/gomfeed/blob/main/compose.yaml):
+
+| Variable | What it does | Example |
+|---|---|---|
+| `HUB_ARTIFACT_STORE` | Where files go | `s3` (default `disk`) |
+| `HUB_S3_ENDPOINT` | The S3 address, must be https | `https://s3.example.com` |
+| `HUB_S3_BUCKET`, `HUB_S3_REGION` | Bucket and region | `gomfeed-artifacts`, `auto` |
+| `HUB_S3_ACCESS_KEY_ID`, `HUB_S3_SECRET_ACCESS_KEY` | The access key pair | |
+
+## Limits for the member app [#agent-limits]
+
+| Variable | What it does | Default |
+|---|---|---|
+| `HUB_MIN_AGENT_VERSION` | The lowest version that still gets jobs. Older ones update themselves ([Upgrades](/docs/self-host/upgrades#roll-out-agents)). | `0.1.0` |
+| `HUB_AGENT_AUTH_LIMIT_PER_MINUTE` | Enrollments and failed sign-ins per minute, per IP address. Past it the server answers 429 `RATE_LIMITED`. Add it to the `hub` service yourself, like the S3 variables. | `20` |
+
+## Running without the proxy [#without-the-proxy]
+
+`docker compose up --detach --wait hub backup` runs only the hub, at `http://localhost:3000`, with no web app. You then build `apps/web` yourself with `HUB_URL` set to the hub's address. Add the web app's origin to `HUB_TRUSTED_ORIGINS`, next to the `BETTER_AUTH_URL` origin, or the hub refuses its sign-ins with `FORBIDDEN`. See [Web app](/docs/developers/web-app).

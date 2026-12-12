@@ -1,0 +1,155 @@
+---
+title: Backups and restore
+description: What the hub backs up, how to back up now, the restore drill, restoring a hub, and sending copies off the server.
+---
+
+The `backup` service backs up the hub's database into the `backups` volume, on its own. This page says what a backup holds and how to bring it back. The Gomfeed app on a computer has its own page: [Backups in the app](/docs/desktop/backups).
+
+Note: on a server, run every `docker compose` command on this page with the same `-f` files you started it with (see [The extra compose files](/docs/self-host/server#running-on-a-server)). Without them, `up` recreates the hub without Caddy's settings and the site goes down.
+
+## What is backed up [#what-is-backed-up]
+
+| Variable | What it does | Default |
+|---|---|---|
+| `HUB_BACKUP_INTERVAL_SECONDS` | Time between two backups. At least 60. | `86400` (one day) |
+| `HUB_BACKUP_KEEP_DAYS` | Deletes backups older than this, after each successful one | `14` |
+
+- The service backs up once when it starts, then on its interval. A failed run deletes nothing.
+- `migrate` also backs up before every change to the database structure.
+- `backup` does not start with `hub` by itself: start it with `docker compose up --detach --wait hub backup`. A plain `docker compose up --detach --wait`, with no service named, starts it too.
+
+Note:
+
+- **The KEK is not in the backup.** Stored secrets (bot tokens, AI keys) are encrypted with the KEK. A backup without its KEK restores everything except those secrets. Keep the KEK somewhere else, such as a password manager, for as long as you keep the backups.
+- Attachments (the `artifacts` volume or the S3 bucket) are not in the backup.
+- The `backups` volume sits on the same host as the database. For more safety, see [Copies off the server](#offsite-copies).
+
+## Back up now [#back-up-now]
+
+```sh
+docker compose exec backup node apps/hub/dist/cli.js backup
+docker compose exec backup cat /backups/last-success
+docker compose cp backup:/backups/<file from last-success> ./
+```
+
+`backup --no-prune` deletes no older backup. `--keep-days N` uses another number of days.
+
+## Restore drill [#restore-drill]
+
+Before you need it, prove that your backups and your KEK work together:
+
+```sh
+HUB_KEK_FILE=<file holding the KEK> scripts/hub-restore-drill.sh <backup file>
+```
+
+The script restores into a throwaway stack on `127.0.0.1:3400`, runs `migrate`, starts the hub, then runs `system check-secrets`. That fails if any secret does not decrypt with that KEK. The script prints how long each step took; the total is your real restore time. It never reads `.env`.
+
+- Give the KEK as `HUB_KEK=<KEK>` or `HUB_KEK_FILE=<file>`, not both.
+- `DRILL_PORT` changes the port (default 3400). `KEEP=1` leaves the throwaway stack running so you can look at it.
+
+Run it again after changing the KEK, and now and then on a recent backup.
+
+## Restore a hub [#restore-a-hub]
+
+1. Stop everything that writes:
+
+   ```sh
+   docker compose stop hub backup
+   ```
+
+2. Restore the backup, from the repository root:
+
+   ```sh
+   docker compose exec -T postgres pg_restore --username=postgres --dbname=hub --clean --if-exists --exit-on-error --no-password < <backup file>
+   ```
+
+   On a new host, create the roles first: `docker compose up --detach --wait postgres`, then `docker compose up --no-deps db-init`.
+3. Make sure the hub gets the KEK that was in use when the backup was taken.
+4. Start again: `docker compose up -d`. `migrate` applies only the changes newer than the backup.
+5. Check the stored secrets:
+
+   ```sh
+   docker compose exec hub node apps/hub/dist/cli.js system check-secrets --actor <your name>
+   ```
+
+   A workspace that fails means the KEK does not match. Members enter those secrets again in the settings.
+
+Note:
+
+- A backup from a newer hub is refused: `migrate` stops and changes nothing. Run that version or a newer one.
+- Everything done after the backup is lost. A computer that logged in after it must log in again with `gomfeed login --force`.
+- To move a Docker hub into the app on a computer, see [Move from Docker](/docs/desktop/move-from-docker).
+
+## Copies off the server [#offsite-copies]
+
+[`offsite-backup.sh`](https://github.com/nknguyengl/gomfeed/blob/main/deploy/backup/offsite-backup.sh) copies the newest backup and the `artifacts` volume every night, encrypted with `age`, to an S3 bucket `rclone` can reach. It is optional.
+
+The KEK is not in these copies. Keep it apart from the `age` private key and the bucket credentials. Losing either key loses what it protects: the `age` key opens the copies, the KEK opens the secrets inside them.
+
+The bucket, once:
+
+1. Create a private bucket. Turn on an **object lock** or **retention rule**, for example 30 days, so nobody can delete the copies.
+2. Add a **lifecycle rule** that deletes after a longer time, for example 45 days.
+3. Create credentials for this bucket only, allowed to read, write and list objects.
+
+The server, once:
+
+1. Install `age`, `rclone` and `curl`.
+2. On **your own machine, not the server**, create the key pair: `age-keygen -o gomfeed-backup.key`. Store the file in a password manager. Only the public key `age1...` goes to the server.
+3. Create the rclone configuration, for example `/etc/gomfeed/rclone.conf`, mode 600, with a remote for your provider ([rclone's S3 guide](https://rclone.org/s3/)). A generic S3-compatible remote:
+
+   ```text
+   [s3]
+   type = s3
+   provider = Other
+   access_key_id = <access key id>
+   secret_access_key = <secret access key>
+   endpoint = https://<your provider's S3 endpoint>
+   acl = private
+   no_check_bucket = true
+   ```
+
+   For Cloudflare R2, use `provider = Cloudflare` and `endpoint = https://<account id>.r2.cloudflarestorage.com`. With an old rclone (1.60, as Ubuntu ships it), add `no_head = true`: its check after each upload gets `501 Not Implemented` from R2 although the upload worked.
+4. Create a check on [Healthchecks.io](https://healthchecks.io): period 1 day, grace 2 hours.
+5. Create `/etc/gomfeed/offsite-backup.env`, mode 600, outside the repository:
+
+   ```sh
+   AGE_RECIPIENT=age1...
+   RCLONE_DEST=s3:<bucket>/hub
+   HC_PING_URL=https://hc-ping.com/<uuid>
+   RCLONE_CONFIG=/etc/gomfeed/rclone.conf
+   ```
+
+   Optional: `COMPOSE_PROJECT` (default `social-collector-hub`), `STATE_DIR` (default `/var/lib/gomfeed-offsite-backup`), `MAX_AGE_HOURS` (26), `HELPER_IMAGE` (default `alpine:3.22`). Another file: `--env-file <file>`.
+6. Try it, then run it for real, from the repository's folder: `sudo deploy/backup/offsite-backup.sh --dry-run`, then without `--dry-run`. The trial checks everything but writes plain copies to a temporary folder, and uploads, pings and records nothing. A real run records the backup as uploaded only after both uploads succeed, so a failed run tries again the next night.
+7. Schedule it after the daily backup, for example in `/etc/cron.d/gomfeed-offsite-backup`:
+
+   ```text
+   30 3 * * * root <path to the repository>/deploy/backup/offsite-backup.sh >>/var/log/gomfeed-offsite-backup.log 2>&1
+   ```
+
+| Message | Cause |
+|---|---|
+| `newest dump ... is N h old` | The `backup` service has not backed up for a day. See `docker compose logs backup`. |
+| `newest dump ... was already uploaded` | No new backup since the last run. |
+| `no volume <project>_backups` | `COMPOSE_PROJECT` does not match the stack's project name. |
+| `upload of ... failed` | Wrong credentials, endpoint, or bucket access. Try `rclone lsf s3:<bucket>`. |
+
+## Restore from the bucket [#restore-from-bucket]
+
+On a machine that has the `age` private key:
+
+```sh
+rclone lsf s3:<bucket>/hub/
+rclone copy s3:<bucket>/hub/<time>/ ./restore/
+age --decrypt --identity gomfeed-backup.key --output hub.dump ./restore/<dump>.age
+mkdir -p artifacts
+age --decrypt --identity gomfeed-backup.key ./restore/artifacts.tar.gz.age | tar -xzf - -C ./artifacts
+HUB_KEK_FILE=<file holding the KEK> scripts/hub-restore-drill.sh hub.dump
+```
+
+Then follow [Restore a hub](#restore-a-hub). Copy the attachments into the volume:
+
+```sh
+docker run --rm -v social-collector-hub_artifacts:/dst -v "$PWD/artifacts:/src:ro" alpine:3.22 cp -a /src/. /dst/
+```

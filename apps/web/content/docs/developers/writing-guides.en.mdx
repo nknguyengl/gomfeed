@@ -1,0 +1,49 @@
+---
+title: Writing guides
+description: The shared standard for every Gomfeed guide page, for anyone writing or editing one.
+---
+
+This page is for anyone who writes or edits a guide. Every page follows the same standard, so readers always find what to do in the same place.
+
+## Where the guides live [#where-guides-live]
+
+- Every page lives in [`apps/web/content/docs`](https://github.com/nknguyengl/gomfeed/tree/main/apps/web/content/docs). The same copy shows at gomfeed.com/docs and at /docs on every Gomfeed server.
+- Each page has two files: `page-name.mdx` (Vietnamese) and `page-name.en.mdx` (English).
+- Each folder has `meta.json` and `meta.en.json`, which list its pages in sidebar order.
+- Four groups: pages for users sit at the root; `desktop/` is for the Gomfeed app running a server on a computer; `self-host/` is for people who install a server with Docker; `developers/` is for contributors.
+
+## The page standard [#page-standard]
+
+1. **One task or one topic per page.** The title says what the reader gets done ("Back up and restore", "Turn on mail"). The description is one sentence: who the page is for and what they get. Split a page past about 150 lines.
+2. **Opening:** one or two sentences on what the page helps with and who it is for (member, owner, the person who installed Gomfeed, developer). If the reader needs anything first, list it under **Before you start**.
+3. **Steps:** numbered, one action per step. Button and menu labels in bold, exactly as the app shows them in that language. Take them from `apps/web/messages/*.json` or the desktop app's strings; never paraphrase a label.
+4. **Check:** a short section on what the reader should see when it worked.
+5. **When something goes wrong:** the symptom first, then what to do. No internals unless the reader must type or read them.
+6. **Technical detail goes last or folds away:** use a `<Callout>` or a final "Technical details" section. Internal design reasoning belongs in the developer group.
+7. **Settings as tables:** variable | what it does | example. Commands go in code blocks the reader can copy, with placeholders like `gomfeed.example.com`.
+8. **Plain sentences:** short (under about 25 words), one idea per paragraph, active voice, "you". Vietnamese follows the shared wording: "Gomfeed", "Khách tiềm năng", "Nhân viên", "file", "máy chạy Gomfeed". Pages for users keep technical words out of the prose (code blocks are fine).
+9. **Stable anchors:** any heading another page, the desktop app or a script links to gets an explicit id, written `## Heading [#english-kebab-id]`. The Vietnamese and English files use the same id.
+10. **Links:** other guides by their `/docs/...` path (no host). Code and files in the repo by the full `https://github.com/nknguyengl/gomfeed/blob/main/...` address.
+
+## Writing both languages [#two-languages]
+
+1. Write the Vietnamese page first.
+2. Translate it into English section by section, keeping the same order and the same ids.
+3. Take the English button labels from the app's English strings.
+
+## Checks before you send it [#checks]
+
+The automatic checks catch what can be measured: a missing translation, a missing title or description, a link to a page or id that does not exist, ids that differ between the two languages, and technical words on user pages.
+
+```sh
+pnpm --filter web test -- docs-content
+pnpm --filter site build && pnpm --filter site test:out
+```
+
+To see a page while you write it:
+
+```sh
+pnpm --filter site dev
+```
+
+Then open `http://127.0.0.1:3300/docs/`.

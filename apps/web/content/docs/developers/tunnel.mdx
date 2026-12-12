@@ -1,0 +1,79 @@
+---
+title: gomfeed-tunnel
+description: Chương trình Go chia sẻ web app ra internet qua Tailscale Funnel - lệnh, sự kiện, cách build và thử trên tailnet thật.
+---
+
+Trang này dành cho lập trình viên sửa [`apps/tunnel/`](https://github.com/nknguyengl/gomfeed/tree/main/apps/tunnel) hoặc phần chia sẻ của ứng dụng máy tính. Người dùng bật chia sẻ từ ứng dụng: [Dùng từ thiết bị khác](/docs/desktop/other-devices).
+
+`gomfeed-tunnel` chia sẻ web app Gomfeed ra internet qua Tailscale Funnel.
+
+- Ứng dụng máy tính đóng gói nó cạnh file chạy của chính mình và chạy nó khi chia sẻ đang bật.
+- Nó là một node Tailscale riêng, dựng trên [`tailscale.com/tsnet`](https://pkg.go.dev/tailscale.com/tsnet), nên máy tính không cần cài Tailscale, không cần quyền VPN và không cần quyền admin.
+- Người dùng vẫn đăng nhập Tailscale và, lần đầu, bật HTTPS và Funnel cho tailnet của họ trên website của Tailscale. Tunnel báo từng bước, ứng dụng máy tính mở các link.
+
+## Lệnh [#commands]
+
+```text
+gomfeed-tunnel serve  --dir DIR --target 127.0.0.1:PORT [--hostname gomfeed]
+gomfeed-tunnel logout --dir DIR [--hostname gomfeed]
+gomfeed-tunnel version
+```
+
+| Lệnh | Việc nó làm |
+|---|---|
+| `serve` | Giữ node trong `DIR` (khóa, chứng chỉ) và chuyển lưu lượng Funnel ở cổng 443 tới `--target`, phải là địa chỉ loopback. Chạy tới khi stdin đóng hoặc, trên Unix, tới khi nhận SIGTERM hay SIGINT. |
+| `logout` | Đăng xuất node khỏi Tailscale và quên khóa của nó. Chỉ chạy sau khi `serve` đã thoát, rồi xóa `DIR`. |
+| `version` | In phiên bản. |
+
+- `DIR` không bao giờ được chép sang máy khác: hai máy cùng một khóa node sẽ làm hỏng nhau.
+- Node không bao giờ gửi log lên Tailscale (`TS_NO_LOGS_NO_SUPPORT`). Log ra stderr, các link đăng nhập được thay bằng `[login link]`.
+
+## Sự kiện [#events]
+
+`serve` ghi mỗi dòng một object JSON ra stdout. Bên đọc bỏ qua các trường và sự kiện nó không biết.
+
+| Sự kiện | Trường | Khi nào |
+|---|---|---|
+| `hello` | `protocol` (1), `app`, `tailscale` | Dòng đầu, luôn có. |
+| `state` | `state`, `authUrl?` | Trạng thái của node đổi (`NoState`, `NeedsLogin`, `NeedsMachineAuth`, `Starting`, `Running`, `Stopped`). `authUrl` đi cùng `NeedsLogin` khi đã có link đăng nhập, và sự kiện lặp lại khi link đổi. |
+| `enable` | `url` | Tailnet chưa có HTTPS hoặc Funnel và người dùng này bật được chúng ở `url`. |
+| `serving` | `host`, `keyExpiry?`, `user?` | Funnel đang nghe và chứng chỉ đã sẵn sàng; `user` là tên đăng nhập của tài khoản Tailscale sở hữu node. Gửi lại sau mỗi lần quay về `Running` và khi host, hạn khóa hay tài khoản đổi. |
+| `error` | `code`, `message` | Không đi tiếp được; tiến trình thoát với mã khác 0 ngay sau đó. |
+
+Mã lỗi:
+
+- `SHARE_NOT_ALLOWED`: Funnel đang tắt và người dùng này không bật được, ví dụ một Member trong tailnet của người khác; `message` là giải thích của Tailscale.
+- `TUNNEL_FAILED`: mọi lỗi khác.
+
+Tunnel chờ chừng nào còn được để chạy: chờ đăng nhập, chờ duyệt máy, chờ Funnel được bật. Ứng dụng máy tính quyết định khi nào bỏ cuộc và đóng stdin.
+
+Địa chỉ của khách truy cập: kết nối Funnel đến qua relay của Tailscale, nên proxy đặt đúng một `X-Forwarded-For`, là địa chỉ của khách lấy từ `ipn.FunnelConn`, và bỏ mọi `X-Forwarded-*`, `Forwarded` hay `X-Real-IP` mà khách gửi. Thiết bị trong tailnet của chính người dùng cũng tới được cùng địa chỉ đó.
+
+## Build và test [#build-and-test]
+
+Cần phiên bản Go trong [`apps/tunnel/go.mod`](https://github.com/nknguyengl/gomfeed/blob/main/apps/tunnel/go.mod) hoặc mới hơn. Chạy trong `apps/tunnel`:
+
+```sh
+go vet ./... && go test ./...
+CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=0.0.0" -o gomfeed-tunnel .
+```
+
+Ứng dụng máy tính build nó bằng [`apps/desktop/scripts/build-tunnel.sh`](https://github.com/nknguyengl/gomfeed/blob/main/apps/desktop/scripts/build-tunnel.sh):
+
+```sh
+pnpm --filter desktop tunnel
+```
+
+`THIRD_PARTY_NOTICES` giữ giấy phép của mọi module được build vào; nó đi cùng ứng dụng máy tính.
+
+## Thử trên tailnet thật [#try-it]
+
+```sh
+python3 -m http.server 47990 --bind 127.0.0.1 &
+tail -f /dev/null | ./gomfeed-tunnel serve --dir /tmp/tunnel-check --hostname gomfeed-check --target 127.0.0.1:47990
+```
+
+1. Mở `authUrl` và đăng nhập.
+2. Nếu có link `enable`, mở nó.
+3. Mở `https://<host>` từ một điện thoại không dùng Wi-Fi. Tên Funnel mới có thể mất vài phút mới xuất hiện trong DNS công khai.
+4. Dừng `tail` để dừng tunnel, rồi chạy `logout` với cùng `--dir` và xóa máy khỏi Tailscale admin console.
