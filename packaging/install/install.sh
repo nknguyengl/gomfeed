@@ -21,7 +21,7 @@
 set -eu
 
 DEFAULT_DOWNLOAD_URL='https://releases.gomfeed.com'
-DOCS_URL='https://github.com/nknguyengl/gomfeed/blob/main/docs/agent-install.md'
+DOCS_URL='https://gomfeed.com/en/docs/developers/agent#run-from-source'
 PATH_MARKER='# Added by Gomfeed installer'
 
 say() { printf 'gomfeed: %s\n' "$*"; }

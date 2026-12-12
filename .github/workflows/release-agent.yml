@@ -23,12 +23,13 @@
 #            binaries are signed with a throwaway self-signed certificate, and the app's update files with a
 #            throwaway updater key whose public half is built into that run's app.
 # Attestations are made in both modes; only a release run's come from a `refs/tags/v*` ref, which is what
-# docs/agent-install.md's `gh attestation verify --source-ref` checks. Publishing only creates a draft
+# the `gh attestation verify --source-ref` check looks for
+# (https://gomfeed.com/en/docs/command-line#check-a-download). Publishing only creates a draft
 # GitHub Release of this repository, only in release mode, and only after approval in the `release`
 # environment. The release carries the install archives, the desktop app, SHA256SUMS.txt and the signed
 # self-update files (index.json, index.json.sig, agent-<version>-<platform>.tar.gz). Once a person publishes
 # the draft, publish-r2.yml copies the release to the release host (https://releases.gomfeed.com), which is
-# also the release URL agents update from (deploy/agent-releases/README.md).
+# also the release URL agents update from (https://gomfeed.com/en/docs/self-host/agent-updates#how-agents-update).
 #
 # No pull request can start this workflow. Every action is pinned to a commit because this workflow
 # handles the signing key.
@@ -1046,7 +1047,7 @@ jobs:
             TAURI_SIGNING_PRIVATE_KEY_PASSWORD="$(cat "$RUNNER_TEMP/test-updater-key/password")"
             export TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PASSWORD
           elif [ -z "$TAURI_SIGNING_PRIVATE_KEY" ] || [ -z "$TAURI_SIGNING_PRIVATE_KEY_PASSWORD" ]; then
-            echo "::error::the release environment needs TAURI_SIGNING_PRIVATE_KEY and TAURI_SIGNING_PRIVATE_KEY_PASSWORD (docs/agent-release-signing.md)"
+            echo "::error::the release environment needs TAURI_SIGNING_PRIVATE_KEY and TAURI_SIGNING_PRIVATE_KEY_PASSWORD (https://gomfeed.com/en/docs/developers/releases#desktop-app-updates)"
             exit 1
           else
             # The CLI refuses a key or password with a final newline, which a pasted secret may carry.
@@ -1187,5 +1188,5 @@ jobs:
             --draft \
             --target "$GITHUB_SHA" \
             --title "gomfeed $VERSION" \
-            --notes "gomfeed $VERSION. Members install the Gomfeed app (Gomfeed-universal.dmg, Gomfeed-Setup-x64.exe); a terminal install uses install.sh or install.ps1. Check a download with SHA256SUMS.txt and 'gh attestation verify <file> --repo $GITHUB_REPOSITORY' (docs/agent-install.md). Publishing this release copies it to https://releases.gomfeed.com (publish-r2.yml), where installs, the app and the agents' self-update read it." \
+            --notes "gomfeed $VERSION. Members install the Gomfeed app (Gomfeed-universal.dmg, Gomfeed-Setup-x64.exe); a terminal install uses install.sh or install.ps1. Check a download with SHA256SUMS.txt and 'gh attestation verify <file> --repo $GITHUB_REPOSITORY' (https://gomfeed.com/en/docs/command-line#check-a-download). Publishing this release copies it to https://releases.gomfeed.com (publish-r2.yml), where installs, the app and the agents' self-update read it." \
             "$RUNNER_TEMP"/downloads/*

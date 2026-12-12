@@ -340,21 +340,25 @@ pub enum Guide {
     Accounts,
 }
 
-/// Where the documentation on the server's connected services is published.
-const GUIDE_PAGE: &str =
-    "https://github.com/nknguyengl/gomfeed/blob/main/docs/desktop-server-integrations.md";
+/// Where the guides are published, Vietnamese at `/docs`, English at `/en/docs`.
+const GUIDES: &str = "https://gomfeed.com";
 
 impl Guide {
-    pub fn url(self) -> String {
-        let anchor = match self {
-            Self::Youtube => "youtube",
-            Self::Mail => "mail",
-            Self::Llm => "ai-for-the-whole-server",
-            Self::Firecrawl => "reading-websites-firecrawl",
-            Self::Serper => "finding-groups-on-google-serper",
-            Self::Accounts => "administrators-and-passwords",
+    /// The guide's page and section on gomfeed.com, in the language the app shows.
+    pub fn url(self, lang: Lang) -> String {
+        let page = match self {
+            Self::Youtube => "service-keys#youtube",
+            Self::Mail => "service-keys#mail",
+            Self::Llm => "service-keys#ai-for-the-whole-server",
+            Self::Firecrawl => "service-keys#reading-websites-firecrawl",
+            Self::Serper => "service-keys#finding-groups-on-google-serper",
+            Self::Accounts => "accounts",
         };
-        format!("{GUIDE_PAGE}#{anchor}")
+        let prefix = match lang {
+            Lang::Vi => "",
+            Lang::En => "/en",
+        };
+        format!("{GUIDES}{prefix}/docs/desktop/{page}")
     }
 }
 
@@ -378,7 +382,7 @@ pub fn open_link(state: AppState<'_>, kind: LinkKind) -> bool {
             .map(|u| app::open_url(&u))
             .is_some(),
         LinkKind::Guide(guide) => {
-            app::open_url(&guide.url());
+            app::open_url(&guide.url(state.lang()));
             true
         }
     }
@@ -396,10 +400,13 @@ mod tests {
             serde_json::from_str::<LinkKind>(r#""logs""#).unwrap(),
             LinkKind::Logs
         ));
-        assert!(
-            Guide::Llm
-                .url()
-                .ends_with("/docs/desktop-server-integrations.md#ai-for-the-whole-server")
+        assert_eq!(
+            Guide::Llm.url(Lang::Vi),
+            "https://gomfeed.com/docs/desktop/service-keys#ai-for-the-whole-server"
+        );
+        assert_eq!(
+            Guide::Accounts.url(Lang::En),
+            "https://gomfeed.com/en/docs/desktop/accounts"
         );
     }
 }

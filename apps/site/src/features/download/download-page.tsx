@@ -3,7 +3,7 @@ import { DESKTOP_OSES, DOWNLOAD_ASSETS, installCommand, latestAssetUrl } from '@
 
 import { LinkButton } from '../../components/link-button';
 import { localePath, SITE_URL } from '../../site-config';
-import { RELEASES_URL, SELF_HOST_URL, SOURCE_URL } from '../../site-links';
+import { RELEASES_URL, SOURCE_URL } from '../../site-links';
 import { ActionArrow } from '../landing/landing-icons';
 import { LandingFooter } from '../landing/landing-footer';
 import { LandingNav } from '../landing/landing-nav';
@@ -86,7 +86,7 @@ export function DownloadPage() {
               <p className="lp-muted">{t('selfHost.text')}</p>
             </div>
             <div className="lp-span-6 lp-start-7 lp-dl-links lp-dl-links--stack">
-              <a className="lp-link" href={SELF_HOST_URL}>
+              <a className="lp-link" href={localePath(locale, '/docs/self-host/quick-start/')}>
                 {t('selfHost.compose')}
               </a>
               <a className="lp-link" href={SOURCE_URL}>

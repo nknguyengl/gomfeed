@@ -5,7 +5,8 @@
 #   signing.sh self-signed --out <file.p12> --password-env NAME [--days N] [--name TEXT]
 #       A code signing certificate and key in a PKCS#12 file, for runs without an Apple account; codesign
 #       accepts an untrusted identity. Throwaway by default (2 days); the persistent one releases sign the
-#       desktop app with is made once with --days 3650 --name Gomfeed (docs/agent-release-signing.md).
+#       desktop app with is made once with --days 3650 --name Gomfeed
+#       (https://gomfeed.com/en/docs/developers/releases#self-signed-certificate).
 #   signing.sh release-keychain --keychain <file> --mode release|test
 #       The release workflow's identity: in release mode the Developer ID in MACOS_APP_CERT_P12 /
 #       MACOS_APP_CERT_PASSWORD, else the persistent self-signed one in MACOS_SELF_SIGNED_P12 /

@@ -50,9 +50,9 @@ describe('the download page', () => {
     delete (navigator as unknown as Record<string, unknown>).clipboard;
   });
 
-  it('leads to the self-hosted setup on GitHub and back to the front page\'s sections', () => {
+  it('leads to the self-hosted setup guide and back to the front page\'s sections', () => {
     const { container } = renderWithSite(<DownloadPage />);
-    expect(screen.getByRole('link', { name: 'Chạy bằng Docker Compose' }).getAttribute('href')).toBe('https://github.com/nknguyengl/gomfeed#quick-start-with-docker-compose');
+    expect(screen.getByRole('link', { name: 'Chạy bằng Docker Compose' }).getAttribute('href')).toBe('/docs/self-host/quick-start/');
     expect(screen.getByRole('link', { name: 'Kho mã trên GitHub' }).getAttribute('href')).toBe('https://github.com/nknguyengl/gomfeed');
     const all = [...container.querySelectorAll('a')].map((a) => a.getAttribute('href')!);
     expect(all.filter((href) => href.startsWith('#'))).toEqual(['#top']);

@@ -254,7 +254,7 @@ Built gomfeed $version from $commit in $out. Nothing is published yet. In order:
        --notes "gomfeed $version. Install with install.sh or install.ps1. Check a download with SHA256SUMS.txt." \\
        "$downloads"/*
    A tag push also starts the release workflow; cancel that run so it does not race this release.
-2. Self-update files, to the release URL agents update from (deploy/agent-releases/README.md):
+2. Self-update files, to the release URL agents update from (https://gomfeed.com/en/docs/self-host/agent-updates#bucket):
      packaging/agent/publish-release.sh --dry-run "$release"
      packaging/agent/publish-release.sh "$release"
 EOF

@@ -4,7 +4,6 @@ export const SOURCE_URL = 'https://github.com/nknguyengl/gomfeed';
 export const LICENSE_URL = `${SOURCE_URL}/blob/main/LICENSE`;
 export const ISSUES_URL = `${SOURCE_URL}/issues`;
 export const RELEASES_URL = `${SOURCE_URL}/releases`;
-export const SELF_HOST_URL = `${SOURCE_URL}#quick-start-with-docker-compose`;
 
 export const homeHref = (locale: SiteLocale) => localePath(locale, '/');
 export const downloadHref = (locale: SiteLocale) => localePath(locale, '/download/');

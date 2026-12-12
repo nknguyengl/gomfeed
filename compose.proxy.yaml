@@ -33,7 +33,7 @@ services:
     environment:
       # Read on every server-rendered request (apps/web/src/data/hub/server-fetcher.ts).
       HUB_URL: http://hub:3000
-      # Where /download/* sends the browser; unset uses the GitHub Releases of nknguyengl/gomfeed.
+      # Where /download/* sends the browser; unset uses https://releases.gomfeed.com.
       GOMFEED_DOWNLOAD_URL: ${GOMFEED_DOWNLOAD_URL:-}
     networks:
       proxy:

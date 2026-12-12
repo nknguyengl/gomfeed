@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Nightly off-site copy of the hub's backups, run on the host next to the compose stack (cron or a
-# systemd timer; see deploy/backup/README.md):
+# systemd timer; see https://gomfeed.com/en/docs/self-host/backups#offsite-copies):
 #   1. reads `last-success` from the stack's `backups` volume and takes the dump it names;
 #   2. refuses (exit 1, Healthchecks.io /fail) when that dump is older than MAX_AGE_HOURS or was
 #      already uploaded by an earlier run (STATE_DIR/last-uploaded), so a stalled `backup` service
