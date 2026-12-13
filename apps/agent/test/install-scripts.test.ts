@@ -14,6 +14,8 @@ import { tempDir } from './helpers.ts';
 
 const INSTALL_DIR = resolve(import.meta.dirname, '..', '..', '..', 'packaging', 'install');
 const cleanups: (() => unknown)[] = [];
+// A made-up project key: the scripts only check that one was built in.
+const STATS_KEY = 'phc_test_key_0123'; // gitleaks:allow
 afterEach(async () => {
   for (const c of cleanups.splice(0).reverse()) await c();
 });
@@ -221,7 +223,7 @@ exec /usr/bin/curl "$@"
         ['1.3.0', archive(dir, '1.3.0')],
       ],
       undefined,
-      'phc_test_key_0123',
+      STATS_KEY,
     );
     const first = await t.sh();
     expect(first.code, first.out).toBe(0);
@@ -231,7 +233,7 @@ exec /usr/bin/curl "$@"
     const id = readFileSync(join(t.data, 'install-id'), 'utf8').trim();
     expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
     const [installed] = t.sent();
-    expect(installed).toMatchObject({ api_key: 'phc_test_key_0123', event: 'cli_installed', distinct_id: id });
+    expect(installed).toMatchObject({ api_key: STATS_KEY, event: 'cli_installed', distinct_id: id });
     expect(installed!.properties).toEqual({
       version: '1.3.0',
       os: 'macos',
@@ -255,7 +257,7 @@ exec /usr/bin/curl "$@"
 
   it('sends nothing when the user opts out, and never fails on a count that cannot be sent', async () => {
     const dir = scratch();
-    const t = await setup([['1.2.0', archive(dir, '1.2.0')]], undefined, 'phc_test_key_0123');
+    const t = await setup([['1.2.0', archive(dir, '1.2.0')]], undefined, STATS_KEY);
     const quiet = await t.sh({ DO_NOT_TRACK: '1' });
     expect(quiet.code, quiet.out).toBe(0);
     expect(quiet.out).not.toContain('anonymous install count');
