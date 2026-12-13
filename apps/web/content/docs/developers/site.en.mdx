@@ -8,8 +8,8 @@ This page is for developers changing [`apps/site/`](https://github.com/nknguyeng
 gomfeed.com says what Gomfeed does, where to download the app, and holds the guides. It is plain files:
 
 - `next build` exports every page to `apps/site/out/`;
-- Cloudflare serves that folder as the static assets of the `gomfeed-site` Worker, with no Worker script;
-- nothing on it reads a cookie, a header or a session.
+- Cloudflare serves that folder as the static assets of the `gomfeed-site` Worker; its small Worker script only forwards [visit statistics](#statistics) under `/gx/`;
+- no page reads a cookie or a session.
 
 It has no sign-up, no sign-in and no account pages: those belong to whichever server a person runs (the self-hosted web app opens at `/app`).
 
@@ -92,6 +92,28 @@ To deploy from a machine where `wrangler login` was run, build, then run in `app
 ```sh
 npx wrangler deploy
 ```
+
+## Visit statistics [#statistics]
+
+gomfeed.com counts page views, the visitor's country and download clicks, in the same PostHog Cloud EU project as the [install statistics](/docs/developers/releases#install-statistics). What visitors are told is in [gomfeed.com visit statistics](/docs/account-and-privacy#site-statistics); keep the two in step.
+
+- **The key.** [`next.config.ts`](https://github.com/nknguyengl/gomfeed/blob/main/apps/site/next.config.ts) builds `GOMFEED_POSTHOG_KEY` into the pages as `NEXT_PUBLIC_STATS_KEY`, after `statsKey()` in `src/install-scripts.ts` checks its shape. Without the key the page script does nothing and PostHog's code is never fetched, so local builds and forks count nothing.
+- **The page script.** `SiteStats` (`src/features/stats/`) is in the site's root layout and in the guides' layout. It does nothing when the browser sends Do Not Track or Global Privacy Control. Otherwise, once the page is idle, it loads `posthog-client.ts`: posthog-js's slim build, pinned to an exact version, with `cookieless_mode: 'always'`, no person profiles, a page view on each page change, and autocapture, session replay, surveys, heatmaps, exceptions and web vitals off. Nothing goes into cookies or browser storage.
+- **Download clicks.** A click on a release link (`releases.gomfeed.com`, a file named in `DOWNLOAD_ASSETS`) sends `download_clicked` with `target` `mac` or `windows` and `place` from the nearest `data-stats-place` (`hero`, `footer`, `download`). Copying an install command on the download page sends `target: 'cli'` with its `os`. A click before PostHog has loaded waits in a queue and starts loading it at once. Clicks go by `sendBeacon`, so a click that leaves the page still gets out once PostHog is loaded; one that leaves before then is lost.
+- **The Worker script.** [`wrangler.jsonc`](https://github.com/nknguyengl/gomfeed/blob/main/apps/site/wrangler.jsonc) sets `main` to [`src/edge/worker.ts`](https://github.com/nknguyengl/gomfeed/blob/main/apps/site/src/edge/worker.ts) and `assets.run_worker_first` to `["/gx/*"]`. Every other path is still served as a static asset first; a request for a missing file that is not a page visit also reaches the script, which hands it back to the assets for the usual 404.
+- **The `/gx/` proxy.** It passes on only the calls the page script makes: `GET /gx/array/<key>/config` to `eu-assets.i.posthog.com` (cached at the edge by its path, 200s only), `POST /gx/e/` and `/gx/i/v0/e/` (events) and `/gx/flags/` and `/gx/decide/` to `eu.i.posthog.com`. Anything else under `/gx/` gets a 404, so gomfeed.com never relays PostHog's API. The Worker drops cookies and any `Authorization`, sets `X-Forwarded-For` from `CF-Connecting-IP`, refuses bodies over 1 MB (413), and removes `Set-Cookie` from PostHog's answers. Ad blockers that block posthog.com do not see the requests.
+- **The country.** PostHog drops a cookieless event's IP before its own GeoIP runs, so the Worker adds `$geoip_country_code` from `request.cf.country` to each event it forwards: plain JSON, or base64 JSON when the query has `compression=base64` (posthog-js uses it for beacons, and a `data=` form when the browser refuses a beacon). Any other body passes unchanged.
+- **PostHog project settings**, set once by hand: **Cookieless server hash mode** on (without it PostHog drops every cookieless event), **Discard client IP data** on, and `https://gomfeed.com` in the authorized URLs.
+
+To check it locally:
+
+```sh
+pnpm --filter site test     # the Worker and the page script
+GOMFEED_POSTHOG_KEY=<project key> pnpm --filter site build
+cd apps/site && npx wrangler dev
+```
+
+Open the page that `wrangler dev` prints, with Do Not Track off, and watch the network panel: a `POST /gx/e/` with a `$pageview` once the page is idle. posthog-js drops events from browsers that look automated (headless Chrome, Playwright), so check by hand. Local requests have no Cloudflare country; the country only shows once it is deployed, in PostHog's **Web analytics**.
 
 ## Domain [#domain]
 

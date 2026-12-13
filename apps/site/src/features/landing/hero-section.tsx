@@ -48,7 +48,7 @@ export function HeroSection() {
             <MaskedWords text={title} />
           </h1>
           <p className="lp-hero__lead">{t('hero.lead')}</p>
-          <div className="lp-btn-row">
+          <div className="lp-btn-row" data-stats-place="hero">
             <DownloadButton size="lg" labels={downloadLabels(t)} allHref={download} />
             <a className="lp-text-action" href="#cach-lam">
               {t('hero.secondary')}

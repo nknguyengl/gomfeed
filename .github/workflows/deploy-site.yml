@@ -1,5 +1,6 @@
 # Deploys gomfeed.com: builds the static site (apps/site) and uploads apps/site/out as the
-# `gomfeed-site` Worker's assets (apps/site/wrangler.jsonc), which answer at gomfeed.com.
+# `gomfeed-site` Worker's assets (apps/site/wrangler.jsonc), which answer at gomfeed.com, with the
+# Worker script in apps/site/src/edge that passes the site statistics on /gx/* to PostHog EU.
 #
 # Runs on a push to main that changes what the site is built from: the site, the web kit and what it
 # imports, the guides it shares with the web app, the install scripts it serves, or the workspace's
@@ -11,7 +12,9 @@
 # the `site` environment (CLOUDFLARE_API_TOKEN with Workers Scripts edit on the account and Workers
 # Routes edit on the gomfeed.com zone; CLOUDFLARE_ACCOUNT_ID), which deploys from main only. The build
 # puts the GOMFEED_POSTHOG_KEY repository variable into the install scripts it serves, so they send an
-# anonymous install count (a PostHog project key is public by design: it can only send events).
+# anonymous install count, and into the pages, which then count visits and download clicks without a
+# cookie (a PostHog project key is public by design: it can only send events). Without it the pages
+# load no statistics code at all.
 name: deploy-site
 
 on:
@@ -58,7 +61,7 @@ jobs:
       - run: pnpm --filter site test
       - run: |
           if [ -z "$GOMFEED_POSTHOG_KEY" ]; then
-            echo "::warning::GOMFEED_POSTHOG_KEY is not set: the install scripts served send no install counts"
+            echo "::warning::GOMFEED_POSTHOG_KEY is not set: the install scripts send no install counts and the pages count no visits"
           fi
           pnpm --filter site build
         env:
@@ -85,6 +88,7 @@ jobs:
           sparse-checkout: |
             .github/deploy-site
             apps/site/wrangler.jsonc
+            apps/site/src/edge
           sparse-checkout-cone-mode: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:

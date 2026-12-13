@@ -2,6 +2,8 @@ import { createMDX } from 'fumadocs-mdx/next';
 import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
 
+import { statsKey } from './src/install-scripts.ts';
+
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 // The guides, compiled from the web app's MDX where src/lib/docs-source.ts reads them.
 const withMDX = createMDX();
@@ -23,6 +25,9 @@ const nextConfig: NextConfig = {
   agentRules: false,
   // One branded 404.html for every address the site does not have (src/app/global-not-found.tsx).
   experimental: { globalNotFound: true },
+  // The PostHog project key of gomfeed.com's own build (the deploy workflow sets it). Without it,
+  // as in a local or self-built copy, the pages load no statistics code (src/features/stats).
+  env: { NEXT_PUBLIC_STATS_KEY: statsKey(process.env.GOMFEED_POSTHOG_KEY) },
 };
 
 export default withMDX(withNextIntl(nextConfig));

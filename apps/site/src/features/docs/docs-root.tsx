@@ -10,6 +10,7 @@ import { fontVariables } from '@gomfeed/web-kit/fonts';
 import { docsI18n, docsSource } from '../../lib/docs-source';
 import type { SiteLocale } from '../../site-config';
 import { SITE_METADATA } from '../../site-root';
+import { SiteStats } from '../stats/site-stats';
 import { JsonLd, siteGraph } from '../../structured-data';
 import { docsLayoutOptions } from './layout-options';
 
@@ -43,6 +44,7 @@ export async function DocsRoot({ locale, children }: { locale: SiteLocale; child
             {children}
           </DocsLayout>
         </RootProvider>
+        <SiteStats />
       </body>
     </html>
   );

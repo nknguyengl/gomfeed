@@ -1,12 +1,28 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import type { DesktopOs } from '@gomfeed/web-kit/desktop-download';
+
+import { trackDownload } from '../stats/site-stats';
 
 /**
  * A command to paste into a terminal, with a button that copies it. Where the browser refuses the
- * clipboard, the button selects the command instead, ready for the keyboard's copy.
+ * clipboard, the button selects the command instead, ready for the keyboard's copy. An agent install
+ * command (`statsOs`) counts the copy as a download of the command line for that system.
  */
-export function CopyCommand({ label, command, copyLabel, copiedLabel }: { label: string; command: string; copyLabel: string; copiedLabel: string }) {
+export function CopyCommand({
+  label,
+  command,
+  copyLabel,
+  copiedLabel,
+  statsOs,
+}: {
+  label: string;
+  command: string;
+  copyLabel: string;
+  copiedLabel: string;
+  statsOs?: DesktopOs;
+}) {
   const code = useRef<HTMLElement>(null);
   const [copied, setCopied] = useState(false);
   useEffect(() => {
@@ -20,6 +36,7 @@ export function CopyCommand({ label, command, copyLabel, copiedLabel }: { label:
   };
   // Outside a secure page, and in some in-app browsers, there is no clipboard object at all.
   const copy = () => {
+    if (statsOs) trackDownload({ target: 'cli', os: statsOs, place: 'download' });
     try {
       navigator.clipboard.writeText(command).then(() => setCopied(true), select);
     } catch {

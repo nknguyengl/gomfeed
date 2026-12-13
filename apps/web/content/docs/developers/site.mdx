@@ -8,8 +8,8 @@ Trang này dành cho lập trình viên sửa [`apps/site/`](https://github.com/
 gomfeed.com nói Gomfeed làm gì, tải ứng dụng ở đâu, và chứa hướng dẫn. Nó chỉ là file tĩnh:
 
 - `next build` xuất mọi trang ra `apps/site/out/`;
-- Cloudflare phục vụ thư mục đó làm static asset của Worker `gomfeed-site`, không có Worker script;
-- không gì trên site đọc cookie, header hay phiên.
+- Cloudflare phục vụ thư mục đó làm static asset của Worker `gomfeed-site`; Worker script nhỏ của nó chỉ chuyển tiếp [thống kê truy cập](#statistics) dưới `/gx/`;
+- không trang nào đọc cookie hay phiên.
 
 Site không có đăng ký, đăng nhập hay trang tài khoản: những thứ đó thuộc về máy chủ mà mỗi người chạy (web app tự cài mở ở `/app`).
 
@@ -92,6 +92,28 @@ Muốn triển khai từ một máy đã chạy `wrangler login`, build rồi ch
 ```sh
 npx wrangler deploy
 ```
+
+## Thống kê truy cập [#statistics]
+
+gomfeed.com đếm lượt xem trang, nước của người xem và lượt bấm tải, gửi vào cùng project PostHog Cloud EU với [thống kê cài đặt](/docs/developers/releases#install-statistics). Điều người xem được báo nằm ở [Thống kê truy cập gomfeed.com](/docs/account-and-privacy#site-statistics); hai chỗ phải luôn khớp nhau.
+
+- **Khóa.** [`next.config.ts`](https://github.com/nknguyengl/gomfeed/blob/main/apps/site/next.config.ts) đưa `GOMFEED_POSTHOG_KEY` vào các trang dưới tên `NEXT_PUBLIC_STATS_KEY`, sau khi `statsKey()` trong `src/install-scripts.ts` kiểm tra dạng của nó. Không có khóa thì script trên trang không làm gì và mã PostHog không bao giờ được tải, nên bản build tại máy và bản fork không đếm gì.
+- **Script trên trang.** `SiteStats` (`src/features/stats/`) nằm trong layout gốc của site và layout của hướng dẫn. Nó không làm gì khi trình duyệt gửi Do Not Track hoặc Global Privacy Control. Nếu không, khi trang rảnh nó tải `posthog-client.ts`: bản slim của posthog-js, ghim đúng phiên bản, với `cookieless_mode: 'always'`, không có person profile, một page view mỗi lần đổi trang, và tắt autocapture, session replay, survey, heatmap, exception và web vitals. Không có gì được ghi vào cookie hay bộ nhớ trình duyệt.
+- **Lượt bấm tải.** Bấm một link phát hành (`releases.gomfeed.com`, file có tên trong `DOWNLOAD_ASSETS`) gửi `download_clicked` với `target` là `mac` hoặc `windows` và `place` lấy từ `data-stats-place` gần nhất (`hero`, `footer`, `download`). Chép lệnh cài ở trang tải gửi `target: 'cli'` kèm `os`. Lượt bấm trước khi PostHog tải xong chờ trong hàng đợi và khiến PostHog tải ngay. Lượt bấm đi bằng `sendBeacon`, nên khi PostHog đã tải thì rời trang cũng không mất; rời trang trước lúc đó thì mất.
+- **Worker script.** [`wrangler.jsonc`](https://github.com/nknguyengl/gomfeed/blob/main/apps/site/wrangler.jsonc) đặt `main` là [`src/edge/worker.ts`](https://github.com/nknguyengl/gomfeed/blob/main/apps/site/src/edge/worker.ts) và `assets.run_worker_first` là `["/gx/*"]`. Mọi đường dẫn khác vẫn được phục vụ như static asset trước; request tới file không có mà không phải lượt mở trang cũng tới script, và script trả nó về cho asset để ra trang 404 như cũ.
+- **Proxy `/gx/`.** Nó chỉ chuyển những lời gọi mà script trên trang dùng: `GET /gx/array/<key>/config` tới `eu-assets.i.posthog.com` (cache ở edge theo đường dẫn, chỉ response 200), `POST /gx/e/` và `/gx/i/v0/e/` (sự kiện), `/gx/flags/` và `/gx/decide/` tới `eu.i.posthog.com`. Mọi thứ khác dưới `/gx/` nhận 404, nên gomfeed.com không bao giờ chuyển tiếp API của PostHog. Worker bỏ cookie và mọi `Authorization`, đặt `X-Forwarded-For` từ `CF-Connecting-IP`, từ chối body trên 1 MB (413), và bỏ `Set-Cookie` khỏi response của PostHog. Trình chặn quảng cáo chặn posthog.com không thấy các request này.
+- **Nước.** PostHog bỏ IP của sự kiện cookieless trước khi chạy GeoIP của nó, nên Worker thêm `$geoip_country_code` từ `request.cf.country` vào mỗi sự kiện nó chuyển đi: JSON thường, hoặc JSON base64 khi query có `compression=base64` (posthog-js dùng cho beacon, và dạng `data=` khi trình duyệt từ chối beacon). Body dạng khác đi qua nguyên vẹn.
+- **Cài đặt project PostHog**, bật tay một lần: **Cookieless server hash mode** (không bật thì PostHog bỏ mọi sự kiện cookieless), **Discard client IP data**, và thêm `https://gomfeed.com` vào authorized URLs.
+
+Kiểm tra trên máy:
+
+```sh
+pnpm --filter site test     # Worker và script trên trang
+GOMFEED_POSTHOG_KEY=<khóa project> pnpm --filter site build
+cd apps/site && npx wrangler dev
+```
+
+Mở trang mà `wrangler dev` in ra, với Do Not Track tắt, và xem tab network: có một `POST /gx/e/` chứa `$pageview` khi trang rảnh. posthog-js bỏ sự kiện từ trình duyệt trông như tự động (Chrome headless, Playwright), nên hãy kiểm tra bằng tay. Request tại máy không có nước của Cloudflare; nước chỉ hiện sau khi triển khai, trong **Web analytics** của PostHog.
 
 ## Domain [#domain]
 

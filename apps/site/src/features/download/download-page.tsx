@@ -38,7 +38,7 @@ export function DownloadPage() {
               <p className="lp-dl-lead lp-muted">{t('lead')}</p>
             </div>
             <h2 className="lp-dl-sr">{t('desktop')}</h2>
-            <div className="lp-grid">
+            <div className="lp-grid" data-stats-place="download">
               {DESKTOP_OSES.map((os) => (
                 <OsCard key={os} os={os}>
                   <div className="lp-dl-card__head">
@@ -75,7 +75,7 @@ export function DownloadPage() {
             </div>
             <div className="lp-span-6 lp-start-7 lp-dl-cmds">
               {DESKTOP_OSES.map((os) => (
-                <CopyCommand key={os} label={t(`cli.${os}`)} command={installCommand(os, SITE_URL)} {...copy} />
+                <CopyCommand key={os} label={t(`cli.${os}`)} command={installCommand(os, SITE_URL)} statsOs={os} {...copy} />
               ))}
               <CopyCommand label={t('cli.setup')} command={SETUP_COMMAND} {...copy} />
             </div>

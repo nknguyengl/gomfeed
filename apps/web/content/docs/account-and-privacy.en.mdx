@@ -60,6 +60,22 @@ There is no self-service account deletion yet. To delete an account, ask the sys
 - Gomfeed only reads posts in public places or places your account can already see.
 - The posts read, the leads and the drafts are stored on the server where Gomfeed is installed. The system administrator decides where that server runs and which AI service reads the posts.
 
+## gomfeed.com visit statistics [#site-statistics]
+
+To know how many people visit gomfeed.com and which countries they are in, gomfeed.com counts:
+
+- each page opened, this guide included;
+- the visitor's country, guessed from the connection;
+- each press of a button that downloads the app for Mac or Windows, and each copy of an install command.
+
+Each count carries the page, the page that sent you there (if any), the page language, the browser, the system, the device type and the screen size. The site has no accounts and no forms, so it has no name, email or Gomfeed data of yours.
+
+The site sets no cookie and stores nothing in your browser. Visitors are counted by a code that changes every day, so no one can follow you from one day to the next. The counts go through gomfeed.com itself to [PostHog](https://posthog.com), hosted in Europe. The receiving end drops the IP address.
+
+**To not be counted:** turn on **Do Not Track** or **Global Privacy Control** in your browser. The site then counts nothing.
+
+A Gomfeed you run yourself, on your computer or your own server, counts nothing: its pages send nothing anywhere. The app and the install commands from gomfeed.com have their own install statistics, see [Gomfeed on your computer](/docs/desktop#install-statistics) and [Using Gomfeed from the command line](/docs/command-line#install-statistics).
+
 ## Troubleshooting [#troubleshooting]
 
 - The invitee got no email: your Gomfeed may not send email yet. Press **Copy link** and send them the link.

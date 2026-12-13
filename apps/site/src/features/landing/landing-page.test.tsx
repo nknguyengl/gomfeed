@@ -38,13 +38,17 @@ describe('the landing page', () => {
     for (const href of all) expect(href, href).not.toMatch(/^\/(app|login|sign-up)\b/);
   });
 
-  it('links to the guides, the source code and its license, and never to a plan, a blog or a legal page', () => {
+  it('links to the guides, the privacy guide, the source code and its license, and never to a plan, a blog or a legal page', () => {
     const { container } = renderWithSite(<LandingPage />);
     expect(new Set(hrefs('Hướng dẫn'))).toEqual(new Set(['/docs/']));
+    expect(hrefs('Quyền riêng tư')).toEqual(['/docs/account-and-privacy/#site-statistics']);
     expect(new Set(hrefs('Mã nguồn'))).toEqual(new Set(['https://github.com/nknguyengl/gomfeed']));
     expect(hrefs('Giấy phép Apache-2.0')).toEqual(['https://github.com/nknguyengl/gomfeed/blob/main/LICENSE']);
     const all = [...container.querySelectorAll('a')].map((a) => a.getAttribute('href')!);
-    for (const href of all) expect(href, href).not.toMatch(/blog|pricing|plans|terms|privacy|tu-khoa/);
+    // The privacy guide is a docs page; a separate legal page would be a /privacy or /terms address.
+    for (const href of all.filter((h) => !h.includes('/docs/'))) {
+      expect(href, href).not.toMatch(/blog|pricing|plans|terms|privacy|tu-khoa/);
+    }
     expect(container.textContent).not.toMatch(/miễn phí|dùng thử/i);
   });
 
@@ -53,6 +57,8 @@ describe('the landing page', () => {
     renderWithSite(<LandingPage />);
     expect(new Set(hrefs('Tải cho macOS'))).toEqual(new Set(['https://releases.gomfeed.com/latest/download/Gomfeed-universal.dmg']));
     expect(hrefs('Tải cho macOS')).toHaveLength(2);
+    const places = screen.getAllByRole('link', { name: 'Tải cho macOS' }).map((a) => a.closest('[data-stats-place]')?.getAttribute('data-stats-place'));
+    expect(places).toEqual(['hero', 'footer']);
     expect(hrefs('Tải ứng dụng')).toEqual(['/download/', '/download/']);
     expect(new Set(hrefs('Hệ khác / Xem tất cả'))).toEqual(new Set(['/download/']));
   });

@@ -1,12 +1,18 @@
 // gomfeed.com: the exported site (out/, from `pnpm build`) served as Cloudflare Workers static
-// assets, with no Worker script. .github/workflows/deploy-site.yml deploys it on a push to main.
+// assets, plus a small Worker script (src/edge/worker.ts) that only runs for /gx/*: it passes the
+// page script's statistics to PostHog EU with the visitor's country. Every page and file is a static
+// asset hit that never runs the script. .github/workflows/deploy-site.yml deploys it on a push to main.
 {
   "name": "gomfeed-site",
+  "main": "./src/edge/worker.ts",
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./out",
+    "binding": "ASSETS",
     // An address the site does not have gets out/404.html with a 404 status.
-    "not_found_handling": "404-page"
+    "not_found_handling": "404-page",
+    // Only the statistics path runs the script before the assets are looked up.
+    "run_worker_first": ["/gx/*"]
   },
   // The site answers at gomfeed.com only; www.gomfeed.com redirects to it by a zone rule.
   "routes": [{ "pattern": "gomfeed.com", "custom_domain": true }],

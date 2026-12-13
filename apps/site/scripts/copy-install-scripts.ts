@@ -7,7 +7,7 @@ import { withStatsKey } from '../src/install-scripts.ts';
 
 const from = join(import.meta.dirname, '..', '..', '..', 'packaging', 'install');
 const to = join(import.meta.dirname, '..', 'public');
-const key = process.env.GOMFEED_POSTHOG_KEY?.trim();
+const key = process.env.GOMFEED_POSTHOG_KEY;
 for (const name of ['install.sh', 'install.ps1']) {
   writeFileSync(join(to, name), withStatsKey(readFileSync(join(from, name), 'utf8'), key));
 }

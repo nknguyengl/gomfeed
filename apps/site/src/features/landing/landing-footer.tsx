@@ -2,7 +2,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { BrandMark } from '@gomfeed/web-kit/brand-mark';
 
 import { localePath, otherLocale, type SiteLocale } from '../../site-config';
-import { docsHref, downloadHref, homeHref, ISSUES_URL, LICENSE_URL, sectionHref, SOURCE_URL } from '../../site-links';
+import { docsHref, downloadHref, homeHref, ISSUES_URL, LICENSE_URL, privacyHref, sectionHref, SOURCE_URL } from '../../site-links';
 import { DownloadButton, OtherSystemsLink } from '../download/download-button';
 import { FooterLines } from './footer-lines';
 import { FooterPause } from './footer-pause';
@@ -12,8 +12,8 @@ import { downloadLabels } from './landing-download';
 const LANGUAGE_NAMES: Record<SiteLocale, string> = { vi: 'Tiếng Việt', en: 'English' };
 
 /**
- * The closing call to action and the site links: the sections, the download, the guides, the
- * source code, its license and its issue tracker, and this page (`path`) in the other language.
+ * The closing call to action and the site links: the sections, the download, the guides, what the
+ * site counts about its visitors, the source code, its license and its issue tracker, and this page (`path`) in the other language.
  * Off the front page (`onHome` false) the section links lead back to it.
  */
 export function LandingFooter({ onHome = true, path = '/' }: { onHome?: boolean; path?: string }) {
@@ -47,6 +47,7 @@ export function LandingFooter({ onHome = true, path = '/' }: { onHome?: boolean;
         { href: docsHref(locale), label: t('footer.guides') },
         { href: section('faq'), label: t('footer.faq') },
         { href: section('loi-hua'), label: t('footer.safety') },
+        { href: privacyHref(locale), label: t('footer.privacy') },
         { href: SOURCE_URL, label: t('footer.source') },
         { href: ISSUES_URL, label: t('footer.issues') },
       ],
@@ -57,7 +58,7 @@ export function LandingFooter({ onHome = true, path = '/' }: { onHome?: boolean;
       <FooterLines />
       <FooterPause pauseLabel={t('pause')} playLabel={t('play')} />
       <div className="lp-wrap">
-        <div className="lp-footer__cta">
+        <div className="lp-footer__cta" data-stats-place="footer">
           <div>
             <h2 id="close-h">{t('footer.title')}</h2>
             <p>{t('footer.text')}</p>

@@ -1,9 +1,12 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { trackDownload } from '../stats/site-stats';
 import { browseAs, WINDOWS_EDGE } from '../../test/browser';
 import { renderWithSite } from '../../test/render';
 import { DownloadPage, SETUP_COMMAND } from './download-page';
+
+vi.mock('../stats/site-stats', () => ({ trackDownload: vi.fn() }));
 
 const RELEASES = 'https://releases.gomfeed.com/latest/download';
 
@@ -48,6 +51,26 @@ describe('the download page', () => {
     expect(writeText).toHaveBeenCalledWith('curl -fsSL https://gomfeed.com/install.sh | sh');
     await waitFor(() => expect(screen.getByText('Đã chép')).toBeTruthy());
     delete (navigator as unknown as Record<string, unknown>).clipboard;
+  });
+
+  it('counts a copied install command as a command-line download, and not the setup command', () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    vi.mocked(trackDownload).mockClear();
+    renderWithSite(<DownloadPage />, { locale: 'en' });
+    const copies = screen.getAllByRole('button', { name: /^Copy command/ });
+    for (const button of copies) fireEvent.click(button);
+    expect(vi.mocked(trackDownload).mock.calls).toEqual([
+      [{ target: 'cli', os: 'mac', place: 'download' }],
+      [{ target: 'cli', os: 'windows', place: 'download' }],
+    ]);
+    delete (navigator as unknown as Record<string, unknown>).clipboard;
+  });
+
+  it('marks the app downloads as the download page\'s, for the counts', () => {
+    renderWithSite(<DownloadPage />);
+    const mac = screen.getByRole('link', { name: /Tải cho macOS/ });
+    expect(mac.closest('[data-stats-place]')?.getAttribute('data-stats-place')).toBe('download');
   });
 
   it('leads to the self-hosted setup guide and back to the front page\'s sections', () => {

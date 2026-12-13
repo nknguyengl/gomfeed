@@ -4,6 +4,7 @@ import { setRequestLocale } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import { fontVariables } from '@gomfeed/web-kit/fonts';
 
+import { SiteStats } from './features/stats/site-stats';
 import { SITE_URL, type SiteLocale } from './site-config';
 import { JsonLd, siteGraph } from './structured-data';
 
@@ -27,6 +28,7 @@ export function SiteRoot({ locale, children }: { locale: SiteLocale; children: R
         <NextIntlClientProvider locale={locale} messages={null}>
           {children}
         </NextIntlClientProvider>
+        <SiteStats />
       </body>
     </html>
   );
