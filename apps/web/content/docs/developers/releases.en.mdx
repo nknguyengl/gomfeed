@@ -253,6 +253,14 @@ An installed app checks `latest/download/desktop-update.json` on the release hos
 - **Test mode.** `prepare` makes a throwaway updater key, `desktop-app` builds its public half into that run's app (`--config plugins.updater.pubkey`), and `desktop-updater` signs with the private half. A test build therefore refuses every real update, and a real app refuses the test files.
 - **Rotate the key.** Generate a new one (`pnpm --dir apps/desktop exec tauri signer generate --write-keys …`), put its public half in `tauri.conf.json`, and release that build signed with the **old** secrets: installed apps trust the old key, update to the build that trusts the new one, and only then do the secrets change to the new key. Skipping that release leaves every installed app unable to update until it is installed again by hand.
 
+### Install statistics [#install-statistics]
+
+The released app and the install scripts on gomfeed.com send anonymous install and removal counts to a PostHog Cloud EU project ([Install statistics](/docs/desktop#install-statistics)). The project key is the repository's Actions **variable** `GOMFEED_POSTHOG_KEY`, not a secret: a PostHog project key can only send events, and it is public anyway inside the app and in the `install.sh` gomfeed.com serves. So `desktop-app` and the `build` job of `deploy-site.yml` still hold no secret.
+
+- `desktop-app` passes the key to `tauri build` in release mode only; `usage.rs` reads it at compile time (`option_env!`), and `build.rs` rebuilds when it changes. Test builds, local builds and builds from source have no key and send nothing.
+- `deploy-site.yml` passes the key to `pnpm --filter site build`, and `copy-install-scripts.ts` replaces the `'__GOMFEED_POSTHOG_KEY__'` placeholder in both scripts. The scripts send `cli_installed` on a first install and `cli_uninstalled` on removal, and send nothing when `DO_NOT_TRACK` or `GOMFEED_NO_TELEMETRY` is set to anything but empty, `0` or `false`. The copy in the repository, the one a self-hosted web serves and the one bundled in the app keep the placeholder, so they send nothing.
+- One-time setup: create a project on PostHog EU, turn on **Discard client IP data**, then `gh variable set GOMFEED_POSTHOG_KEY --body <project key>`. Without the variable everything still builds; it just sends nothing.
+
 ## Server payload [#server-payload]
 
 The desktop app that runs a whole Gomfeed server downloads it as a separate payload: Node, the hub with its production dependencies, the web server and a trimmed Postgres 18, one archive per target. It is released by `release-server.yml`, separately from the agent. Its jobs: `prepare`, `build`, `codesign-macos`, `sign`, `smoke`, `attest`, `publish`.

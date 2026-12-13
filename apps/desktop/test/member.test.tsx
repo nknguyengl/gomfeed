@@ -78,6 +78,8 @@ function fakeBridge(steps: WizardState[], states: MemberState[], over: Partial<B
     removeProfile: vi.fn(async () => ['default']),
     openProfileNamed: vi.fn(async () => {}),
     setAutostart: vi.fn(async () => {}),
+    usageStats: vi.fn(async () => true),
+    setUsageStats: vi.fn(async (on: boolean) => on),
     uninstall: vi.fn(async (deleteData: boolean): Promise<UninstallResult> => ({ revoked: true, revokeError: null, dataDeleted: deleteData, dataLeft: [] })),
     showAppRemoval: vi.fn(async () => {}),
     openAgentLogs: vi.fn(async () => {}),
@@ -267,6 +269,23 @@ describe('status tab', () => {
     fireEvent.click(await screen.findByRole('switch', { name: M.status.autostart }));
     await waitFor(() => expect(bridge.setAutostart).toHaveBeenCalledWith(false));
     expect(screen.getByText(M.status.autostartBody)).toBeTruthy();
+  });
+
+  it('turns the install statistics off, and puts the switch back with a retry when that fails', async () => {
+    const refused: UiError = { code: 'INTERNAL', key: 'internal', action: 'retry', detail: 'save the choices: denied' };
+    const setUsageStats = vi.fn(async (on: boolean) => on).mockRejectedValueOnce(refused);
+    const { bridge } = fakeBridge([wizard({})], [member()], { usageStats: vi.fn(async () => true), setUsageStats });
+    show(bridge);
+    const stats = await screen.findByRole('switch', { name: en.usage.label });
+    expect(screen.getByText(en.usage.body)).toBeTruthy();
+    await waitFor(() => expect(stats.getAttribute('aria-checked')).toBe('true'));
+    fireEvent.click(stats);
+    expect(await screen.findByText(en.errors.internal)).toBeTruthy();
+    await waitFor(() => expect(stats.getAttribute('aria-checked')).toBe('true'));
+    fireEvent.click(screen.getByRole('button', { name: en.actions.retry }));
+    await waitFor(() => expect(setUsageStats).toHaveBeenLastCalledWith(false));
+    await waitFor(() => expect(stats.getAttribute('aria-checked')).toBe('false'));
+    expect(screen.queryByText(en.errors.internal)).toBeNull();
   });
 
   it('leaves the switch off limits while the agent cannot start with the computer yet', async () => {
@@ -502,6 +521,8 @@ describe("on the server's computer, in the agent's own window", () => {
     expect(within(nav).queryByRole('button', { name: M.nav.update })).toBeNull();
     expect(within(nav).queryByText(M.navGroups.maintenance)).toBeNull();
     expect(screen.queryByRole('button', { name: M.update.uninstall })).toBeNull();
+    // The app's install statistics switch lives in the Gomfeed window, with its other choices.
+    expect(screen.queryByRole('switch', { name: en.usage.label })).toBeNull();
   });
 });
 

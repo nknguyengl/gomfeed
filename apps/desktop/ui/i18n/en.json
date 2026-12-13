@@ -1012,5 +1012,11 @@
       "engine": "Background part",
       "none": "Not installed"
     }
+  },
+  "usage": {
+    "label": "Send anonymous install statistics",
+    "body": "Only when the app is installed or removed: a random ID, the version and the system. Nothing about your account or data.",
+    "notice": "Gomfeed sends anonymous install statistics. Turn them off in Status.",
+    "noticeLink": "What is sent"
   }
 }

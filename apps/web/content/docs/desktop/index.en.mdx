@@ -97,6 +97,27 @@ Everything Gomfeed keeps on this computer is in one data folder: the data, the b
 
 On Windows, only your account and the system can read this folder. Removing the app does not delete it ([Removing the app](/docs/desktop/backups#uninstall)).
 
+## Install statistics [#install-statistics]
+
+To know how many computers use Gomfeed, the app downloaded from gomfeed.com sends one anonymous message at two moments:
+
+- the first time the app opens after it is installed;
+- when you remove it: with the remove button in the social reading window, or by removing Gomfeed in Windows **Settings** ▸ **Apps**.
+
+Each message holds only a random ID made for this computer, the app version, the system, the processor type and how the computer is used (running Gomfeed or only reading social networks; at install time usually not chosen yet). No name, email, account, group, lead or any other data of yours. It goes to [PostHog](https://posthog.com), hosted in Europe. The receiving end drops the IP address and does not guess where the computer is.
+
+Updating the app sends nothing, and so does the app while it runs.
+
+**Turn it off:** in the **Status** tab, switch off **Send anonymous install statistics**. On the computer that runs Gomfeed the switch is in the Gomfeed window; on a computer that only reads social networks it is in the **This computer** card. The install message is sent the first time the app opens; with the switch off, removing the app sends nothing.
+
+A few cases are not counted exactly:
+
+- On a Mac, dragging the app to the Trash gives it no chance to know it was removed, so nothing is sent.
+- Pressing the remove button in the app, then opening the app again without removing it, counts one more install.
+- On Windows, installing a new version over the old one by hand (not from the **Updates** tab) and choosing to remove the old one first counts one more removal and one more install.
+
+An app you build from source sends nothing.
+
 ## When something goes wrong [#errors]
 
 Each error shows a plain sentence first, with one button such as **Try again**.

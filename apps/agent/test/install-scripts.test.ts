@@ -105,16 +105,50 @@ esac
     return createArchive(root);
   }
 
-  async function setup(archives: [string, Buffer][], tamper?: string) {
+  // A `curl` that answers the install statistics itself, appending each body it would send to $FAKE_STATS
+  // and exiting with $FAKE_STATS_EXIT, and hands every download to the real one.
+  const FAKE_CURL = `#!/bin/sh
+prev=''; body=''; stats=0
+for a in "$@"; do
+  [ "$prev" = --data-binary ] && body=$a
+  case $a in https://eu.i.posthog.com/*) stats=1 ;; esac
+  prev=$a
+done
+if [ "$stats" = 1 ]; then printf '%s\n' "$body" >>"$FAKE_STATS"; exit "\${FAKE_STATS_EXIT:-0}"; fi
+exec /usr/bin/curl "$@"
+`;
+
+  /** `key` stands for the one gomfeed.com's build puts in place of the placeholder. */
+  async function setup(archives: [string, Buffer][], tamper?: string, key?: string) {
     const dir = scratch();
     const home = join(dir, 'home');
     mkdirSync(home);
+    const bin = join(dir, 'fake-bin');
+    mkdirSync(bin);
+    writeFileSync(join(bin, 'curl'), FAKE_CURL, { mode: 0o755 });
     const base = await serve(releases(platform, archives, tamper));
-    const env = { HOME: home, PATH: '/usr/bin:/bin:/usr/sbin:/sbin', GOMFEED_DOWNLOAD_URL: base, FAKE_LOG: join(dir, 'daemon.log'), FAKE_STATUS: join(dir, 'status') };
-    const app = join(home, 'Library', 'Application Support', 'gomfeed-agent', 'app');
-    const sh = (extra: NodeJS.ProcessEnv = {}, ...args: string[]) =>
-      run('/bin/sh', ['-s', '--', ...args], { ...env, ...extra }, readFileSync(join(INSTALL_DIR, 'install.sh'), 'utf8'));
-    return { dir, home, env, app, sh, link: join(home, '.local', 'bin', 'gomfeed') };
+    const env = {
+      HOME: home,
+      PATH: `${bin}:/usr/bin:/bin:/usr/sbin:/sbin`,
+      GOMFEED_DOWNLOAD_URL: base,
+      FAKE_LOG: join(dir, 'daemon.log'),
+      FAKE_STATUS: join(dir, 'status'),
+      FAKE_STATS: join(dir, 'stats.log'),
+    };
+    const data = join(home, 'Library', 'Application Support', 'gomfeed-agent');
+    const app = join(data, 'app');
+    const script = readFileSync(join(INSTALL_DIR, 'install.sh'), 'utf8');
+    const text = key ? script.replace("'__GOMFEED_POSTHOG_KEY__'", `'${key}'`) : script;
+    const sh = (extra: NodeJS.ProcessEnv = {}, ...args: string[]) => run('/bin/sh', ['-s', '--', ...args], { ...env, ...extra }, text);
+    /** The bodies sent to PostHog so far, parsed. */
+    const sent = (): Record<string, unknown>[] =>
+      existsSync(env.FAKE_STATS)
+        ? readFileSync(env.FAKE_STATS, 'utf8')
+            .split('\n')
+            .filter(Boolean)
+            .map((line) => JSON.parse(line) as Record<string, unknown>)
+        : [];
+    return { dir, home, env, data, app, sh, sent, link: join(home, '.local', 'bin', 'gomfeed') };
   }
 
   it('installs the latest release for this user, then upgrades only when the version changes', async () => {
@@ -168,6 +202,74 @@ esac
     expect(existsSync(join(t.home, '.bash_profile'))).toBe(false);
     expect(readFileSync(join(data, 'config.json'), 'utf8')).toBe('{}\n');
     expect(r.out).toContain(`still in ${data}`);
+  });
+
+  it('sends no install count from a copy that kept the placeholder', async () => {
+    const dir = scratch();
+    const t = await setup([['1.2.0', archive(dir, '1.2.0')]]);
+    expect((await t.sh()).code).toBe(0);
+    expect((await t.sh({}, '--uninstall')).code).toBe(0);
+    expect(t.sent()).toEqual([]);
+    expect(existsSync(join(t.data, 'install-id'))).toBe(false);
+  });
+
+  it("counts a new install and its removal under one id, and never an upgrade, from gomfeed.com's copy", async () => {
+    const dir = scratch();
+    const t = await setup(
+      [
+        ['1.2.0', archive(dir, '1.2.0')],
+        ['1.3.0', archive(dir, '1.3.0')],
+      ],
+      undefined,
+      'phc_test_key_0123',
+    );
+    const first = await t.sh();
+    expect(first.code, first.out).toBe(0);
+    expect(first.out).toContain('sent an anonymous install count (set DO_NOT_TRACK=1 to skip it)');
+    // A first install has no id file yet, and says nothing about it.
+    expect(first.out).not.toMatch(/install-id|No such file|cannot open/);
+    const id = readFileSync(join(t.data, 'install-id'), 'utf8').trim();
+    expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+    const [installed] = t.sent();
+    expect(installed).toMatchObject({ api_key: 'phc_test_key_0123', event: 'cli_installed', distinct_id: id });
+    expect(installed!.properties).toEqual({
+      version: '1.3.0',
+      os: 'macos',
+      arch: process.arch === 'arm64' ? 'aarch64' : 'x86_64',
+      $process_person_profile: false,
+      $geoip_disable: true,
+    });
+    expect(Number.isNaN(Date.parse(String(installed!.timestamp)))).toBe(false);
+
+    expect((await t.sh()).code).toBe(0); // already installed
+    expect((await t.sh({ GOMFEED_VERSION: '1.2.0' })).code).toBe(0); // an upgrade, here a downgrade
+    expect(t.sent()).toHaveLength(1);
+
+    const gone = await t.sh({}, '--uninstall');
+    expect(gone.code, gone.out).toBe(0);
+    expect(t.sent()[1]).toMatchObject({ event: 'cli_uninstalled', distinct_id: id, properties: { version: '1.2.0' } });
+    // A removal with nothing installed is not one.
+    expect((await t.sh({}, '--uninstall')).code).toBe(0);
+    expect(t.sent()).toHaveLength(2);
+  });
+
+  it('sends nothing when the user opts out, and never fails on a count that cannot be sent', async () => {
+    const dir = scratch();
+    const t = await setup([['1.2.0', archive(dir, '1.2.0')]], undefined, 'phc_test_key_0123');
+    const quiet = await t.sh({ DO_NOT_TRACK: '1' });
+    expect(quiet.code, quiet.out).toBe(0);
+    expect(quiet.out).not.toContain('anonymous install count');
+    expect(existsSync(join(t.data, 'install-id'))).toBe(false);
+    // Removing an install that was never counted is not counted either.
+    expect((await t.sh({}, '--uninstall')).code).toBe(0);
+    expect((await t.sh({ GOMFEED_NO_TELEMETRY: 'yes' })).code).toBe(0);
+    expect((await t.sh({ GOMFEED_NO_TELEMETRY: 'yes' }, '--uninstall')).code).toBe(0);
+    expect(t.sent()).toEqual([]);
+
+    const down = await t.sh({ FAKE_STATS_EXIT: '22' });
+    expect(down.code, down.out).toBe(0);
+    expect(down.out).toContain('installed gomfeed 1.2.0');
+    expect(down.out).not.toContain('anonymous install count');
   });
 
   it('installs nothing from an archive that fails its checksum, lacks a file or escapes its folder', async () => {
@@ -284,6 +386,8 @@ describe.runIf(process.platform === 'win32')('install.ps1', () => {
       expect(first.code, first.out).toBe(0);
       expect(first.out).toContain('installed gomfeed 1.3.0');
       expect(readFileSync(join(app, 'current'), 'utf8')).toBe('1.3.0\n');
+      // The repo's copy keeps the placeholder, so it counts nothing and leaves no id.
+      expect(existsSync(join(local, 'gomfeed-agent', 'install-id'))).toBe(false);
 
       const down = await piped({ GOMFEED_VERSION: '1.2.0' });
       expect(down.code, down.out).toBe(0);

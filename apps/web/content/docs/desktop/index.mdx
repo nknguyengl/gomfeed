@@ -97,6 +97,27 @@ Mọi thứ Gomfeed giữ trên máy này nằm trong một thư mục dữ li�
 
 Trên Windows, chỉ tài khoản của bạn và hệ thống đọc được thư mục này. Gỡ ứng dụng không xóa thư mục này ([Gỡ ứng dụng](/docs/desktop/backups#uninstall)).
 
+## Thống kê cài đặt [#install-statistics]
+
+Để biết có bao nhiêu máy đang dùng Gomfeed, ứng dụng tải từ gomfeed.com gửi một thông báo ẩn danh vào hai lúc:
+
+- lần đầu ứng dụng mở sau khi cài;
+- khi bạn gỡ: bằng nút gỡ trong cửa sổ đọc mạng xã hội, hoặc gỡ Gomfeed trong **Cài đặt** ▸ **Ứng dụng** của Windows.
+
+Mỗi thông báo chỉ có một mã ngẫu nhiên tạo riêng cho máy này, phiên bản ứng dụng, hệ điều hành, loại chip và cách dùng máy (chạy Gomfeed hay chỉ đọc mạng xã hội, lúc cài thường là chưa chọn). Không có tên, email, tài khoản, nhóm, khách tiềm năng hay dữ liệu nào khác của bạn. Thông báo đi tới [PostHog](https://posthog.com) đặt ở châu Âu. Nơi nhận bỏ địa chỉ IP và không đoán vị trí của máy.
+
+Cập nhật ứng dụng không gửi gì, và lúc ứng dụng đang chạy cũng không.
+
+**Tắt:** ở mục **Trạng thái**, tắt công tắc **Gửi thống kê cài đặt ẩn danh**. Máy chạy Gomfeed có công tắc này trong cửa sổ Gomfeed. Máy chỉ đọc mạng xã hội có nó ở thẻ **Máy này**. Thông báo lúc cài đã gửi ngay lần mở đầu; tắt công tắc thì lúc gỡ không gửi nữa.
+
+Vài trường hợp không được đếm đúng:
+
+- Trên Mac, kéo ứng dụng vào Thùng rác thì ứng dụng không biết mình bị gỡ, nên không gửi gì.
+- Bấm nút gỡ trong ứng dụng rồi mở lại ứng dụng mà chưa bỏ nó thì được đếm thêm một lần cài.
+- Trên Windows, cài bản mới đè lên bản cũ bằng tay (không qua mục **Cập nhật**) mà chọn gỡ bản cũ trước, thì được đếm thêm một lần gỡ và một lần cài.
+
+Ứng dụng tự build từ mã nguồn không gửi gì.
+
 ## Khi có lỗi [#errors]
 
 Mỗi lỗi hiện một câu dễ hiểu trước, kèm một nút như **Thử lại**.

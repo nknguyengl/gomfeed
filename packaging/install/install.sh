@@ -16,6 +16,8 @@
 #   GOMFEED_DOWNLOAD_URL   where the releases are (default: https://releases.gomfeed.com);
 #                          archives are read from <url>/download/v<version>/ and <url>/latest/download/
 #   GOMFEED_BIN_DIR        where to link `gomfeed` (default: ~/.local/bin)
+#   DO_NOT_TRACK=1         send no anonymous install count (GOMFEED_NO_TELEMETRY=1 too); only the copy
+#                          gomfeed.com serves sends one, on a new install and on --uninstall
 #
 # Everything runs from `main` on the last line, so a download cut short runs nothing.
 set -eu
@@ -23,6 +25,10 @@ set -eu
 DEFAULT_DOWNLOAD_URL='https://releases.gomfeed.com'
 DOCS_URL='https://gomfeed.com/en/docs/developers/agent#run-from-source'
 PATH_MARKER='# Added by Gomfeed installer'
+# gomfeed.com's build puts its PostHog project key here; every other copy keeps the placeholder and
+# never sends a count. https://gomfeed.com/en/docs/command-line#install-statistics says what is sent.
+POSTHOG_KEY='__GOMFEED_POSTHOG_KEY__'
+STATS_URL='https://eu.i.posthog.com/i/v0/e/'
 
 say() { printf 'gomfeed: %s\n' "$*"; }
 die() {
@@ -81,6 +87,41 @@ valid_version() {
 # The hex SHA-256 the sums file lists for a file name, or nothing.
 listed_sha() {
   awk -v name="$2" '($2 == name || $2 == "*" name) && length($1) == 64 { print $1; exit }' "$1"
+}
+
+# A random id for the install statistics, lower case.
+new_id() {
+  id=$(uuidgen 2>/dev/null || od -An -N16 -tx1 /dev/urandom | tr -d ' \n' |
+    sed 's/^\(.\{8\}\)\(.\{4\}\)\(.\{4\}\)\(.\{4\}\)/\1-\2-\3-\4-/')
+  printf '%s\n' "$id" | tr 'A-F' 'a-f'
+}
+
+# Sends one anonymous count, cli_installed or cli_uninstalled, with the version given, unless this copy
+# has no key or the user opted out. The id lives in the data folder, which the script never deletes, so
+# a removal is counted against its install; one with no id (installed before the counts, or opted out)
+# is not counted. It gives up after 5 seconds and never fails the script.
+report() {
+  case $POSTHOG_KEY in '' | __*) return 0 ;; esac
+  for opt_out in "${DO_NOT_TRACK:-}" "${GOMFEED_NO_TELEMETRY:-}"; do
+    case $opt_out in '' | 0 | false) ;; *) return 0 ;; esac
+  done
+  id_file="$data_dir/install-id"
+  id=
+  # Checked first: the shell itself says so when a redirect's file is missing, past any 2>/dev/null.
+  if [ -f "$id_file" ]; then id=$(tr -d '[:space:]' <"$id_file" 2>/dev/null || true); fi
+  if ! printf '%s\n' "$id" | grep -Eq '^[0-9a-f-]{36}$'; then
+    [ "$1" = cli_installed ] || return 0
+    id=$(new_id)
+    printf '%s\n' "$id" >"$id_file" 2>/dev/null || return 0
+  fi
+  case $arch in arm64 | aarch64) cpu=aarch64 ;; *) cpu=x86_64 ;; esac
+  # shellcheck disable=SC2016 # the $ keys are PostHog's, not shell variables
+  json=$(printf '{"api_key":"%s","event":"%s","distinct_id":"%s","timestamp":"%s","properties":{"version":"%s","os":"macos","arch":"%s","$process_person_profile":false,"$geoip_disable":true}}' \
+    "$POSTHOG_KEY" "$1" "$id" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$2" "$cpu")
+  if curl -fsS -m 5 -o /dev/null -H 'Content-Type: application/json' --data-binary "$json" "$STATS_URL" >/dev/null 2>&1; then
+    say "sent an anonymous install count (set DO_NOT_TRACK=1 to skip it)"
+  fi
+  return 0
 }
 
 # What `gomfeed daemon status` says about the background service, for an installed copy:
@@ -162,12 +203,16 @@ link_gomfeed() {
 }
 
 do_uninstall() {
+  removed=''
+  [ -f "$app/current" ] && removed=$(tr -d '[:space:]' <"$app/current")
+  valid_version "$removed" || removed=''
   if [ "$(daemon_state)" != none ]; then "$app/gomfeed" daemon remove || say "could not remove the background service"; fi
   link="$bin_dir/gomfeed"
   if [ -L "$link" ] && [ "$(readlink "$link")" = "$app/gomfeed" ]; then rm -f "$link"; fi
   rm -rf "$app" "$app.new" "$app.old"
   remove_from_path
   say "uninstalled. Your login, profiles and logs are still in $data_dir; delete that folder to remove them too."
+  [ -z "$removed" ] || report cli_uninstalled "$removed" || true
 }
 
 do_install() {
@@ -247,6 +292,7 @@ do_install() {
   if [ -n "$current" ]; then say "upgraded gomfeed $current -> $version"; else say "installed gomfeed $version in $app"; fi
   if [ "${path_note:-0}" = 1 ]; then say "open a new terminal (or run: export PATH=\"$bin_dir:\$PATH\") to use \`gomfeed\`"; fi
   [ -n "$current" ] || say "next: gomfeed setup"
+  [ -n "$current" ] || report cli_installed "$version" || true
 }
 
 main() {
@@ -255,7 +301,7 @@ main() {
     case $arg in
       --uninstall) action=do_uninstall ;;
       -h | --help)
-        sed -n '2,17p' "$0" 2>/dev/null || true
+        sed -n '2,20p' "$0" 2>/dev/null || true
         return
         ;;
       *) die "unknown option $arg (expected --uninstall)" ;;

@@ -18,6 +18,7 @@ import { Switch } from '@/components/ui/switch';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
 import {
+  asUiError,
   type Bridge,
   type Health,
   type Lang,
@@ -25,11 +26,12 @@ import {
   type ServerPart,
   type ServerPrefs,
   type ServerState,
+  type UiError,
   type WizardState,
 } from '../lib/bridge';
 import { toastError, useAppVersion } from '../lib/error-report';
 import { fill, type Strings, useStrings } from '../lib/i18n';
-import { Pill, type Tone } from '../steps';
+import { ErrorPanel, Pill, type Tone } from '../steps';
 import { LogsCard } from './logs-card';
 import { NoticeBar } from './shell';
 
@@ -545,6 +547,7 @@ export function StatusTab(props: {
             disabled={!prefs || props.saving}
             onChange={(on) => props.onPrefs({ keepRunning: on })}
           />
+          <UsageSwitch bridge={bridge} />
         </section>
       </div>
 
@@ -581,5 +584,70 @@ export function PrefSwitch(props: { label: string; body: string; checked: boolea
       </div>
       <Switch checked={props.checked ?? false} disabled={props.disabled} aria-labelledby={id} onCheckedChange={(on) => props.onChange(on)} />
     </div>
+  );
+}
+
+/**
+ * The anonymous install statistics switch, read when it shows and saved at once; a save that fails puts
+ * it back and says why, with a retry. Its own command saves it, never the window's copy of the choices.
+ */
+export function UsageSwitch(props: { bridge: Bridge; disabled?: boolean }) {
+  const { bridge } = props;
+  const s = useStrings();
+  const [on, setOn] = useState<boolean | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<UiError | null>(null);
+  const [wanted, setWanted] = useState(true);
+  const [reads, setReads] = useState(0);
+
+  useEffect(() => {
+    let live = true;
+    bridge.usageStats().then(
+      (read) => live && setOn(read),
+      (err: unknown) => live && setError(asUiError(err)),
+    );
+    return () => {
+      live = false;
+    };
+  }, [bridge, reads]);
+
+  // A retry reads the switch again when it was never read, and saves the wanted value otherwise.
+  const retry = () => {
+    setError(null);
+    if (on === null) setReads((n) => n + 1);
+    else void change(wanted);
+  };
+
+  const change = async (next: boolean) => {
+    const before = on;
+    setWanted(next);
+    setOn(next);
+    setSaving(true);
+    setError(null);
+    try {
+      setOn(await bridge.setUsageStats(next));
+    } catch (err) {
+      setOn(before);
+      setError(asUiError(err));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <>
+      <PrefSwitch
+        label={s.usage.label}
+        body={s.usage.body}
+        checked={on ?? undefined}
+        disabled={on === null || saving || !!props.disabled}
+        onChange={(next) => void change(next)}
+      />
+      {error && (
+        <div className="border-t border-subtle px-4 py-3">
+          <ErrorPanel error={error} disabled={saving} onAction={(action) => (action === 'retry' ? retry() : setError(null))} />
+        </div>
+      )}
+    </>
   );
 }

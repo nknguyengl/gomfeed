@@ -31,6 +31,8 @@ pub struct Prefs {
     pub channel: Channel,
     /// The language the app shows: the system's unless the person picked one.
     pub language: LangPref,
+    /// Sends anonymous install statistics (`usage.rs`): on unless the person turns it off.
+    pub usage_stats: bool,
 }
 
 impl Default for Prefs {
@@ -45,6 +47,7 @@ impl Default for Prefs {
             auto_install: false,
             channel: Channel::Stable,
             language: LangPref::System,
+            usage_stats: true,
         }
     }
 }
@@ -91,6 +94,7 @@ mod tests {
         assert!(prefs.auto_check && !prefs.auto_download && !prefs.auto_install);
         assert_eq!(prefs.channel, Channel::Stable);
         assert_eq!(prefs.language, LangPref::System);
+        assert!(prefs.usage_stats);
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join(FILE), b"not json").unwrap();
         assert_eq!(Prefs::load(&dir), Prefs::default());
@@ -110,6 +114,7 @@ mod tests {
             auto_install: true,
             channel: Channel::Beta,
             language: LangPref::En,
+            usage_stats: false,
         };
         prefs.save(&dir).unwrap();
         assert_eq!(Prefs::load(&dir), prefs);
@@ -133,6 +138,10 @@ mod tests {
             read.language,
             LangPref::System,
             "a file from before the choice follows the system's language"
+        );
+        assert!(
+            read.usage_stats,
+            "a file from before the choice sends install statistics"
         );
         std::fs::write(dir.join(FILE), br#"{"lanAccess":true,"language":"vi-VN"}"#).unwrap();
         let read = Prefs::load(&dir);

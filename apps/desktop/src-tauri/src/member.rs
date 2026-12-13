@@ -422,6 +422,11 @@ pub async fn uninstall(
             action: crate::state::Action::CopyDetails,
             detail: tail,
         })?;
+        // Counted once the engine is gone; a slow or failed send changes nothing here.
+        if let Some(dir) = app.config_dir.as_deref() {
+            let role = crate::usage::role_name(app.role());
+            crate::usage::report_uninstalled(dir, &app.app_version, role, crate::usage::VIA_IN_APP);
+        }
         // The engine is gone: a folder that will not go is said, and the rest still runs.
         let data_left: Vec<String> = folders
             .iter()

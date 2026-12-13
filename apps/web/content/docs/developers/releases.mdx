@@ -253,6 +253,14 @@ Giữ `gomfeed-self-signed.p12` và mật khẩu của nó trong kho bí mật c
 - **Chế độ test.** `prepare` tạo một khóa updater dùng một lần, `desktop-app` build nửa công khai của nó vào ứng dụng của lần chạy đó (`--config plugins.updater.pubkey`), và `desktop-updater` ký bằng nửa riêng. Vì vậy bản test từ chối mọi bản cập nhật thật, và ứng dụng thật từ chối file test.
 - **Đổi khóa.** Tạo khóa mới (`pnpm --dir apps/desktop exec tauri signer generate --write-keys …`), đặt nửa công khai vào `tauri.conf.json`, và phát hành bản build đó vẫn ký bằng secret **cũ**: ứng dụng đã cài tin khóa cũ, cập nhật lên bản build tin khóa mới, và chỉ sau đó secret mới đổi sang khóa mới. Bỏ qua bản phát hành đó thì mọi ứng dụng đã cài không cập nhật được cho tới khi được cài lại bằng tay.
 
+### Thống kê cài đặt [#install-statistics]
+
+Ứng dụng phát hành và script cài trên gomfeed.com gửi số lượt cài và gỡ ẩn danh tới một project PostHog Cloud EU ([Thống kê cài đặt](/docs/desktop#install-statistics)). Khóa project nằm trong **biến** Actions `GOMFEED_POSTHOG_KEY` của repository, không phải secret: khóa project PostHog chỉ gửi được sự kiện, và nó vốn nằm công khai trong ứng dụng và trong `install.sh` mà gomfeed.com phục vụ. Nhờ vậy `desktop-app` và job `build` của `deploy-site.yml` vẫn không giữ secret nào.
+
+- `desktop-app` truyền khóa cho `tauri build` chỉ ở chế độ release; `usage.rs` đọc nó lúc biên dịch (`option_env!`), và `build.rs` build lại khi nó đổi. Bản test, bản build tại máy và bản build từ mã nguồn không có khóa nên không gửi gì.
+- `deploy-site.yml` truyền khóa cho `pnpm --filter site build`, và `copy-install-scripts.ts` thay chỗ giữ `'__GOMFEED_POSTHOG_KEY__'` trong hai script. Script gửi `cli_installed` khi cài lần đầu và `cli_uninstalled` khi gỡ, và không gửi khi `DO_NOT_TRACK` hoặc `GOMFEED_NO_TELEMETRY` có giá trị khác rỗng, `0` và `false`. Bản trong repository, bản web tự host phục vụ và bản đi kèm ứng dụng giữ chỗ giữ đó, nên không gửi.
+- Thiết lập một lần: tạo project trên PostHog EU, bật **Discard client IP data**, rồi `gh variable set GOMFEED_POSTHOG_KEY --body <khóa project>`. Không có biến này thì mọi thứ vẫn build, chỉ không gửi gì.
+
 ## Payload server [#server-payload]
 
 Ứng dụng máy tính chạy cả một server Gomfeed tải nó về như một payload riêng: Node, hub cùng dependency production, web server và một Postgres 18 đã lược bớt, mỗi target một archive. Nó được phát hành bởi `release-server.yml`, tách khỏi agent. Các job: `prepare`, `build`, `codesign-macos`, `sign`, `smoke`, `attest`, `publish`.

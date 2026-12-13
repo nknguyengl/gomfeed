@@ -115,6 +115,10 @@ Người trong nhóm đọc nguồn bằng tài khoản của mình thì cài c�
 Cách nào cũng cần AI: Ollama chạy ngay trên máy, khóa Anthropic, hoặc dịch vụ tương thích OpenAI
 ([AI](https://gomfeed.com/docs/self-host/ai)).
 
+App và lệnh cài tải từ gomfeed.com gửi một lượt đếm ẩn danh lúc cài và lúc gỡ, ngoài ra không gửi gì;
+có công tắc để tắt, còn bản build từ mã nguồn và bản tự chạy không gửi gì
+([Thống kê cài đặt](https://gomfeed.com/docs/desktop#install-statistics)).
+
 <details>
 <summary><b>Tự chạy máy chủ bằng Docker Compose</b></summary>
 

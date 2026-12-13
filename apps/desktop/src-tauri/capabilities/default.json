@@ -75,6 +75,8 @@
     "allow-server-prefs",
     "allow-save-server-prefs",
     "allow-set-language",
+    "allow-usage-stats",
+    "allow-set-usage-stats",
     "allow-check-llm-key",
     "allow-import-env-file",
     "allow-app-update-state",

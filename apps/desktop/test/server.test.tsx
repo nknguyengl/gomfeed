@@ -189,6 +189,8 @@ function fakeBridge(window: Partial<WindowState>, states: ServerState[], over: P
     openAgentWindow: vi.fn(async () => {}),
     serverPrefs: vi.fn(async () => PREFS),
     saveServerPrefs: vi.fn(async (prefs: ServerPrefs) => prefs),
+    usageStats: vi.fn(async () => true),
+    setUsageStats: vi.fn(async (on: boolean) => on),
     wizardState: vi.fn(async () => WIZARD),
     fitMemberWindow: vi.fn(async () => {}),
     openLink: vi.fn(async () => true),
@@ -254,6 +256,18 @@ describe('choosing what this computer is for', () => {
     expect(await screen.findByText(en.server.startingTitle, { selector: 'h2' })).toBeTruthy();
     // A start that has not reported a step yet shows no Start button.
     expect(screen.queryByRole('button', { name: en.server.start })).toBeNull();
+  });
+
+  it('says that install statistics are sent, and where to read what', async () => {
+    const { bridge } = fakeBridge({}, [RUNNING]);
+    const { unmount } = render(<Root bridge={bridge} />);
+    expect(await screen.findByText(en.usage.notice)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: en.usage.noticeLink }));
+    expect(bridge.openLink).toHaveBeenCalledWith({ guide: 'usageStats' });
+    unmount();
+    const { bridge: vi_ } = fakeBridge({ lang: 'vi' }, [RUNNING]);
+    render(<Root bridge={vi_} />);
+    expect(await screen.findByText(viStrings.usage.notice)).toBeTruthy();
   });
 
   it('opens the member wizard for a member', async () => {
@@ -1253,6 +1267,17 @@ describe('the status tab', () => {
 
     fireEvent.click(screen.getByRole('switch', { name: ST.keepRunning }));
     await waitFor(() => expect(bridge.saveServerPrefs).toHaveBeenLastCalledWith({ ...PREFS, openAtLogin: false, keepRunning: false }));
+  });
+
+  it('turns the install statistics off with their own command, never with the other choices', async () => {
+    const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING], { usageStats: vi.fn(async () => true) });
+    render(<Root bridge={bridge} />);
+    const stats = await screen.findByRole('switch', { name: en.usage.label });
+    await waitFor(() => expect(stats.getAttribute('aria-checked')).toBe('true'));
+    fireEvent.click(stats);
+    await waitFor(() => expect(bridge.setUsageStats).toHaveBeenCalledWith(false));
+    await waitFor(() => expect(stats.getAttribute('aria-checked')).toBe('false'));
+    expect(bridge.saveServerPrefs).not.toHaveBeenCalled();
   });
 
   it('puts a switch back and says why when the choice cannot be saved', async () => {

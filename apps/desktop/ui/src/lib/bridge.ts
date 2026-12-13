@@ -13,7 +13,7 @@ export type Step = 'moveToApplications' | 'chrome' | 'install' | 'login' | 'netw
 export type Verdict = 'missing' | 'tooOld' | 'older' | 'current';
 export type Action = 'retry' | 'loginAgain' | 'installChrome' | 'reinstall' | 'copyDetails';
 /** A part of the documentation on the server's connected services and accounts. */
-export type Guide = 'youtube' | 'mail' | 'llm' | 'firecrawl' | 'serper' | 'accounts';
+export type Guide = 'youtube' | 'mail' | 'llm' | 'firecrawl' | 'serper' | 'accounts' | 'usageStats';
 export type LinkKind =
   | 'hub'
   | 'chromeDownload'
@@ -595,6 +595,10 @@ export const bridge = {
   /** Applied at once: start at login with the system, access from the network by restarting the web app. */
   saveServerPrefs: (prefs: ServerPrefs) => invoke<ServerPrefs>('save_server_prefs', { prefs }),
   setLanguage: (language: LangPref) => invoke<WindowState>('set_language', { language }),
+  /** Whether the app sends anonymous install statistics. */
+  usageStats: () => invoke<boolean>('usage_stats'),
+  /** Resolves with the saved value. */
+  setUsageStats: (on: boolean) => invoke<boolean>('set_usage_stats', { on }),
   onServerProgress: (cb: (step: ServerStep) => void): Promise<UnlistenFn> => listen<ServerStep>('server-progress', (e) => cb(e.payload)),
   onServerChanged: (cb: () => void): Promise<UnlistenFn> => listen('server-changed', () => cb()),
   wizardState: (networksSkipped: boolean) => invoke<WizardState>('wizard_state', { networksSkipped }),

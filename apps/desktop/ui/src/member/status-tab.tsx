@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { LogsCard } from '../control/logs-card';
 import { NoticeBar, StateCard } from '../control/shell';
-import { PrefSwitch } from '../control/status-tab';
+import { PrefSwitch, UsageSwitch } from '../control/status-tab';
 import { type Action, asUiError, type Bridge, type FinishResult, type Lang, type LogLevel, type MemberState, type TrayState, type UiError } from '../lib/bridge';
 import { useStrings } from '../lib/i18n';
 import { CheckList, type CheckFix, ErrorPanel, Working } from '../steps';
@@ -17,7 +17,8 @@ type Busy = null | 'pause' | 'finish';
 
 /**
  * This computer's social reading, framed as the server's Status tab: what it does and for whom, with
- * pause or resume and a check of the whole setup; what to fix first; then its logs and starting at login.
+ * pause or resume and a check of the whole setup; what to fix first; then its logs, starting at login
+ * and the install statistics switch.
  */
 export function StatusTab(props: {
   bridge: Bridge;
@@ -203,6 +204,8 @@ export function StatusTab(props: {
               <ErrorPanel error={autostartError} disabled={locked} onAction={(action) => (action === 'retry' ? void autostart(wanted) : setAutostartError(null))} />
             </div>
           )}
+          {/* The server's computer has the switch in the Gomfeed window, with the app's other choices. */}
+          {!state.server && <UsageSwitch bridge={bridge} />}
         </section>
       </div>
     </>

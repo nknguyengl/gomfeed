@@ -18,6 +18,7 @@ mod process;
 mod server;
 mod state;
 mod tray;
+mod usage;
 mod version;
 mod window;
 mod wizard;
@@ -33,6 +34,8 @@ const TRAY_ARG: &str = "--tray";
 const VERSION_ARG: &str = "--version";
 
 fn main() {
+    // The build's assets and version; making it starts nothing, so the windowless modes can read it.
+    let context = tauri::generate_context!();
     // Windowless modes of the bundled server, before anything of Tauri starts.
     let args: Vec<String> = std::env::args().skip(1).collect();
     match args.first().map(String::as_str) {
@@ -41,9 +44,14 @@ fn main() {
         Some(server::update_check::ARG) => {
             std::process::exit(server::update_check::run(&args[1..]))
         }
+        // The Windows uninstaller counts the removal, before the single-instance check could catch it.
+        // The version is the running build's: a release sets it at build time, not in package.json.
+        Some(usage::ARG) => {
+            let version = context.package_info().version.to_string();
+            std::process::exit(usage::run(&args[1..], &version))
+        }
         _ => {}
     }
-    let context = tauri::generate_context!();
     if std::env::args().any(|a| a == VERSION_ARG) {
         println!("{}", context.package_info().version);
         return;
@@ -131,6 +139,8 @@ fn main() {
             host::server_prefs,
             host::save_server_prefs,
             host::set_language,
+            host::usage_stats,
+            host::set_usage_stats,
             host::check_llm_key,
             host::import_env_file,
             app_update::app_update_state,
@@ -174,6 +184,12 @@ fn main() {
                 .map(prefs::Prefs::load)
                 .unwrap_or_default();
             let _ = host::apply_open_at_login(&handle, prefs.open_at_login);
+            // Counted only from the installed app, never from the disk image, and off the main thread.
+            if let Some(dir) = app.config_dir.clone() {
+                let role = usage::role_name(app.role());
+                let version = app.app_version.clone();
+                std::thread::spawn(move || usage::report_installed(&dir, &version, role));
+            }
             if let Some(server) = &app.server {
                 server.set_lan_access(prefs.lan_access);
                 if !prefs.share_on_start {

@@ -351,6 +351,8 @@ pub enum Guide {
     Firecrawl,
     Serper,
     Accounts,
+    /// What the anonymous install statistics send, and how to turn them off.
+    UsageStats,
 }
 
 /// Where the guides are published, Vietnamese at `/docs`, English at `/en/docs`.
@@ -360,18 +362,19 @@ impl Guide {
     /// The guide's page and section on gomfeed.com, in the language the app shows.
     pub fn url(self, lang: Lang) -> String {
         let page = match self {
-            Self::Youtube => "service-keys#youtube",
-            Self::Mail => "service-keys#mail",
-            Self::Llm => "service-keys#ai-for-the-whole-server",
-            Self::Firecrawl => "service-keys#reading-websites-firecrawl",
-            Self::Serper => "service-keys#finding-groups-on-google-serper",
-            Self::Accounts => "accounts",
+            Self::Youtube => "/service-keys#youtube",
+            Self::Mail => "/service-keys#mail",
+            Self::Llm => "/service-keys#ai-for-the-whole-server",
+            Self::Firecrawl => "/service-keys#reading-websites-firecrawl",
+            Self::Serper => "/service-keys#finding-groups-on-google-serper",
+            Self::Accounts => "/accounts",
+            Self::UsageStats => "#install-statistics",
         };
         let prefix = match lang {
             Lang::Vi => "",
             Lang::En => "/en",
         };
-        format!("{GUIDES}{prefix}/docs/desktop/{page}")
+        format!("{GUIDES}{prefix}/docs/desktop{page}")
     }
 }
 
@@ -460,6 +463,10 @@ mod tests {
         assert_eq!(
             Guide::Accounts.url(Lang::En),
             "https://gomfeed.com/en/docs/desktop/accounts"
+        );
+        assert_eq!(
+            Guide::UsageStats.url(Lang::Vi),
+            "https://gomfeed.com/docs/desktop#install-statistics"
         );
     }
 }

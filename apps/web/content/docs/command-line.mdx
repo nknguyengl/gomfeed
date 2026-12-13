@@ -121,6 +121,22 @@ Trước khi gỡ, chạy `gomfeed auth logout --revoke` để thu hồi máy tr
 
 Máy có ứng dụng Gomfeed thì gỡ ngay trong ứng dụng được: xem [Gỡ Gomfeed khỏi máy](/docs/computer-agent#uninstall).
 
+## Thống kê cài đặt [#install-statistics]
+
+Chỉ lệnh cài tải từ `https://gomfeed.com/install.sh` và `https://gomfeed.com/install.ps1` gửi thống kê. Lệnh cài lấy từ Gomfeed của bạn (như `gomfeed.example.com` ở trên) không gửi gì.
+
+Bản từ gomfeed.com gửi một thông báo ẩn danh khi cài lần đầu, và một khi gỡ. Cập nhật không gửi. Thông báo chỉ có một mã ngẫu nhiên (lưu ở file `install-id`, trong `~/Library/Application Support/gomfeed-agent/` trên Mac, `%LOCALAPPDATA%\gomfeed-agent\` trên Windows), phiên bản, hệ điều hành và loại chip, gửi tới PostHog đặt ở châu Âu, như [ứng dụng Gomfeed](/docs/desktop#install-statistics). Khi gửi, lệnh in một dòng báo.
+
+Muốn không gửi, đặt `DO_NOT_TRACK=1` trước lệnh:
+
+```sh title="macOS (Terminal)"
+curl -fsSL https://gomfeed.com/install.sh | DO_NOT_TRACK=1 sh
+```
+
+```powershell title="Windows (PowerShell)"
+$env:DO_NOT_TRACK = '1'; irm https://gomfeed.com/install.ps1 | iex
+```
+
 ## Đổi không gian làm việc [#change-space]
 
 ```sh

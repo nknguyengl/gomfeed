@@ -121,6 +121,22 @@ Before removing, run `gomfeed auth logout --revoke` to revoke the computer in Go
 
 A computer with the Gomfeed app can remove it from the app: see [Remove Gomfeed from the computer](/docs/computer-agent#uninstall).
 
+## Install statistics [#install-statistics]
+
+Only the install commands from `https://gomfeed.com/install.sh` and `https://gomfeed.com/install.ps1` send statistics. The ones your own Gomfeed serves (like `gomfeed.example.com` above) send nothing.
+
+gomfeed.com's copy sends one anonymous message on a first install and one on removal. Upgrades send nothing. The message holds only a random ID (kept in the `install-id` file, in `~/Library/Application Support/gomfeed-agent/` on a Mac, `%LOCALAPPDATA%\gomfeed-agent\` on Windows), the version, the system and the processor type, and goes to PostHog, hosted in Europe, like [the Gomfeed app's](/docs/desktop#install-statistics). The command prints one line when it sends.
+
+To send nothing, set `DO_NOT_TRACK=1` before the command:
+
+```sh title="macOS (Terminal)"
+curl -fsSL https://gomfeed.com/install.sh | DO_NOT_TRACK=1 sh
+```
+
+```powershell title="Windows (PowerShell)"
+$env:DO_NOT_TRACK = '1'; irm https://gomfeed.com/install.ps1 | iex
+```
+
 ## Switch workspace [#change-space]
 
 ```sh

@@ -1012,5 +1012,11 @@
       "engine": "Phần chạy nền",
       "none": "Chưa cài"
     }
+  },
+  "usage": {
+    "label": "Gửi thống kê cài đặt ẩn danh",
+    "body": "Chỉ gửi lúc cài và lúc gỡ: mã ngẫu nhiên, phiên bản, hệ điều hành. Không gửi tài khoản hay dữ liệu của bạn.",
+    "notice": "Gomfeed gửi thống kê cài đặt ẩn danh. Tắt trong mục Trạng thái.",
+    "noticeLink": "Gửi những gì"
   }
 }

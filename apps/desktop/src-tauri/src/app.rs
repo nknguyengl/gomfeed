@@ -340,6 +340,11 @@ impl App {
 const ROLE_FILE: &str = "role.json";
 const SIGNUP_OPENED_FILE: &str = "signup-opened";
 
+/// The role chosen on an earlier run, read from the settings folder without the app.
+pub fn saved_role(config_dir: &Path) -> Option<Role> {
+    read_role(&config_dir.join(ROLE_FILE))
+}
+
 /// The saved role; a missing or unreadable file means none was chosen.
 fn read_role(file: &Path) -> Option<Role> {
     serde_json::from_slice(&std::fs::read(file).ok()?).ok()

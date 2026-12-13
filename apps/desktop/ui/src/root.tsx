@@ -1,4 +1,4 @@
-import { LaptopIcon, ServerIcon } from 'lucide-react';
+import { ExternalLinkIcon, LaptopIcon, ServerIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -128,6 +128,14 @@ function RoleChoice({ bridge, state, onChosen }: { bridge: Bridge; state: Window
               onAction={(action) => action === 'retry' && void choose('server')}
             />
           )}
+          {/* Said before anything else is done; the switch is in the Status tab of either role. */}
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+            {s.usage.notice}
+            <Button variant="ghost" size="sm" onClick={() => void bridge.openLink({ guide: 'usageStats' })}>
+              <ExternalLinkIcon data-icon="inline-start" aria-hidden />
+              {s.usage.noticeLink}
+            </Button>
+          </p>
         </div>
       </Frame>
       </AppVersionContext.Provider>

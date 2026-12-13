@@ -9,7 +9,9 @@
 # installs the workspace, tests and exports the site with no secret; `deploy` gets only the exported
 # files and the wrangler pinned in .github/deploy-site/package-lock.json. The credentials live in
 # the `site` environment (CLOUDFLARE_API_TOKEN with Workers Scripts edit on the account and Workers
-# Routes edit on the gomfeed.com zone; CLOUDFLARE_ACCOUNT_ID), which deploys from main only.
+# Routes edit on the gomfeed.com zone; CLOUDFLARE_ACCOUNT_ID), which deploys from main only. The build
+# puts the GOMFEED_POSTHOG_KEY repository variable into the install scripts it serves, so they send an
+# anonymous install count (a PostHog project key is public by design: it can only send events).
 name: deploy-site
 
 on:
@@ -54,7 +56,13 @@ jobs:
       # The site compiles the web app's guides (apps/web/content/docs), so the whole workspace is installed.
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter site test
-      - run: pnpm --filter site build
+      - run: |
+          if [ -z "$GOMFEED_POSTHOG_KEY" ]; then
+            echo "::warning::GOMFEED_POSTHOG_KEY is not set: the install scripts served send no install counts"
+          fi
+          pnpm --filter site build
+        env:
+          GOMFEED_POSTHOG_KEY: ${{ vars.GOMFEED_POSTHOG_KEY }}
       - run: pnpm --filter site test:out
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

@@ -1488,13 +1488,44 @@ pub async fn save_server_prefs(
     .await
 }
 
-/// The language stays as saved: the window's copy of the choices may predate a change of language,
-/// which only `set_language` makes.
+/// The language and the install statistics switch stay as saved: the window's copy of the choices may
+/// predate a change of them, which only `set_language` and `set_usage_stats` make.
 fn keep_language(incoming: Prefs, saved: &Prefs) -> Prefs {
     Prefs {
         language: saved.language,
+        usage_stats: saved.usage_stats,
         ..incoming
     }
+}
+
+/// Whether the app sends anonymous install statistics.
+#[tauri::command]
+pub fn usage_stats(state: AppState<'_>) -> bool {
+    state
+        .config_dir
+        .as_deref()
+        .map(Prefs::load)
+        .unwrap_or_default()
+        .usage_stats
+}
+
+/// Turns anonymous install statistics on or off; only this command changes the switch.
+#[tauri::command]
+pub async fn set_usage_stats(state: AppState<'_>, on: bool) -> Result<bool, UiError> {
+    let app = state.inner().clone();
+    blocking(move || {
+        let dir = app
+            .config_dir
+            .clone()
+            .ok_or_else(|| ServerError::new("INTERNAL", "the app has no settings folder"))?;
+        let mut prefs = Prefs::load(&dir);
+        prefs.usage_stats = on;
+        prefs
+            .save(&dir)
+            .map_err(|e| ServerError::io("save the choices", e))?;
+        Ok(on)
+    })
+    .await
 }
 
 /// Makes the app start, or not, when the person logs in. Nothing changes when it already matches.
@@ -1517,15 +1548,18 @@ mod tests {
     fn saving_the_choices_keeps_the_saved_language() {
         let saved = Prefs {
             language: LangPref::En,
+            usage_stats: false,
             ..Prefs::default()
         };
         let incoming = Prefs {
             lan_access: true,
             language: LangPref::System,
+            usage_stats: true,
             ..Prefs::default()
         };
         let kept = keep_language(incoming, &saved);
         assert_eq!(kept.language, LangPref::En);
+        assert!(!kept.usage_stats, "only its own switch turns statistics on");
         assert!(kept.lan_access, "the other choices are the window's");
     }
 

@@ -16,12 +16,15 @@
 #            MACOS_SELF_SIGNED_* secrets (packaging/agent/macos/signing.sh release-keychain), so a release
 #            run waits for approval once per job that uses it. desktop-updater signs the app's update files
 #            there with TAURI_SIGNING_PRIVATE_KEY and TAURI_SIGNING_PRIVATE_KEY_PASSWORD; the public key in
-#            apps/desktop/src-tauri/tauri.conf.json must be that key's, or the run fails.
+#            apps/desktop/src-tauri/tauri.conf.json must be that key's, or the run fails. The desktop app is
+#            built with the GOMFEED_POSTHOG_KEY repository variable, the PostHog project key it sends its
+#            anonymous install counts with; a build without it sends nothing.
 #   test     a manual run from a branch (a manual run on a tag is refused). A throwaway key is generated for
 #            the run and pinned into the build, so the whole pipeline runs without any secret. Artifact
 #            names end in `-test`, and the build has no release URL, so it never updates itself. The macOS
 #            binaries are signed with a throwaway self-signed certificate, and the app's update files with a
-#            throwaway updater key whose public half is built into that run's app.
+#            throwaway updater key whose public half is built into that run's app. The app gets no
+#            PostHog key, so it counts nothing.
 # Attestations are made in both modes; only a release run's come from a `refs/tags/v*` ref, which is what
 # the `gh attestation verify --source-ref` check looks for
 # (https://gomfeed.com/en/docs/command-line#check-a-download). Publishing only creates a draft
@@ -785,13 +788,19 @@ jobs:
           cache: false
       # The app's version is the release's, whatever apps/desktop/package.json says. The tunnel the app
       # bundles (bundle.externalBin) is built first and says the same version. The app trusts updates signed
-      # by the key in tauri.conf.json; a test build trusts only its run's throwaway key instead.
+      # by the key in tauri.conf.json; a test build trusts only its run's throwaway key instead. Only a
+      # release build gets the PostHog key (public by design: it ships inside the app), so a test build
+      # counts nothing.
       - name: build
         working-directory: apps/desktop
         env:
           TEST_UPDATER_PUBLIC_KEY: ${{ needs.prepare.outputs.test_updater_public_key }}
+          GOMFEED_POSTHOG_KEY: ${{ needs.prepare.outputs.mode == 'release' && vars.GOMFEED_POSTHOG_KEY || '' }}
         run: |
           set -euo pipefail
+          if [ -z "$TEST_UPDATER_PUBLIC_KEY" ] && [ -z "$GOMFEED_POSTHOG_KEY" ]; then
+            echo "::warning::GOMFEED_POSTHOG_KEY is not set: this release's app sends no install counts"
+          fi
           if [ -n "$TEST_UPDATER_PUBLIC_KEY" ]; then
             config="{\"version\":\"$VERSION\",\"plugins\":{\"updater\":{\"pubkey\":\"$TEST_UPDATER_PUBLIC_KEY\"}}}"
           else

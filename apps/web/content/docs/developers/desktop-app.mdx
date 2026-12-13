@@ -95,6 +95,15 @@ Chỉ chấp nhận Postgres cùng major. Ứng dụng so `PG_VERSION` của clu
 - Sáu secret của server được tạo từ nguồn ngẫu nhiên của hệ điều hành ở lần chạy đầu và giữ trong `secrets.json`; khóa mã hóa các secret đã lưu (KEK) nằm ở đó. Khóa dịch vụ ngoài nằm trong `integrations.json`. Chúng tới các tiến trình con qua biến môi trường, không bao giờ qua tham số hay log, và cửa sổ chỉ biết một khóa đã được đặt hay chưa.
 - Dump không bao giờ chứa KEK, nên dump bị lộ không làm lộ các secret. Chỉ `.gfbackup` có **Cài đặt và khóa bảo mật** mới mang chúng, và không bao giờ mang mật khẩu Postgres.
 
+## Thống kê cài đặt [#install-statistics]
+
+`usage.rs` gửi `app_installed` một lần, lúc ứng dụng mở lần đầu (trên Mac là lần đầu từ Applications), và `app_uninstalled` khi gỡ, tới PostHog EU ([Thống kê cài đặt](/docs/desktop#install-statistics)). Nó chỉ gửi khi bản build có khóa (`GOMFEED_POSTHOG_KEY` lúc biên dịch, [Phát hành](/docs/developers/releases#install-statistics)) và công tắc `usage_stats` trong `prefs.json` còn bật (mặc định bật).
+
+- **Trạng thái.** `usage.json` trong thư mục cài đặt giữ mã ngẫu nhiên (UUID v4) và `installed`. Cài chỉ gửi khi `installed` chưa bật, gỡ chỉ khi đã bật, nên mỗi lần cài được đếm một lần dù có bao nhiêu đường gỡ. Một lần gửi lỗi được thử lại ở lần mở sau, cùng mã.
+- **Nội dung.** `version` (của bản đang chạy, theo `package_info()`, không phải `package.json`: bản phát hành đặt phiên bản lúc build), `os`, `arch`, `role` (`server`, `member` hoặc `none`), `via` cho lần gỡ, cùng `$process_person_profile: false` và `$geoip_disable: true`. Mỗi lần gửi chạy trên thread riêng và bị bỏ sau 5 giây, kể cả khi tra tên miền bị treo. Không lưu được mã thì không gửi, để máy không bị đếm lại mỗi lần mở.
+- **Đường gỡ.** Nút gỡ của máy thành viên (`member::uninstall`) gửi với `via: in_app`. Bộ gỡ Windows chạy `Gomfeed.exe --report-uninstall windows_uninstaller` từ hook `NSIS_HOOK_PREUNINSTALL` ([`windows/installer-hooks.nsh`](https://github.com/nknguyengl/gomfeed/blob/main/apps/desktop/src-tauri/windows/installer-hooks.nsh)), trước khi xóa file và bỏ qua khi đang cập nhật (`/UPDATE`). Hook chạy trước bước hỏi đóng Gomfeed của template, nơi bấm Cancel thì dừng gỡ, nên hook chạy chính bước đó (`CheckIfAppIsRunning`) trước khi gửi: lần gỡ bị hủy không được đếm. Lệnh đó chạy trước Tauri, không mở cửa sổ và luôn thoát 0.
+- **Công tắc.** Lệnh `usage_stats` và `set_usage_stats` đọc và lưu công tắc; `save_server_prefs` giữ nguyên giá trị đã lưu, để bản sao cũ trong cửa sổ server không bật lại nó.
+
 ## Kiểm tra khi phát hành [#release-checks]
 
 Hai script chạy ứng dụng thật trên các bản phát hành thật, trên macOS và Windows:

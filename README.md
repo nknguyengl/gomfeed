@@ -115,6 +115,10 @@ an existing Gomfeed**: [Install the Gomfeed app](https://gomfeed.com/en/docs/com
 Either way you need an LLM: Ollama on the same computer, an Anthropic key, or any
 OpenAI-compatible service ([LLM provider](https://gomfeed.com/en/docs/self-host/ai)).
 
+The app and the install scripts downloaded from gomfeed.com send an anonymous count when they are
+installed and removed, nothing else; there is a switch to turn it off, and builds from source and
+self-hosted copies send nothing ([Install statistics](https://gomfeed.com/en/docs/desktop#install-statistics)).
+
 <details>
 <summary><b>Self-hosting with Docker Compose</b></summary>
 

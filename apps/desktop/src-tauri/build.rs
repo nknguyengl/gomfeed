@@ -66,6 +66,8 @@ const COMMANDS: &[&str] = &[
     "server_prefs",
     "save_server_prefs",
     "set_language",
+    "usage_stats",
+    "set_usage_stats",
     "check_llm_key",
     "import_env_file",
     "app_update_state",
@@ -102,6 +104,8 @@ fn pin_app_version() {
 }
 
 fn main() {
+    // Release builds carry the install statistics key; any other build sends nothing.
+    println!("cargo:rerun-if-env-changed=GOMFEED_POSTHOG_KEY");
     pin_server_version();
     pin_app_version();
     tauri_build::try_build(

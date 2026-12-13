@@ -16,6 +16,8 @@
 #   GOMFEED_VERSION        the version to install (default: the latest release)
 #   GOMFEED_DOWNLOAD_URL   where the releases are (default: https://releases.gomfeed.com);
 #                          zips are read from <url>/download/v<version>/ and <url>/latest/download/
+#   DO_NOT_TRACK=1         send no anonymous install count (GOMFEED_NO_TELEMETRY=1 too); only the copy
+#                          gomfeed.com serves sends one, on a new install and on uninstall
 #
 # Only functions are defined until the last line, so a download cut short runs nothing. Settings such as
 # $ErrorActionPreference stay inside the function and never leak into the shell that ran `iex`.
@@ -99,6 +101,42 @@ function Set-GomfeedUserPath {
   return $true
 }
 
+# gomfeed.com's build puts its PostHog project key here; every other copy keeps the placeholder and never
+# sends a count. https://gomfeed.com/en/docs/command-line#install-statistics says what is sent.
+function Get-GomfeedStatsKey { return '__GOMFEED_POSTHOG_KEY__' }
+
+# Sends one anonymous count, cli_installed or cli_uninstalled, with the version given, unless this copy has
+# no key or the user opted out. The id lives in the data folder, which the script never deletes, so a
+# removal is counted against its install; one with no id (installed before the counts, or opted out) is
+# not counted. It gives up after 5 seconds and never fails the script.
+function Send-GomfeedCount([string]$DataDir, [string]$EventName, [string]$Version, [string]$Cpu) {
+  try {
+    $key = Get-GomfeedStatsKey
+    if (-not $key -or $key.StartsWith('__')) { return }
+    foreach ($optOut in @($env:DO_NOT_TRACK, $env:GOMFEED_NO_TELEMETRY)) {
+      if ($optOut -and $optOut -ne '0' -and $optOut -ne 'false') { return }
+    }
+    $idFile = Join-Path $DataDir 'install-id'
+    $id = ''
+    if (Test-Path -LiteralPath $idFile -PathType Leaf) { $id = ([IO.File]::ReadAllText($idFile)).Trim() }
+    if ($id -notmatch '^[0-9a-f-]{36}\z') {
+      if ($EventName -ne 'cli_installed') { return }
+      $id = [guid]::NewGuid().ToString()
+      [IO.File]::WriteAllText($idFile, "$id`n")
+    }
+    $body = @{
+      api_key     = $key
+      event       = $EventName
+      distinct_id = $id
+      timestamp   = [DateTime]::UtcNow.ToString('o')
+      properties  = @{ version = $Version; os = 'windows'; arch = $Cpu; '$process_person_profile' = $false; '$geoip_disable' = $true }
+    } | ConvertTo-Json -Depth 3 -Compress
+    Invoke-RestMethod -Method Post -Uri 'https://eu.i.posthog.com/i/v0/e/' -ContentType 'application/json' -Body $body -TimeoutSec 5 -UseBasicParsing | Out-Null
+    Write-GomfeedStep 'sent an anonymous install count (set DO_NOT_TRACK=1 to skip it)'
+  }
+  catch { return }
+}
+
 # What `gomfeed daemon status` says about the background service: none (no task set up for this user),
 # running or stopped.
 function Get-GomfeedDaemonState([string]$Exe) {
@@ -128,8 +166,11 @@ function Invoke-Gomfeed([string]$Exe, [string[]]$Arguments) {
   if ($LASTEXITCODE -ne 0) { throw "gomfeed $($Arguments -join ' ') failed (exit $LASTEXITCODE)" }
 }
 
-function Uninstall-Gomfeed([string]$DataDir, [string]$App) {
+function Uninstall-Gomfeed([string]$DataDir, [string]$App, [string]$Cpu) {
   $exe = Join-Path $App 'gomfeed.exe'
+  $removed = ''
+  $currentFile = Join-Path $App 'current'
+  if (Test-Path -LiteralPath $currentFile -PathType Leaf) { $removed = ([IO.File]::ReadAllText($currentFile)).Trim() }
   if ((Get-GomfeedDaemonState $exe) -ne 'none') {
     & $exe daemon remove
     if ($LASTEXITCODE -ne 0) { Write-GomfeedStep 'could not remove the background service' }
@@ -139,9 +180,10 @@ function Uninstall-Gomfeed([string]$DataDir, [string]$App) {
   # The login and logs are in the roaming folder; Chrome profiles and updates next to the app.
   $roaming = if ($env:APPDATA) { Join-Path $env:APPDATA 'gomfeed-agent' } else { '%APPDATA%\gomfeed-agent' }
   Write-GomfeedStep "uninstalled. Your login and logs are still in $roaming, your Chrome profiles in $DataDir; delete those folders to remove them too."
+  if ($removed -match '^\d{1,4}\.\d{1,4}\.\d{1,6}(-[0-9A-Za-z.-]{1,32})?\z') { Send-GomfeedCount $DataDir 'cli_uninstalled' $removed $Cpu }
 }
 
-function Install-Gomfeed([string]$DataDir, [string]$App) {
+function Install-Gomfeed([string]$DataDir, [string]$App, [string]$Cpu) {
   $base = if ($env:GOMFEED_DOWNLOAD_URL) { $env:GOMFEED_DOWNLOAD_URL.TrimEnd('/') } else { 'https://releases.gomfeed.com' }
   $platform = 'win32-x64'
   $versionPattern = '^\d{1,4}\.\d{1,4}\.\d{1,6}(-[0-9A-Za-z.-]{1,32})?\z'
@@ -266,7 +308,10 @@ function Install-Gomfeed([string]$DataDir, [string]$App) {
     if ($LASTEXITCODE -ne 0) { throw 'the installed gomfeed does not run' }
     if ($current) { Write-GomfeedStep "upgraded gomfeed $current -> $version" } else { Write-GomfeedStep "installed gomfeed $version in $App" }
     if ($pathAdded) { Write-GomfeedStep "added $App to the user PATH; other open terminals need restarting to see it" }
-    if (-not $current) { Write-GomfeedStep 'next: gomfeed setup' }
+    if (-not $current) {
+      Write-GomfeedStep 'next: gomfeed setup'
+      Send-GomfeedCount $DataDir 'cli_installed' $version $Cpu
+    }
   }
   finally {
     Remove-GomfeedPath $tmp
@@ -292,7 +337,8 @@ function Invoke-GomfeedInstaller([string[]]$Arguments) {
   if (-not $env:LOCALAPPDATA) { throw 'LOCALAPPDATA is not set' }
   $dataDir = Join-Path $env:LOCALAPPDATA 'gomfeed-agent'
   $app = Join-Path $dataDir 'app'
-  if ($uninstall) { Uninstall-Gomfeed $dataDir $app } else { Install-Gomfeed $dataDir $app }
+  $cpu = if ($arch -eq 'ARM64') { 'aarch64' } else { 'x86_64' }
+  if ($uninstall) { Uninstall-Gomfeed $dataDir $app $cpu } else { Install-Gomfeed $dataDir $app $cpu }
 }
 
 Invoke-GomfeedInstaller $args

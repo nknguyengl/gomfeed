@@ -95,6 +95,15 @@ Only a Postgres of the same major is accepted. The app compares the cluster's `P
 - The server's six secrets are made from the OS random source on the first run and kept in `secrets.json`; the key that encrypts stored secrets (the KEK) is there. Outside services' keys are in `integrations.json`. They reach child processes through the environment, never through arguments or logs, and the window only learns whether a key is set.
 - Dumps never hold the KEK, so a leaked dump reveals no secrets. Only a `.gfbackup` with **Settings and security keys** carries them, and never the Postgres password.
 
+## Install statistics [#install-statistics]
+
+`usage.rs` sends `app_installed` once, the first time the app opens (on a Mac, the first time from Applications), and `app_uninstalled` on removal, to PostHog EU ([Install statistics](/docs/desktop#install-statistics)). It sends only when the build has a key (`GOMFEED_POSTHOG_KEY` at compile time, [Releases](/docs/developers/releases#install-statistics)) and the `usage_stats` switch in `prefs.json` is on (the default).
+
+- **State.** `usage.json` in the settings folder keeps a random ID (UUID v4) and `installed`. An install is sent only while `installed` is off and a removal only while it is on, so each install is counted once whatever the removal path. A failed send is tried again at the next start, with the same ID.
+- **Payload.** `version` (the running build's, from `package_info()`, not `package.json`: a release sets the version at build time), `os`, `arch`, `role` (`server`, `member` or `none`), `via` for a removal, plus `$process_person_profile: false` and `$geoip_disable: true`. Each send runs on its own thread and is dropped after 5 seconds, a hung name lookup included. An id that cannot be saved sends nothing, so the computer is not counted again at every start.
+- **Removal paths.** The member computer's remove button (`member::uninstall`) sends with `via: in_app`. The Windows uninstaller runs `Gomfeed.exe --report-uninstall windows_uninstaller` from the `NSIS_HOOK_PREUNINSTALL` hook ([`windows/installer-hooks.nsh`](https://github.com/nknguyengl/gomfeed/blob/main/apps/desktop/src-tauri/windows/installer-hooks.nsh)), before files are deleted and never during an update (`/UPDATE`). The hook runs before the template's "close Gomfeed?" check, where Cancel stops the removal, so it runs that same check (`CheckIfAppIsRunning`) before sending: a cancelled removal is not counted. That command runs before Tauri, opens no window and always exits 0.
+- **Switch.** The `usage_stats` and `set_usage_stats` commands read and save the switch; `save_server_prefs` keeps the saved value, so a stale copy in the server window cannot turn it back on.
+
 ## Release checks [#release-checks]
 
 Two scripts run the real app against real releases, on macOS and Windows:
