@@ -14,7 +14,7 @@ vi.mock('posthog-js/dist/extension-bundles', () => {
   return { AnalyticsExtensions: { historyAutocapture: class {} } };
 });
 
-const KEY = 'phc_TestKey_0123456789';
+const KEY = 'phc_TestKey_0123456789'; // gitleaks:allow
 
 /** A fresh copy of the module, so its loaded state does not carry from one test to the next. */
 async function freshStats() {
