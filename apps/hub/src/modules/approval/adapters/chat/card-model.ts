@@ -5,6 +5,9 @@ import type { CallbackPayload } from './callback-codec.ts';
 const POST_EXCERPT_MAX = 300;
 const DRAFT_MAX_ON_CARD = 3000;
 const NAME_MAX = 100;
+/** The shortest limit of a chat app on a card's text, and room for what is not from outside (labels, link). */
+const CARD_TEXT_MAX = 4096;
+const CARD_FRAME = 400;
 /** Accounts listed under "Other account…" at most. */
 export const ACCOUNT_CHOICES_MAX = 6;
 
@@ -20,6 +23,8 @@ export interface CardLead {
   postText: string;
   postUrl: string;
   draftText: string | null;
+  /** An assistant wrote the draft as it is and no person has looked at it since. */
+  draftNeedsReview: boolean;
   assigneeMemberId: string | null;
   assigneeName: string | null;
 }
@@ -56,6 +61,8 @@ export interface CardBody {
   excerpt: string | null;
   /** The draft, null when there is none. */
   draft: string | null;
+  /** The heading of the draft; it says when an assistant wrote it. */
+  draftLabel: string;
   /** Who holds the lead, null when nobody does. */
   holder: string | null;
   /** A note under the card, null for none. */
@@ -124,22 +131,45 @@ function bodyOf(lead: CardLead, webUrl: string, note: string | null): CardBody {
     platform: lead.channel,
     excerpt: post === '' ? null : cut(post, POST_EXCERPT_MAX, '…'),
     draft: hasDraft ? cut(lead.draftText!, DRAFT_MAX_ON_CARD, ' (truncated, open on web)') : null,
+    draftLabel: lead.draftNeedsReview ? 'Draft (edited by AI, not reviewed yet):' : 'Draft:',
     holder: lead.assigneeName === null ? null : cut(lead.assigneeName, NAME_MAX, '…'),
     note,
     webUrl,
   };
 }
 
+/** The longest a chat app's escaping makes `text`: `&quot;` for Telegram, a backslash for Discord. */
+function escapedLength(text: string): number {
+  let length = 0;
+  for (const char of text) length += /[&<>"]/.test(char) ? 6 : /[\\*_~`|#[\]()-]/.test(char) ? 2 : char.length;
+  return length;
+}
+
+/**
+ * Whether a member may approve the draft from a card. One an assistant wrote is approved only by
+ * someone who sees all of it, so not when the card has to shorten or drop the draft.
+ */
+export function approvableFromChat(lead: CardLead): boolean {
+  if (!lead.draftNeedsReview || lead.draftText === null) return true;
+  if (Array.from(lead.draftText).length > DRAFT_MAX_ON_CARD) return false;
+  const body = bodyOf(lead, '', null);
+  const outside = [body.author, body.excerpt, body.draft, body.holder].reduce((sum, text) => sum + escapedLength(text ?? ''), 0);
+  return outside + CARD_FRAME <= CARD_TEXT_MAX;
+}
+
 /**
  * The card of `lead` for `recipient`. Buttons only for what the member may do now: Approve with
  * the default account, Skip, Edit, and "Other account…" when they have several accounts on the
  * platform. A lead nobody may act on any more (decided, posting, held by someone else) shows its
- * state without buttons. Approve posts the full draft stored in the hub, not the shortened text.
+ * state without buttons. Approve posts the full draft stored in the hub, not the shortened text; see
+ * `approvableFromChat` for a draft that has to be approved on the web instead.
  */
 export function planCard(lead: CardLead, recipient: CardRecipient, webUrl: string): CardPlan {
   const acting = mayAct(lead, recipient);
   const hasDraft = lead.draftText !== null && lead.draftText.trim() !== '';
-  const approvable = acting && recipient.canApprove && hasDraft && APPROVABLE.includes(lead.status);
+  const mayApprove = acting && recipient.canApprove && hasDraft && APPROVABLE.includes(lead.status);
+  const onWebOnly = mayApprove && !approvableFromChat(lead);
+  const approvable = mayApprove && !onWebOnly;
   const skippable = acting && recipient.canApprove && SKIPPABLE.includes(lead.status);
   const editable = acting && recipient.canEdit && DRAFT_EDITABLE.includes(lead.status);
   const base = { leadId: lead.id, version: lead.version };
@@ -154,15 +184,19 @@ export function planCard(lead: CardLead, recipient: CardRecipient, webUrl: strin
   if (editable) second.push({ label: 'Edit', action: { ...base, action: 'edit' } });
   if (approvable && recipient.accounts.length >= 2) second.push({ label: 'Other account…', action: { ...base, action: 'accounts' } });
 
-  const note = approvable && recipient.accounts.length === 0 ? `No account you may post with on ${lead.channel}` : null;
+  const note = onWebOnly
+    ? 'AI edited this draft and it is too long to show here in full: open it on the web to approve'
+    : approvable && recipient.accounts.length === 0
+      ? `No account you may post with on ${lead.channel}`
+      : null;
   const rows = [first, second].filter((row) => row.length > 0);
-  return { body: bodyOf(lead, webUrl, note), rows, webLink: rows.length > 0, revoked: false };
+  return { body: bodyOf(lead, webUrl, note), rows, webLink: rows.length > 0 || onWebOnly, revoked: false };
 }
 
 /** The account list a member opens with "Other account…": one Approve button per account, and Back. */
 export function planAccountChoice(lead: CardLead, recipient: CardRecipient, webUrl: string): CardPlan {
   const card = planCard(lead, recipient, webUrl);
-  if (card.rows.length === 0 || !recipient.canApprove || !mayAct(lead, recipient)) return card;
+  if (card.rows.length === 0 || !recipient.canApprove || !mayAct(lead, recipient) || !approvableFromChat(lead)) return card;
   const base = { leadId: lead.id, version: lead.version };
   const rows: ButtonSpec[][] = recipient.accounts
     .slice(0, ACCOUNT_CHOICES_MAX)

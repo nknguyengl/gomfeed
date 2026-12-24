@@ -34,13 +34,13 @@ describe('nav config', () => {
   it('gates the entries as the hub gates their pages', () => {
     const keys = (granted: readonly Permission[]) =>
       visibleNavGroups((p) => granted.includes(p), { workspaceLlm: true }).flatMap((g) => g.items.map((i) => i.key));
-    // A viewer keeps Members and Workspace (read only) but none of the admin pages.
+    // A viewer keeps Members and Workspace (read only) and their own API keys, but none of the admin pages.
     expect(keys(['workspace:read', 'lead:read'])).toEqual([
       'dashboard', 'sources', 'items', 'leads', 'outreach', 'unknownPosts', 'replies', 'agents', 'accounts',
-      'members', 'workspace', 'leadSettings', 'outreachSettings', 'myLinks',
+      'members', 'workspace', 'leadSettings', 'outreachSettings', 'apiKeys', 'myLinks',
     ]);
     // Without lead:read the whole Leads group goes, and its settings with it.
-    expect(keys([])).toEqual(['dashboard', 'sources', 'items', 'agents', 'accounts', 'members', 'workspace', 'myLinks']);
+    expect(keys([])).toEqual(['dashboard', 'sources', 'items', 'agents', 'accounts', 'members', 'workspace', 'apiKeys', 'myLinks']);
     expect(keys(['llm:manage', 'secret:manage', 'audit:read'])).toEqual(
       expect.arrayContaining(['llm', 'integrations', 'audit']),
     );

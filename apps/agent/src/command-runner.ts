@@ -2,7 +2,7 @@
 //   node <command host> --profile=<name> <site> <command> --k=v ... -f json [-- positional ...]
 // It prints one JSON envelope and exits with the status the agent maps to an ErrorCode.
 import { execFile as nodeExecFile, spawn as nodeSpawn, type ChildProcess } from 'node:child_process';
-import { isErrorCode, type ErrorCode } from '@gomfeed/contracts/agent';
+import { isErrorCode, isReadWarningCode, type ErrorCode, type ReadWarningCode } from '@gomfeed/contracts/agent';
 import { AgentError } from './agent-error.ts';
 
 export interface SpawnResult {
@@ -200,6 +200,12 @@ export function mapHostExit(exitCode: number | null, err: HostErrorBody | undefi
   }
 }
 
+/** Why a run ended without rows, when the command said so (`SC_<ReadWarningCode>` with exit 66); null for a plain empty read. */
+export function emptyReason(err: HostErrorBody | undefined): ReadWarningCode | null {
+  const own = SC_CODE.exec(err?.code ?? '')?.[1];
+  return isReadWarningCode(own) ? own : null;
+}
+
 /** The agent's own settings: a child never needs them, and the host gets its directories explicitly. */
 const STRIPPED_ENV = ['GOMFEED_AGENT_HOME', 'AGENT_INSTALL_ROOT', 'AGENT_VERSION', 'GOMFEED_BROWSERS_DIR', 'GOMFEED_COMMANDS_ENTRY'];
 
@@ -294,7 +300,10 @@ export function createCommandRunner(opts: CommandRunnerOptions): CommandRunner {
         return { rows, warnings: warnings.slice(0, 100).map(clip) };
       }
       const code = mapHostExit(res.exitCode, envelope?.error, res.stderr);
-      if (code === null) return { rows: [], warnings: [] };
+      if (code === null) {
+        const reason = emptyReason(envelope?.error);
+        return { rows: [], warnings: reason ? [reason] : [] };
+      }
       const message = envelope?.error?.message ?? (res.stderr.trim().split('\n').at(-1) || `the command host exited with ${res.exitCode}`);
       throw new CommandError(code, clip(message), envelope?.error?.hint, envelope?.error?.code ?? null, res.exitCode);
     },

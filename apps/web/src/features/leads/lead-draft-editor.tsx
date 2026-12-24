@@ -12,6 +12,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { StatusBadge } from '@/components/app/status-badge';
 import { Button } from '@/components/ui/button';
 import { useNow } from '@/data/data-source-context';
 import { formatDateTime, formatRelative } from '@/lib/format';
@@ -45,6 +46,9 @@ export interface DraftEditor {
   stale: boolean;
   /** Text the member set aside to load the latest draft, shown read-only until dropped. */
   aside: string | null;
+  /** An assistant replaced the text while it was on screen, and the member has not said they read it. */
+  replaced: boolean;
+  confirmRead: () => void;
   type: (text: string) => void;
   /** Keep my text and save it over the new version. */
   keepMine: () => void;
@@ -60,12 +64,14 @@ export interface DraftEditor {
 /**
  * The text of a lead's draft as the member edits it. Unsaved text is kept in this browser per
  * user, workspace and lead; it is read after mount, so the first render matches the server's. With
- * nothing typed the editor follows the lead as it changes; typed text is never overwritten.
+ * nothing typed the editor follows the lead as it changes; typed text is never overwritten. Text an
+ * assistant swapped in that way is flagged, so nobody approves words they have not seen.
  */
 export function useDraftEditor(lead: Lead, storageKey: LocalDraftKey | null, editable: boolean, closed: boolean): DraftEditor {
   const savedText = lead.draft?.text ?? '';
   const [editor, setEditor] = useState(() => savedState(lead));
   const [aside, setAside] = useState<string | null>(null);
+  const [replaced, setReplaced] = useState(false);
   const { userId, ws, leadId } = storageKey ?? { userId: '', ws: '', leadId: '' };
 
   useEffect(() => {
@@ -82,8 +88,10 @@ export function useDraftEditor(lead: Lead, storageKey: LocalDraftKey | null, edi
   }, [editable, closed, userId, ws, leadId]);
 
   if (editor.baseVersion !== lead.version) {
-    if (!editor.dirty) setEditor(savedState(lead));
-    else if (editor.baseText === savedText) setEditor({ ...editor, baseVersion: lead.version });
+    if (!editor.dirty) {
+      if (lead.draft?.needsReview && editor.baseText !== savedText) setReplaced(true);
+      setEditor(savedState(lead));
+    } else if (editor.baseText === savedText) setEditor({ ...editor, baseVersion: lead.version });
   }
 
   const store = useCallback(
@@ -99,7 +107,10 @@ export function useDraftEditor(lead: Lead, storageKey: LocalDraftKey | null, edi
     editor,
     stale: editor.dirty && editor.baseVersion !== lead.version,
     aside,
+    replaced,
+    confirmRead: () => setReplaced(false),
     type: (text) => {
+      setReplaced(false);
       const dirty = editor.baseVersion !== lead.version || text !== savedText;
       setEditor({ ...editor, text, dirty, restored: false });
       store(text, editor.baseVersion, dirty);
@@ -121,6 +132,7 @@ export function useDraftEditor(lead: Lead, storageKey: LocalDraftKey | null, edi
     },
     dropAside: () => setAside(null),
     reset: (updated) => {
+      setReplaced(false);
       // Based on the lead still on screen, so the text does not fall back to it for the render
       // before the cache hands over `updated`; that version then resets it to the same text.
       const text = updated.draft?.text ?? '';
@@ -164,14 +176,16 @@ export function DraftConflictDialog({ open, refused, onKeepMine, onLoadLatest, o
   );
 }
 
-/** Who wrote the draft, the AI or a member, and who edited it last. The model and prompt stay out of a seller's view. */
+/** Who wrote the draft, the AI or a member, who edited it last, and whether an assistant's text still waits for a person. The model and prompt stay out of a seller's view. */
 export function DraftMeta({ draft, members }: { draft: LeadDraft; members: WorkspaceMembers }) {
   const t = useTranslations('leads.decision.meta');
   const format = useFormatter();
   const now = useNow();
   const editor = draft.editedBy ? (members.nameOf(draft.editedBy) ?? t(members.loaded ? 'formerMember' : 'aMember')) : null;
   return (
-    <p className="text-muted-foreground text-xs">
+    <div className="flex flex-wrap items-center gap-2">
+      {draft.needsReview ? <StatusBadge tone="warn">{t('needsReview')}</StatusBadge> : null}
+      <p className="text-muted-foreground text-xs">
       {draft.model ? t('byAi') : t('byMember')}
       {' · '}
       <time dateTime={draft.draftedAt} title={formatDateTime(format, draft.draftedAt)}>
@@ -186,6 +200,7 @@ export function DraftMeta({ draft, members }: { draft: LeadDraft; members: Works
           </time>
         </>
       ) : null}
-    </p>
+      </p>
+    </div>
   );
 }

@@ -6,6 +6,8 @@ export interface ApprovalLead {
   version: number;
   assignee: string | null;
   draftText: string | null;
+  /** An assistant wrote the draft as it is and no person has looked at it since. */
+  draftNeedsReview: boolean;
   channel: Channel;
 }
 
@@ -13,6 +15,8 @@ export interface ApprovalLead {
 export interface Approver {
   memberId: string;
   mayTakeOver: boolean;
+  /** An assistant acts for the member: what it writes still needs a person's look. */
+  assistant?: boolean;
 }
 
 /** `conflict` answers 409 (reload and retry), `bad_input` 400 (the request cannot work on this lead). */
@@ -20,7 +24,8 @@ export type Refusal = { kind: 'conflict'; message: string } | { kind: 'bad_input
 
 /**
  * `claim`: the lead was in the pool and goes to the member with this change. `event` null: the
- * text is the current draft, so the draft does not change (a pool lead is still claimed).
+ * text is the current draft, so the draft does not change (a pool lead is still claimed). A person
+ * saving an assistant's text as it is has looked at it, which is an edit.
  */
 export type DraftEditPlan = { kind: 'apply'; status: LeadStatus; claim: boolean; event: 'drafted' | 'draft_edited' | null } | Refusal;
 export type DecisionPlan = { kind: 'apply'; status: 'approved' | 'skipped' | 'posted'; claim: boolean; textChanged: boolean } | Refusal;
@@ -53,14 +58,16 @@ const isRefusal = (value: { claim: boolean } | Refusal): value is Refusal => 'ki
 
 /**
  * The member saves comment `text` at `version`; a `detected` lead gets its (first) draft and
- * becomes `drafted`. Saving the current draft as it is changes nothing but the holder.
+ * becomes `drafted`. Saving the current draft as it is changes nothing but the holder,
+ * unless the draft still needed a person's look and this is one.
  */
 export function planDraftEdit(lead: ApprovalLead, approver: Approver, version: number, text: string): DraftEditPlan {
   const held = hold(lead, approver, version);
   if (isRefusal(held)) return held;
   if (!DRAFT_EDITABLE.includes(lead.status)) return { kind: 'bad_input', message: `The draft of a ${lead.status} lead can no longer change` };
   if (lead.status === 'detected') return { kind: 'apply', status: 'drafted', claim: held.claim, event: 'drafted' };
-  return { kind: 'apply', status: lead.status, claim: held.claim, event: text === lead.draftText ? null : 'draft_edited' };
+  const reviewed = lead.draftNeedsReview && !approver.assistant;
+  return { kind: 'apply', status: lead.status, claim: held.claim, event: text === lead.draftText && !reviewed ? null : 'draft_edited' };
 }
 
 /** Platforms where typing Enter in the comment box sends the comment: the text must be one paragraph. */
@@ -121,13 +128,15 @@ export type AutoApprovalPlan = { kind: 'apply'; text: string } | Refusal;
 
 /**
  * Auto-post on `lead` with an account of `accountPlatform`: only a `drafted` lead nobody holds
- * (a member working on it decides), with a comment, on the account's platform.
+ * (a member working on it decides), with a comment a person or the hub's own drafting wrote, on the
+ * account's platform.
  */
 export function planAutoApproval(lead: ApprovalLead, accountPlatform: SocialPlatform): AutoApprovalPlan {
   if (lead.channel === 'tiktok') return HAND_ONLY;
   if (lead.status !== 'drafted') return { kind: 'conflict', message: `A ${lead.status} lead is not auto-posted` };
   if (lead.assignee !== null) return { kind: 'conflict', message: 'A member holds this lead' };
   if (lead.draftText === null || lead.draftText.trim() === '') return { kind: 'bad_input', message: 'The lead has no comment to post' };
+  if (lead.draftNeedsReview) return { kind: 'conflict', message: 'An assistant changed the draft and nobody has looked at it yet' };
   if (accountPlatform !== lead.channel) return { kind: 'bad_input', message: `The account is on ${accountPlatform}, the post on ${lead.channel}` };
   return lineBreakRefusal(accountPlatform, lead.draftText) ?? { kind: 'apply', text: lead.draftText };
 }

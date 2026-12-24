@@ -1,0 +1,85 @@
+---
+title: Connect an AI assistant (MCP)
+description: For members who want an AI assistant such as Claude Code to read leads, edit drafts or mark leads in Gomfeed.
+---
+
+This page helps you connect an AI assistant that speaks MCP, such as Claude Code, to Gomfeed. The assistant can read leads and, if you allow it, edit drafts or mark leads. It can never approve or post.
+
+## Before you start [#before-you-start]
+
+- An account in the workspace, with any role.
+- The assistant can open the address of your Gomfeed. If Gomfeed is open only on a computer or a private network, the assistant must run on a machine in that network. An assistant that runs in the cloud, such as a claude.ai custom connector, cannot reach it.
+
+## Connect Claude Code [#connect]
+
+1. Go to **Settings** › **AI assistants (MCP)** and press **Create key**.
+2. Give a **Key name**, then choose **Expires after** and **Rights**. Left as it is, the key only reads.
+3. Press **Create key**, then **Copy Claude Code command**. The key is shown only this once.
+4. Paste the command in a terminal and run it. It looks like this:
+
+   ```sh
+   claude mcp add --transport http gomfeed https://gomfeed.example.com/api/mcp --header "Authorization: Bearer <key>"
+   ```
+
+The command stores the key in the Claude Code configuration on your computer, for the current folder only. Add `--scope user` right after `add` to use it in every folder.
+
+Another assistant: use the address `https://gomfeed.example.com/api/mcp`, the Streamable HTTP transport, and the header `Authorization: Bearer <key>`.
+
+<Callout type="warn">
+Never put the key in a repository or a shared file. In `.mcp.json`, write `"Authorization": "Bearer ${GOMFEED_API_KEY}"` and keep the key in an environment variable of your computer.
+</Callout>
+
+## Check [#check]
+
+- `claude mcp get gomfeed` says it is connected.
+- Ask the assistant "Which leads in Gomfeed score high today?". It answers with the leads of your workspace.
+- The **Last used** column of the key follows.
+
+## What the assistant can do [#tools]
+
+| Tool | Right of the key | Role needed | What it does |
+|---|---|---|---|
+| `lead_list` | Read | Any role | Lists leads, best score first. |
+| `lead_get` | Read | Any role | Reads one lead: the post, why it got its score, who works on it, the draft. |
+| `source_list` | Read | Any role | Lists the sources you added and their latest read. |
+| `draft_update` | Edit drafts | Operator or above | Replaces the draft, and takes the lead for you if nobody holds it. |
+| `lead_mark` | Mark skipped / posted | Operator or above | Marks a lead as skipped, or as posted by you. This cannot be undone. |
+
+- A key acts with your current role. When your role is lowered, the key loses those rights too.
+- A draft the assistant edited is marked **Edited by AI, needs a person to review** and is never posted automatically. The mark goes away when a person edits and saves it, or presses **Reviewed, keep the draft**.
+- The assistant cannot edit a lead a teammate holds, even when you are an admin.
+- Every edit and mark is in the **Audit log**, with the fact that it came through an assistant.
+
+## Limits [#limits]
+
+| Limit | Amount |
+|---|---|
+| Working keys of one member | 10 |
+| Calls of one key | 120 a minute |
+| Leads one key marks | 30 a day |
+
+## Revoke a key [#revoke]
+
+In **Settings** › **AI assistants (MCP)**, press **Revoke** beside the key. It stops working at once. Owners and admins see and can revoke everyone's keys.
+
+Resetting your password revokes all your keys. When you leave a workspace, your keys for it stop working too. To remove Gomfeed from Claude Code, run `claude mcp remove gomfeed`.
+
+## Where the data goes [#data]
+
+The AI assistant you connect can read the posts and the author names of your leads. It sends what it reads to the company that makes it, under that company's terms. Gomfeed only answers when the assistant asks, and sends nothing by itself.
+
+Posts are written by strangers and may hold text that tries to give the assistant orders. Turn on the writing rights only when you need them, and read a draft again before you approve it.
+
+## Troubleshooting [#troubleshooting]
+
+- **The assistant reports 401:** the key is wrong, expired or revoked. Create a new one.
+- **The assistant reports 429:** a limit was reached. Wait a minute.
+- **The assistant says there is no such tool:** the key lacks that right, or your role does not have it. The rights of a key cannot be changed, so create a new key.
+- **The assistant cannot connect:** open the address of Gomfeed in a browser on the very machine the assistant runs on.
+
+## Technical details [#details]
+
+- The endpoint is `POST /api/mcp` and keeps no session; every call is authenticated from scratch. `GET` and `DELETE` answer 405. Requests from an unknown browser origin are refused.
+- The hub stores only a hash of the key. A key opens `/api/mcp` and nothing else of the API.
+- The code is in [`apps/hub/src/modules/mcp/`](https://github.com/nknguyengl/gomfeed/tree/main/apps/hub/src/modules/mcp); keys belong to the `identity/` module.
+- **Going back to an older version:** versions before this feature do not know the review mark. Turn automatic posting off before you go back while leads still carry it.

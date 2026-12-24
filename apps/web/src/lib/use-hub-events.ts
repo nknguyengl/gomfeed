@@ -262,6 +262,7 @@ export function applyHubEvent(
     case 'account.alert':
       invalidate(qc, wsKey(ws, 'accounts'));
       invalidate(qc, wsKey(ws, 'outreach'));
+      if (event.alert === 'agent_resting') invalidate(qc, wsKey(ws, 'agents'));
       onAccountAlert?.(event);
       break;
     case 'reply.new':

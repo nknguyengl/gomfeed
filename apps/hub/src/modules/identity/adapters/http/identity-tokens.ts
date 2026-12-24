@@ -8,3 +8,5 @@ export const SYSTEM_ADMIN = Symbol('SYSTEM_ADMIN');
 export const SYSTEM_READS = Symbol('SYSTEM_READS');
 /** Back-office reads of the signal log (`SystemSignals`) on the same pool; never exported by the module. */
 export const SYSTEM_SIGNALS = Symbol('SYSTEM_SIGNALS');
+/** API keys before a tenant is bound (`ApiKeyAccess`): the check of a key, and the revocation of all of a user's. */
+export const API_KEY_ACCESS = Symbol('API_KEY_ACCESS');

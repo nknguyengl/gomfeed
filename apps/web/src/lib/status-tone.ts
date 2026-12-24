@@ -67,8 +67,8 @@ export const BOT_STATUS_TONE = {
 /** The last run of a source: never run, still running, failed, or done. */
 export const RUN_OUTCOME_TONE = { never: 'off', running: 'info', error: 'err', ok: 'ok' } as const satisfies Record<'never' | 'running' | 'error' | 'ok', StatusTone>;
 
-/** A posting account: ready, locked after failures, or warned by the platform. */
-export const ACCOUNT_HEALTH_TONE = { ready: 'ok', locked: 'err', strikes: 'warn' } as const satisfies Record<'ready' | 'locked' | 'strikes', StatusTone>;
+/** A posting account: ready, locked after failures, waiting while its machine rests, or warned by the platform. */
+export const ACCOUNT_HEALTH_TONE = { ready: 'ok', locked: 'err', resting: 'warn', strikes: 'warn' } as const satisfies Record<'ready' | 'locked' | 'resting' | 'strikes', StatusTone>;
 
 export const REPLY_TONE = { new: 'info', seen: 'off' } as const satisfies Record<'new' | 'seen', StatusTone>;
 

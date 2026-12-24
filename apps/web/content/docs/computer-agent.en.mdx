@@ -112,6 +112,17 @@ By default the computer only reads.
 
 To stop, choose **Turn off posting comments** in the same place. It takes effect at once, without asking. In **Agents**, each computer shows **Posting on** or **Posting off**.
 
+## When a computer rests [#computer-rest]
+
+Social networks tend to suspect the whole computer, not just one account. So when two accounts on the same computer are asked to verify themselves within 15 minutes, Gomfeed rests the whole computer for 2 hours. One more account asked during the rest makes it longer.
+
+- **Agents** shows when the computer starts again, and why. **Accounts** shows the time for each account.
+- While it rests, the computer reads no posts, posts nothing and checks no comments. Work it already started is finished.
+- Approved comments of accounts that are not locked are kept and posted after the rest. Waiting comments of an account asked to verify are cancelled, and their drafts are kept.
+- After the rest, the accounts start again up to 20 minutes apart instead of all at once.
+
+Meanwhile, verify the accounts in Chrome on the computer, then press **Unlock** in **Accounts**. Unlocking an account does not end the computer's rest. To let the computer work at once, open **Agents**, open the computer's **Advanced** menu and choose **Let it work again**. Sources and comments that were already put off keep their new time; to read at once, press **Run now** on a source. Starting before the accounts are verified may get more of them locked.
+
 ## Update the app [#update-the-app]
 
 The app looks for a new version once a day, but only tells you: it installs nothing on its own.

@@ -75,13 +75,14 @@ export type OutreachChangedEvent = z.infer<typeof OutreachChangedEvent>;
 
 /**
  * Needs an admin: the account was locked after a checkpoint (its pending writes were cancelled),
- * or its agent has been offline for 30 minutes while writes wait.
+ * its agent has been offline for 30 minutes while writes wait, or its checkpoint was the one that
+ * made the whole agent rest.
  */
 export const AccountAlertEvent = z.strictObject({
   type: z.literal('account.alert'),
   workspaceId: WorkspaceId,
   accountId: SocialAccountId,
-  alert: z.enum(['locked', 'agent_offline']),
+  alert: z.enum(['locked', 'agent_offline', 'agent_resting']),
 });
 export type AccountAlertEvent = z.infer<typeof AccountAlertEvent>;
 

@@ -203,7 +203,7 @@ export class SourcesService {
         label: patch.label,
         socialAccountId: patch.socialAccountId,
         // A source switched back on runs at the next tick, not after its old backoff.
-        ...(patch.enabled === true && !source.enabled ? { nextRunAt: sql`now()`, failCount: 0 } : {}),
+        ...(patch.enabled === true && !source.enabled ? { nextRunAt: sql`now()`, failCount: 0, suspectCount: 0 } : {}),
       })
       .where(eq(sources.id, id));
     await this.audit('source.updated', userId, id, { fields: Object.keys(patch).filter((k) => patch[k as keyof UpdateSourceInput] !== undefined) });

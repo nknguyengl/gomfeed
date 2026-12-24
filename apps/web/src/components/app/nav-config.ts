@@ -5,6 +5,7 @@ import {
   CpuIcon,
   HomeIcon,
   InboxIcon,
+  KeyRoundIcon,
   Link2Icon,
   type LucideIcon,
   MessageSquareIcon,
@@ -35,6 +36,7 @@ export type NavKey =
   | 'outreachSettings'
   | 'llm'
   | 'integrations'
+  | 'apiKeys'
   | 'myLinks'
   | 'audit';
 
@@ -151,6 +153,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       { key: 'outreachSettings', icon: SlidersHorizontalIcon, segment: 'settings/outreach', gate: 'lead:read' },
       { key: 'llm', icon: CpuIcon, segment: 'settings/llm', gate: 'llm:manage', feature: 'workspaceLlm' },
       { key: 'integrations', icon: PlugIcon, segment: 'settings/integrations', gate: 'secret:manage' },
+      { key: 'apiKeys', icon: KeyRoundIcon, segment: 'settings/api-keys' },
       { key: 'myLinks', icon: Link2Icon, segment: 'profile/links' },
     ],
   },

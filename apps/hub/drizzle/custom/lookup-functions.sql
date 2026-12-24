@@ -13,7 +13,9 @@
 
 -- Column grants are issued by the table owner (hub_owner), before switching role.
 GRANT SELECT (workspace_id, timezone, cutover_done) ON public.workspace_settings TO hub_lookup;
-GRANT SELECT (organization_id, user_id) ON public.member TO hub_lookup;
+GRANT SELECT (id, organization_id, user_id, role) ON public.member TO hub_lookup;
+GRANT SELECT (id, workspace_id, member_id, user_id, scopes, secret_hash, expires_at, last_used_at, revoked_at) ON public.api_keys TO hub_lookup;
+GRANT UPDATE (revoked_at) ON public.api_keys TO hub_lookup;
 GRANT SELECT (id, deleted_at) ON public.organization TO hub_lookup;
 GRANT SELECT (id, workspace_id, owner_user_id, secret_hash, pending_secret_hash, revoked_at) ON public.agents TO hub_lookup;
 GRANT INSERT (workspace_id, owner_user_id, hostname, os, version, secret_hash) ON public.agents TO hub_lookup;
@@ -81,6 +83,48 @@ AS $$
 $$;
 REVOKE ALL ON FUNCTION lookup.agent_auth(uuid) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION lookup.agent_auth(uuid) TO hub_app;
+
+-- API key check before the tenant is known: the key's hash with its member as they are now. No row
+-- for a key that may not act: revoked, expired, its member gone, its workspace deleted. The caller
+-- compares the hash. `stale`: `last_used_at` is over a minute old and due for an update.
+CREATE OR REPLACE FUNCTION lookup.api_key_auth(p_key_id uuid)
+RETURNS TABLE (workspace_id uuid, member_id uuid, user_id uuid, role text, scopes text[], secret_hash text, stale boolean)
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $$
+  SELECT k.workspace_id,
+         m.id,
+         m.user_id,
+         m.role,
+         k.scopes,
+         k.secret_hash,
+         k.last_used_at IS NULL OR k.last_used_at < now() - interval '1 minute'
+  FROM public.api_keys k
+  JOIN public.member m ON m.id = k.member_id AND m.organization_id = k.workspace_id AND m.user_id = k.user_id
+  JOIN public.organization o ON o.id = k.workspace_id
+  WHERE k.id = p_key_id
+    AND k.revoked_at IS NULL
+    AND (k.expires_at IS NULL OR k.expires_at > now())
+    AND o.deleted_at IS NULL
+$$;
+REVOKE ALL ON FUNCTION lookup.api_key_auth(uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION lookup.api_key_auth(uuid) TO hub_app;
+
+-- Revokes every key of a user in every workspace, deleted ones included (a restore must not bring
+-- a key back): what a password reset does to the user's sessions. Answers the keys it revoked.
+CREATE OR REPLACE FUNCTION lookup.revoke_user_api_keys(p_user_id uuid)
+RETURNS TABLE (workspace_id uuid, key_id uuid)
+LANGUAGE sql VOLATILE SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $$
+  UPDATE public.api_keys k
+     SET revoked_at = now()
+   WHERE k.user_id = p_user_id
+     AND k.revoked_at IS NULL
+  RETURNING k.workspace_id, k.id
+$$;
+REVOKE ALL ON FUNCTION lookup.revoke_user_api_keys(uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION lookup.revoke_user_api_keys(uuid) TO hub_app;
 
 -- Redeems a one-time enrollment token: marks it used and creates the agent with its profiles, in
 -- the caller's transaction. No row when the token is unknown, used, expired, or its owner left

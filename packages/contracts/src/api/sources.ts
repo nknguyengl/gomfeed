@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { FeedSource } from '../agent-protocol.ts';
+import { FeedSource, READ_WARNING_CODES } from '../agent-protocol.ts';
 import { ErrorCode } from '../errors.ts';
 import { JobId, RunId, SocialAccountId, SourceId } from '../ids.ts';
 import { Timestamp } from './common.ts';
@@ -109,8 +109,11 @@ const EveryMinutes = z.number().int().min(5).max(7 * 24 * 60);
 const MaxItems = z.number().int().min(1).max(100);
 const Label = z.string().trim().min(1).max(100);
 
-/** What a run warns about: a source that read nothing several runs in a row, or items dropped for lack of an id. */
-export const RUN_WARNING_CODES = ['EMPTY_STREAK', 'SKIPPED_ITEMS'] as const;
+/**
+ * What a run warns about: a source that read nothing several runs in a row, items dropped for lack of an
+ * id, or why the agent read nothing (see `READ_WARNING_CODES`).
+ */
+export const RUN_WARNING_CODES = ['EMPTY_STREAK', 'SKIPPED_ITEMS', ...READ_WARNING_CODES] as const;
 export const RunWarningCode = z.enum(RUN_WARNING_CODES);
 export type RunWarningCode = z.infer<typeof RunWarningCode>;
 

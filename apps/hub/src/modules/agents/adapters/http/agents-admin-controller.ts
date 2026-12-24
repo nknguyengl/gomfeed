@@ -76,6 +76,14 @@ export class AgentsAdminController {
     if (outcome === 'busy') throw new HubHttpError(409, 'CONFLICT', 'A comment of this agent is still unresolved: resolve it in Outreach first');
   }
 
+  /** Ends the rest of a machine whose accounts were asked to verify themselves. */
+  @Post(':id/end-rest')
+  @Can('agent:manage')
+  @HttpCode(204)
+  async endRest(@Req() req: TenantRequest, @Param('id') id: string): Promise<void> {
+    if (!(await this.registry.endRest(parseUuid(id), userOf(req)))) throw new HubHttpError(409, 'CONFLICT', 'This agent is not resting');
+  }
+
   @Post(':id/rotate')
   @Can('agent:manage')
   @HttpCode(204)

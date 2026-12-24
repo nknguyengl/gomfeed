@@ -8,6 +8,7 @@ import { defineSchedule, type Jobs } from '../../platform/jobs.ts';
 import type { Logger } from '../../platform/logger.ts';
 import type { Mailer } from '../../platform/mail/mailer.ts';
 import {
+  API_KEY_AUTHENTICATOR,
   AUTH,
   HUB_CONFIG,
   JOBS,
@@ -17,6 +18,7 @@ import {
   PERMISSION_CHECKER,
   SECRETS,
   SESSION_RESOLVER,
+  type ApiKeyAuthenticator,
   type MembershipResolver,
   type PermissionChecker,
   type SessionResolver,
@@ -24,13 +26,14 @@ import {
 import { APP_POOL, TENANT_DB } from '../../platform/nest/db-tokens.ts';
 import type { Secrets } from '../../platform/secrets.ts';
 import { hasPermissionName } from './access-control.ts';
+import { ApiKeysController } from './adapters/http/api-keys-controller.ts';
 import { AuditController } from './adapters/http/audit-controller.ts';
 import { MeController } from './adapters/http/me-controller.ts';
 import { MemberLinksController } from './adapters/http/member-links-controller.ts';
 import { PublicConfigController } from './adapters/http/public-config-controller.ts';
 import { SettingsController } from './adapters/http/settings-controller.ts';
 import { WorkspaceDeletionController } from './adapters/http/workspace-deletion-controller.ts';
-import { AUTH_TABLES, IDENTITY_EVENTS, SYSTEM_ADMIN, SYSTEM_READS, SYSTEM_SIGNALS } from './adapters/http/identity-tokens.ts';
+import { API_KEY_ACCESS, AUTH_TABLES, IDENTITY_EVENTS, SYSTEM_ADMIN, SYSTEM_READS, SYSTEM_SIGNALS } from './adapters/http/identity-tokens.ts';
 import { SystemAuditController } from './adapters/http/system-audit-controller.ts';
 import { SystemDiscoveryController } from './adapters/http/system-discovery-controller.ts';
 import { SystemIndustriesController } from './adapters/http/system-industries-controller.ts';
@@ -41,6 +44,8 @@ import { SystemWorkspacesController } from './adapters/http/system-workspaces-co
 import { MembersController } from './adapters/http/members-controller.ts';
 import { SystemWriteGate } from './adapters/http/system-write-gate.ts';
 import { createAuthTables, type AuthTables } from './adapters/auth-tables.ts';
+import { createApiKeyAccess, type ApiKeyAccess } from './app/api-key-access.ts';
+import { ApiKeys } from './app/api-keys.ts';
 import { createIdentityAuth, type IdentityAuth } from './app/identity-auth.ts';
 import { createIdentityEvents, type IdentityEvents } from './app/identity-events.ts';
 import { MemberLinks } from './app/member-links.ts';
@@ -169,6 +174,7 @@ export class IdentityModule {
         WorkspaceDeletionController,
         AuditController,
         MemberLinksController,
+        ApiKeysController,
         MembersController,
         SystemMeController,
         SystemWorkspacesController,
@@ -182,6 +188,12 @@ export class IdentityModule {
         { provide: AUTH_TABLES, useFactory: (pool: pg.Pool) => createAuthTables(pool), inject: [APP_POOL] },
         { provide: IDENTITY_EVENTS, useFactory: (logger: Logger) => createIdentityEvents(logger), inject: [LOGGER] },
         {
+          provide: API_KEY_ACCESS,
+          useFactory: (pool: pg.Pool, tenantDb: TenantDb, logger: Logger): ApiKeyAccess => createApiKeyAccess(pool, tenantDb, logger),
+          inject: [APP_POOL, TENANT_DB, LOGGER],
+        },
+        { provide: API_KEY_AUTHENTICATOR, useFactory: (keys: ApiKeyAccess): ApiKeyAuthenticator => keys.authenticate, inject: [API_KEY_ACCESS] },
+        {
           provide: AUTH,
           useFactory: (
             pool: pg.Pool,
@@ -192,6 +204,7 @@ export class IdentityModule {
             events: IdentityEvents,
             logger: Logger,
             mailer: Mailer | null,
+            keys: ApiKeyAccess,
           ): IdentityAuth =>
             createIdentityAuth(
               pool,
@@ -200,11 +213,12 @@ export class IdentityModule {
                 baseURL: config.BETTER_AUTH_URL,
                 trustedOrigins: config.HUB_TRUSTED_ORIGINS,
                 mailer,
+                onPasswordChange: (userId, how) => keys.revokeAll(userId, how),
                 social: config.SOCIAL,
               },
               { tenantDb, secrets, tables, events, logger },
             ),
-          inject: [APP_POOL, HUB_CONFIG, TENANT_DB, SECRETS, AUTH_TABLES, IDENTITY_EVENTS, LOGGER, MAILER],
+          inject: [APP_POOL, HUB_CONFIG, TENANT_DB, SECRETS, AUTH_TABLES, IDENTITY_EVENTS, LOGGER, MAILER, API_KEY_ACCESS],
         },
         {
           provide: SESSION_RESOLVER,
@@ -229,6 +243,7 @@ export class IdentityModule {
         },
         { provide: PERMISSION_CHECKER, useValue: hasPermissionName satisfies PermissionChecker },
         MemberLinks,
+        ApiKeys,
         SystemWriteGate,
         WorkspaceDeletion,
         IdentityLifecycle,
@@ -250,7 +265,7 @@ export class IdentityModule {
         },
         SignalFeed,
       ],
-      exports: [AUTH, SESSION_RESOLVER, MEMBERSHIP_RESOLVER, PERMISSION_CHECKER, IDENTITY_EVENTS, AUTH_TABLES, MemberLinks],
+      exports: [AUTH, SESSION_RESOLVER, MEMBERSHIP_RESOLVER, PERMISSION_CHECKER, API_KEY_AUTHENTICATOR, IDENTITY_EVENTS, AUTH_TABLES, MemberLinks, ApiKeys],
     };
   }
 }

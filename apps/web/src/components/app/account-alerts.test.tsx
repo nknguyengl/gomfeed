@@ -40,6 +40,12 @@ describe('AccountAlerts', () => {
     expect(events.dismiss).toHaveBeenCalledWith(events.alerts[0]);
   });
 
+  it('says the whole computer rests, for the account that made it', async () => {
+    events.alerts = [{ accountId: SALES, alert: 'agent_resting' }];
+    renderWithApp(<AccountAlerts />);
+    expect(await screen.findByText(/^Cả máy đang tạm nghỉ .* gần nhất là sales-01 \(facebook\)\. Bình luận đã duyệt của các tài khoản khác vẫn chờ/)).toBeTruthy();
+  });
+
   it('shows nothing without alerts', () => {
     const { container } = renderWithApp(<AccountAlerts />);
     expect(container.textContent).toBe('');

@@ -181,6 +181,8 @@ export const leads = pgTable(
     /** The member who last changed the draft text, and when; null while it is the model's text. */
     draftEditedBy: uuid('draft_edited_by'),
     draftEditedAt: timestamp('draft_edited_at', { withTimezone: true }),
+    /** An assistant wrote the draft text as it is and no person has looked at it since: never auto-posted. */
+    draftNeedsReview: boolean('draft_needs_review').default(false).notNull(),
     draftFailures: integer('draft_failures').default(0).notNull(),
     lastErrorCode: text('last_error_code'),
     lastError: text('last_error'),

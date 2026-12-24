@@ -8,6 +8,7 @@ import type { HubFetcher } from '@/data/hub/fetcher';
 import { createFakeFetcher, TEST_READ_JOB_ID } from '@/test/fake-fetcher';
 import { ACCOUNT_ID, ACCOUNT_LIST } from '@/test/fixtures/accounts';
 import { AGENT_ID } from '@/test/fixtures/agents';
+import { ahead } from '@/test/fixtures/workspace';
 import { MEMBER_ROWS, TEAMMATE_NAME } from '@/test/fixtures/members';
 import { renderWithApp } from '@/test/render';
 import { findLoadedTable } from '@/test/table';
@@ -75,6 +76,23 @@ describe('AccountsScreen', () => {
     expect(screen.queryByRole('button', { name: 'Thêm tài khoản' })).toBeNull();
     expect(screen.queryByRole('button', { name: /^Sửa / })).toBeNull();
     expect(screen.queryByRole('button', { name: /^Thao tác khác/ })).toBeNull();
+  });
+
+  it('tells an account that waits for its machine to rest from a locked one', async () => {
+    const base = createFakeFetcher();
+    const fetcher: HubFetcher = async (path, init) => {
+      const res = await base(path, init);
+      if (init?.method === 'POST' || !path.split('?')[0]!.endsWith('/accounts')) return res;
+      const page = (await res.json()) as typeof ACCOUNT_LIST;
+      return Response.json({ ...page, items: page.items.map((a) => (a.assignment?.hostname === 'mac-mini-01' ? { ...a, assignment: { ...a.assignment, restsUntil: ahead(60) } } : a)) });
+    };
+    renderWithApp(<Screen />, { fetcher });
+    await findLoadedTable(TABLE);
+    expect(rowOf('gomfeed_scout').getByText(/^Máy nghỉ tới/)).toBeTruthy();
+    // A lock is the account's own problem to solve, so it is the one shown.
+    const x = rowOf('northside_ops');
+    expect(x.getByText(/^Khóa tới/)).toBeTruthy();
+    expect(x.queryByText(/^Máy nghỉ tới/)).toBeNull();
   });
 
   it('offers Unlock only on the locked account and unlocks it', async () => {

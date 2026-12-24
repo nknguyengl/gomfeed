@@ -11,9 +11,13 @@ import {
   type OutreachPage,
   type OutreachPost,
   type UnknownPostList,
+  type AgentList,
+  type SocialAccountList,
 } from '@gomfeed/contracts';
 import pg from 'pg';
 import { afterAll, afterEach, beforeAll, describe, expect, inject, it } from 'vitest';
+import { SocialAccounts } from '../../src/modules/accounts/index.ts';
+import { AgentAccess } from '../../src/modules/agents/app/agent-access.ts';
 import { AgentReaper } from '../../src/modules/agents/app/agent-reaper.ts';
 import { AutoPoster } from '../../src/modules/approval/app/auto-post.ts';
 import { createWorkspace, openEvents, signUp, startTestHub, type SignedUp, type TestHub } from './hub-client.ts';
@@ -77,13 +81,13 @@ async function enrollAgent(ws: Workspace): Promise<TestAgent> {
 }
 
 /**
- * A facebook account on the agent's profile. `aged`: created on a fixed date well before every
+ * An account (facebook unless said) on the agent's profile. `aged`: created on a fixed date well before every
  * clock a test sets, so it is past its ramp-up whatever the real date is. A date relative to the
  * real clock would fall inside the ramp-up of a fixed test clock once enough real days pass.
  */
-async function createAccount(ws: Workspace, agent: TestAgent, options: { aged?: boolean } = {}): Promise<string> {
+async function createAccount(ws: Workspace, agent: TestAgent, options: { aged?: boolean; platform?: string } = {}): Promise<string> {
   const res = await call(ws, 'POST', '/accounts', {
-    platform: 'facebook',
+    platform: options.platform ?? 'facebook',
     handle: `page-${randomUUID().slice(0, 8)}`,
     assignment: { agentId: agent.agentId, profile: PROFILE },
   });
@@ -211,6 +215,8 @@ async function audits(ws: Workspace, action: string) {
   );
   return rows;
 }
+
+const leaseTokenOf = async (jobId: string) => (await su.query<{ lease_token: string }>('select lease_token from agent_jobs where id = $1', [jobId])).rows[0]!.lease_token;
 
 const unknownPosts = (ws: Workspace) => ws.owner.browser.getJson<UnknownPostList>(`/api/w/${ws.id}/outreach/unknown`);
 
@@ -967,6 +973,251 @@ describe('circuit breaker', () => {
 
     await su.query(`update account_health set locked_until = now() - interval '1 second' where social_account_id = $1`, [account]);
     expect((await pollKind(agent, 'verify.comment')).id).toBe(rows[0]!.id);
+  });
+});
+
+describe('rest of a whole machine', () => {
+  const feedOf = { facebook: 'facebook.feed', threads: 'threads.feed', instagram: 'instagram.explore' } as const;
+
+  /** A read of the account, started on the agent and not reported yet. */
+  async function startedRead(ws: Workspace, agent: TestAgent, account: string, platform: keyof typeof feedOf): Promise<Job> {
+    const res = await call(ws, 'POST', `/accounts/${account}/test-read`, { feed: { source: feedOf[platform] }, limit: 5 });
+    if (res.status !== 201) throw new Error(`test-read → ${res.status}: ${await res.text()}`);
+    const job = await pollKind(agent, 'read.feed');
+    await start(agent, job);
+    return job;
+  }
+
+  async function checkpoint(agent: TestAgent, job: Job): Promise<void> {
+    const res = await result(agent, job, { status: 'failed', error: { code: 'CHECKPOINT', message: 'checkpoint', retryable: false } });
+    if (res.status !== 200) throw new Error(`result → ${res.status}: ${await res.text()}`);
+  }
+
+  /** A workspace whose agent holds a facebook, a threads and an instagram account. */
+  async function machine(label: string) {
+    const ws = await newWorkspace(label);
+    await daytime(ws);
+    const agent = await enrollAgent(ws);
+    const facebook = await createAccount(ws, agent, { aged: true });
+    const threads = await createAccount(ws, agent, { aged: true, platform: 'threads' });
+    const instagram = await createAccount(ws, agent, { aged: true, platform: 'instagram' });
+    return { ws, agent, facebook, threads, instagram };
+  }
+
+  async function restNow(m: Awaited<ReturnType<typeof machine>>): Promise<void> {
+    await checkpoint(m.agent, await startedRead(m.ws, m.agent, m.threads, 'threads'));
+    await checkpoint(m.agent, await startedRead(m.ws, m.agent, m.instagram, 'instagram'));
+  }
+
+  const restRow = async (agent: TestAgent) =>
+    (
+      await su.query<{ hours: number; accounts: number; cleared_at: Date | null; rest_until: Date }>(
+        'select extract(epoch from rest_until - started_at)::float8 / 3600 as hours, accounts, cleared_at, rest_until from agent_rests where agent_id = $1',
+        [agent.agentId],
+      )
+    ).rows[0];
+  const endRestAt = (agent: TestAgent, interval: string) => su.query(`update agent_rests set rest_until = now() + $2::interval where agent_id = $1`, [agent.agentId, interval]);
+  const agentOf = async (ws: Workspace, agent: TestAgent) =>
+    (await ws.owner.browser.getJson<AgentList>(`/api/w/${ws.id}/agents`)).items.find((a) => a.id === agent.agentId)!;
+
+  it.each([
+    ['14 minutes', true],
+    ['16 minutes', false],
+  ])('a second account asked to verify itself %s after the first: rests %s', async (gap, rests) => {
+    const m = await machine('rest-window');
+    await checkpoint(m.agent, await startedRead(m.ws, m.agent, m.threads, 'threads'));
+    expect(await restRow(m.agent)).toBeUndefined();
+    await su.query(`update account_health set locked_at = now() - $2::interval where social_account_id = $1`, [m.threads, gap]);
+    await checkpoint(m.agent, await startedRead(m.ws, m.agent, m.instagram, 'instagram'));
+    if (rests) expect(await restRow(m.agent)).toMatchObject({ hours: 2, accounts: 2, cleared_at: null });
+    else expect(await restRow(m.agent)).toBeUndefined();
+  });
+
+  it('one account asked twice does not make the machine rest, and a rate limit counts for nothing', async () => {
+    const m = await machine('rest-same-account');
+    await checkpoint(m.agent, await startedRead(m.ws, m.agent, m.threads, 'threads'));
+    expect((await call(m.ws, 'POST', `/accounts/${m.threads}/unlock`)).status).toBe(204);
+    await checkpoint(m.agent, await startedRead(m.ws, m.agent, m.threads, 'threads'));
+    const limited = await startedRead(m.ws, m.agent, m.instagram, 'instagram');
+    expect((await result(m.agent, limited, { status: 'failed', error: { code: 'RATE_LIMITED', message: 'slow down', retryable: false } })).status).toBe(200);
+    expect(await restRow(m.agent)).toBeUndefined();
+  });
+
+  it('two checkpoints reported at the same moment start one rest, told once', async () => {
+    for (let round = 0; round < 5; round++) {
+      const m = await machine(`rest-race-${round}`);
+      const jobs = [await startedRead(m.ws, m.agent, m.threads, 'threads'), await startedRead(m.ws, m.agent, m.instagram, 'instagram')];
+      await Promise.all(jobs.map((job) => checkpoint(m.agent, job)));
+      expect(await restRow(m.agent)).toMatchObject({ accounts: 2 });
+      expect(await audits(m.ws, 'agent.rest_started')).toHaveLength(1);
+    }
+  });
+
+  it('the checkpoint counts for the machine that ran the job, not for the one the account moved to', async () => {
+    const m = await machine('rest-moved');
+    const other = await enrollAgent(m.ws);
+    const reading = await startedRead(m.ws, m.agent, m.threads, 'threads');
+    expect((await call(m.ws, 'PATCH', `/accounts/${m.threads}`, { assignment: { agentId: other.agentId, profile: PROFILE } })).status).toBe(204);
+    // The move asked the job to stop; had it, the failure would be run again on the new machine instead of recorded.
+    await su.query('update agent_jobs set cancel_requested = false where id = $1', [reading.id]);
+    await checkpoint(m.agent, reading);
+    await checkpoint(m.agent, await startedRead(m.ws, m.agent, m.instagram, 'instagram'));
+    expect(await restRow(m.agent)).toMatchObject({ accounts: 2 });
+    expect(await restRow(other)).toBeUndefined();
+  });
+
+  it('a resting machine takes no job, says so, and leaves other machines alone', async () => {
+    const m = await machine('rest-quiet');
+    const other = await enrollAgent(m.ws);
+    const elsewhere = await createAccount(m.ws, other, { aged: true });
+    const stranger = await machine('rest-stranger');
+    const queued = (await (await call(m.ws, 'POST', `/accounts/${m.facebook}/test-read`, { feed: { source: 'facebook.feed' }, limit: 5 })).json()) as { jobId: string };
+    await su.query(`update agent_jobs set not_before = now() + interval '1 hour' where id = $1`, [queued.jobId]);
+    await restNow(m);
+    await dueNow(queued.jobId);
+    expect(await poll(m.agent)).toBeNull();
+    expect(await jobRow(queued.jobId)).toMatchObject({ state: 'queued' });
+
+    const refused = await call(m.ws, 'POST', `/accounts/${m.facebook}/test-read`, { feed: { source: 'facebook.feed' }, limit: 5 });
+    expect(refused.status).toBe(409);
+    expect(await refused.json()).toMatchObject({ error: { code: 'AGENT_RESTING' } });
+    const guard = await hub.app.get(AgentAccess).inTenant(m.ws.id, () => hub.app.get(SocialAccounts).readGuard(m.facebook));
+    const until = (await restRow(m.agent))!.rest_until.getTime();
+    expect(guard).toMatchObject({ ok: false, reason: 'resting', code: 'AGENT_RESTING' });
+    const retryAt = (guard as { retryAt: Date }).retryAt.getTime();
+    expect(retryAt).toBeGreaterThanOrEqual(until);
+    expect(retryAt).toBeLessThanOrEqual(until + 20 * MINUTE_MS);
+
+    expect((await agentOf(m.ws, m.agent)).rest).toEqual({ until: new Date(until).toISOString(), accounts: 2 });
+    expect((await agentOf(m.ws, other)).rest).toBeNull();
+    const accounts = await m.ws.owner.browser.getJson<SocialAccountList>(`/api/w/${m.ws.id}/accounts`);
+    expect(accounts.items.find((a) => a.id === m.facebook)?.assignment?.restsUntil).toBe(new Date(retryAt).toISOString());
+    expect(accounts.items.find((a) => a.id === elsewhere)?.assignment?.restsUntil).toBeNull();
+    // The account that was never asked to verify is not locked: only its machine rests.
+    expect(accounts.items.find((a) => a.id === m.facebook)?.health).toMatchObject({ lockedUntil: null, strikes: 0 });
+
+    await startedRead(m.ws, other, elsewhere, 'facebook');
+    await startedRead(stranger.ws, stranger.agent, stranger.facebook, 'facebook');
+  });
+
+  it('a lead approved during the rest gets a slot after it', async () => {
+    const m = await machine('rest-approve');
+    await restNow(m);
+    const { jobId } = await approved(m.ws, m.facebook);
+    const until = (await restRow(m.agent))!.rest_until.getTime();
+    expect((await jobRow(jobId)).not_before.getTime()).toBeGreaterThanOrEqual(until);
+    const budgets = await m.ws.owner.browser.getJson<OutreachBudgetList>(`/api/w/${m.ws.id}/outreach/budgets`);
+    const budget = budgets.items.find((b) => b.accountId === m.facebook)!;
+    expect(budget.lockedUntil).toBeNull();
+    expect(Date.parse(budget.nextSlotAt!)).toBeGreaterThanOrEqual(until);
+  });
+
+  it('a comment waiting on a healthy account keeps its slot through the rest and is posted after it, even when it is a day late by then', async () => {
+    const m = await machine('rest-late-write');
+    const { leadId, jobId } = await approved(m.ws, m.facebook);
+    const second = await approved(m.ws, m.facebook);
+    // Neither is due before the rest starts.
+    await su.query(`update agent_jobs set not_before = now() + interval '1 hour' where id = any($1)`, [[jobId, second.jobId]]);
+    await su.query(`update budget_reservations set slot_at = now() - interval '23 hours' where job_id = any($1)`, [[jobId, second.jobId]]);
+    await restNow(m);
+    await dueNow(jobId);
+    await dueNow(second.jobId);
+    // An hour into the rest the slot is a day old.
+    await su.query(`update budget_reservations set slot_at = now() - interval '24 hours 30 minutes' where job_id = any($1)`, [[jobId, second.jobId]]);
+    await hub.app.get(AgentReaper).reap();
+    expect(await poll(m.agent)).toBeNull();
+    expect(await reservationState(jobId)).toBe('held');
+    expect(await leadRow(leadId)).toMatchObject({ status: 'approved' });
+
+    // The rest just ended: the account starts a few minutes later, at a time of its own.
+    await endRestAt(m.agent, '-1 second');
+    await hub.app.get(AgentReaper).reap();
+    const first = await poll(m.agent);
+    if (first === null) {
+      expect((await jobRow(jobId)).not_before.getTime()).toBeLessThanOrEqual(Date.now() + 20 * MINUTE_MS);
+      await endRestAt(m.agent, '-21 minutes');
+      await dueNow(jobId);
+      expect((await pollKind(m.agent, 'write.comment')).id).toBe(jobId);
+    } else expect(first.id).toBe(jobId);
+    // The other one keeps its distance from the first instead of following at once.
+    const posting = { id: jobId, leaseToken: await leaseTokenOf(jobId) } as Job;
+    await start(m.agent, posting);
+    expect((await result(m.agent, posting, { status: 'succeeded', output: { commentUrl: null } })).status).toBe(200);
+    await su.query(`update agent_jobs set not_before = now() + interval '1 hour' where parent_job_id = $1`, [jobId]);
+    await dueNow(second.jobId);
+    expect(await poll(m.agent)).toBeNull();
+    expect(await jobRow(second.jobId)).toMatchObject({ state: 'queued' });
+    expect((await jobRow(second.jobId)).not_before.getTime()).toBeGreaterThan(Date.now() + MINUTE_MS);
+  });
+
+  it('a check of an unknown write waits for the rest, and the list says until when', async () => {
+    const m = await machine('rest-verify');
+    const { jobId } = await unknownWrite(m.ws, m.agent, m.facebook);
+    await su.query(`update agent_jobs set not_before = now() + interval '1 hour' where parent_job_id = $1`, [jobId]);
+    expect((await unknownPosts(m.ws)).items[0]).toMatchObject({ checkWaitsUntil: null });
+    await restNow(m);
+    await su.query(`update agent_jobs set not_before = now() where parent_job_id = $1`, [jobId]);
+    expect(await poll(m.agent)).toBeNull();
+    const [waiting] = (await unknownPosts(m.ws)).items;
+    expect(Date.parse(waiting!.checkWaitsUntil!)).toBeGreaterThanOrEqual((await restRow(m.agent))!.rest_until.getTime());
+  });
+
+  it('an admin ends the rest: the machine works at once; unlocking an account does not end it', async () => {
+    const m = await machine('rest-cleared');
+    expect((await call(m.ws, 'POST', `/agents/${m.agent.agentId}/end-rest`)).status).toBe(409);
+    await restNow(m);
+    expect((await call(m.ws, 'POST', `/accounts/${m.threads}/unlock`)).status).toBe(204);
+    expect((await agentOf(m.ws, m.agent)).rest).not.toBeNull();
+    expect((await call(m.ws, 'POST', `/agents/${m.agent.agentId}/end-rest`)).status).toBe(204);
+    expect((await agentOf(m.ws, m.agent)).rest).toBeNull();
+    expect(await audits(m.ws, 'agent.rest_cleared')).toEqual([expect.objectContaining({ actor_type: 'user', actor_id: m.ws.owner.userId, target: m.agent.agentId })]);
+    await startedRead(m.ws, m.agent, m.facebook, 'facebook');
+  });
+
+  it('starting a rest never waits for the agent row, which a revoke holds while it waits for the job', async () => {
+    const m = await machine('rest-lock-order');
+    await checkpoint(m.agent, await startedRead(m.ws, m.agent, m.threads, 'threads'));
+    const reading = await startedRead(m.ws, m.agent, m.instagram, 'instagram');
+    const revoking = await su.connect();
+    try {
+      await revoking.query('begin');
+      await revoking.query('select 1 from agents where id = $1 for update', [m.agent.agentId]);
+      await checkpoint(m.agent, reading);
+      expect(await restRow(m.agent)).toMatchObject({ accounts: 2 });
+    } finally {
+      await revoking.query('rollback');
+      revoking.release();
+    }
+  }, 15_000);
+
+  it('a checkpoint reported while its machine is revoked or its accounts are moved aborts no transaction', async () => {
+    for (let round = 0; round < 16; round++) {
+      const m = await machine(`rest-deadlock-${round}`);
+      const other = await enrollAgent(m.ws);
+      await checkpoint(m.agent, await startedRead(m.ws, m.agent, m.threads, 'threads'));
+      // Queued comments of the same account: the breaker cancels them while the change stops or moves
+      // them. Stored before or after the read, so neither side can count on the order rows lie in.
+      const queueComments = async () => {
+        for (let i = 0; i < 3; i++) await approved(m.ws, m.facebook);
+      };
+      if (round % 4 >= 2) {
+        await queueComments();
+        await su.query(`update agent_jobs set not_before = now() + interval '1 hour' where social_account_id = $1 and state = 'queued'`, [m.facebook]);
+      }
+      const reading = await startedRead(m.ws, m.agent, m.facebook, 'facebook');
+      if (round % 4 < 2) await queueComments();
+      const change =
+        round % 2 === 0
+          ? call(m.ws, 'POST', `/agents/${m.agent.agentId}/revoke`)
+          : call(m.ws, 'POST', '/accounts/assignments', { accountIds: [m.facebook, m.threads, m.instagram], agentId: other.agentId });
+      const [reported, changed] = await Promise.all([
+        result(m.agent, reading, { status: 'failed', error: { code: 'CHECKPOINT', message: 'checkpoint', retryable: false } }),
+        change,
+      ]);
+      // A revoke that wins the race refuses the agent (401); neither side ever fails with a 500.
+      expect([200, 401]).toContain(reported.status);
+      expect(changed.status).toBeLessThan(300);
+    }
   });
 });
 

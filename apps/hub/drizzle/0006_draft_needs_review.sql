@@ -1,0 +1,1 @@
+ALTER TABLE "leads" ADD COLUMN "draft_needs_review" boolean DEFAULT false NOT NULL;

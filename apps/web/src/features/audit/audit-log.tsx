@@ -146,6 +146,8 @@ function useDescribeDetail(): (detail: AuditDetail) => string {
           return t('timezone', { from: detail.from, to: detail.to });
         case 'reason':
           return t('reason', { reason: detail.reason });
+        case 'assistant':
+          return t('assistant');
       }
     },
     [t, role],

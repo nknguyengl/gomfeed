@@ -1,5 +1,7 @@
 // Public surface of the collect module for the composition root and the modules built on items.
 export { CollectModule, type CollectOptions } from './collect-module.ts';
+// For the MCP endpoint, which lists the workspace's own sources.
+export { SourcesService } from './app/sources-service.ts';
 export { CollectRunner, RSSHUB_CONCURRENCY, type TickSummary, WORKSPACE_SLOTS } from './app/collect-runner.ts';
 export { CLASSIFY_MAX_ATTEMPTS, ItemStore } from './app/item-store.ts';
 export { RsshubFetchError, type RsshubFeed, type RsshubFetcher } from './adapters/rsshub-client.ts';

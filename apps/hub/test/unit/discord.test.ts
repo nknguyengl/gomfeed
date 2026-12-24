@@ -106,6 +106,7 @@ function lead(overrides: Partial<CardLead> = {}): CardLead {
     postText: 'Looking for a <@123> tool [link](https://evil.test) & `tips`',
     postUrl: 'https://facebook.com/post/1',
     draftText: 'Try _this_ one',
+    draftNeedsReview: false,
     assigneeMemberId: null,
     assigneeName: null,
     ...overrides,

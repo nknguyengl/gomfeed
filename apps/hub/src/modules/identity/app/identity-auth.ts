@@ -7,6 +7,7 @@ import { ac, roles } from '../access-control.ts';
 import { createAuth } from '../auth.ts';
 import { invitationMail, mailLocale, passwordResetMail } from '../domain/mail-templates.ts';
 import { PASSWORD_RESET_OPTIONS, RESET_PASSWORD_TTL_SECONDS } from '../password-reset.ts';
+import type { PasswordChange } from './api-key-access.ts';
 import { createOrganizationRequestHooks, createOrganizationHooks, type OrganizationHookDeps } from './organization-hooks.ts';
 import { checkSocialSignIn } from './social-sign-in-check.ts';
 
@@ -124,6 +125,12 @@ export function createAuthMail(deps: AuthMailDeps): AuthMail {
   };
 }
 
+/** The user in the answer of a successful `POST /change-password`. */
+function changedUserId(returned: unknown): string | undefined {
+  const user = (returned as { user?: { id?: unknown } } | null | undefined)?.user;
+  return typeof user?.id === 'string' ? user.id : undefined;
+}
+
 export interface IdentityAuthSettings {
   secret: string;
   baseURL: string;
@@ -133,6 +140,8 @@ export interface IdentityAuthSettings {
    * as before mail existed.
    */
   mailer: Mailer | null;
+  /** Takes away what else acts for a user whose password was just replaced: their API keys. */
+  onPasswordChange: (userId: string, how: PasswordChange) => Promise<void>;
   /** The sign-in providers that are on; a provider without a client is not registered. */
   social: SocialConfig;
 }
@@ -168,6 +177,11 @@ export function createIdentityAuth(appPool: pg.Pool, settings: IdentityAuthSetti
         }),
         after: createAuthMiddleware(async (ctx) => {
           await organizationRequests.after(ctx);
+          // better-auth has a callback for a reset, none for a change; a refused change returns no user.
+          if (ctx.path === '/change-password') {
+            const userId = changedUserId(ctx.context.returned);
+            if (userId) await settings.onPasswordChange(userId, 'password_changed');
+          }
         }),
       },
       // Checking a password is the hub's to do, behind its own limit (deleting a workspace); over
@@ -180,6 +194,7 @@ export function createIdentityAuth(appPool: pg.Pool, settings: IdentityAuthSetti
       emailAndPassword: {
         enabled: true,
         ...PASSWORD_RESET_OPTIONS,
+        onPasswordReset: ({ user }) => settings.onPasswordChange(user.id, 'password_reset'),
         ...(mail ? { sendResetPassword: async ({ user, token }, request) => mail.passwordReset(user, token, request) } : {}),
       },
     },

@@ -1,0 +1,85 @@
+---
+title: Nối trợ lý AI (MCP)
+description: Cho thành viên muốn trợ lý AI như Claude Code đọc khách tiềm năng, sửa nháp hoặc đánh dấu khách trong Gomfeed.
+---
+
+Trang này giúp bạn nối một trợ lý AI biết dùng MCP, như Claude Code, vào Gomfeed. Trợ lý đọc được khách tiềm năng và, nếu bạn cho phép, sửa nháp hoặc đánh dấu khách. Trợ lý không bao giờ duyệt hay đăng được.
+
+## Cần chuẩn bị [#before-you-start]
+
+- Một tài khoản trong không gian làm việc, vai trò nào cũng được.
+- Trợ lý mở được địa chỉ Gomfeed của bạn. Gomfeed chỉ mở trên máy hoặc trong mạng riêng thì trợ lý phải chạy trên máy trong mạng đó. Trợ lý chạy trên đám mây, như kết nối tùy chỉnh của claude.ai, không tới được.
+
+## Nối Claude Code [#connect]
+
+1. Vào **Cài đặt** › **Trợ lý AI (MCP)** và bấm **Tạo khóa**.
+2. Đặt **Tên khóa**, chọn **Hạn dùng** và **Quyền**. Để nguyên thì khóa chỉ đọc.
+3. Bấm **Tạo khóa**, rồi **Chép lệnh cho Claude Code**. Khóa chỉ hiện một lần này.
+4. Dán lệnh vào terminal và chạy. Lệnh có dạng:
+
+   ```sh
+   claude mcp add --transport http gomfeed https://gomfeed.example.com/api/mcp --header "Authorization: Bearer <khóa>"
+   ```
+
+Lệnh lưu khóa vào cấu hình của Claude Code trên máy bạn, chỉ cho thư mục đang mở. Thêm `--scope user` ngay sau `add` để dùng ở mọi thư mục.
+
+Trợ lý khác: dùng địa chỉ `https://gomfeed.example.com/api/mcp`, kiểu kết nối Streamable HTTP, và header `Authorization: Bearer <khóa>`.
+
+<Callout type="warn">
+Đừng đưa khóa vào kho mã hay file dùng chung. Trong `.mcp.json`, hãy viết `"Authorization": "Bearer ${GOMFEED_API_KEY}"` và đặt khóa trong biến môi trường của máy bạn.
+</Callout>
+
+## Kiểm tra [#check]
+
+- `claude mcp get gomfeed` báo đã kết nối.
+- Hỏi trợ lý "Hôm nay Gomfeed có khách tiềm năng nào điểm cao?". Nó trả lời bằng khách trong không gian làm việc của bạn.
+- Cột **Dùng lần cuối** của khóa đổi theo.
+
+## Trợ lý làm được gì [#tools]
+
+| Công cụ | Quyền của khóa | Vai trò cần có | Việc nó làm |
+|---|---|---|---|
+| `lead_list` | Đọc | Mọi vai trò | Liệt kê khách, điểm cao trước. |
+| `lead_get` | Đọc | Mọi vai trò | Đọc một khách: bài, lý do chấm điểm, người đang xử lý, bản nháp. |
+| `source_list` | Đọc | Mọi vai trò | Liệt kê nguồn bạn đã thêm và lần đọc gần nhất. |
+| `draft_update` | Sửa nháp | Nhân viên trở lên | Thay bản nháp và nhận khách cho bạn nếu chưa ai nhận. |
+| `lead_mark` | Đánh dấu bỏ qua / đã đăng | Nhân viên trở lên | Đánh dấu khách là bỏ qua hoặc bạn đã tự đăng. Không hoàn lại được. |
+
+- Khóa làm việc với vai trò hiện tại của bạn. Vai trò bị hạ thì khóa cũng mất quyền theo.
+- Bản nháp trợ lý sửa có nhãn **AI đã sửa, cần người xem** và không bao giờ tự động đăng. Nhãn mất khi có người sửa và lưu, hoặc bấm **Đã xem, giữ nguyên nháp**.
+- Khách đồng đội đang nhận thì trợ lý không sửa được, kể cả khi bạn là quản trị viên.
+- Mọi lần sửa và đánh dấu được ghi trong **Nhật ký hoạt động**, kèm việc nó đi qua trợ lý.
+
+## Giới hạn [#limits]
+
+| Giới hạn | Mức |
+|---|---|
+| Khóa đang dùng của một thành viên | 10 |
+| Lần gọi của một khóa | 120 mỗi phút |
+| Khách một khóa đánh dấu | 30 mỗi ngày |
+
+## Thu hồi khóa [#revoke]
+
+Ở **Cài đặt** › **Trợ lý AI (MCP)**, bấm **Thu hồi** cạnh khóa. Khóa ngừng dùng được ngay. Chủ sở hữu và quản trị viên thấy và thu hồi được khóa của mọi người.
+
+Đặt lại mật khẩu thu hồi mọi khóa của bạn. Rời không gian làm việc thì khóa ở đó cũng hết dùng được. Để gỡ khỏi Claude Code, chạy `claude mcp remove gomfeed`.
+
+## Dữ liệu đi đâu [#data]
+
+Trợ lý AI bạn nối vào sẽ đọc được nội dung bài và tên người đăng của các khách tiềm năng. Nó gửi những gì đọc được tới công ty làm ra nó, theo điều khoản của công ty đó. Gomfeed chỉ trả lời khi trợ lý hỏi, không tự gửi gì.
+
+Bài viết là chữ của người lạ, và có thể chứa câu cố ra lệnh cho trợ lý. Hãy chỉ bật quyền sửa khi cần, và đọc lại trước khi duyệt.
+
+## Khi có trục trặc [#troubleshooting]
+
+- **Trợ lý báo 401:** khóa sai, đã hết hạn hoặc đã bị thu hồi. Tạo khóa mới.
+- **Trợ lý báo 429:** đã chạm giới hạn. Đợi một phút.
+- **Trợ lý nói không có công cụ đó:** khóa thiếu quyền, hoặc vai trò của bạn không cho phép. Quyền của khóa không đổi được, nên hãy tạo khóa mới.
+- **Trợ lý không kết nối được:** mở địa chỉ Gomfeed trong trình duyệt trên chính máy chạy trợ lý.
+
+## Chi tiết kỹ thuật [#details]
+
+- Endpoint là `POST /api/mcp`, không giữ phiên; mỗi lần gọi được xác thực lại từ đầu. `GET` và `DELETE` trả 405. Yêu cầu từ origin lạ của trình duyệt bị từ chối.
+- Hub chỉ lưu mã băm của khóa. Khóa chỉ mở `/api/mcp`, không mở phần còn lại của API.
+- Mã nằm ở [`apps/hub/src/modules/mcp/`](https://github.com/nknguyengl/gomfeed/tree/main/apps/hub/src/modules/mcp); khóa thuộc module `identity/`.
+- **Quay về bản cũ:** bản trước khi có tính năng này không biết nhãn cần người xem. Hãy tắt tự động đăng trước khi quay về khi còn khách mang nhãn đó.

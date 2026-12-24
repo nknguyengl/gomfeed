@@ -37,6 +37,7 @@
     "outreachSettings": "Outreach settings",
     "llm": "AI",
     "integrations": "Chat apps",
+    "apiKeys": "AI assistants (MCP)",
     "myLinks": "My chats",
     "audit": "Audit log",
     "shortcutsFor": "Shortcuts for {name}",
@@ -103,6 +104,7 @@
       "label": "Account alerts",
       "locked": "{known, select, yes {The social network asks to verify {handle}} other {The social network asks to verify an account}}. Gomfeed cancelled its pending comments (the drafts are kept). Verify it in the browser on the computer running Gomfeed, then unlock it on the Accounts page.",
       "agent_offline": "The computer that posts for {known, select, yes {{handle}} other {an account}} has been offline for 30 minutes and comments are waiting. Open the Gomfeed app on that computer, or move the account to another one.",
+      "agent_resting": "The whole computer is resting because several of its accounts were asked to verify, most recently {known, select, yes {{handle}} other {an account}}. Approved comments of the other accounts wait and are posted after the rest. Verify those accounts on the computer; to let it work sooner, open the Agents page.",
       "accounts": "Accounts",
       "dismiss": "Dismiss"
     },
@@ -477,6 +479,8 @@
       "warnings": {
         "EMPTY_STREAK": "{count, plural, =0 {Several runs in a row found no posts} one {# run found no posts} other {# runs in a row found no posts}}: the source may have changed how its pages look. Try opening its address to check.",
         "SKIPPED_ITEMS": "{count, plural, one {# post was skipped because it has no link of its own.} other {# posts were skipped because they have no link of their own.}}",
+        "NOT_MEMBER": "This account has not joined the group. Join it with the account that reads. Until then, Gomfeed tries again at most once a day.",
+        "SUSPECT_EMPTY": "The page opened but showed no posts. The network may be slow, or the platform may be limiting this account. If it keeps happening, Gomfeed reads this source less often.",
         "unknown": "This run left a warning. Open Details to see it."
       }
     },
@@ -784,6 +788,9 @@
       },
       "retry": "The last posting attempt failed. Approve again to queue a new attempt with the same draft.",
       "save": "Save draft",
+      "keepReviewed": "Reviewed, keep the draft",
+      "replaced": "An AI assistant just replaced this draft while you had it open. Read the reply below before you approve it.",
+      "replacedRead": "I have read the new draft",
       "saving": "Saving…",
       "saved": "Draft saved",
       "approve": "Approve",
@@ -846,7 +853,8 @@
         "editedBy": "edited by {name}",
         "formerMember": "a former member",
         "aMember": "a member",
-        "byAi": "Written by AI"
+        "byAi": "Written by AI",
+        "needsReview": "Edited by AI, needs a person to review"
       }
     },
     "preview": {
@@ -1107,6 +1115,10 @@
       "CHECKPOINT": {
         "short": "Account locked",
         "text": "The social network asks to verify the account. Verify it in the browser on the computer running Gomfeed, then unlock it on the Accounts page."
+      },
+      "AGENT_RESTING": {
+        "short": "Computer resting",
+        "text": "Several accounts on this computer were just asked to verify, so Gomfeed rests the whole computer for a while. It starts again on its own; see when on the Agents page."
       },
       "RATE_LIMITED": {
         "short": "Too many tries",
@@ -1391,6 +1403,14 @@
       "off": "Posting off",
       "howTo": "On {hostname}, click the Gomfeed icon and choose <b>Turn on posting comments</b>."
     },
+    "rest": {
+      "note": "This computer rests until {until} because {count, plural, one {# account was} other {# accounts were}} asked to verify.",
+      "action": "Let it work again",
+      "title": "Let this computer work again now?",
+      "description": "Several accounts on {hostname} were just asked to verify themselves, so Gomfeed rests the whole computer. Starting again too soon may get more accounts locked. Verify those accounts first.",
+      "done": "{hostname} is working again",
+      "over": "This computer is no longer resting."
+    },
     "jobState": {
       "queued": "Queued",
       "leased": "Picked up",
@@ -1650,6 +1670,8 @@
       "ready": "Ready",
       "locked": "Locked until {until}",
       "lockedHint": "The network asked to verify this account. Sign in on the computer to verify it.",
+      "resting": "Computer rests until {until}",
+      "restingHint": "Several accounts on the same computer were asked to verify, so Gomfeed rests the whole computer. This account is not locked.",
       "strikes": "{count, plural, one {# verification request} other {# verification requests}}",
       "runsToday": "{count, plural, one {# run today} other {# runs today}}",
       "lastError": "Last error"
@@ -1672,7 +1694,7 @@
       "from": "From",
       "until": "Until",
       "overnightHint": "Runs past midnight: from {start} until {end} the next day.",
-      "hint": "Hours are in the workspace time zone. Outside them, or once the day's reads are used up, the computer does not read with this account.",
+      "hint": "Hours are in the workspace time zone. Outside them, or once the day's reads are used up, the computer does not read with this account. Each account starts and stops a few minutes inside them (up to 20), so accounts do not all run at once.",
       "errors": {
         "wholeNumber": "Enter a whole number",
         "atLeast": "At least {min}",
@@ -1881,6 +1903,7 @@
         "found": "comment found",
         "notFound": "no comment found",
         "state": "Page check: {state}",
+        "resting": "The computer is resting and will check after {until}.",
         "comment": "Comment"
       },
       "screenshots": "Screenshots",
@@ -2210,6 +2233,76 @@
       },
       "guide": "See the step-by-step guide"
     },
+    "apiKeys": {
+      "title": "AI assistants (MCP)",
+      "description": "Keys that let your AI assistant, such as Claude Code, read the leads in Gomfeed. An assistant can never approve or post.",
+      "dataNotice": "The AI assistant you connect can read the posts and the author names of your leads.",
+      "guide": "How to connect an AI assistant",
+      "loadFailed": "Could not load the keys",
+      "empty": "No keys yet.",
+      "full": "You already have {max} working keys. Revoke one to create another.",
+      "scopes": {
+        "read": {
+          "short": "Read"
+        },
+        "draft": {
+          "short": "Edit drafts",
+          "label": "Edit drafts",
+          "hint": "A draft the assistant edits waits for a person and is never posted automatically."
+        },
+        "mark": {
+          "short": "Mark skipped / posted",
+          "label": "Mark skipped / posted",
+          "hint": "This cannot be undone. A key marks at most {max} leads a day."
+        }
+      },
+      "expiry": {
+        "30": "30 days",
+        "90": "90 days",
+        "365": "1 year",
+        "never": "Never expires"
+      },
+      "create": {
+        "open": "Create key",
+        "title": "Create a key for an AI assistant",
+        "description": "The assistant acts with your rights, within what you choose here.",
+        "name": "Key name",
+        "nameHint": "So you recognize it later, for example: Claude Code on my laptop.",
+        "expiry": "Expires after",
+        "rights": "Rights",
+        "readAlways": "Every key can read leads and sources.",
+        "submit": "Create key"
+      },
+      "created": {
+        "title": "Key {name}",
+        "shownOnce": "The key is shown only this once. Copy it before you close this.",
+        "key": "Key",
+        "command": "Command that connects Claude Code, to run in a terminal:",
+        "copyKey": "Copy key",
+        "copyCommand": "Copy Claude Code command",
+        "done": "Done"
+      },
+      "table": {
+        "label": "Keys",
+        "name": "Name",
+        "rights": "Rights",
+        "member": "Created by",
+        "lastUsed": "Last used",
+        "expires": "Expires",
+        "actions": "Actions",
+        "you": "You",
+        "never": "Not used yet",
+        "expired": "Expired"
+      },
+      "revoke": {
+        "action": "Revoke",
+        "named": "Revoke {name}",
+        "title": "Revoke this key?",
+        "description": "The assistant using the key {name} loses access to Gomfeed at once. A revoked key cannot be used again.",
+        "descriptionOther": "This key belongs to {member}. The assistant using the key {name} loses access to Gomfeed at once. A revoked key cannot be used again.",
+        "done": "Revoked the key {name}"
+      }
+    },
     "llm": {
       "title": "AI providers",
       "description": "The workspace's AI providers, and which provider does each job.",
@@ -2413,7 +2506,14 @@
         "revoked": "Revoked a computer",
         "deleted": "Deleted a computer",
         "offline_alerted": "Warned that a computer went offline",
+        "rest_started": "Rested a computer because several accounts were asked to verify",
+        "rest_cleared": "Let a resting computer work again",
         "update_rolled_back": "A computer went back to its previous version after a failed update"
+      },
+      "api_key": {
+        "created": "Created a key for an AI assistant",
+        "revoked": "Revoked an AI assistant's key",
+        "tool_denied": "An AI assistant tried something its key does not allow"
       },
       "social_account": {
         "created": "Added a social account",
@@ -2484,14 +2584,16 @@
       "account": "A removed account",
       "source": "A deleted source",
       "lead": "A lead",
-      "provider": "A deleted AI provider"
+      "provider": "A deleted AI provider",
+      "apiKey": "An AI assistant key"
     },
     "details": {
       "roleChange": "From {from} to {to}",
       "role": "Role: {role}",
       "renamed": "Name: {from} → {to}",
       "timezone": "Time zone: {from} → {to}",
-      "reason": "Reason: {reason}"
+      "reason": "Reason: {reason}",
+      "assistant": "Through an AI assistant"
     }
   },
   "onboarding": {

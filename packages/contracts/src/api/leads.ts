@@ -63,6 +63,11 @@ export const LeadDraft = z.strictObject({
   draftedAt: Timestamp,
   editedBy: MemberId.nullable(),
   editedAt: Timestamp.nullable(),
+  /**
+   * An AI assistant changed the text through an API key and no member has edited or saved it since.
+   * Auto-post leaves such a lead alone; a member may still approve it, which does not clear this.
+   */
+  needsReview: z.boolean(),
 });
 export type LeadDraft = z.infer<typeof LeadDraft>;
 

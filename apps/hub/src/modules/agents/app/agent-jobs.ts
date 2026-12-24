@@ -21,9 +21,10 @@ import { notify } from '../../../platform/nest/notify-hub.ts';
 import { TenantTx } from '../../../platform/nest/tenant-transaction.ts';
 import { readPage, totalOver } from '../../../platform/paging.ts';
 import { ARTIFACT_STORE, type ArtifactStore } from '../adapters/artifact-store.ts';
-import { isTerminal, retryDelaySeconds, shouldRetryFailure } from '../domain/agent-rules.ts';
+import { isTerminal, restOpensAt, retryDelaySeconds, shouldRetryFailure } from '../domain/agent-rules.ts';
 import { agentJobs, agentProfiles, agents, artifacts } from '../schema.ts';
 import { AgentHooks, type FinishedJob } from './agent-hooks.ts';
+import { AgentRests, isResting } from './agent-rests.ts';
 
 export interface EnqueueJob {
   kind: JobKind;
@@ -132,6 +133,7 @@ export class AgentJobsService {
   constructor(
     private readonly tenant: TenantTx,
     private readonly hooks: AgentHooks,
+    private readonly rests: AgentRests,
     @Inject(ARTIFACT_STORE) private readonly store: Pick<ArtifactStore, 'receivesUploads'>,
   ) {}
 
@@ -215,7 +217,7 @@ export class AgentJobsService {
    * Lease the agent's next ready job: oldest `not_before` first, skipping rows another
    * transaction holds, accounts that already have a running job and accounts locked after a
    * checkpoint (their jobs wait for the lock to end). Null when none is ready, and always null for
-   * a revoked agent (a long-poll authenticated before the revoke may still claim). A write the
+   * a resting agent or a revoked one (a long-poll authenticated before the revoke may still claim). A write the
    * hooks refuse (`admitWrite`) is cancelled, one they defer goes back to waiting, and the next
    * job is tried.
    */
@@ -245,6 +247,7 @@ export class AgentJobsService {
           sql`exists (select 1 from agents a where a.id = ${agentJobs.agentId} and a.revoked_at is null
             and (a.writes or ${agentJobs.kind} <> 'write.comment')
             and (${agentJobs.kind} <> 'read.replies' or 'read.replies' = any(a.kinds)))`,
+          sql`not ${isResting(agentId)}`,
           sql`(${agentJobs.socialAccountId} is null or (
             not exists (
               select 1 from agent_jobs running
@@ -258,6 +261,11 @@ export class AgentJobsService {
       .limit(1)
       .for('update', { skipLocked: true });
     if (!next) return null;
+    const opensAt = await this.opensAfterRest(agentId, next.socialAccountId);
+    if (opensAt) {
+      await tx.update(agentJobs).set({ notBefore: opensAt, updatedAt: now() }).where(eq(agentJobs.id, next.id));
+      return 'not_admitted';
+    }
     const kind = JobKind.safeParse(next.kind);
     if (kind.success && isWriteKind(kind.data)) {
       const admission = await this.hooks.admitWrite({ id: next.id, kind: kind.data, socialAccountId: next.socialAccountId });
@@ -299,6 +307,14 @@ export class AgentJobsService {
       error: { code: 'BAD_INPUT', message: 'Stored job does not match the protocol', retryable: false },
     });
     return null;
+  }
+
+  /** When the account's jobs may start after a rest of the agent; null when they may start now. */
+  private async opensAfterRest(agentId: string, socialAccountId: string | null): Promise<Date | null> {
+    if (!socialAccountId) return null;
+    const rest = await this.rests.of(agentId);
+    const opensAt = rest && restOpensAt(rest, socialAccountId);
+    return opensAt && opensAt > new Date() ? opensAt : null;
   }
 
   /** The agent begins executing; a write job may touch the platform only after this answers 2xx. */
@@ -432,6 +448,7 @@ export class AgentJobsService {
       id: job.id,
       kind,
       state: result.status,
+      agentId: job.agentId,
       socialAccountId: job.socialAccountId,
       output,
       error: result.status === 'succeeded' ? null : result.error,
@@ -535,6 +552,7 @@ export class AgentJobsService {
       id: job.id,
       kind,
       state,
+      agentId: job.agentId,
       socialAccountId: job.socialAccountId,
       output: details.output ?? null,
       error: details.error ?? null,
@@ -589,6 +607,22 @@ export class AgentJobsService {
   }
 
   /**
+   * Locks the open jobs of `scope` before one statement changes them all: running jobs first, then
+   * the rest by id. A result holds its running job before it reaches the account's queued writes
+   * (the checkpoint breaker), so a bulk change taking them in any other order could deadlock with it.
+   */
+  private async lockOpen(scope: SQL | undefined): Promise<SQL | undefined> {
+    const open = and(scope, inArray(agentJobs.state, OPEN_STATES));
+    await this.tenant.tx
+      .select({ id: agentJobs.id })
+      .from(agentJobs)
+      .where(open)
+      .orderBy(sql`${agentJobs.state} = 'queued'`, asc(agentJobs.id))
+      .for('update');
+    return open;
+  }
+
+  /**
    * The account moved to another assignment (or none). Queued jobs follow it, or are cancelled
    * when there is none; leased and started jobs are asked to stop (`cancel` on the next start or
    * heartbeat) and follow it once their run ends (see `nextRun`). One statement over every open
@@ -611,10 +645,11 @@ export class AgentJobsService {
           error: sql`case when ${queued} then ${JSON.stringify(stopError('AGENT_OFFLINE', 'The social account is not assigned to an agent'))}::jsonb else ${agentJobs.error} end`,
           updatedAt: now(),
         };
+    const open = await this.lockOpen(eq(agentJobs.socialAccountId, socialAccountId));
     const changed = await this.tenant.tx
       .update(agentJobs)
       .set(set)
-      .where(and(eq(agentJobs.socialAccountId, socialAccountId), inArray(agentJobs.state, OPEN_STATES)))
+      .where(open)
       .returning(STOPPED_COLUMNS);
     await this.stopped(changed);
   }
@@ -652,10 +687,11 @@ export class AgentJobsService {
         : filter.profiles
           ? stopError('NOT_FOUND', 'The profile was removed from the computer')
           : stopError('AGENT_OFFLINE', 'The agent was revoked');
+    const open = await this.lockOpen(owner);
     const stopped = await this.tenant.tx
       .update(agentJobs)
       .set(stopOpen(error))
-      .where(and(owner, inArray(agentJobs.state, OPEN_STATES)))
+      .where(open)
       .returning(STOPPED_COLUMNS);
     await this.stopped(stopped);
   }
@@ -695,10 +731,11 @@ export class AgentJobsService {
    * `cancelOpen` (a started one is asked to stop); returns how many were cancelled outright.
    */
   async cancelWrites(socialAccountId: string, error: JobError): Promise<number> {
+    const open = await this.lockOpen(and(eq(agentJobs.socialAccountId, socialAccountId), eq(agentJobs.kind, 'write.comment')));
     const stopped = await this.tenant.tx
       .update(agentJobs)
       .set(stopOpen(error))
-      .where(and(eq(agentJobs.socialAccountId, socialAccountId), eq(agentJobs.kind, 'write.comment'), inArray(agentJobs.state, OPEN_STATES)))
+      .where(open)
       .returning(STOPPED_COLUMNS);
     await this.stopped(stopped);
     return stopped.filter((row) => row.state === 'cancelled').length;

@@ -167,7 +167,9 @@ describe('error codes migration', () => {
     const ownerUrl = withCredentials(inject('superUrl'), 'hub_owner', TEST_PASSWORDS.hub_owner, CODES_DB);
     const dumps: string[] = [];
     const backup = containerBackup(inject('containerId'), dumps);
-    await runMigrations({ connectionString: ownerUrl, backupDir: scratch, backup, migrationsFolder: await migrationsBefore('0002_error_codes') });
+    // No custom SQL yet: today's lookup functions name tables that release did not have.
+    const customFolder = await mkdtemp(path.join(scratch, 'no-custom-'));
+    await runMigrations({ connectionString: ownerUrl, backupDir: scratch, backup, customFolder, migrationsFolder: await migrationsBefore('0002_error_codes') });
 
     const db = new pg.Client({ connectionString: superUrl.toString() });
     await db.connect();
@@ -208,7 +210,7 @@ describe('error codes migration', () => {
       }
 
       const applied = await runMigrations({ connectionString: ownerUrl, backupDir: scratch, backup });
-      expect(applied.appliedMigrations).toHaveLength(1);
+      expect(applied.appliedMigrations[0]).toBe('0002_error_codes');
       expect(dumps).toHaveLength(2);
 
       const { rows: runs } = await db.query<{ id: string; warnings: unknown }>(`select id, warnings from runs`);

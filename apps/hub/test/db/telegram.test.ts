@@ -687,6 +687,19 @@ describe('telegram buttons', () => {
     expect((await press(bot, chat, card.messageId, button(card, 'Skip'))).text).toBe(MESSAGES.outOfDate);
   });
 
+  it('refuses an approve button of a draft an assistant made too long for the card', async () => {
+    const ws = await newWorkspace('tg-assistant');
+    const bot = await configure(ws);
+    await createAccount(ws, 'shop-page');
+    const chat = await link(ws, bot, ws.owner);
+    const lead = await seedLead(ws);
+    const card = await waitCard(bot, chat, lead.draft);
+    // Same version: the button's signature and version still hold, only the draft is not what the card showed.
+    await su.query('update leads set draft_text = $2, draft_needs_review = true where id = $1', [lead.id, 'x'.repeat(4000)]);
+    expect(await press(bot, chat, card.messageId, button(card, 'Approve · @shop-page'))).toEqual({ text: MESSAGES.approveOnWeb, alert: true });
+    expect((await leadRow(lead.id)).status).toBe('drafted');
+  });
+
   it('refuses a forged button, an unlinked chat, a viewer and a foreign account, each audited, the lead untouched', async () => {
     const ws = await newWorkspace('tg-refusals');
     const bot = await configure(ws);

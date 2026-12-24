@@ -112,6 +112,17 @@ Mặc định máy chỉ đọc, chưa đăng.
 
 Muốn dừng, chọn **Tắt đăng bình luận** ở cùng chỗ. Việc tắt có hiệu lực ngay, không hỏi lại. Trong mục **Agent**, mỗi máy hiện **Được đăng** hoặc **Không đăng**.
 
+## Khi máy tự nghỉ [#computer-rest]
+
+Mạng xã hội thường nghi ngờ cả máy, không chỉ một tài khoản. Vì vậy, khi hai tài khoản trên cùng một máy bị yêu cầu xác minh trong vòng 15 phút, Gomfeed cho cả máy nghỉ 2 giờ. Thêm một tài khoản nữa bị yêu cầu trong lúc nghỉ thì giờ nghỉ dài thêm.
+
+- Mục **Agent** ghi giờ máy chạy lại và lý do. Mục **Tài khoản** ghi giờ riêng của từng tài khoản.
+- Trong lúc nghỉ, máy không đọc bài, không đăng và không kiểm tra bình luận. Việc đang làm dở vẫn làm nốt.
+- Bình luận đã duyệt của tài khoản không bị khóa được giữ lại và đăng sau khi nghỉ xong. Bình luận chờ của tài khoản bị yêu cầu xác minh thì bị hủy, bản nháp vẫn còn.
+- Nghỉ xong, các tài khoản chạy lại lệch nhau tối đa 20 phút thay vì cùng một lúc.
+
+Trong lúc đó, hãy xác minh các tài khoản trong Chrome trên máy, rồi bấm **Mở khóa** ở mục **Tài khoản**. Mở khóa tài khoản không làm máy hết nghỉ. Muốn máy chạy lại ngay, mở mục **Agent**, vào menu **Nâng cao** của máy và chọn **Cho chạy lại**. Nguồn và bình luận đã bị dời thì vẫn giữ giờ mới; muốn đọc ngay, bấm **Chạy ngay** ở từng nguồn. Chạy lại sớm khi chưa xác minh xong có thể khiến thêm tài khoản bị khóa.
+
 ## Cập nhật ứng dụng [#update-the-app]
 
 Ứng dụng tự tìm bản mới mỗi ngày một lần, nhưng chỉ báo cho bạn, không tự cài.

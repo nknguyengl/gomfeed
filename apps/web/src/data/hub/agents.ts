@@ -33,5 +33,8 @@ export const revokeAgent = (fetcher: HubFetcher, ws: string, agentId: string) =>
 /** `DELETE /api/w/:ws/agents/:id`: removes a revoked agent with its job history; 409 `CONFLICT` while it is not revoked. */
 export const deleteAgent = (fetcher: HubFetcher, ws: string, agentId: string) => wsHub(fetcher, ws).del(`/agents/${seg(agentId)}`, NoContent);
 
+/** `POST /api/w/:ws/agents/:id/end-rest`: a resting agent works again at once; 409 `CONFLICT` when it is not resting. */
+export const endAgentRest = (fetcher: HubFetcher, ws: string, agentId: string) => wsHub(fetcher, ws).post(`/agents/${seg(agentId)}/end-rest`, NoContent);
+
 /** `POST /api/w/:ws/agents/:id/rotate`: the agent switches to a new secret on its next poll. */
 export const rotateAgent = (fetcher: HubFetcher, ws: string, agentId: string) => wsHub(fetcher, ws).post(`/agents/${seg(agentId)}/rotate`, NoContent);

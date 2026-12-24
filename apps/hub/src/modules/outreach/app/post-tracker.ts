@@ -5,7 +5,7 @@ import { recordAudit } from '../../../platform/audit.ts';
 import { TenantTx } from '../../../platform/nest/tenant-transaction.ts';
 import { SocialAccounts } from '../../accounts/index.ts';
 import { accountHealth, socialAccounts } from '../../accounts/system.ts';
-import { agentJobs, AgentJobsService, type CancelledJob, type FinishedJob, type JobRef, type WriteAdmission } from '../../agents/index.ts';
+import { agentJobs, AgentJobsService, agentRests, AgentRests, restExcusesDelay, type CancelledJob, type FinishedJob, type JobRef, type WriteAdmission } from '../../agents/index.ts';
 import { hasPermissionName } from '../../identity/index.ts';
 import { canTransition, leads, updateLead, type LeadChanges, type LeadRow } from '../../leads/index.ts';
 import { expiredSlotsBefore } from '../domain/slot-rules.ts';
@@ -42,6 +42,7 @@ export class PostTracker {
     private readonly budget: WriteBudget,
     private readonly jobs: AgentJobsService,
     private readonly accounts: SocialAccounts,
+    private readonly rests: AgentRests,
   ) {}
 
   /** A write of the agent still holds its slot: posted or not, nobody knows yet. */
@@ -115,13 +116,14 @@ export class PostTracker {
     const tx = this.tenant.tx;
     const now = this.budget.now();
     const [account] = await tx
-      .select({ platform: socialAccounts.platform, lockedUntil: accountHealth.lockedUntil })
+      .select({ platform: socialAccounts.platform, agentId: socialAccounts.agentId, lockedUntil: accountHealth.lockedUntil })
       .from(socialAccounts)
       .leftJoin(accountHealth, eq(accountHealth.socialAccountId, socialAccounts.id))
       .where(eq(socialAccounts.id, reservation.accountId));
     if (!account) return refuse('NOT_FOUND', 'The social account was deleted');
     if (account.lockedUntil && account.lockedUntil > now) return refuse('CHECKPOINT', 'The account is locked after a checkpoint');
-    if (reservation.slotAt < expiredSlotsBefore(now)) return refuse('INTERRUPTED', 'The comment waited too long past its slot and was not posted');
+    const rest = account.agentId ? await this.rests.of(account.agentId) : null;
+    if (reservation.slotAt < expiredSlotsBefore(now) && !(rest && restExcusesDelay(rest, now))) return refuse('INTERRUPTED', 'The comment waited too long past its slot and was not posted');
 
     if (reservation.approvedBy === null) {
       const [auto] = await tx
@@ -150,14 +152,19 @@ export class PostTracker {
     return deferTo ? { defer: deferTo } : null;
   }
 
-  /** Queued writes whose slot passed `WRITE_EXPIRES_AFTER_HOURS` ago: the post is stale by now. */
+  /**
+   * Queued writes whose slot passed `WRITE_EXPIRES_AFTER_HOURS` ago: the post is stale by now. Not
+   * those a rest of their agent held back.
+   */
   async expiredWrites(): Promise<string[]> {
+    const now = this.budget.now();
     const rows = await this.tenant.tx
-      .select({ jobId: budgetReservations.jobId })
+      .select({ jobId: budgetReservations.jobId, rest: agentRests })
       .from(budgetReservations)
       .innerJoin(agentJobs, eq(agentJobs.id, budgetReservations.jobId))
-      .where(and(eq(budgetReservations.state, 'held'), eq(agentJobs.state, 'queued'), lt(budgetReservations.slotAt, expiredSlotsBefore(this.budget.now()))));
-    return rows.map((r) => r.jobId);
+      .leftJoin(agentRests, eq(agentRests.agentId, agentJobs.agentId))
+      .where(and(eq(budgetReservations.state, 'held'), eq(agentJobs.state, 'queued'), lt(budgetReservations.slotAt, expiredSlotsBefore(now))));
+    return rows.filter((r) => !(r.rest && restExcusesDelay(r.rest, now))).map((r) => r.jobId);
   }
 
   async jobStarted(job: JobRef): Promise<void> {

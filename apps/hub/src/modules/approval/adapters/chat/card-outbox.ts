@@ -159,6 +159,7 @@ export class CardOutbox {
         status: leads.status,
         score: leads.score,
         draftText: leads.draftText,
+        draftNeedsReview: leads.draftNeedsReview,
         assigneeMemberId: leads.assigneeMemberId,
         channel: items.channel,
         author: items.author,

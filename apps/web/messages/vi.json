@@ -37,6 +37,7 @@
     "outreachSettings": "Cài đặt tiếp cận",
     "llm": "AI",
     "integrations": "Thông báo qua chat",
+    "apiKeys": "Trợ lý AI (MCP)",
     "myLinks": "Chat của tôi",
     "audit": "Nhật ký hoạt động",
     "shortcutsFor": "Lối tắt cho {name}",
@@ -103,6 +104,7 @@
       "label": "Cảnh báo tài khoản",
       "locked": "{known, select, yes {Mạng xã hội đang yêu cầu xác minh {handle}} other {Mạng xã hội đang yêu cầu xác minh một tài khoản}}. Gomfeed đã hủy các bình luận chờ đăng (bản nháp vẫn còn). Xác minh trong trình duyệt trên máy chạy Gomfeed, rồi mở khóa ở trang Tài khoản.",
       "agent_offline": "Máy đăng bài cho {known, select, yes {{handle}} other {một tài khoản}} đã mất kết nối 30 phút, bình luận đang phải chờ. Mở ứng dụng Gomfeed trên máy đó, hoặc chuyển tài khoản sang máy khác.",
+      "agent_resting": "Cả máy đang tạm nghỉ vì nhiều tài khoản trên máy bị yêu cầu xác minh, gần nhất là {known, select, yes {{handle}} other {một tài khoản}}. Bình luận đã duyệt của các tài khoản khác vẫn chờ và sẽ đăng sau khi nghỉ xong. Xác minh các tài khoản đó trên máy; muốn máy chạy lại sớm, vào trang Agent.",
       "accounts": "Tài khoản",
       "dismiss": "Ẩn"
     },
@@ -477,6 +479,8 @@
       "warnings": {
         "EMPTY_STREAK": "{count, plural, =0 {Nhiều lượt chạy liền nhau không lấy được bài nào} other {# lượt chạy liền nhau không lấy được bài nào}}: có thể trang nguồn đã đổi cách hiển thị. Mở thử địa chỉ của nguồn để kiểm tra.",
         "SKIPPED_ITEMS": "{count, plural, other {# bài bị bỏ qua vì không có đường dẫn riêng.}}",
+        "NOT_MEMBER": "Tài khoản này chưa vào nhóm. Hãy tham gia nhóm bằng tài khoản đang đọc. Trong lúc chờ, Gomfeed chỉ thử lại nhiều nhất mỗi ngày một lần.",
+        "SUSPECT_EMPTY": "Trang mở được nhưng không thấy bài nào. Có thể mạng chậm hoặc nền tảng đang hạn chế. Nếu còn lặp lại, Gomfeed sẽ đọc nguồn này thưa hơn.",
         "unknown": "Lượt chạy này có một cảnh báo. Mở Chi tiết để xem."
       }
     },
@@ -784,6 +788,9 @@
       },
       "retry": "Lần đăng trước thất bại. Duyệt lại để xếp một lượt đăng mới với cùng bản nháp.",
       "save": "Lưu nháp",
+      "keepReviewed": "Đã xem, giữ nguyên nháp",
+      "replaced": "Trợ lý AI vừa thay bản nháp này khi bạn đang mở. Đọc lại câu trả lời bên dưới trước khi duyệt.",
+      "replacedRead": "Tôi đã đọc bản mới",
       "saving": "Đang lưu…",
       "saved": "Đã lưu bản nháp",
       "approve": "Duyệt",
@@ -846,7 +853,8 @@
         "editedBy": "{name} sửa",
         "formerMember": "thành viên cũ",
         "aMember": "một thành viên",
-        "byAi": "AI viết"
+        "byAi": "AI viết",
+        "needsReview": "AI đã sửa, cần người xem"
       }
     },
     "preview": {
@@ -1107,6 +1115,10 @@
       "CHECKPOINT": {
         "short": "Tài khoản bị khóa",
         "text": "Mạng xã hội đang yêu cầu xác minh tài khoản. Xác minh trong trình duyệt trên máy chạy Gomfeed, rồi mở khóa ở trang Tài khoản."
+      },
+      "AGENT_RESTING": {
+        "short": "Máy đang nghỉ",
+        "text": "Nhiều tài khoản trên máy này vừa bị yêu cầu xác minh, nên Gomfeed cho cả máy nghỉ một lúc. Máy tự chạy lại sau đó; xem giờ ở trang Agent."
       },
       "RATE_LIMITED": {
         "short": "Tạm dừng vì quá nhiều lượt",
@@ -1391,6 +1403,14 @@
       "off": "Không đăng",
       "howTo": "Trên máy {hostname}, bấm biểu tượng Gomfeed rồi chọn <b>Bật đăng bình luận</b>."
     },
+    "rest": {
+      "note": "Máy này nghỉ tới {until} vì {count} tài khoản bị yêu cầu xác minh.",
+      "action": "Cho chạy lại",
+      "title": "Cho máy này chạy lại ngay?",
+      "description": "Nhiều tài khoản trên {hostname} vừa bị mạng xã hội yêu cầu xác minh, nên Gomfeed cho cả máy nghỉ. Chạy lại quá sớm có thể khiến thêm tài khoản bị khóa. Hãy xác minh các tài khoản đó trước.",
+      "done": "{hostname} đã chạy lại",
+      "over": "Máy này không còn nghỉ nữa."
+    },
     "jobState": {
       "queued": "Đang chờ",
       "leased": "Máy đã nhận",
@@ -1650,6 +1670,8 @@
       "ready": "Sẵn sàng",
       "locked": "Khóa tới {until}",
       "lockedHint": "Mạng xã hội yêu cầu xác minh tài khoản. Hãy đăng nhập trên máy để xác minh.",
+      "resting": "Máy nghỉ tới {until}",
+      "restingHint": "Nhiều tài khoản trên cùng máy bị yêu cầu xác minh, nên Gomfeed cho cả máy nghỉ. Tài khoản này không bị khóa.",
       "strikes": "{count} lần bị yêu cầu xác minh",
       "runsToday": "{count} lượt hôm nay",
       "lastError": "Lỗi gần nhất"
@@ -1672,7 +1694,7 @@
       "from": "Từ",
       "until": "Đến",
       "overnightHint": "Chạy qua nửa đêm: từ {start} đến {end} hôm sau.",
-      "hint": "Giờ tính theo múi giờ của không gian làm việc. Ngoài khung giờ này, hoặc khi đã hết lượt trong ngày, máy sẽ không đọc bằng tài khoản này.",
+      "hint": "Giờ tính theo múi giờ của không gian làm việc. Ngoài khung giờ này, hoặc khi đã hết lượt trong ngày, máy sẽ không đọc bằng tài khoản này. Mỗi tài khoản bắt đầu trễ và dừng sớm hơn vài phút (tối đa 20) để các tài khoản không chạy cùng lúc.",
       "errors": {
         "wholeNumber": "Nhập một số nguyên",
         "atLeast": "Ít nhất {min}",
@@ -1881,6 +1903,7 @@
         "found": "thấy bình luận",
         "notFound": "không thấy bình luận",
         "state": "Kiểm tra trang: {state}",
+        "resting": "Máy đang nghỉ, sẽ kiểm tra sau {until}.",
         "comment": "Bình luận"
       },
       "screenshots": "Ảnh chụp màn hình",
@@ -2210,6 +2233,76 @@
       },
       "guide": "Xem hướng dẫn từng bước"
     },
+    "apiKeys": {
+      "title": "Trợ lý AI (MCP)",
+      "description": "Khóa để trợ lý AI của bạn, như Claude Code, đọc khách tiềm năng trong Gomfeed. Trợ lý không duyệt và không đăng được.",
+      "dataNotice": "Trợ lý AI bạn nối vào sẽ đọc được nội dung bài và tên người đăng của các khách tiềm năng.",
+      "guide": "Cách nối trợ lý AI",
+      "loadFailed": "Không tải được danh sách khóa",
+      "empty": "Chưa có khóa nào.",
+      "full": "Bạn đã có {max} khóa đang dùng. Thu hồi một khóa để tạo khóa mới.",
+      "scopes": {
+        "read": {
+          "short": "Đọc"
+        },
+        "draft": {
+          "short": "Sửa nháp",
+          "label": "Sửa nháp",
+          "hint": "Bản nháp trợ lý sửa sẽ chờ người xem, không bao giờ tự động đăng."
+        },
+        "mark": {
+          "short": "Đánh dấu bỏ qua / đã đăng",
+          "label": "Đánh dấu bỏ qua / đã đăng",
+          "hint": "Không hoàn lại được. Mỗi khóa đánh dấu tối đa {max} khách mỗi ngày."
+        }
+      },
+      "expiry": {
+        "30": "30 ngày",
+        "90": "90 ngày",
+        "365": "1 năm",
+        "never": "Không hết hạn"
+      },
+      "create": {
+        "open": "Tạo khóa",
+        "title": "Tạo khóa cho trợ lý AI",
+        "description": "Trợ lý dùng khóa này làm việc với quyền của bạn, trong phạm vi bạn chọn dưới đây.",
+        "name": "Tên khóa",
+        "nameHint": "Để bạn nhận ra sau này, ví dụ: Claude Code trên laptop.",
+        "expiry": "Hạn dùng",
+        "rights": "Quyền",
+        "readAlways": "Khóa nào cũng đọc được khách tiềm năng và nguồn.",
+        "submit": "Tạo khóa"
+      },
+      "created": {
+        "title": "Khóa {name}",
+        "shownOnce": "Khóa chỉ hiện một lần này. Chép lại rồi mới đóng.",
+        "key": "Khóa",
+        "command": "Lệnh nối Claude Code, chạy trong terminal:",
+        "copyKey": "Chép khóa",
+        "copyCommand": "Chép lệnh cho Claude Code",
+        "done": "Xong"
+      },
+      "table": {
+        "label": "Danh sách khóa",
+        "name": "Tên",
+        "rights": "Quyền",
+        "member": "Người tạo",
+        "lastUsed": "Dùng lần cuối",
+        "expires": "Hết hạn",
+        "actions": "Thao tác",
+        "you": "Bạn",
+        "never": "Chưa dùng",
+        "expired": "Đã hết hạn"
+      },
+      "revoke": {
+        "action": "Thu hồi",
+        "named": "Thu hồi {name}",
+        "title": "Thu hồi khóa?",
+        "description": "Trợ lý đang dùng khóa {name} mất quyền vào Gomfeed ngay. Khóa đã thu hồi không dùng lại được.",
+        "descriptionOther": "Đây là khóa của {member}. Trợ lý đang dùng khóa {name} mất quyền vào Gomfeed ngay. Khóa đã thu hồi không dùng lại được.",
+        "done": "Đã thu hồi khóa {name}"
+      }
+    },
     "llm": {
       "title": "Nhà cung cấp AI",
       "description": "Nhà cung cấp AI của không gian làm việc, và việc nào dùng nhà cung cấp nào.",
@@ -2413,7 +2506,14 @@
         "revoked": "Thu hồi quyền của máy",
         "deleted": "Xóa máy",
         "offline_alerted": "Báo máy mất kết nối",
+        "rest_started": "Cho máy nghỉ vì nhiều tài khoản bị yêu cầu xác minh",
+        "rest_cleared": "Cho máy đang nghỉ chạy lại",
         "update_rolled_back": "Máy quay về bản cũ vì bản cập nhật không chạy được"
+      },
+      "api_key": {
+        "created": "Tạo khóa cho trợ lý AI",
+        "revoked": "Thu hồi khóa của trợ lý AI",
+        "tool_denied": "Trợ lý AI gọi một việc mà khóa không cho phép"
       },
       "social_account": {
         "created": "Thêm tài khoản mạng xã hội",
@@ -2484,14 +2584,16 @@
       "account": "Tài khoản đã gỡ",
       "source": "Nguồn đã xóa",
       "lead": "Một khách tiềm năng",
-      "provider": "Nhà cung cấp AI đã xóa"
+      "provider": "Nhà cung cấp AI đã xóa",
+      "apiKey": "Khóa của trợ lý AI"
     },
     "details": {
       "roleChange": "Từ {from} thành {to}",
       "role": "Vai trò: {role}",
       "renamed": "Tên: {from} → {to}",
       "timezone": "Múi giờ: {from} → {to}",
-      "reason": "Lý do: {reason}"
+      "reason": "Lý do: {reason}",
+      "assistant": "Qua trợ lý AI"
     }
   },
   "onboarding": {

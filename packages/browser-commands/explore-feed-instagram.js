@@ -2,7 +2,7 @@
 // Posts of the logged-in account's Explore grid with a stable shortcode id and url. Grid captions come from the
 // thumbnail alt text; up to --details posts are opened to read the real caption, author and time.
 // Read-only: no like/follow/comment.
-import { ArgumentError, AuthRequiredError, CommandExecutionError, EmptyResultError } from './errors.js';
+import { ArgumentError, AuthRequiredError, CommandExecutionError, EmptyFeedError } from './errors.js';
 import { cli, Strategy } from './registry.js';
 import { requireLimit, unwrap } from './feed-plugin-helpers.js';
 
@@ -87,7 +87,8 @@ async function exploreFeed(page, kwargs) {
     if (unchanged >= 2) break;
     prev = count;
   }
-  if (!grid.size) throw new EmptyResultError('instagram explore-feed', 'No posts visible on the Explore grid');
+  // Explore always has something to show: an empty grid means the page did not come up as it should.
+  if (!grid.size) throw new EmptyFeedError('SUSPECT_EMPTY', 'instagram explore-feed', 'no posts visible on the Explore grid');
 
   const rows = [...grid.values()].slice(0, limit).map((g) => ({
     id: g.id, url: g.url, author: null, text: isGeneratedAlt(g.alt) ? '' : String(g.alt).trim(), posted_at: null, detailed: false,
@@ -130,4 +131,4 @@ cli({
   func: exploreFeed,
 });
 
-export const __test__ = { isGeneratedAlt, shortcodeOf, parseDetailMeta, gridScript, detailScript };
+export const __test__ = { isGeneratedAlt, shortcodeOf, parseDetailMeta, gridScript, detailScript, exploreFeed };

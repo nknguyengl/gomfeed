@@ -19,7 +19,7 @@ import { HubHttpError } from '../../../platform/nest/error-filter.ts';
 import { readPage, totalOver } from '../../../platform/paging.ts';
 import { TenantTx } from '../../../platform/nest/tenant-transaction.ts';
 import { socialAccounts } from '../../accounts/system.ts';
-import { agentJobs, AgentJobsService, artifacts } from '../../agents/index.ts';
+import { agentJobs, agentRests, restOpensAt, AgentJobsService, artifacts } from '../../agents/index.ts';
 import { leads, type LeadRow } from '../../leads/index.ts';
 import { budgetReservations, postedComments } from '../schema.ts';
 import { PostTracker } from './post-tracker.ts';
@@ -191,11 +191,13 @@ export class OutreachPosts {
         id: agentJobs.id,
         parentJobId: agentJobs.parentJobId,
         state: agentJobs.state,
+        rest: agentRests,
         output: agentJobs.output,
         observedUrl: agentJobs.observedUrl,
         finishedAt: agentJobs.finishedAt,
       })
       .from(agentJobs)
+      .leftJoin(agentRests, eq(agentRests.agentId, agentJobs.agentId))
       .where(and(eq(agentJobs.kind, 'verify.comment'), inArray(agentJobs.parentJobId, [...writeJobIds])))
       .orderBy(desc(agentJobs.createdAt));
   }
@@ -248,6 +250,8 @@ export class OutreachPosts {
               finishedAt: latest.finishedAt?.toISOString() ?? null,
             }
           : null;
+        // By the clock of the machine's rest, not by the posting clock: the check waits in the job queue.
+        const opensAt = latest?.state === 'queued' && latest.rest ? restOpensAt(latest.rest, row.reservation.accountId) : null;
         return {
           post,
           lastHeartbeatAt: row.job.lastHeartbeatAt?.toISOString() ?? null,
@@ -256,6 +260,7 @@ export class OutreachPosts {
             .filter((f) => f.jobId === row.job.id || f.parentJobId === row.job.id)
             .map((f) => ({ id: f.id, contentType: f.contentType, jobId: f.jobId })),
           canMarkNotPosted: OutreachPosts.provesNotPosted(mine, row.job),
+          checkWaitsUntil: opensAt && opensAt > new Date() ? opensAt.toISOString() : null,
         };
       }),
     });

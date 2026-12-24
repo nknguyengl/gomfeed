@@ -37,6 +37,7 @@ export const ID_PREFIX = {
   reply: '7e000000',
   llm: '11000000',
   audit: 'ad000000',
+  apiKey: 'a1000000',
   invitation: '1a000000',
 } as const;
 

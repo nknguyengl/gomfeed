@@ -59,6 +59,8 @@ There is no self-service account deletion yet. To delete an account, ask the sys
 - Social media login sessions stay on your computer, in the Chrome the Gomfeed app uses. Gomfeed never takes your social media passwords.
 - Gomfeed only reads posts in public places or places your account can already see.
 - The posts read, the leads and the drafts are stored on the server where Gomfeed is installed. The system administrator decides where that server runs and which AI service reads the posts.
+- An AI assistant you connect in **Settings** › **AI assistants (MCP)** can read the posts and the author names of your leads, and sends them to the company that makes it. Until someone connects one, nothing is sent. See [Connect an AI assistant](/docs/developers/ai-assistants#data).
+- When you need help, you can save a [diagnostic bundle](/docs/desktop#diagnostic-bundle) from the app yourself. Keys, emails and account names are hidden in it, and it has no posts or leads. Gomfeed never sends it anywhere.
 
 ## gomfeed.com visit statistics [#site-statistics]
 
@@ -70,7 +72,7 @@ To know how many people visit gomfeed.com and which countries they are in, gomfe
 
 Each count carries the page, the page that sent you there (if any), the page language, the browser, the system, the device type and the screen size. The site has no accounts and no forms, so it has no name, email or Gomfeed data of yours.
 
-The site sets no cookie and stores nothing in your browser. Visitors are counted by a code that changes every day, so no one can follow you from one day to the next. The counts go through gomfeed.com itself to [PostHog](https://posthog.com), hosted in Europe. The receiving end drops the IP address.
+The site sets no cookie and stores nothing in your browser, with one exception: the [demo](https://gomfeed.com/demo/) keeps the language and theme you choose there. What you type in the demo stays in the page and is gone when you leave it. Visitors are counted by a code that changes every day, so no one can follow you from one day to the next. The counts go through gomfeed.com itself to [PostHog](https://posthog.com), hosted in Europe. The receiving end drops the IP address.
 
 **To not be counted:** turn on **Do Not Track** or **Global Privacy Control** in your browser. The site then counts nothing.
 

@@ -4,6 +4,7 @@ import { and, eq, isNotNull, sql } from 'drizzle-orm';
 import { POOL_DB, type PoolDb } from '../../../platform/db/with-pool.ts';
 import type { Tx } from '../../../platform/db/with-tenant.ts';
 import { signal } from '../../../platform/signals.ts';
+import { withCommentCount, type CommentCount } from '../domain/comment-counts.ts';
 import type { CollectedItem } from '../domain/item-mapping.ts';
 import { emptyStreakWarning, isEdit, planNextRun, poolFeedLabel } from '../domain/source-rules.ts';
 import { poolFeeds, poolItemFeeds, poolItemLabels, poolItems } from '../schema.ts';
@@ -139,7 +140,7 @@ export class PoolStore {
  * `ItemStore.upsert` for the pool: one row per `(channel, native_id)` whichever feed read it,
  * stored oldest first; an edit reported by a feed already linked to the post replaces the text and
  * takes a new `text_rev` (labels of the old text stop being served); anything else only moves
- * `last_seen_at`. Every post is linked to the feed; a known post newly linked gets new label revs,
+ * `last_seen_at` and notes the number of comments shown. Every post is linked to the feed; a known post newly linked gets new label revs,
  * so delivery serves it to the workspaces only this feed reaches. Takes the pool rev lock first, as
  * every writer of `pool_rev_seq` does.
  */
@@ -153,13 +154,14 @@ export async function upsertPoolItems(tx: Tx, feedId: string, batch: readonly Co
     const key = `${it.channel}\u0000${it.nativeId}`;
     if (!unique.has(key)) unique.set(key, it);
   }
+  const now = new Date();
   for (const it of [...unique.values()].toReversed()) {
-    const result = await tx.execute<{ id: string; text: string; inserted: boolean; linked: boolean }>(sql`
-      insert into pool_items as i (channel, native_id, url, author, text, posted_at, raw, first_seen_at, last_seen_at)
+    const result = await tx.execute<{ id: string; text: string; comment_counts: CommentCount[]; inserted: boolean; linked: boolean }>(sql`
+      insert into pool_items as i (channel, native_id, url, author, text, posted_at, raw, comment_counts, first_seen_at, last_seen_at)
       values (${it.channel}, ${it.nativeId}, ${it.url}, ${it.author}, ${it.text}, ${it.postedAt}::timestamptz,
-              ${JSON.stringify(it.raw ?? null)}::jsonb, clock_timestamp(), clock_timestamp())
+              ${JSON.stringify(it.raw ?? null)}::jsonb, ${JSON.stringify(withCommentCount([], it.comments, now) ?? [])}::jsonb, clock_timestamp(), clock_timestamp())
       on conflict (channel, native_id) do update set last_seen_at = now()
-      returning i.id, i.text, (i.xmax = 0) as inserted,
+      returning i.id, i.text, i.comment_counts, (i.xmax = 0) as inserted,
         exists (select 1 from pool_item_feeds f where f.pool_item_id = i.id and f.feed_id = ${feedId}) as linked`);
     const row = result.rows[0]!;
     if (row.inserted) {
@@ -178,6 +180,8 @@ export async function upsertPoolItems(tx: Tx, feedId: string, batch: readonly Co
         .where(eq(poolItems.id, row.id));
       counts.updated++;
     }
+    const commentCounts = row.inserted ? null : withCommentCount(row.comment_counts, it.comments, now);
+    if (commentCounts) await tx.update(poolItems).set({ commentCounts }).where(eq(poolItems.id, row.id));
     const linked = await tx.insert(poolItemFeeds).values({ poolItemId: row.id, feedId }).onConflictDoNothing().returning({ feedId: poolItemFeeds.feedId });
     // A post an earlier feed brought in reaches the workspaces this feed serves (another industry,
     // an opt-out of the other feed) only if its labels come up again in the delivery order.

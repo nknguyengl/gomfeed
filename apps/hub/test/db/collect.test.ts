@@ -288,6 +288,30 @@ describe('item store', () => {
     expect(versions.items.map((v) => v.text)).toEqual(['Cần làm web']);
   });
 
+  it('a new number of comments is noted without a rev, so the post is not labelled again', async () => {
+    const ws = await newWorkspace('comment-counts');
+    const source = await groupSource(ws, 'comment-counts');
+    const read = (comments: number | null) => inTenant(ws.id, () => store().upsert(source, [{ ...collected('1', 'Cần làm web'), comments }]));
+    const stored = async () => (await systemPool.query('select rev, text_rev, comment_counts from items where workspace_id = $1', [ws.id])).rows[0];
+    const anHourPasses = () =>
+      systemPool.query(
+        `update items set comment_counts = (select jsonb_agg(jsonb_build_array(c->0, (c->>1)::timestamptz - interval '1 hour')) from jsonb_array_elements(comment_counts) c) where workspace_id = $1`,
+        [ws.id],
+      );
+    await read(2);
+    const before = await stored();
+    expect(before.comment_counts).toEqual([[2, expect.any(String)]]);
+    await read(3);
+    expect((await stored()).comment_counts).toEqual(before.comment_counts);
+    await anHourPasses();
+    await read(9);
+    await anHourPasses();
+    expect(await read(null)).toEqual({ new: 0, updated: 0 });
+    const after = await stored();
+    expect(after.comment_counts.map((c: [number, string]) => c[0])).toEqual([2, 9]);
+    expect([after.rev, after.text_rev]).toEqual([before.rev, before.text_rev]);
+  });
+
   it('a partial read or another source never bumps the rev', async () => {
     const ws = await newWorkspace('partial');
     const source = await groupSource(ws, 'partial-a');
@@ -734,6 +758,48 @@ describe('opencli runs', () => {
     expect((await items(ws)).items).toEqual([expect.objectContaining({ nativeId: '4700000000000001', author: 'Người A', text: 'Cần làm app quản lý' })]);
   });
 
+  it('an empty read is told apart by why it was empty, and only the suspicious ones space the source out', async () => {
+    const ws = await newWorkspace('empty-reads');
+    const agent = await enrollAgent(ws);
+    const account = await createAccount(ws, agent);
+    const source = await createSource(ws, { channel: 'facebook', action: 'group', backend: 'account', socialAccountId: account, params: { group: 'g1' } });
+    /** One read of the source with these warnings; the minutes until its next run. */
+    const read = async (warnings: string[], rows: unknown[] = []) => {
+      expect((await call(ws, 'POST', `/sources/${source}/run`)).status).toBe(202);
+      const job = (await pollJob(agent))!;
+      await agentCall(agent, `/agent/v1/jobs/${job.id}/start`, { leaseToken: job.leaseToken });
+      const res = await agentCall(agent, `/agent/v1/jobs/${job.id}/result`, { leaseToken: job.leaseToken, status: 'succeeded', output: { rows, warnings } });
+      expect(res.status).toBe(200);
+      const { rows: state } = await systemPool.query<{ suspect_count: number; minutes: number }>(
+        'select suspect_count, extract(epoch from next_run_at - now())::float8 / 60 as minutes from sources where id = $1',
+        [source],
+      );
+      const last = (await ws.owner.browser.getJson<SourceRunList>(`/api/w/${ws.id}/sources/${source}/runs`)).items[0]!;
+      return { warnings: last.warnings, suspects: state[0]!.suspect_count, minutes: state[0]!.minutes };
+    };
+
+    const post = { url: 'https://www.facebook.com/groups/1/posts/4700000000000077/', author: 'Lan', text: 'Cần làm web' };
+    expect(await read([], [post])).toMatchObject({ warnings: [], suspects: 0 });
+    // An agent without the codes, and one that says something the hub does not know: a plain empty read.
+    expect(await read([])).toMatchObject({ warnings: [], suspects: 0 });
+    const unknown = await read(['something new']);
+    expect(unknown).toMatchObject({ warnings: [], suspects: 0 });
+    expect(unknown.minutes).toBeLessThan(73);
+
+    const suspect = await read(['SUSPECT_EMPTY']);
+    expect(suspect).toMatchObject({ warnings: [{ code: 'SUSPECT_EMPTY' }], suspects: 1 });
+    expect(suspect.minutes).toBeGreaterThan(118);
+    const outside = await read(['NOT_MEMBER']);
+    expect(outside).toMatchObject({ warnings: [{ code: 'NOT_MEMBER' }], suspects: 0 });
+    expect(outside.minutes).toBeGreaterThan(24 * 60 - 2);
+
+    // The account did nothing wrong: no strike, no lock, no error.
+    const { rows: health } = await systemPool.query('select strikes, locked_until, last_error_code from account_health where social_account_id = $1', [account]);
+    expect(health).toEqual([{ strikes: 0, locked_until: null, last_error_code: null }]);
+    const { rows: audits } = await systemPool.query(`select 1 from audit_log where workspace_id = $1 and action = 'social_account.locked'`, [ws.id]);
+    expect(audits).toEqual([]);
+  });
+
   it('a failed job records its error code', async () => {
     const ws = await newWorkspace('opencli-fail');
     const agent = await enrollAgent(ws);
@@ -818,6 +884,22 @@ describe('opencli runs', () => {
     expect(await res.json()).toEqual({ error: { code: 'AGENT_OFFLINE', message: expect.any(String) } });
     await runner().tick();
     expect(await runsOf(source)).toEqual([]);
+  });
+
+  it('a read given up because its machine rests is due again when the account may read, not a period later', async () => {
+    const ws = await newWorkspace('queued-rest');
+    const agent = await enrollAgent(ws);
+    const account = await createAccount(ws, agent);
+    const source = await createSource(ws, { channel: 'facebook', action: 'feed', backend: 'account', socialAccountId: account });
+    expect((await call(ws, 'POST', `/sources/${source}/run`)).status).toBe(202);
+    await systemPool.query('update sources set every_minutes = 10080 where id = $1', [source]);
+    await systemPool.query(`insert into agent_rests (agent_id, workspace_id, rest_until, accounts) values ($1, $2, now() + interval '2 hours', 2)`, [agent.agentId, ws.id]);
+    await runner().tick();
+    expect(await runsOf(source)).toEqual([expect.objectContaining({ finished: true, error_code: 'AGENT_RESTING' })]);
+    const { rows } = await systemPool.query<{ hours: number }>('select extract(epoch from next_run_at - now())::float8 / 3600 as hours from sources where id = $1', [source]);
+    // After the rest; at night it may also wait for the account's reading hours.
+    expect(rows[0]!.hours).toBeGreaterThan(1.9);
+    expect(rows[0]!.hours).toBeLessThan(24);
   });
 
   it('a read queued too long for an offline agent is cancelled and its run closed as BROWSER_OFFLINE', async () => {

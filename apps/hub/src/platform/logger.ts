@@ -7,9 +7,10 @@ const CENSOR = '[Redacted]';
 /**
  * Secrets that hide inside free text (error messages, stacks, URLs), where path-based `redact`
  * cannot reach: Telegram bot URLs carry the token as `bot<id>:<secret>`, LLM keys look like `sk-…`,
- * Firecrawl keys like `fc-…`, Resend keys like `re_…`, Google API keys like `AIza…`.
+ * Firecrawl keys like `fc-…`, Resend keys like `re_…`, Google API keys like `AIza…`, the hub's own
+ * API keys like `gfk_…`.
  */
-const SECRET_PATTERNS: readonly RegExp[] = [/bot\d+:[A-Za-z0-9_-]+/g, /sk-[A-Za-z0-9_-]+/g, /\bfc-[A-Za-z0-9]{16,}/g, /\bre_[A-Za-z0-9_]{16,}/g, /\bAIza[0-9A-Za-z_-]{35}/g];
+const SECRET_PATTERNS: readonly RegExp[] = [/bot\d+:[A-Za-z0-9_-]+/g, /sk-[A-Za-z0-9_-]+/g, /\bfc-[A-Za-z0-9]{16,}/g, /\bre_[A-Za-z0-9_]{16,}/g, /\bAIza[0-9A-Za-z_-]{35}/g, /\bgfk_[A-Za-z0-9_-]{8,}/g];
 
 /** Keys whose values are always secret, wherever they appear in a log object. */
 const SENSITIVE_KEYS = new Set(['token', 'apikey', 'authorization', 'cookie', 'set-cookie', 'password', 'secret', 'clientsecret']);

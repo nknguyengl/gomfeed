@@ -185,6 +185,8 @@ export const UnknownPost = z.strictObject({
   artifacts: z.array(z.strictObject({ id: ArtifactId, contentType: z.string(), jobId: JobId })),
   /** The latest finished verification found nothing and finished after `lastHeartbeatAt`, so "not posted" is allowed. */
   canMarkNotPosted: z.boolean(),
+  /** Its check waits until then: the agent that posted rests (see `AgentSummary.rest`). */
+  checkWaitsUntil: Timestamp.nullable().default(null),
 });
 export type UnknownPost = z.infer<typeof UnknownPost>;
 

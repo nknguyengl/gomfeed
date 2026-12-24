@@ -11,7 +11,7 @@ import { MemberLinks, normalizeLinkCode } from '../../../identity/index.ts';
 import { LeadApproval } from '../../app/lead-approval.ts';
 import { decodeScoped, type CallbackPayload } from './callback-codec.ts';
 import { CardOutbox, type RecipientView } from './card-outbox.ts';
-import type { CardLead } from './card-model.ts';
+import { approvableFromChat, type CardLead } from './card-model.ts';
 import { BotUnauthorized, type ChatBot, type ChatChannel } from './chat-transport.ts';
 import { FailureWindow } from './failure-window.ts';
 
@@ -26,6 +26,7 @@ export const ACTION_MESSAGES = {
   role: 'Your role cannot do this.',
   forbidden: 'You may not post with this account.',
   outOfDate: 'This card is out of date; it has been refreshed.',
+  approveOnWeb: 'AI edited this draft and it is too long to show here in full; open it on the web to approve.',
   approved: 'Approved',
   skipped: 'Skipped',
   editPromptSent: 'Reply to the message below with the new draft.',
@@ -239,6 +240,11 @@ export class ApprovalActions {
               payload.action === 'approve' ? { action: 'approve', version: payload.version, accountId: payload.accountId } : { action: 'skip', version: payload.version },
             );
             if (!input.success) return { text: ACTION_MESSAGES.invalidButton, alert: true };
+            if (payload.action === 'approve') {
+              // Buttons outlive their card's text: the hub decides again whether the member saw all of the draft.
+              const lead = (await this.cards.cardLeads([payload.leadId])).get(payload.leadId);
+              if (lead && lead.version === payload.version && !approvableFromChat(lead)) return { text: ACTION_MESSAGES.approveOnWeb, alert: true, sync: true };
+            }
             await this.approval.decide(view.actor, payload.leadId, input.data);
             return { text: payload.action === 'approve' ? ACTION_MESSAGES.approved : ACTION_MESSAGES.skipped, alert: false, sync: true };
           }

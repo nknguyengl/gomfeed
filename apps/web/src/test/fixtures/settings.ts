@@ -1,4 +1,5 @@
 import {
+  ApiKey,
   AuditEntry,
   DiscordIntegration,
   Industry,
@@ -262,3 +263,20 @@ export const AUDIT_ENTRIES: AuditEntry[] = AuditEntry.array().parse([
   auditEntry(5, 60 * 24, 'member.invited', { id: fixtureId(ID_PREFIX.invitation, 1), name: 'mai@example.com' }, { role: 'viewer' }),
   auditEntry(6, 60 * 24 * 30, 'workspace.created', { id: TEST_WORKSPACE_ID, name: null }, { slug: 'gomfeed-studio' }, 'system'),
 ]);
+
+/** The keys of the workspace as an owner sees them: two of their own, one expired, and a teammate's. */
+export const API_KEYS: ApiKey[] = [
+  { n: 1, name: 'Claude Code trên laptop', scopes: ['read', 'draft'], mine: true, expiresAt: ahead(60 * 24 * 60), lastUsedAt: ago(12) },
+  { n: 2, name: 'Thử nghiệm', scopes: ['read'], mine: true, expiresAt: ago(60 * 24), lastUsedAt: null },
+  { n: 3, name: 'Trợ lý của Huy', scopes: ['read', 'mark'], mine: false, expiresAt: null, lastUsedAt: ago(60 * 5) },
+].map(({ n, mine, ...key }) =>
+  ApiKey.parse({
+    ...key,
+    id: fixtureId(ID_PREFIX.apiKey, n),
+    hint: `gfk_${ID_PREFIX.apiKey}`,
+    memberId: mine ? ME : TEAMMATE,
+    memberName: mine ? 'Bạn' : TEAMMATE_NAME,
+    mine,
+    createdAt: ago(60 * 24 * 10 * n),
+  }),
+);

@@ -90,6 +90,7 @@ Mọi trang dưới `/w/[ws]` kiểm tra phiên và quyền ở server (`src/dat
 | `/w/[ws]/settings/workspace`, `/members` | `workspace:read` | Cài đặt workspace, thành viên và lời mời. |
 | `/w/[ws]/settings/topics`, `/outreach` | `lead:read` | Cài đặt khách với bộ chọn ngành (`features/settings/industry-picker.tsx`), từ khóa, từ khóa loại trừ và, với mỗi từ khóa loại trừ đã lưu, số bài gần đây nó đã chặn (`GET /api/w/:ws/topics/exclusions`). Cả cài đặt tiếp cận. |
 | `/w/[ws]/settings/llm` | `llm:manage` | Nhà cung cấp LLM riêng của workspace và cách chia tác vụ; 404 và ẩn khỏi menu, trừ khi hub chạy với `HUB_WORKSPACE_LLM=on`. |
+| `/w/[ws]/settings/api-keys` | `workspace:read` | Khóa của trợ lý AI ([MCP](/docs/developers/ai-assistants)); khóa của mọi người với `apiKey:manage`. |
 | `/w/[ws]/settings/integrations` | `secret:manage` | Bot Telegram, Discord và Zalo. |
 | `/w/[ws]/profile/links` | `workspace:read` | Liên kết Telegram, Discord và Zalo của chính thành viên. |
 | `/w/[ws]/audit` | `audit:read` | Nhật ký. |

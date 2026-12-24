@@ -9,7 +9,7 @@ import { RelativeTime } from '@/components/app/relative-time';
 import { TONE_CLASS } from '@/components/app/status-badge';
 import { Badge } from '@/components/reui/badge';
 
-import { AgentStatusBadge } from './agent-badges';
+import { AgentRestNote, AgentStatusBadge } from './agent-badges';
 
 /** The agent's version, marked once it is below the version the hub still gives jobs to. */
 export function AgentVersion({ agent, minVersion }: { agent: AgentSummary; minVersion: string }) {
@@ -47,6 +47,7 @@ export function AgentCard({ agent, now, minVersion, actions }: AgentCardProps) {
         <AgentStatusBadge status={agent.status} />
         <AgentVersion agent={agent} minVersion={minVersion} />
       </div>
+      <AgentRestNote agent={agent} now={now} />
       <p className="text-muted-foreground flex items-center gap-1 text-xs">
         {t('card.lastSeen')} <RelativeTime at={agent.lastSeenAt} now={now} />
       </p>

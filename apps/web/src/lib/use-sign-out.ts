@@ -2,8 +2,9 @@
 
 import { useMutation } from '@tanstack/react-query';
 
-import { authClient, authError, reachAuth } from './auth-client';
-import { hardNavigate, loginHref } from './hard-navigate';
+import { useAppAdapter } from '@/providers/app-adapter';
+
+import { loginHref } from './hard-navigate';
 
 /**
  * Sign-out that leaves for `/login` (with a full page load, so no cache of this user stays) only
@@ -12,11 +13,9 @@ import { hardNavigate, loginHref } from './hard-navigate';
  * let them straight back in.
  */
 export function useSignOut(next?: string) {
+  const { endSession, leave } = useAppAdapter();
   return useMutation({
-    mutationFn: async () => {
-      const { error } = await reachAuth(() => authClient.signOut());
-      if (error) throw authError(error, 'Sign-out failed');
-    },
+    mutationFn: endSession,
     onSuccess: () => {
       // The tab's session storage holds this user's unfinished setup; the next user of the tab must not get it.
       try {
@@ -24,7 +23,7 @@ export function useSignOut(next?: string) {
       } catch {
         // Storage disabled: nothing was kept.
       }
-      hardNavigate(loginHref(next));
+      leave(loginHref(next));
     },
   });
 }

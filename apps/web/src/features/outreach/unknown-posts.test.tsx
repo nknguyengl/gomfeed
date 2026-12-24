@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { HubFetcher } from '@/data/hub/fetcher';
 import { createFakeFetcher } from '@/test/fake-fetcher';
 import { UNKNOWN_POSTS } from '@/test/fixtures/outreach';
+import { ahead } from '@/test/fixtures/workspace';
 import { renderWithApp } from '@/test/render';
 import { TEST_WORKSPACE_ID, withPermissions } from '@/test/workspace';
 
@@ -55,6 +56,21 @@ describe('UnknownPosts', () => {
     expect(notPosted.disabled).toBe(true);
     expect(notPosted.getAttribute('aria-describedby')).toBe(`not-posted-hint-${UNCHECKED.post.jobId}`);
     expect(document.getElementById(`not-posted-hint-${UNCHECKED.post.jobId}`)?.textContent).toMatch(/^Bấm Kiểm tra lại trước/);
+  });
+
+  it('says a queued check waits for the machine to finish its rest', async () => {
+    const base = createFakeFetcher();
+    const fetcher: HubFetcher = async (path, init) => {
+      const res = await base(path, init);
+      if (!path.endsWith('/outreach/unknown')) return res;
+      const list = (await res.json()) as typeof UNKNOWN_POSTS;
+      const latestVerify = { jobId: CHECKED.post.jobId, state: 'queued', found: null, commentUrl: null, finishedAt: null };
+      return Response.json({ items: list.items.map((item) => (item.post.jobId === CHECKED.post.jobId ? { ...item, latestVerify, checkWaitsUntil: ahead(60) } : item)) });
+    };
+    renderWithApp(<UnknownPosts ws={WS} />, { fetcher });
+    const [checked, unchecked] = await cards();
+    expect(checked!.getByText(/^Máy đang nghỉ, sẽ kiểm tra sau /)).toBeTruthy();
+    expect(unchecked!.queryByText(/^Máy đang nghỉ/)).toBeNull();
   });
 
   it('marks a write posted with the link of the comment', async () => {

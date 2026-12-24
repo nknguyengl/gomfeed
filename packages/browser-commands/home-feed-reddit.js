@@ -1,7 +1,7 @@
 // reddit home-feed [--limit N]
 // Posts of the logged-in account's Reddit home feed, read from the page (<shreddit-post> attributes) because
 // Reddit's .json endpoints are blocked for this client. Promoted posts (<shreddit-ad-post>) are skipped.
-import { AuthRequiredError, CommandExecutionError, EmptyResultError } from './errors.js';
+import { AuthRequiredError, CommandExecutionError, EmptyFeedError, EmptyResultError } from './errors.js';
 import { cli, Strategy } from './registry.js';
 import { requireLimit, unwrap } from './feed-plugin-helpers.js';
 
@@ -36,6 +36,7 @@ const extractScript = `(() => {
   const path = location.pathname || '';
   if (/^\\/(login|register|account\\/login)/.test(path)) return { status: 'auth', rows: [] };
   const rows = [];
+  let unread = 0;
   for (const el of document.querySelectorAll('shreddit-post')) {
     if (el.hasAttribute('promoted') || el.closest('shreddit-ad-post')) continue;
     const attrs = {};
@@ -43,11 +44,12 @@ const extractScript = `(() => {
     const body = el.querySelector('[slot="text-body"]');
     const row = rowFromAttrs(attrs, body ? body.innerText : '');
     if (row) rows.push(row);
+    else unread++;
   }
   // Logged out only on positive evidence (a login button and no account marker): a false NEED_LOGIN locks the account.
   const accountMarker = !!document.querySelector('shreddit-post[user-logged-in], #expand-user-drawer-button, [data-testid="user-drawer-button"]');
   const loggedOut = !accountMarker && !!document.querySelector('#login-button, a[href*="/login"]');
-  return { status: rows.length ? 'ok' : 'empty', rows, loggedOut, diagnostics: { posts: document.querySelectorAll('shreddit-post').length, ads: document.querySelectorAll('shreddit-ad-post').length } };
+  return { status: rows.length ? 'ok' : 'empty', rows, loggedOut, diagnostics: { posts: document.querySelectorAll('shreddit-post').length, ads: document.querySelectorAll('shreddit-ad-post').length, unread } };
 })()`;
 
 /** Waits (max ~15s) for the first post or a login page. */
@@ -92,6 +94,9 @@ async function homeFeed(page, kwargs) {
   if (!payload || !Array.isArray(payload.rows)) throw new CommandExecutionError('reddit home-feed returned a malformed extraction payload');
   // The anonymous front page also renders posts; only a logged-in page is the account's home feed.
   if (payload.loggedOut) throw new AuthRequiredError('www.reddit.com', 'Reddit shows the logged-out front page: log in with this Chrome profile');
+  // Only ads is a quiet feed; nothing at all, or posts this script cannot read, is not.
+  const { posts = 0, ads = 0, unread = 0 } = payload.diagnostics ?? {};
+  if (!merged.size && (unread > 0 || posts + ads === 0)) throw new EmptyFeedError('SUSPECT_EMPTY', 'reddit home-feed', JSON.stringify(payload.diagnostics || {}));
   if (!merged.size) throw new EmptyResultError('reddit home-feed', `No posts visible (diagnostics: ${JSON.stringify(payload.diagnostics || {})})`);
   return [...merged.values()].slice(0, limit);
 }

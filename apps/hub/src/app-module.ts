@@ -14,6 +14,7 @@ import { DiscoveryModule, type DiscoveryOptions } from './modules/discovery/inde
 import { authFetchHandler, IdentityModule, type IdentityAuth } from './modules/identity/index.ts';
 import { LeadsModule, SiteReadingModule, type SiteReadingOptions } from './modules/leads/index.ts';
 import { LlmModule, type LlmOptions } from './modules/llm/index.ts';
+import { McpModule } from './modules/mcp/index.ts';
 import type { OutreachOptions } from './modules/outreach/index.ts';
 import { TrackingModule } from './modules/tracking/index.ts';
 import type { RuntimeConfig } from './platform/config.ts';
@@ -66,6 +67,7 @@ export interface HubAppOptions {
 export class AppModule {
   static forRoot(options: HubAppOptions): DynamicModule {
     const collect = CollectModule.register(options.collect);
+    const approval = ApprovalModule.register(options.outreach, options.telegram, options.discord, options.zalo);
     return {
       module: AppModule,
       imports: [
@@ -84,7 +86,8 @@ export class AppModule {
         ClassifyModule.register(),
         LeadsModule.register(),
         DiscoveryModule.register(collect, options.discovery),
-        ApprovalModule.register(options.outreach, options.telegram, options.discord, options.zalo),
+        approval,
+        McpModule.register(collect, approval),
         TrackingModule.register(),
         ...(options.modules ?? []),
       ],

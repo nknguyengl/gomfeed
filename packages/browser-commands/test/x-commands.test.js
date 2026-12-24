@@ -37,6 +37,12 @@ describe('twitter timeline', () => {
     expect(command('timeline').navigateBefore).toBe('https://x.com');
   });
 
+  it('tells an answer without a timeline from a timeline without posts', async () => {
+    const answer = (data) => x([['/HomeTimeline', () => response(data)]]);
+    expect(await rejection(run('timeline', answer({ errors: [{ message: 'denied' }] })))).toMatchObject({ code: 'SC_SUSPECT_EMPTY', exitCode: 66 });
+    expect(await run('timeline', answer({ data: { home: { home_timeline_urt: { instructions: [{ entries: [] }] } } } }))).toEqual([]);
+  });
+
   it('needs a logged-in session', async () => {
     expect(await rejection(run('timeline', x([], [])))).toMatchObject({ code: 'AUTH_REQUIRED', exitCode: 77 });
   });

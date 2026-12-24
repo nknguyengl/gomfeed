@@ -63,6 +63,28 @@ export const agents = pgTable(
   ],
 ).enableRLS();
 
+/**
+ * The current or last rest of a machine (see `AgentRests`), one row per agent. No foreign key to
+ * `agents`: checking it would share-lock the agent row from inside a job's result, which a revoke
+ * takes in the opposite order. A row left by a deleted agent is pruned after its rest.
+ */
+export const agentRests = pgTable(
+  'agent_rests',
+  {
+    agentId: uuid('agent_id').primaryKey(),
+    workspaceId: uuid('workspace_id')
+      .notNull()
+      .references(() => organizationRef.id, { onDelete: 'cascade' }),
+    startedAt: timestamp('started_at', { withTimezone: true }).defaultNow().notNull(),
+    restUntil: timestamp('rest_until', { withTimezone: true }).notNull(),
+    /** Accounts asked to verify themselves that made it rest. */
+    accounts: integer('accounts').notNull(),
+    /** When an admin ended the rest early. */
+    clearedAt: timestamp('cleared_at', { withTimezone: true }),
+  },
+  (t) => [index('agent_rests_workspace_idx').on(t.workspaceId), tenantPolicy(t.workspaceId)],
+).enableRLS();
+
 /** The Chrome profiles the agent declared at enrollment; jobs and accounts route to one of them. */
 export const agentProfiles = pgTable(
   'agent_profiles',

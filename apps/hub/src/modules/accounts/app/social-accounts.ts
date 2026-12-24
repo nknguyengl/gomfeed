@@ -22,16 +22,28 @@ import { pageInMemory, type InMemorySort } from '../../../platform/paging.ts';
 import { matchesText } from '../../../platform/text-match.ts';
 import { notify } from '../../../platform/nest/notify-hub.ts';
 import { TenantTx } from '../../../platform/nest/tenant-transaction.ts';
-import { AgentJobsService, agents, sqlStateOf, UNIQUE_VIOLATION, type AccountAssignment, type FinishedJob } from '../../agents/index.ts';
+import {
+  AgentJobsService,
+  agentRests,
+  AgentRests,
+  agents,
+  REST_AFTER_ACCOUNTS,
+  REST_WINDOW_MINUTES,
+  restOpensAt,
+  sqlStateOf,
+  UNIQUE_VIOLATION,
+  type AccountAssignment,
+  type FinishedJob,
+} from '../../agents/index.ts';
 import { DEFAULT_TIMEZONE } from '../../identity/index.ts';
 import {
   checkpointLockHours,
   dayIn,
-  hourIn,
   nextReadOpening,
   platformOfSource,
   RATE_LIMIT_LOCK_HOURS,
   readRefusal,
+  withinReadHours,
   type ReadRefusal,
 } from '../domain/account-rules.ts';
 import { accountHealth, socialAccountGrants, socialAccounts } from '../schema.ts';
@@ -54,7 +66,7 @@ function readLimitColumns(limits: ReadLimits) {
 export type ReadGuard =
   | { ok: true; agentId: string; profile: string }
   /** `retryAt`: when the same guard would let the read through (null: unknown, retry on the source's schedule). */
-  | { ok: false; reason: ReadRefusal | 'unassigned' | 'deleted'; code: ErrorCode; message: string; retryAt: Date | null };
+  | { ok: false; reason: ReadRefusal | 'resting' | 'unassigned' | 'deleted'; code: ErrorCode; message: string; retryAt: Date | null };
 
 /** Retry delay when the cap is full only with reads not finished yet (one may still be cancelled). */
 const PENDING_READ_RETRY_MS = 15 * 60_000;
@@ -69,6 +81,14 @@ const accountSort: InMemorySort<SocialAccount, NonNullable<SocialAccountQuery['s
   platform: (a) => a.platform,
 };
 
+/** The later of two instants, either of which may be missing. */
+const later = (a: Date | null, b: Date | null): Date | null => (a && b ? (a > b ? a : b) : (a ?? b));
+
+const restingMessage = (until: Date) => `The agent of this account rests until ${until.toISOString()}: several of its accounts were asked to verify themselves`;
+
+/** The code a job's failure carries; null for one that succeeded. */
+const failureOf = (job: FinishedJob): ErrorCode | null => (job.state === 'succeeded' ? null : (job.error?.code ?? null));
+
 /** Locked while the lock has not run out yet. */
 const isLocked = (account: SocialAccount, now: number): boolean =>
   account.health.lockedUntil !== null && Date.parse(account.health.lockedUntil) > now;
@@ -81,6 +101,7 @@ export class SocialAccounts {
   constructor(
     private readonly tenant: TenantTx,
     private readonly jobs: AgentJobsService,
+    private readonly rests: AgentRests,
   ) {}
 
   private async audit(action: string, userId: string, target: string, metadata: Record<string, unknown> = {}): Promise<void> {
@@ -114,21 +135,31 @@ export class SocialAccounts {
   async list(query: SocialAccountQuery): Promise<SocialAccountList | SocialAccountPage> {
     const tx = this.tenant.tx;
     const rows = await tx
-      .select({ account: socialAccounts, hostname: agents.hostname, health: accountHealth })
+      .select({ account: socialAccounts, hostname: agents.hostname, health: accountHealth, rest: agentRests })
       .from(socialAccounts)
       .leftJoin(agents, eq(agents.id, socialAccounts.agentId))
+      .leftJoin(agentRests, eq(agentRests.agentId, socialAccounts.agentId))
       .leftJoin(accountHealth, eq(accountHealth.socialAccountId, socialAccounts.id))
       .orderBy(asc(socialAccounts.platform), asc(socialAccounts.handle));
     const grants = await tx.select().from(socialAccountGrants);
     const today = await this.today();
-    const items = rows.map(({ account, hostname, health }) =>
-        SocialAccount.parse({
+    const now = Date.now();
+    const items = rows.map(({ account, hostname, health, rest }) => {
+        const opensAt = rest ? restOpensAt(rest, account.id) : null;
+        return SocialAccount.parse({
           id: account.id,
           platform: account.platform,
           handle: account.handle,
           label: account.label,
           assignment:
-            account.agentId && account.profile ? { agentId: account.agentId, profile: account.profile, hostname: hostname ?? '' } : null,
+            account.agentId && account.profile
+              ? {
+                  agentId: account.agentId,
+                  profile: account.profile,
+                  hostname: hostname ?? '',
+                  restsUntil: opensAt && opensAt.getTime() > now ? opensAt.toISOString() : null,
+                }
+              : null,
           health: {
             lockedUntil: health?.lockedUntil?.toISOString() ?? null,
             strikes: health?.strikes ?? 0,
@@ -139,10 +170,9 @@ export class SocialAccounts {
           readLimits: readLimitsOf(account),
           grants: grants.filter((g) => g.accountId === account.id).map((g) => g.memberId),
           createdAt: account.createdAt.toISOString(),
-        }),
-      );
+        });
+      });
     const { platform, health, assigned, q } = query;
-    const now = Date.now();
     const page = pageInMemory(items, query, accountSort, [
       platform ? (a) => platform.includes(a.platform) : undefined,
       health ? (a) => health.includes(isLocked(a, now) ? 'locked' : 'ready') : undefined,
@@ -169,8 +199,8 @@ export class SocialAccounts {
   }
 
   /**
-   * The collector's check before it reads with an account: assigned, not locked, inside its active
-   * hours and below its daily cap, both in the workspace time zone (never the process's). With
+   * The collector's check before it reads with an account: assigned, not locked, its agent not
+   * resting, inside its active hours and below its daily cap, both in the workspace time zone (never the process's). With
    * `lock`, the account row stays locked until the transaction ends, so two reads starting at once
    * cannot both pass (KEY SHARE, which the run bookkeeping takes, is not blocked by it).
    * `reservePercent` keeps that percentage of the daily cap (rounded up) out of this reader's
@@ -202,27 +232,30 @@ export class SocialAccounts {
     const finishedToday = health && health.runsDay === today ? health.runsToday : 0;
     const pendingReads = pending?.reads ?? 0;
     const runsToday = finishedToday + pendingReads;
-    const hours = readLimitsOf(account).activeHours;
+    const reader = { id, hours: readLimitsOf(account).activeHours };
     const dailyRunCap = account.dailyRunCap - Math.ceil((account.dailyRunCap * (options.reservePercent ?? 0)) / 100);
     const lockedUntil = health?.lockedUntil ?? null;
-    const refusal = readRefusal({
+    const rest = await this.rests.of(account.agentId);
+    const opensAt = rest && restOpensAt(rest, id);
+    const allowed = readRefusal({
       locked: lockedUntil !== null && lockedUntil > at,
-      hours,
-      hour: hourIn(timeZone, at),
+      withinHours: withinReadHours(reader, timeZone, at),
       runsToday,
       dailyRunCap,
     });
+    const refusal = allowed !== 'locked' && opensAt !== null && opensAt > at ? 'resting' : allowed;
     if (!refusal) return { ok: true, agentId: account.agentId, profile: account.profile };
     const retryAt =
       refusal === 'daily-cap' && pendingReads > 0 && finishedToday < dailyRunCap
         ? new Date(at.getTime() + PENDING_READ_RETRY_MS)
-        : nextReadOpening({ at, timeZone, lockedUntil, hours, runsToday, runsDay: today, dailyRunCap });
+        : nextReadOpening({ at, timeZone, lockedUntil: later(lockedUntil, opensAt), account: reader, runsToday, runsDay: today, dailyRunCap });
+    if (refusal === 'resting') return { ok: false, reason: refusal, code: 'AGENT_RESTING', message: restingMessage(opensAt!), retryAt };
     if (refusal === 'locked') {
       const code = health?.lastErrorCode === 'RATE_LIMITED' ? 'RATE_LIMITED' : 'CHECKPOINT';
       return { ok: false, reason: refusal, code, message: `The account is locked until ${lockedUntil!.toISOString()}`, retryAt };
     }
     if (refusal === 'off-hours') {
-      return { ok: false, reason: refusal, code: 'RATE_LIMITED', message: `The account reads only between ${hours![0]}:00 and ${hours![1]}:00`, retryAt };
+      return { ok: false, reason: refusal, code: 'RATE_LIMITED', message: 'The account is outside its reading hours, which start a little later and end a little earlier for each account', retryAt };
     }
     return { ok: false, reason: refusal, code: 'RATE_LIMITED', message: `The account used its ${dailyRunCap} reads of today`, retryAt };
   }
@@ -390,6 +423,9 @@ export class SocialAccounts {
       .from(accountHealth)
       .where(eq(accountHealth.socialAccountId, id));
     if (health?.locked) throw new HubHttpError(409, 'CHECKPOINT', 'The account is locked after a checkpoint');
+    const rest = await this.rests.of(account.agentId);
+    const opensAt = rest && restOpensAt(rest, id);
+    if (opensAt && opensAt > new Date()) throw new HubHttpError(409, 'AGENT_RESTING', restingMessage(opensAt));
     const jobId = await this.jobs.enqueue({
       kind: 'read.feed',
       input: { feed: input.feed, limit: input.limit },
@@ -458,7 +494,7 @@ export class SocialAccounts {
   async recordRun(job: FinishedJob): Promise<void> {
     if (!job.socialAccountId) return;
     const tx = this.tenant.tx;
-    const code = job.state === 'succeeded' ? null : (job.error?.code ?? null);
+    const code = failureOf(job);
     const day = await this.today();
     const checkpoint = code === 'CHECKPOINT' ? 1 : 0;
     // The account may have been deleted while the job ran (jobs keep no foreign key to it).
@@ -479,7 +515,7 @@ export class SocialAccounts {
       const hours = checkpointLockHours(strikes);
       await tx
         .update(accountHealth)
-        .set({ lockedUntil: sql`now() + make_interval(hours => ${hours})`, lockedAt: sql`now()` })
+        .set({ lockedUntil: sql`now() + make_interval(hours => ${hours})`, lockedAt: sql`now()`, lockedOnAgentId: job.agentId })
         .where(eq(accountHealth.socialAccountId, job.socialAccountId));
       await this.tripBreaker(job, hours);
     }
@@ -492,6 +528,22 @@ export class SocialAccounts {
         })
         .where(eq(accountHealth.socialAccountId, job.socialAccountId));
     }
+  }
+
+  /**
+   * A checkpoint of a second account of one agent within a few minutes makes the whole agent rest:
+   * the platforms suspect the machine. Counted by the agent that ran the job, not the account's
+   * present one. Runs after everything else the result writes: `AgentRests.lock` comes last.
+   */
+  async restAgentAfterCheckpoints(job: FinishedJob): Promise<void> {
+    if (!job.socialAccountId || failureOf(job) !== 'CHECKPOINT') return;
+    await this.rests.lock(job.agentId);
+    const [row] = await this.tenant.tx
+      .select({ accounts: sql<number>`count(*)::int` })
+      .from(accountHealth)
+      .where(and(eq(accountHealth.lockedOnAgentId, job.agentId), sql`${accountHealth.lockedAt} > now() - make_interval(mins => ${REST_WINDOW_MINUTES})`));
+    const accounts = row?.accounts ?? 0;
+    if (accounts >= REST_AFTER_ACCOUNTS) await this.rests.begin(job.agentId, job.socialAccountId, accounts);
   }
 
   /**

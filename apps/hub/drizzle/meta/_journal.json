@@ -22,6 +22,41 @@
       "when": 1796980959282,
       "tag": "0002_error_codes",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798095207726,
+      "tag": "0003_source_suspect_count",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798095463257,
+      "tag": "0004_agent_rests",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798096824972,
+      "tag": "0005_api_keys",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798097053369,
+      "tag": "0006_draft_needs_review",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798097953137,
+      "tag": "0007_comment_counts",
+      "breakpoints": true
     }
   ]
 }

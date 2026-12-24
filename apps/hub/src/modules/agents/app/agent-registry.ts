@@ -22,9 +22,10 @@ import type { Logger } from '../../../platform/logger.ts';
 import { HUB_CONFIG, LOGGER } from '../../../platform/nest/tokens.ts';
 import { ARTIFACT_STORE, type ArtifactStore } from '../adapters/artifact-store.ts';
 import { CLI_AUTHORIZATION_TTL_SECONDS, ENROLLMENT_TTL_SECONDS, isOutdated, ROTATE_AFTER_DAYS } from '../domain/agent-rules.ts';
-import { agentCliAuthorizations, agentJobs, agentProfiles, agents, artifacts, enrollmentTokens } from '../schema.ts';
+import { agentCliAuthorizations, agentJobs, agentProfiles, agentRests, agents, artifacts, enrollmentTokens } from '../schema.ts';
 import { AgentHooks } from './agent-hooks.ts';
 import { AgentJobsService, OPEN_STATES } from './agent-jobs.ts';
+import { AgentRests } from './agent-rests.ts';
 import { hashCliLoginCode, hashDeviceSecret, hashEnrollmentToken, newCliLoginCode, newDeviceSecret, newEnrollmentToken } from './key-hashing.ts';
 
 export type Actor = { type: 'user'; id: string } | { type: 'system'; id: null } | { type: 'agent'; id: string };
@@ -46,6 +47,7 @@ export class AgentRegistry {
     private readonly tenant: TenantTx,
     private readonly jobs: AgentJobsService,
     private readonly hooks: AgentHooks,
+    private readonly rests: AgentRests,
     @Inject(HUB_CONFIG) private readonly config: Pick<RuntimeConfig, 'BETTER_AUTH_URL' | 'HUB_MIN_AGENT_VERSION'>,
     @Inject(ARTIFACT_STORE) private readonly store: ArtifactStore,
     @Inject(LOGGER) private readonly logger: Logger,
@@ -156,6 +158,8 @@ export class AgentRegistry {
       sql`select id, name from "user" where id in (select user_id from member where organization_id = ${workspaceId})`,
     );
     const ownerName = new Map(owners.rows.map((o) => [o.id, o.name]));
+    const rests = await tx.select().from(agentRests).where(sql`${agentRests.clearedAt} is null and ${agentRests.restUntil} > now()`);
+    const restOf = new Map(rests.map((rest) => [rest.agentId, { until: rest.restUntil.toISOString(), accounts: rest.accounts }]));
     const minVersion = this.config.HUB_MIN_AGENT_VERSION;
     const items = rows.map((row) =>
         AgentSummary.parse({
@@ -168,6 +172,7 @@ export class AgentRegistry {
           status: row.revokedAt ? 'revoked' : row.online ? 'online' : 'offline',
           outdated: isOutdated(row.version, minVersion),
           writes: row.writes,
+          rest: row.revokedAt ? null : (restOf.get(row.id) ?? null),
           lastSeenAt: row.lastSeenAt?.toISOString() ?? null,
           createdAt: row.createdAt.toISOString(),
           revokedAt: row.revokedAt?.toISOString() ?? null,
@@ -309,6 +314,16 @@ export class AgentRegistry {
       });
     }
     return 'deleted';
+  }
+
+  /** An admin lets a resting agent work again; false when there is no such agent, or it is not resting. */
+  async endRest(agentId: string, actorUserId: string): Promise<boolean> {
+    if (!(await this.rests.clear(agentId, actorUserId))) return false;
+    // The web app refetches the agent and the accounts on this event; the status is unchanged.
+    const tx = this.tenant.tx;
+    const [row] = await tx.select({ online: agents.online }).from(agents).where(eq(agents.id, agentId));
+    await notify(tx, { type: 'agent.status', workspaceId: this.tenant.workspaceId, agentId, status: row?.online ? 'online' : 'offline' });
+    return true;
   }
 
   /** Every live agent owned by `userId`, after that member left the workspace. */

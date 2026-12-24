@@ -19,14 +19,13 @@ function scopeOf(reflector: Reflector, handler: Function, controller: Function):
   return own ?? inherited ?? 'declares no scope decorator';
 }
 
-const SCOPES: ReadonlySet<string> = new Set<RouteScope>(['tenant', 'tenant-only', 'signed-in', 'agent', 'agent-only', 'system', 'public']);
+const SCOPES: ReadonlySet<string> = new Set<RouteScope>(['tenant', 'tenant-only', 'signed-in', 'agent', 'agent-only', 'api-key', 'system', 'public']);
 const isScope = (value: string): value is RouteScope => SCOPES.has(value);
 
 /**
  * Global guard (APP_GUARD), runs before every route guard: a route must declare exactly one of
- * `@TenantScoped`, `@TenantOnly`, `@SignedIn`, `@AgentScoped`, `@AgentOnly`, `@SystemScoped`,
- * `@Public`. A route that forgot is
- * refused with 500 instead of silently running without authentication.
+ * `@TenantScoped`, `@TenantOnly`, `@SignedIn`, `@AgentScoped`, `@AgentOnly`, `@ApiKeyOnly`,
+ * `@SystemScoped`, `@Public`. A route that forgot is refused with 500 instead of silently running without authentication.
  */
 @Injectable()
 export class ScopeGuard implements CanActivate {

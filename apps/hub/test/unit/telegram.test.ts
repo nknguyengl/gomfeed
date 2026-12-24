@@ -117,6 +117,7 @@ function lead(overrides: Partial<CardLead> = {}): CardLead {
     postText: 'Looking for a <b>tool</b> & tips',
     postUrl: 'https://facebook.com/post/1',
     draftText: 'Try this one',
+    draftNeedsReview: false,
     assigneeMemberId: null,
     assigneeName: null,
     ...overrides,
@@ -206,6 +207,33 @@ describe('telegram card render', () => {
     expect(card.text.length).toBeLessThanOrEqual(MESSAGE_MAX);
     expect(renderEditPrompt(lead({ draftText: huge })).length).toBeLessThanOrEqual(MESSAGE_MAX);
     expect(renderEditPrompt(lead({ draftText: 'x'.repeat(5000) })).length).toBeLessThanOrEqual(MESSAGE_MAX);
+  });
+
+  it('says an assistant wrote the draft, and offers approve only when the card shows all of it', () => {
+    const short = renderCard(lead({ draftNeedsReview: true }), recipient(), context());
+    expect(short.text).toContain('Draft (edited by AI, not reviewed yet):');
+    expect(texts(short.keyboard)).toContain('Approve · @page');
+
+    // Too long, or dropped by the card because escaping makes it too long.
+    for (const draftText of ['x'.repeat(4000), '&'.repeat(900)]) {
+      const long = lead({ draftText, draftNeedsReview: true });
+      const card = renderCard(long, recipient(), context());
+      expect(texts(card.keyboard)).toEqual(['Skip', 'Edit', 'Open on web']);
+      expect(card.text).toContain('open it on the web to approve');
+      expect(texts(renderAccountChoice(long, recipient(), context()).keyboard)).toEqual(['Skip', 'Edit', 'Open on web']);
+      expect(texts(renderCard({ ...long, draftNeedsReview: false }, recipient(), context()).keyboard)).toContain('Approve · @page');
+    }
+    // A failed post has no other button left: the link stays.
+    const failed = renderCard(lead({ status: 'failed', draftText: 'x'.repeat(4000), draftNeedsReview: true }), recipient(), context());
+    expect(texts(failed.keyboard)).toEqual(['Open on web']);
+  });
+
+  it('shows whole every assistant draft it lets a member approve', () => {
+    const noisy = '<"&>'.repeat(200);
+    for (let n = 1; n <= 3000; n += 37) {
+      const card = renderCard(lead({ draftText: 'é"'.repeat(n), draftNeedsReview: true, author: noisy, postText: noisy, assigneeName: noisy, assigneeMemberId: memberId }), recipient(), context());
+      if (texts(card.keyboard).some((text) => text.startsWith('Approve'))) expect(card.text).toContain(`<blockquote>${'é&quot;'.repeat(n)}</blockquote>`);
+    }
   });
 
   it('takes the buttons off a revoked card', () => {

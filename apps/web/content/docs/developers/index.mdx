@@ -14,6 +14,7 @@ Mã nguồn: [github.com/nknguyengl/gomfeed](https://github.com/nknguyengl/gomfe
 | [`apps/hub/`](https://github.com/nknguyengl/gomfeed/tree/main/apps/hub) | Máy chủ: NestJS trên Postgres 18. Giữ dữ liệu của mọi workspace, lên lịch mọi job, đọc nguồn công khai qua [RSSHub](https://github.com/DIYgod/RSSHub) không cần cookie, và chạy các tác vụ LLM. Các workspace tách nhau bằng row-level security; đăng nhập qua better-auth. |
 | [`apps/web/`](https://github.com/nknguyengl/gomfeed/tree/main/apps/web) | Web app trên Next.js 16: các trang của workspace (`/` mở `/app`), hướng dẫn ở `/docs` và back office ở `/admin`. Chạy cạnh hub sau Caddy và gọi hub qua rewrite `/api` cùng origin. Xem [Web app](/docs/developers/web-app). |
 | [`apps/site/`](https://github.com/nknguyengl/gomfeed/tree/main/apps/site) | gomfeed.com: trang giới thiệu tĩnh, trang tải về và cùng bộ hướng dẫn, triển khai lên Cloudflare. Máy chủ tự cài không cần nó. Xem [gomfeed.com](/docs/developers/site). |
+| [`apps/demo/`](https://github.com/nknguyengl/gomfeed/tree/main/apps/demo) | gomfeed.com/demo: các màn hình của web app với dữ liệu hư cấu, xuất thành file tĩnh đặt cạnh site. Xem [Bản xem thử](/docs/developers/site#demo). |
 | [`apps/agent/`](https://github.com/nknguyengl/gomfeed/tree/main/apps/agent) | Lệnh `gomfeed`, chạy trên máy của từng thành viên. Agent đọc nhóm Facebook kín, bảng tin đã đăng nhập, tìm kiếm TikTok, và đăng câu trả lời đã duyệt, trong một Chrome profile riêng mà thành viên đăng nhập một lần. Agent tự mở mọi kết nối tới hub, nên chạy được sau NAT. Xem [Agent](/docs/developers/agent). |
 | [`apps/agent-launcher/`](https://github.com/nknguyengl/gomfeed/tree/main/apps/agent-launcher) | Launcher viết bằng Rust: kiểm tra chữ ký của bản agent, giám sát nó và quay về bản trước khi bản mới bị lỗi. |
 | [`apps/desktop/`](https://github.com/nknguyengl/gomfeed/tree/main/apps/desktop) | Ứng dụng Gomfeed cho macOS và Windows (Tauri). Cài agent, hoặc chạy cả máy chủ Gomfeed trên máy tính. Xem [Ứng dụng máy tính](/docs/developers/desktop-app). |
@@ -86,6 +87,7 @@ CLI của hub vẫn giữ `import-sqlite` và `cutover` cho dữ liệu của b�
 - [Web app](/docs/developers/web-app): chạy, route, khung ứng dụng, token, ngôn ngữ, lớp dữ liệu.
 - [gomfeed.com](/docs/developers/site): route, chạy, triển khai.
 - [Agent](/docs/developers/agent): chạy từ mã nguồn, launcher, chữ ký bảo vệ gì.
+- [Nối trợ lý AI](/docs/developers/ai-assistants): khóa, công cụ MCP, giới hạn, dữ liệu đi đâu.
 - [Ứng dụng máy tính](/docs/developers/desktop-app): phần bên trong của máy chủ chạy trên máy tính.
 - [Phát hành](/docs/developers/releases): khóa ký, workflow, cập nhật ứng dụng, gói máy chủ.
 - [gomfeed-tunnel](/docs/developers/tunnel): lệnh, sự kiện, build và thử.

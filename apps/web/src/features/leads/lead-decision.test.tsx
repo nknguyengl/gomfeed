@@ -1,5 +1,5 @@
 import type { Lead } from '@gomfeed/contracts';
-import { screen, waitFor, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
 import { toast } from 'sonner';
@@ -90,6 +90,53 @@ describe('LeadDecision', () => {
     expect(editor().value).toBe(MINE);
     expect(detail().queryByText(/chưa lưu/)).toBeNull();
     expect(readLocalDraft({ userId: TEST_ME.user.id, ws: WS, leadId: FREE.id })).toBeNull();
+  });
+
+  it('marks a draft an assistant edited until a person keeps or changes it', async () => {
+    const user = userEvent.setup();
+    const base = createFakeFetcher();
+    let reviewed = false;
+    const flag = (value: unknown): unknown => {
+      if (Array.isArray(value)) return value.map(flag);
+      if (value === null || typeof value !== 'object') return value;
+      const row = Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, flag(inner)]));
+      return row.id === FREE.id && row.draft ? { ...row, draft: { ...(row.draft as object), needsReview: true } } : row;
+    };
+    const fetcher = vi.fn<HubFetcher>(async (path, init) => {
+      const answer = await base(path, init);
+      if (init?.method === 'PATCH') reviewed = true;
+      return reviewed ? answer : Response.json(flag(await answer.json()), { status: answer.status });
+    });
+    renderWithApp(<LeadsScreen ws={WS} />, { fetcher, searchParams: `?lead=${FREE.id}` });
+    expect(await screen.findByText('AI đã sửa, cần người xem')).toBeTruthy();
+    // Keeping the text as it is counts as the review, so it can be saved unchanged.
+    await user.click(button('Đã xem, giữ nguyên nháp'));
+    await waitFor(() => expect(screen.queryByText('AI đã sửa, cần người xem')).toBeNull());
+    expect(bodyOf(fetcher, '/draft')).toEqual({ version: FREE.version, text: FREE.draft?.text });
+    expect(button('Lưu nháp').disabled).toBe(true);
+  });
+
+  it('holds the approval of a draft an assistant swaps in until the member says they read it', async () => {
+    const user = userEvent.setup();
+    const flagged = (text: string, version: number): Lead => ({ ...MY_PENDING, version, draft: { ...MY_PENDING.draft!, text, needsReview: true } });
+    function Probe({ lead }: { lead: Lead }) {
+      const draft = useDraftEditor(lead, null, true, false);
+      return (
+        <button type="button" onClick={draft.confirmRead}>
+          {`${draft.editor.text}|${draft.replaced}`}
+        </button>
+      );
+    }
+    const { rerender } = render(<Probe lead={MY_PENDING} />);
+    const shown = () => screen.getByRole('button').textContent;
+    expect(shown()).toBe(`${MY_PENDING.draft!.text}|false`);
+    // A new version with the same words (a claim, a rule) says nothing new.
+    rerender(<Probe lead={flagged(MY_PENDING.draft!.text, MY_PENDING.version + 1)} />);
+    expect(shown()).toBe(`${MY_PENDING.draft!.text}|false`);
+    rerender(<Probe lead={flagged(THEIRS, MY_PENDING.version + 2)} />);
+    expect(shown()).toBe(`${THEIRS}|true`);
+    await user.click(screen.getByRole('button'));
+    expect(shown()).toBe(`${THEIRS}|false`);
   });
 
   it('does not read this browser\'s storage in the first render', () => {

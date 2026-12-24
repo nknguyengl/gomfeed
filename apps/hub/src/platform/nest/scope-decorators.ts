@@ -1,11 +1,11 @@
 import { applyDecorators, SetMetadata, UseGuards, UseInterceptors } from '@nestjs/common';
 import { SystemAdminGuard } from './system-admin-guard.ts';
-import { AgentAuthGuard, SessionGuard, TenantGuard } from './tenant-guard.ts';
+import { AgentAuthGuard, ApiKeyGuard, SessionGuard, TenantGuard } from './tenant-guard.ts';
 import { TenantTransactionInterceptor } from './tenant-transaction.ts';
 
 /** Every route declares exactly one scope; `ScopeGuard` refuses routes without one. */
 export const SCOPE_METADATA = 'hub:scope';
-export type RouteScope = 'tenant' | 'tenant-only' | 'signed-in' | 'agent' | 'agent-only' | 'system' | 'public';
+export type RouteScope = 'tenant' | 'tenant-only' | 'signed-in' | 'agent' | 'agent-only' | 'api-key' | 'system' | 'public';
 
 /** Interceptor only: one tenant transaction per request, from `req.tenant` set by a scope guard. */
 export const TenantTransaction = () => UseInterceptors(TenantTransactionInterceptor);
@@ -35,6 +35,14 @@ export const AgentScoped = () =>
  */
 export const AgentOnly = () =>
   applyDecorators(SetMetadata(SCOPE_METADATA, 'agent-only' satisfies RouteScope), UseGuards(AgentAuthGuard));
+
+/**
+ * An API key's bearer credential, which carries its workspace; a session cookie is never read. No
+ * request transaction: an MCP answer reports a failed tool as a result, so the handler opens one
+ * `withTenant` per call and rolls it back itself.
+ */
+export const ApiKeyOnly = () =>
+  applyDecorators(SetMetadata(SCOPE_METADATA, 'api-key' satisfies RouteScope), UseGuards(ApiKeyGuard));
 
 /**
  * A system admin (`HUB_SYSTEM_ADMINS`) on `/api/system/*`, behind Cloudflare Access when that is

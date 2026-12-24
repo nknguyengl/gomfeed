@@ -61,7 +61,11 @@ export const SocialAccount = z.strictObject({
   handle: z.string(),
   label: z.string().nullable(),
   /** null: not assigned (no agent, or its agent was revoked). */
-  assignment: AccountAssignment.extend({ hostname: z.string() }).nullable(),
+  assignment: AccountAssignment.extend({
+    hostname: z.string(),
+    /** The account waits until then: its agent rests, or just did (see `AgentSummary.rest`). */
+    restsUntil: Timestamp.nullable().default(null),
+  }).nullable(),
   health: AccountHealth,
   /** Defaulted so a reader built before the field existed still parses. */
   readLimits: ReadLimits.default(DEFAULT_READ_LIMITS),

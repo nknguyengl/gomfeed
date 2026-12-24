@@ -141,6 +141,7 @@ export class ApprovalModule {
         WebApprovalChannel,
         { provide: APPROVAL_CHANNELS, useFactory: (web: WebApprovalChannel): readonly ApprovalChannel[] => [web], inject: [WebApprovalChannel] },
       ],
+      exports: [LeadApproval],
     };
   }
 }

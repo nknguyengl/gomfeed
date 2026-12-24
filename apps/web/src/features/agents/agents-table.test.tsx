@@ -7,6 +7,7 @@ import type { HubFetcher } from '@/data/hub/fetcher';
 import { createFakeFetcher } from '@/test/fake-fetcher';
 import { stubViewportWidth } from '@/test/match-media';
 import { AGENT_ID, AGENT_LIST } from '@/test/fixtures/agents';
+import { ago, ahead } from '@/test/fixtures/workspace';
 import { renderWithApp } from '@/test/render';
 import { findLoadedTable } from '@/test/table';
 import { TEST_WORKSPACE_ID, withPermissions } from '@/test/workspace';
@@ -62,6 +63,40 @@ describe('AgentsTable', () => {
     expect(off.textContent).toContain('bấm biểu tượng Gomfeed rồi chọn Bật đăng bình luận');
     // Sellers are never asked to type a command.
     expect(off.textContent).not.toContain('gomfeed writes on');
+  });
+
+  /** The hub's answers, with mac-mini-01 resting until `until`. */
+  const resting = (until: string): HubFetcher => {
+    const base = createFakeFetcher();
+    return async (path, init) => {
+      const res = await base(path, init);
+      if (init?.method === 'POST' || !path.split('?')[0]!.endsWith('/agents')) return res;
+      const page = (await res.json()) as { items: { id: string }[] };
+      return Response.json({ ...page, items: page.items.map((agent) => (agent.id === AGENT_ID.macMini1 ? { ...agent, rest: { until, accounts: 2 } } : agent)) });
+    };
+  };
+
+  it('says until when and why a machine rests, and lets it work again after a confirmation', async () => {
+    const user = userEvent.setup();
+    const fetcher = vi.fn<HubFetcher>(resting(ahead(90)));
+    renderWithApp(<AgentsTable ws={WS} />, { fetcher });
+    await findLoadedTable('Danh sách máy');
+    expect(rowOf('mac-mini-01').getByTestId('agent-rest').textContent).toMatch(/^Máy này nghỉ tới .* vì 2 tài khoản bị yêu cầu xác minh\.$/);
+    expect(rowOf('mac-mini-02').queryByTestId('agent-rest')).toBeNull();
+
+    await user.click(rowOf('mac-mini-01').getByRole('button', { name: 'Tùy chọn nâng cao cho mac-mini-01' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Cho chạy lại' }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(dialog.textContent).toContain('có thể khiến thêm tài khoản bị khóa');
+    await user.click(within(dialog).getByRole('button', { name: 'Cho chạy lại' }));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith('mac-mini-01 đã chạy lại'));
+    expect(fetcher.mock.calls.some(([path, init]) => path.endsWith(`/agents/${AGENT_ID.macMini1}/end-rest`) && init?.method === 'POST')).toBe(true);
+  });
+
+  it('shows no rest once its time has passed', async () => {
+    renderWithApp(<AgentsTable ws={WS} />, { fetcher: resting(ago(1)) });
+    await findLoadedTable('Danh sách máy');
+    expect(screen.queryByTestId('agent-rest')).toBeNull();
   });
 
   it('hides Rotate and Revoke from a member who cannot manage agents', async () => {

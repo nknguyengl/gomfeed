@@ -19,6 +19,7 @@ export const ERROR_CODES = [
   'WRITE_UNKNOWN', // a write was dispatched but its outcome could not be confirmed; never retry blindly
   'AGENT_OFFLINE', // no agent with the required profile is connected
   'WRITES_OFF', // the agent of the account has posting turned off on its machine
+  'AGENT_RESTING', // the agent takes no job for a while: several of its accounts were asked to verify themselves
   'LEASE_EXPIRED', // the agent's lease on a job ran out before it reported a result
   'VERSION_TOO_OLD', // the agent is below the minimum version the hub accepts
   'FORBIDDEN', // signed in, but not a member of the workspace or the role lacks the permission

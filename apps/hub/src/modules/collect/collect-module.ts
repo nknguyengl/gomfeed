@@ -71,7 +71,7 @@ export class CollectModule {
         options.rsshub ? { provide: RSSHUB_FETCHER, useValue: options.rsshub } : { provide: RSSHUB_FETCHER, useFactory: () => createRsshubSupervisor() },
       ],
       // Discovery imports this same definition for the reader and its slots (see DiscoveryModule).
-      exports: [ItemStore, CollectRunner, RsshubSlots, RSSHUB_FETCHER],
+      exports: [ItemStore, SourcesService, CollectRunner, RsshubSlots, RSSHUB_FETCHER],
     };
   }
 }

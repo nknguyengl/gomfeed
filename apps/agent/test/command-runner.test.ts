@@ -83,6 +83,9 @@ describe('createCommandRunner', () => {
     await expect(run(75, { code: 'TIMEOUT', message: 'page.goto: Timeout' })).rejects.toMatchObject({ code: 'TIMEOUT' });
     await expect(run(1, { message: 'checkpoint required' })).rejects.toMatchObject({ code: 'CHECKPOINT' });
     await expect(run(66)).resolves.toEqual({ rows: [], warnings: [] });
+    await expect(run(66, { code: 'SC_NOT_MEMBER', message: 'x' })).resolves.toEqual({ rows: [], warnings: ['NOT_MEMBER'] });
+    await expect(run(66, { code: 'SC_SUSPECT_EMPTY', message: 'x' })).resolves.toEqual({ rows: [], warnings: ['SUSPECT_EMPTY'] });
+    await expect(run(66, { code: 'SC_SOMETHING_NEW', message: 'x' })).resolves.toEqual({ rows: [], warnings: [] });
     const other = await run(1, { code: 'COMMAND_EXEC', message: 'boom' }).catch((e: unknown) => e);
     expect(other).toBeInstanceOf(CommandError);
     expect(other).toMatchObject({ code: 'UPSTREAM_BROKEN', hostCode: 'COMMAND_EXEC', message: 'boom' });

@@ -82,6 +82,13 @@ describe('logger redaction', () => {
     expect(text).not.toContain('FakeKeyForTests');
   });
 
+  it('scrubs an API key of the hub itself', () => {
+    const { logger, raw } = capture();
+    const key = `gfk_${'0'.repeat(32)}_${'a'.repeat(64)}`;
+    logger.error({ err: new Error(`refused Bearer ${key}`) }, 'mcp failed');
+    expect(raw.join('')).not.toContain('gfk_');
+  });
+
   it('scrubs secrets inside nested strings and arrays', () => {
     const { logger, raw } = capture();
     logger.info({ job: { attempts: [{ note: `failed with ${LLM_KEY}` }] } });

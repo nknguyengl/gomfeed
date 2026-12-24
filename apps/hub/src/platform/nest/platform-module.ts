@@ -26,7 +26,7 @@ import { NotifyHub } from './notify-hub.ts';
 import { createAccessVerifier } from './access-assertion.ts';
 import { ScopeAudit, ScopeGuard } from './scope-guard.ts';
 import { SystemAdminGuard } from './system-admin-guard.ts';
-import { AgentAuthGuard, SessionGuard, TenantGuard } from './tenant-guard.ts';
+import { AgentAuthGuard, ApiKeyGuard, SessionGuard, TenantGuard } from './tenant-guard.ts';
 import { TenantTransactionInterceptor, TenantTx } from './tenant-transaction.ts';
 import { createSecrets } from '../secrets.ts';
 import { APP_POOL, TENANT_DB, WORKER_POOL } from './db-tokens.ts';
@@ -142,6 +142,7 @@ export class PlatformModule {
         TenantGuard,
         SessionGuard,
         AgentAuthGuard,
+        ApiKeyGuard,
         SystemAdminGuard,
         TenantTransactionInterceptor,
         NotifyHub,
@@ -165,6 +166,7 @@ export class PlatformModule {
         TenantGuard,
         SessionGuard,
         AgentAuthGuard,
+        ApiKeyGuard,
         SystemAdminGuard,
         SYSTEM_ADMIN_CHECK,
         ACCESS_VERIFIER,

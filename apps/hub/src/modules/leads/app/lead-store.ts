@@ -134,6 +134,7 @@ function toLead({ lead, item, sourceIds, post }: LeadViewRow): Lead {
             draftedAt: lead.draftedAt.toISOString(),
             editedBy: lead.draftEditedBy,
             editedAt: lead.draftEditedAt?.toISOString() ?? null,
+            needsReview: lead.draftNeedsReview,
           }
         : null,
     // The account is cleared when it is deleted; the lead then shows no approval to post with.
@@ -158,6 +159,8 @@ export interface LeadForDecision {
   status: LeadStatus;
   assignee: string | null;
   draftText: string | null;
+  /** An assistant wrote the draft as it is and no person has looked at it since. */
+  draftNeedsReview: boolean;
   channel: Channel;
   /** What posting needs: the post, its author key and the attempts so far. */
   itemId: string;
@@ -171,7 +174,8 @@ export interface LeadForDecision {
 
 /**
  * What a draft edit or decision writes. `claimFor`: the lead was in the pool and goes to this
- * member; `draft`: new comment text (a lead without a draft gets one written by `by`, with no model);
+ * member; `draft`: the comment text and who wrote it or looked at it, a `person` or an `assistant` acting for
+ * member `by` (a lead without a draft gets one, with no model);
  * `approval`: the account to post with and who approved (null: auto-post); `post`: the posting
  * attempt the approval queued; `manualPost`: the member who posted the comment themselves.
  * `events` are recorded in order with the change.
@@ -179,7 +183,7 @@ export interface LeadForDecision {
 export interface LeadDecisionWrite {
   status: LeadStatus;
   claimFor: string | null;
-  draft: { text: string; by: string } | null;
+  draft: { text: string; by: string; source: 'person' | 'assistant' } | null;
   approval: { accountId: string; by: string | null } | null;
   post?: { attempt: number; jobId: string } | null;
   manualPost?: { by: string } | null;
@@ -260,6 +264,7 @@ export class LeadStore {
       status: row.lead.status,
       assignee: row.lead.assigneeMemberId,
       draftText: row.lead.draftText,
+      draftNeedsReview: row.lead.draftNeedsReview,
       channel: Channel.parse(row.item.channel),
       itemId: row.item.id,
       postUrl: row.item.url,
@@ -297,7 +302,7 @@ export class LeadStore {
       status: write.status,
       ...(write.claimFor !== null && { assigneeMemberId: write.claimFor, claimedAt: now }),
       ...(holderEdits && { claimedAt: now }),
-      ...(write.draft !== null && { draftText: write.draft.text, draftEditedBy: write.draft.by, draftEditedAt: now }),
+      ...(write.draft !== null && { draftText: write.draft.text, draftEditedBy: write.draft.by, draftEditedAt: now, draftNeedsReview: write.draft.source === 'assistant' }),
       ...(write.draft !== null && fresh && { draftModel: null, draftPromptVersion: null, draftedAt: now }),
       ...(write.approval !== null && { approvedAccountId: write.approval.accountId, approvedBy: write.approval.by, approvedAt: now }),
       ...(write.post && { postAttempt: write.post.attempt, postJobId: write.post.jobId }),

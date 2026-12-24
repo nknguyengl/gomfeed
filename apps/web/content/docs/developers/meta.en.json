@@ -1,4 +1,4 @@
 {
   "title": "For developers",
-  "pages": ["index", "architecture", "web-app", "site", "agent", "desktop-app", "releases", "tunnel", "writing-guides"]
+  "pages": ["index", "architecture", "web-app", "site", "agent", "ai-assistants", "desktop-app", "releases", "tunnel", "writing-guides"]
 }

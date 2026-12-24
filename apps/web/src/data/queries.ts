@@ -18,6 +18,7 @@ import { listPoolFeeds } from './hub/system/pool';
 import { getSignalSnapshot } from './hub/system/signals';
 import { listSystemUsers } from './hub/system/users';
 import { getSystemWorkspace, listSystemWorkspaces } from './hub/system/workspaces';
+import { listApiKeys } from './hub/api-keys';
 import { getDiscordIntegration, getTelegramIntegration, getZaloIntegration } from './hub/integrations';
 import { listMemberLinks } from './hub/links';
 import { getLlmRouting, listLlmProviderPage, listLlmProviders } from './hub/llm';
@@ -308,6 +309,9 @@ export const llmProvidersTableQuery = (fetcher: HubFetcher, ws: string, query: H
 
 export const llmRoutingQuery = (fetcher: HubFetcher, ws: string) =>
   queryOptions({ queryKey: [...llmKey(ws), 'routing'] as const, queryFn: ({ signal }) => getLlmRouting(fetcher, ws, signal) });
+
+export const apiKeysQuery = (fetcher: HubFetcher, ws: string) =>
+  queryOptions({ queryKey: wsKey(ws, 'api-keys'), queryFn: ({ signal }) => listApiKeys(fetcher, ws, signal) });
 
 export const telegramIntegrationQuery = (fetcher: HubFetcher, ws: string) =>
   queryOptions({ queryKey: wsKey(ws, 'integrations', 'telegram'), queryFn: ({ signal }) => getTelegramIntegration(fetcher, ws, signal) });

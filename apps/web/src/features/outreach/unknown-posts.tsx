@@ -38,7 +38,7 @@ import { UnknownPostsPreview } from './unknown-posts-preview';
 const LINK_CLASS = 'text-link inline-flex items-center gap-1 text-xs underline-offset-2 hover:underline';
 const CHECK_RUNNING: readonly VerifyResult['state'][] = ['queued', 'leased', 'started'];
 
-function VerifyView({ verify }: { verify: VerifyResult | null }) {
+function VerifyView({ verify, waitsUntil }: { verify: VerifyResult | null; waitsUntil: string | null }) {
   const t = useTranslations('outreach.unknown.verify');
   const tj = useTranslations('agents.jobState');
   const format = useFormatter();
@@ -61,6 +61,7 @@ function VerifyView({ verify }: { verify: VerifyResult | null }) {
           {t('comment')}
         </a>
       ) : null}
+      {waitsUntil ? <span className="text-muted-foreground">{t('resting', { until: formatDateTime(format, waitsUntil) })}</span> : null}
     </p>
   );
 }
@@ -125,7 +126,7 @@ function UnknownCard({ ws, item, approver, canDecide, onDecide }: UnknownCardPro
           </a>
         ) : null}
       </div>
-      <VerifyView verify={item.latestVerify} />
+      <VerifyView verify={item.latestVerify} waitsUntil={item.checkWaitsUntil} />
       {item.artifacts.length ? (
         <div className="flex flex-col gap-2">
           <h3 className="text-xs font-semibold">{t('screenshots')}</h3>

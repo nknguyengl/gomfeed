@@ -18,6 +18,7 @@ const statements = {
   audit: ['read'],
   lead: ['read', 'claim', 'configure'],
   draft: ['edit', 'approve', 'publish'],
+  apiKey: ['manage'],
 } as const;
 
 export const ac = createAccessControl(statements);
@@ -39,6 +40,8 @@ const adminWork = {
   audit: ['read'],
   /** Lead settings, assignment rules, releasing a lead someone else holds. */
   lead: ['read', 'claim', 'configure'],
+  /** Sees and revokes every member's API keys; one's own keys need no permission. */
+  apiKey: ['manage'],
 } as const;
 
 export const roles = {

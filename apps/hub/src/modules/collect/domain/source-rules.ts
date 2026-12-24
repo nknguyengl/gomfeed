@@ -7,6 +7,7 @@ import {
   type Backend,
   type Channel,
   type ErrorCode,
+  type ReadWarningCode,
   type RunWarning,
   type SourceParams,
 } from '@gomfeed/contracts';
@@ -81,11 +82,14 @@ const BACKOFF_CODES: readonly ErrorCode[] = ['UPSTREAM_BROKEN', 'TIMEOUT', 'NOT_
 const MAX_BACKOFF_MINUTES = 24 * 60;
 const JITTER = 0.2;
 export const EMPTY_STREAK_THRESHOLD = 3;
+/** A source that never had a post is spaced out only from this suspicious read in a row: it may just be new. */
+const SUSPECT_THRESHOLD_NEW_SOURCE = 3;
 
 export interface SchedulePlan {
   nextRunAt: Date;
   failCount: number;
   emptyCount: number;
+  suspectCount: number;
   emptyStreak: boolean;
 }
 
@@ -105,29 +109,39 @@ export function nextVietnamDay(now: Date): Date {
  * exponentially (capped at a day); other runs come back after `everyMinutes` ± 20 % so sources do
  * not fire in lockstep. Successful runs that fetch nothing count towards an empty streak, but only
  * once the source has produced items: a source that never did is "nothing posted yet", not a broken route.
+ *
+ * `empty` is why the agent says a run came back empty. A suspicious one backs off by its own count,
+ * not by the empty streak: a quiet group is empty for days, and one slow page must not cost it a
+ * day. An account outside the group reads nothing until a person joins it, so it tries once a day.
  */
 export function planNextRun(
-  source: { everyMinutes: number; failCount: number; emptyCount: number },
-  run: { code: ErrorCode | null; fetched: number; hadItemsBefore: boolean; retryAt?: Date | null },
+  source: { everyMinutes: number; failCount: number; emptyCount: number; suspectCount?: number },
+  run: { code: ErrorCode | null; fetched: number; hadItemsBefore: boolean; retryAt?: Date | null; empty?: ReadWarningCode | null },
   finishedAt: Date,
   random: () => number = Math.random,
 ): SchedulePlan {
   const at = (minutes: number) => new Date(finishedAt.getTime() + minutes * 60_000);
   const every = source.everyMinutes;
-  if (run.code && run.retryAt) return { nextRunAt: run.retryAt, failCount: source.failCount, emptyCount: source.emptyCount, emptyStreak: false };
+  const backoff = (count: number) => at(Math.max(every, Math.min(every * 2 ** count, MAX_BACKOFF_MINUTES)));
+  const { failCount, emptyCount, suspectCount = 0 } = source;
+  if (run.code && run.retryAt) return { nextRunAt: run.retryAt, failCount, emptyCount, suspectCount, emptyStreak: false };
   if (run.code && BACKOFF_CODES.includes(run.code)) {
-    const failCount = source.failCount + 1;
-    return {
-      nextRunAt: at(Math.max(every, Math.min(every * 2 ** failCount, MAX_BACKOFF_MINUTES))),
-      failCount,
-      emptyCount: source.emptyCount,
-      emptyStreak: false,
-    };
+    return { nextRunAt: backoff(failCount + 1), failCount: failCount + 1, emptyCount, suspectCount, emptyStreak: false };
   }
-  const nextRunAt = at(every * (1 + (random() * 2 - 1) * JITTER));
-  if (run.code) return { nextRunAt, failCount: source.failCount, emptyCount: source.emptyCount, emptyStreak: false };
-  const emptyCount = run.fetched > 0 ? 0 : run.hadItemsBefore ? source.emptyCount + 1 : source.emptyCount;
-  return { nextRunAt, failCount: 0, emptyCount, emptyStreak: emptyCount >= EMPTY_STREAK_THRESHOLD };
+  const jittered = every * (1 + (random() * 2 - 1) * JITTER);
+  if (run.code) return { nextRunAt: at(jittered), failCount, emptyCount, suspectCount, emptyStreak: false };
+  if (run.fetched > 0) return { nextRunAt: at(jittered), failCount: 0, emptyCount: 0, suspectCount: 0, emptyStreak: false };
+
+  const emptied = { failCount: 0, emptyCount: run.hadItemsBefore ? emptyCount + 1 : emptyCount };
+  if (run.empty === 'NOT_MEMBER') {
+    return { ...emptied, nextRunAt: at(Math.max(jittered, MAX_BACKOFF_MINUTES)), suspectCount: 0, emptyStreak: false };
+  }
+  if (run.empty === 'SUSPECT_EMPTY') {
+    const count = suspectCount + 1;
+    const spaced = count >= (run.hadItemsBefore ? 1 : SUSPECT_THRESHOLD_NEW_SOURCE);
+    return { ...emptied, nextRunAt: spaced ? backoff(count) : at(jittered), suspectCount: count, emptyStreak: false };
+  }
+  return { ...emptied, nextRunAt: at(jittered), suspectCount: 0, emptyStreak: emptied.emptyCount >= EMPTY_STREAK_THRESHOLD };
 }
 
 /** The source read nothing `emptyCount` runs in a row: its route or the page layout may have changed. */

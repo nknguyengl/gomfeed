@@ -1,7 +1,7 @@
 // threads home-feed [--limit N]
 // Posts of the logged-in account's Threads home feed ("For you"), read from the page.
 // Read-only: no like/follow/reply.
-import { AuthRequiredError, CommandExecutionError, EmptyResultError } from './errors.js';
+import { AuthRequiredError, CommandExecutionError, EmptyFeedError } from './errors.js';
 import { cli, Strategy } from './registry.js';
 import { requireLimit, unwrap } from './feed-plugin-helpers.js';
 
@@ -92,7 +92,8 @@ async function homeFeed(page, kwargs) {
   }
   if (!payload || !Array.isArray(payload.rows)) throw new CommandExecutionError('threads home-feed returned a malformed extraction payload');
   if (!payload.loggedIn) throw new AuthRequiredError('www.threads.com', 'Threads shows the logged-out page: log in with this Chrome profile');
-  if (!merged.size) throw new EmptyResultError('threads home-feed', `No posts visible (diagnostics: ${JSON.stringify(payload.diagnostics || {})})`);
+  // "For you" always has something to show: no posts means the page did not come up as it should.
+  if (!merged.size) throw new EmptyFeedError('SUSPECT_EMPTY', 'threads home-feed', JSON.stringify(payload.diagnostics || {}));
   return [...merged.values()].slice(0, limit);
 }
 
@@ -110,4 +111,4 @@ cli({
   func: homeFeed,
 });
 
-export const __test__ = { permalinkOf, joinText, extractScript };
+export const __test__ = { permalinkOf, joinText, extractScript, homeFeed };

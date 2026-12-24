@@ -1,0 +1,1 @@
+ALTER TABLE "sources" ADD COLUMN "suspect_count" integer DEFAULT 0 NOT NULL;

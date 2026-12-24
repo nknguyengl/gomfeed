@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { HubFetcher } from '@/data/hub/fetcher';
 import { createFakeFetcher } from '@/test/fake-fetcher';
@@ -17,6 +17,10 @@ const auditCalls = (fetcher: ReturnType<typeof vi.fn<HubFetcher>>) => fetcher.mo
 const lastParams = (fetcher: ReturnType<typeof vi.fn<HubFetcher>>) => new URLSearchParams(auditCalls(fetcher).at(-1)?.split('?')[1]);
 
 describe('AdminAuditScreen', () => {
+  // The hub's contract measures an open-ended range against the real clock, the screen against the fixtures'.
+  beforeEach(() => void vi.useFakeTimers({ toFake: ['Date'], now: FIXTURE_NOW }));
+  afterEach(() => void vi.useRealTimers());
+
   it('reads the last week by default, from a midnight', async () => {
     const fetcher = vi.fn<HubFetcher>(createFakeFetcher());
     renderWithApp(<AdminAuditScreen />, { fetcher });

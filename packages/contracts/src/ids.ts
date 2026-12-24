@@ -56,3 +56,6 @@ export type ReplyId = z.infer<typeof ReplyId>;
 
 export const IndustryId = uuidId<'IndustryId'>();
 export type IndustryId = z.infer<typeof IndustryId>;
+
+export const ApiKeyId = uuidId<'ApiKeyId'>();
+export type ApiKeyId = z.infer<typeof ApiKeyId>;

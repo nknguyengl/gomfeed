@@ -16,10 +16,23 @@ export interface ApprovalActor extends Approver {
   admin: boolean;
   /** Where the member acted when not in the web app; recorded in the audit metadata. */
   channel?: MemberLinkChannel;
+  /** The API key an assistant acts for the member with. What it writes is marked for a person's review. */
+  apiKeyId?: string;
 }
 
-/** The audit metadata naming the channel the member acted through, when it is not the web app. */
-const channelOf = (actor: ApprovalActor) => (actor.channel ? { channel: actor.channel } : {});
+/** The audit metadata naming what the member acted through, when it is not the web app. */
+const originOf = (actor: ApprovalActor) => ({
+  ...(actor.channel && { channel: actor.channel }),
+  ...(actor.apiKeyId && { via: 'mcp', apiKeyId: actor.apiKeyId }),
+});
+
+const approverOf = (actor: ApprovalActor): Approver => ({
+  memberId: actor.memberId,
+  mayTakeOver: actor.mayTakeOver,
+  assistant: actor.apiKeyId !== undefined,
+});
+
+const draftBy = (actor: ApprovalActor, text: string) => ({ text, by: actor.memberId, source: actor.apiKeyId === undefined ? 'person' : 'assistant' }) as const;
 
 function refuse(refusal: Refusal): never {
   if (refusal.kind === 'conflict') throw new HubHttpError(409, 'CONFLICT', refusal.message);
@@ -47,7 +60,7 @@ export class LeadApproval {
       actor: { type: 'user', id: actor.userId },
       action,
       target: leadId,
-      metadata: { memberId: actor.memberId, ...channelOf(actor), ...metadata },
+      metadata: { memberId: actor.memberId, ...originOf(actor), ...metadata },
     });
   }
 
@@ -59,14 +72,14 @@ export class LeadApproval {
   async editDraft(actor: ApprovalActor, id: string, input: DraftEditInput): Promise<Lead> {
     const lead = await this.leads.forDecision(id);
     const text = input.text.toWellFormed();
-    const plan = planDraftEdit(lead, actor, input.version, text);
+    const plan = planDraftEdit(lead, approverOf(actor), input.version, text);
     if (plan.kind !== 'apply') refuse(plan);
     const events = this.claimEvents(lead, actor, plan.claim);
     if (plan.event !== null) events.push({ kind: plan.event, fromStatus: lead.status, toStatus: plan.status, actor: actor.memberId });
     const updated = await this.leads.applyDecision(lead, {
       status: plan.status,
       claimFor: plan.claim ? actor.memberId : null,
-      draft: plan.event === null ? null : { text, by: actor.memberId },
+      draft: plan.event === null ? null : draftBy(actor, text),
       approval: null,
       events,
     });
@@ -106,7 +119,7 @@ export class LeadApproval {
             actor: { type: 'user', id: actor.userId },
             action: 'lead.decide_denied',
             target: id,
-            metadata: { reason: 'account', decision: 'approve', accountId: input.accountId, memberId: actor.memberId, ...channelOf(actor) },
+            metadata: { reason: 'account', decision: 'approve', accountId: input.accountId, memberId: actor.memberId, ...originOf(actor) },
           });
         }
         text = input.text?.toWellFormed();
@@ -120,7 +133,7 @@ export class LeadApproval {
         request = { action: 'skip', version: input.version };
         break;
     }
-    const plan = planDecision(lead, actor, request);
+    const plan = planDecision(lead, approverOf(actor), request);
     if (plan.kind !== 'apply') refuse(plan);
 
     const events: LeadEventInput[] = this.claimEvents(lead, actor, plan.claim);
@@ -134,7 +147,7 @@ export class LeadApproval {
     const updated = await this.leads.applyDecision(lead, {
       status: plan.status,
       claimFor: plan.claim ? actor.memberId : null,
-      draft: plan.textChanged && text !== undefined ? { text, by: actor.memberId } : null,
+      draft: plan.textChanged && text !== undefined ? draftBy(actor, text) : null,
       approval: account ? { accountId: account.id, by: actor.memberId } : null,
       post,
       manualPost: input.action === 'posted_manually' ? { by: actor.memberId } : null,

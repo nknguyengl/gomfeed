@@ -129,6 +129,36 @@ Each error shows a plain sentence first, with one button such as **Try again**.
 
 Support may also ask for the logs. Click **Open the error logs** at the top of the **Status** tab. The bottom of that tab also has two folded parts for support: **Gomfeed's parts (advanced)** and **Technical details (for support)**.
 
+### Diagnostic bundle [#diagnostic-bundle]
+
+The diagnostic bundle is one zip file with what support needs, with private information hidden. The app only saves it on your computer and never sends it anywhere.
+
+1. Open the **Status** tab and find the **Technical details (for support)** card.
+2. Click **Save diagnostic bundle** and choose where to save it.
+3. Click **Open the folder** to see the file, then send it to support yourself.
+
+Both the Gomfeed window and the social reading window have this button. Save the bundle from the window that has the problem.
+
+**The bundle has:**
+
+- the app version, the system and the type of computer;
+- the results of the self-check of social reading, with the random codes Gomfeed gave your computer and your workspace;
+- the log lines Gomfeed recognizes: the time, what was being done and the error code;
+- on the computer that runs Gomfeed: whether each part of Gomfeed is running, the state of each social account, and the last 50 failed reads. Accounts only have stand-in names such as `facebook-1`.
+
+**The bundle does not have:**
+
+- the text of posts, comments, messages or leads;
+- passwords, keys and login sessions;
+- emails, people's names, account names and Chrome profile names;
+- links to posts or groups. Only the domain of a web address is kept, including the domain of your Gomfeed.
+
+If a part is missing, the app says which one right after saving. You can still send that bundle.
+
+<Callout title="Look through it before posting it publicly">
+Anyone can read GitHub Issues. Before you post the bundle there, open the zip and look through each file in it. They are all plain text and open in the text editor that comes with your computer.
+</Callout>
+
 <Callout title="For developers">
 How the app runs and updates Gomfeed inside is in [Desktop app](/docs/developers/desktop-app).
 </Callout>

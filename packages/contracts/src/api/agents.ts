@@ -51,6 +51,11 @@ export const AgentSummary = z.strictObject({
   outdated: z.boolean(),
   /** Posting turned on by the machine's owner (`gomfeed writes on`), as of its last poll. */
   writes: z.boolean(),
+  /**
+   * The machine takes no job until then: `accounts` of its accounts were asked to verify themselves
+   * within a few minutes. Defaulted so a reader built before the field existed still parses.
+   */
+  rest: z.strictObject({ until: Timestamp, accounts: z.number().int() }).nullable().default(null),
   lastSeenAt: Timestamp.nullable(),
   createdAt: Timestamp,
   revokedAt: Timestamp.nullable(),
@@ -83,6 +88,8 @@ export type AgentPage = z.infer<typeof AgentPage>;
 /**
  * `POST /api/w/:ws/agents/:id/revoke` and `.../rotate` (`agent:manage`) answer 204.
  * Revoking cancels the agent's pending jobs and unassigns its accounts; it cannot be undone.
+ * `POST /api/w/:ws/agents/:id/end-rest` (`agent:manage`) answers 204: a resting agent works again at
+ * once; 409 `CONFLICT` when it is not resting.
  */
 
 export const AgentJobSummary = z.strictObject({

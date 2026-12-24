@@ -219,6 +219,16 @@ describe('applyHubEvent', () => {
     expect(invalidated(qc, wsKey(WS, 'outreach', 'budgets'))).toBe(true);
   });
 
+  it('reads the agents again when an alert says one started to rest, not for a locked account', () => {
+    const accountId = '0193a000-0000-7000-8000-0000000000c1';
+    const locked = seeded();
+    apply(locked, { type: 'account.alert', workspaceId: WS, accountId, alert: 'locked' });
+    expect(invalidated(locked, agentsQuery(fetcher, WS).queryKey)).toBe(false);
+    const resting = seeded();
+    apply(resting, { type: 'account.alert', workspaceId: WS, accountId, alert: 'agent_resting' });
+    expect(invalidated(resting, agentsQuery(fetcher, WS).queryKey)).toBe(true);
+  });
+
   it('marks the reply lists and the unseen count stale on reply.new, and nothing else', () => {
     const qc = seeded();
     qc.setQueryData(wsKey(WS, 'replies', 'list', false), page);

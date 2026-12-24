@@ -3,7 +3,7 @@
 import { AgentStatus, type AgentSummary } from '@gomfeed/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
-import { BotIcon, ChevronDownIcon, KeyRoundIcon, Trash2Icon, UnplugIcon } from 'lucide-react';
+import { BotIcon, ChevronDownIcon, KeyRoundIcon, PlayIcon, Trash2Icon, UnplugIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useCallback, useMemo, useState } from 'react';
 import { toast } from 'sonner';
@@ -21,7 +21,7 @@ import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { useHubFetcher, useNow } from '@/data/data-source-context';
-import { deleteAgent, revokeAgent, rotateAgent } from '@/data/hub/agents';
+import { deleteAgent, endAgentRest, revokeAgent, rotateAgent } from '@/data/hub/agents';
 import { isHubError } from '@/data/hub/errors';
 import { agentsTableQuery, wsKey } from '@/data/queries';
 import { useDataTable } from '@/hooks/use-data-table';
@@ -33,7 +33,7 @@ import { AGENTS_TABLE } from '@/lib/search-params';
 import { useHubTableQuery } from '@/lib/use-table-extra-filters';
 import { cn } from '@/lib/utils';
 
-import { AgentStatusBadge, AgentWritesBadge } from './agent-badges';
+import { AgentRestNote, AgentStatusBadge, AgentWritesBadge, restOf } from './agent-badges';
 import { AgentCard, AgentVersion } from './agent-card';
 import { AgentsPreview } from './agents-preview';
 
@@ -41,7 +41,7 @@ const NO_AGENTS: AgentSummary[] = [];
 
 /**
  * The workspace's agents, newest first, a page at a time, with Rotate and Revoke for `agent:manage` folded under
- * "Advanced" (a seller rarely needs them), and Delete once revoked. Revoking also cancels the agent's jobs and unassigns its accounts, deleting removes its
+ * "Advanced" (a seller rarely needs them), there too the end of a rest, and Delete once revoked. Revoking also cancels the agent's jobs and unassigns its accounts, deleting removes its
  * jobs, so those lists are read again.
  */
 export function AgentsTable({ ws }: { ws: string }) {
@@ -57,6 +57,7 @@ export function AgentsTable({ ws }: { ws: string }) {
   const page = query.data;
   const [revoking, setRevoking] = useState<AgentSummary | null>(null);
   const [deleting, setDeleting] = useState<AgentSummary | null>(null);
+  const [waking, setWaking] = useState<AgentSummary | null>(null);
 
   const revoke = useMutation({
     mutationFn: (agent: AgentSummary) => revokeAgent(fetcher, ws, agent.id),
@@ -72,6 +73,17 @@ export function AgentsTable({ ws }: { ws: string }) {
       setDeleting(null);
       toast(t('agents.delete.done', { hostname: agent.hostname }));
       for (const key of ['agents', 'agent-jobs']) void qc.invalidateQueries({ queryKey: wsKey(ws, key) }, { cancelRefetch: false });
+    },
+  });
+  const wake = useMutation({
+    mutationFn: (agent: AgentSummary) => endAgentRest(fetcher, ws, agent.id),
+    onSuccess: (_data, agent) => {
+      setWaking(null);
+      toast(t('agents.rest.done', { hostname: agent.hostname }));
+    },
+    // Also after a conflict: the rest ended meanwhile, and the list shows it.
+    onSettled: () => {
+      for (const key of ['agents', 'accounts', 'outreach']) void qc.invalidateQueries({ queryKey: wsKey(ws, key) }, { cancelRefetch: false });
     },
   });
   const rotate = useMutation({
@@ -111,6 +123,12 @@ export function AgentsTable({ ws }: { ws: string }) {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="min-w-40">
               <DropdownMenuGroup>
+                {restOf(agent, now) ? (
+                  <DropdownMenuItem onClick={() => setWaking(agent)}>
+                    <PlayIcon aria-hidden />
+                    {t('agents.rest.action')}
+                  </DropdownMenuItem>
+                ) : null}
                 <DropdownMenuItem disabled={rotating} onClick={() => rotateAgentNow(agent)}>
                   <KeyRoundIcon aria-hidden />
                   {t('agents.rotate.action')}
@@ -128,7 +146,7 @@ export function AgentsTable({ ws }: { ws: string }) {
         </span>
       );
     },
-    [t, canManage, rotating, rotatingId, rotateAgentNow],
+    [t, now, canManage, rotating, rotatingId, rotateAgentNow],
   );
 
   const columns = useMemo<ColumnDef<DataTableFeatures, AgentSummary>[]>(() => {
@@ -175,8 +193,13 @@ export function AgentsTable({ ws }: { ws: string }) {
         accessorKey: 'status',
         header,
         meta: { label: t('agents.table.status'), options: AgentStatus.options.map((value) => ({ value, label: t(`agents.status.${value}`) })) },
-        size: 130,
-        cell: ({ row }) => <AgentStatusBadge status={row.original.status} />,
+        size: 170,
+        cell: ({ row: { original: agent } }) => (
+          <span className="flex flex-col items-start gap-1">
+            <AgentStatusBadge status={agent.status} />
+            <AgentRestNote agent={agent} now={now} />
+          </span>
+        ),
       },
       {
         id: 'writes',
@@ -292,6 +315,23 @@ export function AgentsTable({ ws }: { ws: string }) {
         error={revoke.error ? describe(revoke.error) : null} errorDetails={errorDetailsOf(revoke.error)}
         onConfirm={() => {
           if (revoking) revoke.mutate(revoking);
+        }}
+      />
+      <ConfirmDialog
+        open={waking !== null}
+        onOpenChange={(open) => {
+          if (open) return;
+          setWaking(null);
+          wake.reset();
+        }}
+        title={t('agents.rest.title')}
+        description={t('agents.rest.description', { hostname: waking?.hostname ?? '' })}
+        confirmLabel={t('agents.rest.action')}
+        pending={wake.isPending}
+        error={wake.error ? (isHubError(wake.error, 'CONFLICT') ? t('agents.rest.over') : describe(wake.error)) : null}
+        errorDetails={errorDetailsOf(wake.error)}
+        onConfirm={() => {
+          if (waking) wake.mutate(waking);
         }}
       />
       <ConfirmDialog

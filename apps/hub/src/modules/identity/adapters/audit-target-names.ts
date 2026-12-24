@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm';
 import type { Tx } from '../../../platform/db/with-tenant.ts';
 
 /** What an audit row's `target` points at, by its action; actions not listed have no nameable target. */
-type TargetKind = 'member' | 'invitation' | 'agent' | 'account' | 'source';
+type TargetKind = 'member' | 'invitation' | 'agent' | 'account' | 'source' | 'apiKey';
 
 const KIND_BY_ACTION_PREFIX: ReadonlyArray<readonly [string, TargetKind]> = [
   ['member.invited', 'invitation'],
@@ -15,6 +15,7 @@ const KIND_BY_ACTION_PREFIX: ReadonlyArray<readonly [string, TargetKind]> = [
   ['source.updated', 'source'],
   ['source.deleted', 'source'],
   ['source.run', 'source'],
+  ['api_key.', 'apiKey'],
 ];
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -37,7 +38,7 @@ function text(value: unknown): string | null {
 function nameFromMetadata(row: AuditTargetRow, kind: TargetKind | undefined): string | null {
   if (kind === 'account') return text(row.metadata.handle);
   if (kind === 'agent') return text(row.metadata.hostname);
-  if (row.action.startsWith('llm.provider_')) return text(row.metadata.name);
+  if (kind === 'apiKey' || row.action.startsWith('llm.provider_')) return text(row.metadata.name);
   return null;
 }
 
@@ -55,6 +56,8 @@ async function namesById(tx: Tx, kind: TargetKind, workspaceId: string, ids: str
       where sa.workspace_id = ${workspaceId} and sa.id = any(${param})`,
     source: sql`select s.id::text as id, s.label as name from sources s
       where s.workspace_id = ${workspaceId} and s.id = any(${param})`,
+    apiKey: sql`select k.id::text as id, k.name from api_keys k
+      where k.workspace_id = ${workspaceId} and k.id = any(${param})`,
   }[kind];
   const result = await tx.execute<{ id: string; name: string | null }>(query);
   return new Map(result.rows.flatMap((r) => (r.name ? [[r.id, r.name] as const] : [])));
@@ -71,7 +74,7 @@ async function userNames(tx: Tx, userIds: string[]): Promise<Map<string, string>
 
 /**
  * Today's display name of each row's target (a member's name, an invitation's email, an agent's
- * hostname, an account's handle, a source's label), falling back to the name the row was written
+ * hostname, an account's handle, a source's label, an API key's name), falling back to the name the row was written
  * with when the target is gone. One query per kind of target on the page; `null` when nothing names it.
  */
 export async function auditTargetNames(tx: Tx, workspaceId: string, rows: readonly AuditTargetRow[]): Promise<Array<string | null>> {

@@ -67,11 +67,17 @@ function HealthCell({ account, now }: { account: SocialAccount; now: number }) {
   const t = useTranslations('accounts.health');
   const format = useFormatter();
   const { health } = account;
+  const rest = account.assignment?.restsUntil;
+  const restsUntil = rest && Date.parse(rest) > now ? rest : null;
   return (
     <span className="flex flex-wrap items-center gap-1.5">
       {isLocked(account, now) && health.lockedUntil ? (
         <span title={t('lockedHint')}>
           <StatusBadge tone={ACCOUNT_HEALTH_TONE.locked}>{t('locked', { until: formatDateTime(format, health.lockedUntil) })}</StatusBadge>
+        </span>
+      ) : restsUntil ? (
+        <span title={t('restingHint')}>
+          <StatusBadge tone={ACCOUNT_HEALTH_TONE.resting}>{t('resting', { until: formatDateTime(format, restsUntil) })}</StatusBadge>
         </span>
       ) : (
         <StatusBadge tone={ACCOUNT_HEALTH_TONE.ready}>{t('ready')}</StatusBadge>

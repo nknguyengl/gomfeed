@@ -18,6 +18,7 @@ class AccountsLifecycle implements OnModuleInit {
     this.hooks.register({
       agentRevoked: (agentId) => this.accounts.releaseAgent(agentId),
       jobFinished: (job) => this.accounts.recordRun(job),
+      jobRecorded: (job) => this.accounts.restAgentAfterCheckpoints(job),
       accountAssignment: (socialAccountId) => this.accounts.assignment(socialAccountId),
     });
   }

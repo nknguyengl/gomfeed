@@ -73,6 +73,7 @@ A post becomes a lead and moves through these stages, each owned by one hub modu
 | A workspace's own LLM providers, only with `HUB_WORKSPACE_LLM=on` | `settings/llm` | `llm/` |
 | Overview: the 24-hour lead radar | `/w/[ws]` (Tổng quan) | `leads/` (by detection window, `since` and `sort=recent`), `collect/` (`GET /items/activity`) |
 | Leads and their drafts, live without reload | `leads`, `leads/$leadId` | `leads/`, `approval/adapters/web/` |
+| Keys and MCP tools for AI assistants ([guide](/docs/developers/ai-assistants)) | `settings/api-keys` | `mcp/`, `identity/` (keys) |
 | Telegram, Discord and Zalo bots, member chat links | `settings/integrations`, `profile/links` | `approval/adapters/telegram/`, `discord/`, `zalo/` |
 | Posting hours, budgets, ramp-up, auto-post | `settings/outreach`, `outreach` | `outreach/` |
 | Posts with an unknown outcome | `outreach/unknown` | `outreach/` |

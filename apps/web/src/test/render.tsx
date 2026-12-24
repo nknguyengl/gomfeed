@@ -9,8 +9,10 @@ import { HubFetcherProvider } from '@/data/data-source-context';
 import type { Me } from '@gomfeed/contracts';
 import type { HubFetcher } from '@/data/hub/fetcher';
 import { queryClientDefaults } from '@/data/query-client';
+import { setLocale } from '@/i18n/actions';
 import { type AppLocale, FORMATS, TIME_ZONE } from '@/i18n/config';
 import type { WorkspaceProfile } from '@/lib/workspace-profile';
+import { AppAdapterProvider } from '@/providers/app-adapter';
 import { WorkspaceProvider } from '@/providers/workspace-provider';
 import en from '../../messages/en.json';
 import vi from '../../messages/vi.json';
@@ -62,7 +64,9 @@ export function renderWithApp(
           <QueryClientProvider client={client}>
             <HubFetcherProvider fetcher={fetcher} now={now} tick={false}>
               <WorkspaceProvider workspace={workspace}>
-                <TooltipProvider>{children}</TooltipProvider>
+                <AppAdapterProvider setLocale={setLocale}>
+                  <TooltipProvider>{children}</TooltipProvider>
+                </AppAdapterProvider>
               </WorkspaceProvider>
             </HubFetcherProvider>
           </QueryClientProvider>

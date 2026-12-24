@@ -1,4 +1,4 @@
-import type { Channel, ErrorCode, SourceParams } from '@gomfeed/contracts';
+import type { Channel, ErrorCode, ReadWarningCode, SourceParams } from '@gomfeed/contracts';
 import { Injectable } from '@nestjs/common';
 import { RsshubFetchError, type RsshubFetcher } from '../adapters/rsshub-client.ts';
 import { mapRsshubItems, type MappedFeed } from '../domain/item-mapping.ts';
@@ -7,9 +7,10 @@ import { YoutubeSearchBudget, type SearchBudget } from './youtube-search-budget.
 
 /**
  * What a read produced: the mapped feed, or why there is none. `retryAt`: when a failed read is
- * worth trying again, sooner or later than its schedule would say.
+ * worth trying again, sooner or later than its schedule would say. `empty`: why an agent read has
+ * no rows, when the page told.
  */
-export type ReadOutcome = { ok: true; feed: MappedFeed; title?: string } | { ok: false; code: ErrorCode; message: string; retryAt?: Date };
+export type ReadOutcome = { ok: true; feed: MappedFeed; title?: string; empty?: ReadWarningCode } | { ok: false; code: ErrorCode; message: string; retryAt?: Date };
 
 export interface PublicRead {
   channel: Channel;

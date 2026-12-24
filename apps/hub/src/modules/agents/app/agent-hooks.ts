@@ -6,6 +6,8 @@ export interface FinishedJob {
   id: string;
   kind: JobKind;
   state: Extract<JobState, 'succeeded' | 'failed' | 'unknown'>;
+  /** The agent that ran it; the account may have moved to another one meanwhile. */
+  agentId: string;
   socialAccountId: string | null;
   /** The result payload of a succeeded job (e.g. `ReadFeedOutput`), as the agent sent it; null otherwise. */
   output: unknown | null;
@@ -42,6 +44,8 @@ export interface AgentHookHandlers {
    */
   holdsAgent?(agentId: string): Promise<boolean>;
   jobFinished?(job: FinishedJob): Promise<void>;
+  /** After every `jobFinished` handler: for a lock that must be the last one the transaction takes. */
+  jobRecorded?(job: FinishedJob): Promise<void>;
   /** The current assignment of a social account, read in the caller's tenant transaction. */
   accountAssignment?(socialAccountId: string): Promise<AccountAssignment>;
   /** A queued write an agent is about to take (still queued, row locked). The last check before anything is posted. */
@@ -82,6 +86,7 @@ export class AgentHooks {
 
   async jobFinished(job: FinishedJob): Promise<void> {
     for (const handler of this.handlers) await handler.jobFinished?.(job);
+    for (const handler of this.handlers) await handler.jobRecorded?.(job);
   }
 
   /** The first refusal or deferral of any handler; null when all admit the write now. */

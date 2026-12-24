@@ -14,6 +14,7 @@ Source code: [github.com/nknguyengl/gomfeed](https://github.com/nknguyengl/gomfe
 | [`apps/hub/`](https://github.com/nknguyengl/gomfeed/tree/main/apps/hub) | The server: NestJS on Postgres 18. It owns every workspace's data, schedules every job, reads public sources through [RSSHub](https://github.com/DIYgod/RSSHub) without any cookie, and runs the LLM tasks. Workspaces are isolated with row-level security; sign-in goes through better-auth. |
 | [`apps/web/`](https://github.com/nknguyengl/gomfeed/tree/main/apps/web) | The web app on Next.js 16: the workspace pages (`/` opens `/app`), the guides at `/docs` and the back office at `/admin`. It runs next to the hub behind Caddy and reaches it through a same-origin `/api` rewrite. See [Web app](/docs/developers/web-app). |
 | [`apps/site/`](https://github.com/nknguyengl/gomfeed/tree/main/apps/site) | gomfeed.com: the static intro page, the downloads and the same guides, deployed to Cloudflare. A self-hosted server does not need it. See [gomfeed.com](/docs/developers/site). |
+| [`apps/demo/`](https://github.com/nknguyengl/gomfeed/tree/main/apps/demo) | gomfeed.com/demo: the web app's screens over made-up data, exported as static files beside the site. See [The demo](/docs/developers/site#demo). |
 | [`apps/agent/`](https://github.com/nknguyengl/gomfeed/tree/main/apps/agent) | The `gomfeed` command, run on each member's machine. It reads private Facebook groups, logged-in home feeds and TikTok searches, and posts approved replies, in a Chrome profile it manages and the member logs in to once. It opens every connection to the hub itself, so it works behind NAT. See [Agent](/docs/developers/agent). |
 | [`apps/agent-launcher/`](https://github.com/nknguyengl/gomfeed/tree/main/apps/agent-launcher) | The native launcher, in Rust: checks the agent's signed release, supervises it and rolls back a crashing update. |
 | [`apps/desktop/`](https://github.com/nknguyengl/gomfeed/tree/main/apps/desktop) | The Gomfeed app for macOS and Windows (Tauri). It installs the agent, or runs the whole Gomfeed server on the computer. See [Desktop app](/docs/developers/desktop-app). |
@@ -86,6 +87,7 @@ The hub CLI keeps `import-sqlite` and `cutover` for the data of an install of th
 - [Web app](/docs/developers/web-app): running it, routes, the app shell, tokens, language, the data layer.
 - [gomfeed.com](/docs/developers/site): routes, running, deploying.
 - [Agent](/docs/developers/agent): running from source, the launcher, what the signatures protect.
+- [Connect an AI assistant](/docs/developers/ai-assistants): keys, MCP tools, limits, where the data goes.
 - [Desktop app](/docs/developers/desktop-app): the internals of the server that runs on a computer.
 - [Releases](/docs/developers/releases): the signing key, the workflow, app updates, the server payload.
 - [gomfeed-tunnel](/docs/developers/tunnel): commands, events, building and trying it.

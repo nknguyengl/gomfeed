@@ -129,6 +129,36 @@ Mỗi lỗi hiện một câu dễ hiểu trước, kèm một nút như **Thử
 
 Người hỗ trợ có thể cần thêm nhật ký lỗi. Bấm **Mở thư mục nhật ký lỗi** ở góc trên mục **Trạng thái**. Cuối mục này còn hai phần gập sẵn cho người hỗ trợ: **Các phần của Gomfeed (nâng cao)** và **Chi tiết kỹ thuật (cho người hỗ trợ)**.
 
+### Gói chẩn đoán [#diagnostic-bundle]
+
+Gói chẩn đoán là một file zip gom sẵn những gì người hỗ trợ cần, đã che thông tin riêng. Ứng dụng chỉ lưu file vào máy bạn, không tự gửi đi đâu.
+
+1. Mở mục **Trạng thái**, tìm thẻ **Chi tiết kỹ thuật (cho người hỗ trợ)**.
+2. Bấm **Lưu gói chẩn đoán** rồi chọn nơi lưu.
+3. Bấm **Mở thư mục** để thấy file vừa lưu, rồi tự gửi cho người hỗ trợ.
+
+Cửa sổ Gomfeed và cửa sổ đọc mạng xã hội đều có nút này. Lưu gói ở cửa sổ đang gặp lỗi.
+
+**Trong gói có:**
+
+- phiên bản ứng dụng, hệ điều hành và loại máy;
+- kết quả tự kiểm tra của phần đọc mạng xã hội, kèm mã ngẫu nhiên Gomfeed đặt cho máy và không gian làm việc của bạn;
+- các dòng log Gomfeed nhận ra: thời điểm, việc đang làm và mã lỗi;
+- ở máy chạy Gomfeed: các phần của Gomfeed có đang chạy không, tình trạng từng tài khoản mạng xã hội, và 50 lượt đọc lỗi gần nhất. Tài khoản chỉ mang tên thay thế như `facebook-1`.
+
+**Trong gói không có:**
+
+- nội dung bài viết, bình luận, tin nhắn hay khách tiềm năng;
+- mật khẩu, khóa và phiên đăng nhập;
+- email, tên người, tên tài khoản và tên hồ sơ Chrome;
+- đường dẫn tới bài viết hay nhóm. Địa chỉ web chỉ còn tên miền, kể cả tên miền Gomfeed của bạn.
+
+Nếu thiếu phần nào, ứng dụng nói rõ ngay sau khi lưu. Bạn vẫn gửi được gói đó.
+
+<Callout title="Xem lại trước khi đăng công khai">
+Ai cũng đọc được GitHub Issues. Trước khi đăng gói lên đó, hãy mở file zip và xem qua từng file bên trong. Các file đều là chữ thường, mở được bằng trình soạn thảo có sẵn trong máy.
+</Callout>
+
 <Callout title="Dành cho lập trình viên">
 Cách ứng dụng chạy và cập nhật Gomfeed bên trong có ở [Ứng dụng máy tính](/docs/developers/desktop-app).
 </Callout>

@@ -16,6 +16,7 @@ import { AgentJobsService } from './app/agent-jobs.ts';
 import { AgentPoll } from './app/agent-poll.ts';
 import { AgentReaper } from './app/agent-reaper.ts';
 import { AgentRegistry } from './app/agent-registry.ts';
+import { AgentRests } from './app/agent-rests.ts';
 
 /**
  * Background work of the agents module: the reaper every minute, and revoking the agents of a
@@ -68,6 +69,7 @@ export class AgentsModule {
         AgentHooks,
         AgentJobsService,
         AgentRegistry,
+        AgentRests,
         AgentAccess,
         AgentArtifacts,
         AgentPoll,
@@ -84,7 +86,7 @@ export class AgentsModule {
           inject: [AgentAccess],
         },
       ],
-      exports: [AGENT_AUTHENTICATOR, AgentHooks, AgentJobsService, AgentRegistry, AgentReaper],
+      exports: [AGENT_AUTHENTICATOR, AgentHooks, AgentJobsService, AgentRegistry, AgentReaper, AgentRests],
     };
   }
 }

@@ -283,6 +283,7 @@ function build(spec: LeadSpec, n: number): LeadDetail {
             draftedAt: at('drafted'),
             editedBy: spec.editedBy ?? null,
             editedAt: spec.editedBy ? at('draft_edited') : null,
+            needsReview: false,
           }
         : null,
     approval: approved && accountId ? { accountId, by: spec.approvedBy ?? null, at: at('approved') } : null,

@@ -9,7 +9,7 @@ gomfeed.com says what Gomfeed does, where to download the app, and holds the gui
 
 - `next build` exports every page to `apps/site/out/`;
 - Cloudflare serves that folder as the static assets of the `gomfeed-site` Worker; its small Worker script only forwards [visit statistics](#statistics) under `/gx/`;
-- no page reads a cookie or a session.
+- no page of the site itself reads a cookie or a session.
 
 It has no sign-up, no sign-in and no account pages: those belong to whichever server a person runs (the self-hosted web app opens at `/app`).
 
@@ -26,6 +26,7 @@ Vietnamese is at the root and English is under `/en`. The language comes from th
 | `/robots.txt`, `/sitemap.xml` | Every page in both languages, each with its address in the other language. |
 | `/llms.txt` | The site for language models ([llmstxt.org](https://llmstxt.org)), in English: the front and download pages, then every English guide with its description (`src/app/llms.txt/route.ts`). |
 | `/og/vi.png`, `/og/en.png` | The share image of each language, drawn at build from the messages (`src/features/share/og-card.tsx`). |
+| `/demo/…` | [The demo](#demo): the app's own screens over made-up data (`apps/demo/`). One export for both languages; `?lang=en` opens it in English. |
 | any other path | `out/404.html` with a 404 status (`src/app/global-not-found.tsx`). |
 
 Every address ends with `/` (`trailingSlash`), because `out/download/index.html` answers `/download/`.
@@ -41,6 +42,18 @@ The download buttons link to `https://releases.gomfeed.com/latest/download/<file
 - **The guides.** `src/lib/docs-source.ts` compiles the web app's own MDX (`apps/web/content/docs`), so a self-hosted server and gomfeed.com show the same text. A guide links to another guide by its `/docs/...` path, which both hosts serve, and names no host. The standard: [Writing guides](/docs/developers/writing-guides).
 - **The web kit.** The brand, the theme, the docs layout and the download names come from [`packages/web-kit`](https://github.com/nknguyengl/gomfeed/tree/main/packages/web-kit), which both apps use.
 
+## The demo [#demo]
+
+[`apps/demo/`](https://github.com/nknguyengl/gomfeed/tree/main/apps/demo) is a separate static export with `basePath: '/demo'`. It runs the web app's real screens (Overview, Leads, Sources) by importing them from `apps/web/src`, so a change to a screen shows in the demo with no copy to update.
+
+- **No server.** The screens read the hub through one fetcher; the demo gives them `createDemoFetcher` (`src/data/demo-fetcher.ts`), which answers from memory and never calls the network. It is built on `apps/web/src/data/fake/data-fetcher.ts`, which the web app's tests share. A path it does not know is refused and opens the "Available in the installed app" dialog.
+- **Made-up data.** `src/data/` holds a sample workspace dated back from the visit. A reload starts over. Its tests read every answer through the app's own schemas and refuse a real domain, phone number or email, so a changed contract or a careless name fails CI.
+- **What a server gives the app.** `src/shell/` replaces it: the language, the workspace, a fixed "live" state, sign-out and links to pages the demo does not run (`apps/web/src/providers/app-adapter.tsx`, `src/shell/link-guard.ts`).
+- **Its own words** are in `apps/demo/messages/{vi,en}.json`; everything else uses the web app's messages.
+- **Import rules.** The demo may import the web app's `src/` (not `src/test/`) and `messages/`, the contracts and the web kit. Nothing may import the demo (`pnpm boundaries`).
+
+When a screen starts calling a new route, the demo opens the dialog for it until the route is added to its fetcher.
+
 ## Search engines [#search-engines]
 
 Every page carries what a search engine or a link preview reads:
@@ -53,13 +66,16 @@ Every page carries what a search engine or a link preview reads:
 
 `public/_headers` also sends security headers on every response: HSTS, `nosniff`, `Referrer-Policy`, and a ban on framing the site.
 
-`test:out` checks the exported files: every link is served, the structured data of each page parses, `llms.txt` links every English guide, and each share image is a 1200×630 PNG.
+`test:out` checks the exported files: every link is served, the structured data of each page parses, `llms.txt` links every English guide, and each share image is a 1200×630 PNG. The demo's pages have their own rule: links are served and every page has `noindex`; they are not in the sitemap.
 
 ## Run it locally [#run-it]
 
 ```sh
 pnpm --filter site dev        # http://127.0.0.1:3300
 pnpm --filter site build      # exports to apps/site/out
+pnpm --filter demo dev        # the demo alone, http://127.0.0.1:3400/demo
+pnpm --filter demo build      # exports to apps/demo/out
+pnpm --filter site add-demo   # copies it to apps/site/out/demo
 pnpm --filter site test:out   # links, structured data, llms.txt and share images in out/
 ```
 
@@ -67,7 +83,7 @@ pnpm --filter site test:out   # links, structured data, llms.txt and share image
 
 [`.github/workflows/deploy-site.yml`](https://github.com/nknguyengl/gomfeed/blob/main/.github/workflows/deploy-site.yml) runs on a push to `main` that changes any of these:
 
-- the site;
+- the site, or the demo and the web app's source and messages it runs;
 - the web kit or the contracts;
 - the guides;
 - the install scripts;
@@ -77,7 +93,7 @@ It can also be run by hand from `main`. It has two jobs:
 
 | Job | What it does |
 |---|---|
-| `build` | Installs the workspace, tests, exports the site and checks its links, with no secret. |
+| `build` | Installs the workspace, tests, exports the site and the demo and checks their links, with no secret. |
 | `deploy` | Receives only the exported files and runs `wrangler deploy` with [`apps/site/wrangler.jsonc`](https://github.com/nknguyengl/gomfeed/blob/main/apps/site/wrangler.jsonc). It uses the wrangler pinned in [`.github/deploy-site/package-lock.json`](https://github.com/nknguyengl/gomfeed/blob/main/.github/deploy-site/package-lock.json), so the token never runs next to the workspace's dependencies. |
 
 The CI `site` job runs the same checks on every push.
@@ -97,8 +113,8 @@ npx wrangler deploy
 
 gomfeed.com counts page views, the visitor's country and download clicks, in the same PostHog Cloud EU project as the [install statistics](/docs/developers/releases#install-statistics). What visitors are told is in [gomfeed.com visit statistics](/docs/account-and-privacy#site-statistics); keep the two in step.
 
-- **The key.** [`next.config.ts`](https://github.com/nknguyengl/gomfeed/blob/main/apps/site/next.config.ts) builds `GOMFEED_POSTHOG_KEY` into the pages as `NEXT_PUBLIC_STATS_KEY`, after `statsKey()` in `src/install-scripts.ts` checks its shape. Without the key the page script does nothing and PostHog's code is never fetched, so local builds and forks count nothing.
-- **The page script.** `SiteStats` (`src/features/stats/`) is in the site's root layout and in the guides' layout. It does nothing when the browser sends Do Not Track or Global Privacy Control. Otherwise, once the page is idle, it loads `posthog-client.ts`: posthog-js's slim build, pinned to an exact version, with `cookieless_mode: 'always'`, no person profiles, a page view on each page change, and autocapture, session replay, surveys, heatmaps, exceptions and web vitals off. Nothing goes into cookies or browser storage.
+- **The key.** [`next.config.ts`](https://github.com/nknguyengl/gomfeed/blob/main/apps/site/next.config.ts) builds `GOMFEED_POSTHOG_KEY` into the pages as `NEXT_PUBLIC_STATS_KEY`, after `statsKey()` in `packages/web-kit/src/stats/stats-key.ts` checks its shape. Without the key the page script does nothing and PostHog's code is never fetched, so local builds and forks count nothing.
+- **The page script.** `SiteStats` (`packages/web-kit/src/stats/`, shared with the demo) is in the site's root layout, in the guides' layout and in the demo's layout. The demo sends its addresses without their query, which holds the visitor's filters and searches. It does nothing when the browser sends Do Not Track or Global Privacy Control. Otherwise, once the page is idle, it loads `posthog-client.ts`: posthog-js's slim build, pinned to an exact version, with `cookieless_mode: 'always'`, no person profiles, a page view on each page change, and autocapture, session replay, surveys, heatmaps, exceptions and web vitals off. Nothing goes into cookies or browser storage.
 - **Download clicks.** A click on a release link (`releases.gomfeed.com`, a file named in `DOWNLOAD_ASSETS`) sends `download_clicked` with `target` `mac` or `windows` and `place` from the nearest `data-stats-place` (`hero`, `footer`, `download`). Copying an install command on the download page sends `target: 'cli'` with its `os`. A click before PostHog has loaded waits in a queue and starts loading it at once. Clicks go by `sendBeacon`, so a click that leaves the page still gets out once PostHog is loaded; one that leaves before then is lost.
 - **The Worker script.** [`wrangler.jsonc`](https://github.com/nknguyengl/gomfeed/blob/main/apps/site/wrangler.jsonc) sets `main` to [`src/edge/worker.ts`](https://github.com/nknguyengl/gomfeed/blob/main/apps/site/src/edge/worker.ts) and `assets.run_worker_first` to `["/gx/*"]`. Every other path is still served as a static asset first; a request for a missing file that is not a page visit also reaches the script, which hands it back to the assets for the usual 404.
 - **The `/gx/` proxy.** It passes on only the calls the page script makes: `GET /gx/array/<key>/config` to `eu-assets.i.posthog.com` (cached at the edge by its path, 200s only), `POST /gx/e/` and `/gx/i/v0/e/` (events) and `/gx/flags/` and `/gx/decide/` to `eu.i.posthog.com`. Anything else under `/gx/` gets a 404, so gomfeed.com never relays PostHog's API. The Worker drops cookies and any `Authorization`, sets `X-Forwarded-For` from `CF-Connecting-IP`, refuses bodies over 1 MB (413), and removes `Set-Cookie` from PostHog's answers. Ad blockers that block posthog.com do not see the requests.

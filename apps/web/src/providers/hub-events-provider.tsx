@@ -17,14 +17,15 @@ export type AccountAlert = Pick<AccountAlertEvent, 'accountId' | 'alert'>;
 export const addAccountAlert = (list: readonly AccountAlert[], alert: AccountAlert): readonly AccountAlert[] =>
   list.some((a) => a.accountId === alert.accountId && a.alert === alert.alert) ? list : [...list, { accountId: alert.accountId, alert: alert.alert }];
 
-interface HubEventsValue {
+export interface HubEventsValue {
   status: StreamStatus;
   /** Account alerts this tab received; each stays until dismissed. */
   alerts: readonly AccountAlert[];
   dismiss: (alert: AccountAlert) => void;
 }
 
-const HubEventsContext = createContext<HubEventsValue | null>(null);
+/** Read through `useHubEventsState`; a page without a hub to stream from provides a fixed value. */
+export const HubEventsContext = createContext<HubEventsValue | null>(null);
 
 /**
  * The workspace's event stream for this tab, opened by the workspace layout. Removed from the

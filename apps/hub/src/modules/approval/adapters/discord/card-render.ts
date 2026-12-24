@@ -71,7 +71,7 @@ function descriptionOf(body: CardBody, draft: string | null): string {
   const lines: string[] = [];
   if (body.author !== null) lines.push(`**${escapeMarkdown(body.author)}**`);
   if (body.excerpt !== null) lines.push(escapeMarkdown(body.excerpt));
-  if (draft !== null) lines.push('', '**Draft:**', escapeMarkdown(draft));
+  if (draft !== null) lines.push('', `**${body.draftLabel}**`, escapeMarkdown(draft));
   if (body.holder !== null) lines.push('', `Held by ${escapeMarkdown(body.holder)}`);
   return lines.join('\n');
 }
@@ -119,7 +119,7 @@ export function renderPlan(plan: CardPlan, sign: SignButton): DiscordMessage {
     return { embeds: [embed], components: [], allowed_mentions: NO_MENTIONS };
   }
   const body = plan.body!;
-  const web = plan.webLink && plan.rows.length > 0;
+  const web = plan.webLink;
   const rows = packRows(plan.rows, web ? ROWS_MAX - 1 : ROWS_MAX).map((buttons) =>
     row(
       buttons.map(

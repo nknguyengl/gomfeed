@@ -26,6 +26,7 @@ import SourcesPage from './sources/page';
 import AuditPage from './audit/page';
 import MemberLinksPage from './profile/links/page';
 import SettingsIndex from './settings/page';
+import ApiKeysSettingsPage from './settings/api-keys/page';
 import IntegrationsSettingsPage from './settings/integrations/page';
 import LlmSettingsPage from './settings/llm/page';
 import MembersSettingsPage from './settings/members/page';
@@ -171,6 +172,7 @@ const SETTINGS_PAGES: [name: string, page: ServerPage, permission: string, read:
   ['topics', TopicsSettingsPage, 'lead:read', `/w/${WS}/sources`],
   ['outreach', OutreachSettingsPage, 'lead:read', `/w/${WS}/accounts`],
   ['integrations', IntegrationsSettingsPage, 'secret:manage', `/w/${WS}/integrations/discord`],
+  ['API keys', ApiKeysSettingsPage, 'workspace:read', `/w/${WS}/api-keys`],
   ['llm', LlmSettingsPage, 'llm:manage', `/w/${WS}/llm/routing`],
   ['profile links', MemberLinksPage, 'workspace:read', `/w/${WS}/me/links`],
 ];

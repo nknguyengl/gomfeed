@@ -3,6 +3,7 @@
 import type { Topic } from '@gomfeed/contracts';
 import { eq, sql } from 'drizzle-orm';
 import type { Tx } from '../../../platform/db/with-tenant.ts';
+import { withCommentCount, type CommentCount } from '../domain/comment-counts.ts';
 import type { CollectedItem } from '../domain/item-mapping.ts';
 import { isEdit } from '../domain/source-rules.ts';
 import { itemPoolFeeds, items, itemSources, itemTopics, itemVersions } from '../schema.ts';
@@ -23,7 +24,8 @@ export type ItemOrigin = { sourceId: string } | { poolFeedIds: readonly string[]
 /**
  * Stores one post with the collector's rules: a new post is inserted with fresh revs; with `edits`,
  * an edit reported by what already brought the item (the same source; for the pool, any pool feed)
- * saves the old text and takes a new rev and text rev; everything else only moves `last_seen_at`.
+ * saves the old text and takes a new rev and text rev; everything else only moves `last_seen_at`
+ * and notes the number of comments shown, which is no change to the post.
  * The post is linked to what brought it. Call `lockItemRevs` first.
  */
 export async function storeItem(tx: Tx, workspaceId: string, from: ItemOrigin, it: CollectedItem, options: { edits: boolean }): Promise<StoredItem> {
@@ -33,15 +35,18 @@ export async function storeItem(tx: Tx, workspaceId: string, from: ItemOrigin, i
       : sql`exists (select 1 from item_pool_feeds f where f.item_id = i.id)`;
   // On conflict the row is locked and `text` is the stored one, so the edit check below cannot
   // race another writer of the same post.
-  const result = await tx.execute<{ id: string; text: string; text_rev: string; inserted: boolean; linked: boolean }>(sql`
-    insert into items as i (workspace_id, channel, native_id, url, author, text, posted_at, raw, first_seen_at, last_seen_at)
+  const now = new Date();
+  const result = await tx.execute<{ id: string; text: string; text_rev: string; comment_counts: CommentCount[]; inserted: boolean; linked: boolean }>(sql`
+    insert into items as i (workspace_id, channel, native_id, url, author, text, posted_at, raw, comment_counts, first_seen_at, last_seen_at)
     values (${workspaceId}, ${it.channel}, ${it.nativeId}, ${it.url}, ${it.author}, ${it.text}, ${it.postedAt}::timestamptz,
-            ${JSON.stringify(it.raw ?? null)}::jsonb, clock_timestamp(), clock_timestamp())
+            ${JSON.stringify(it.raw ?? null)}::jsonb, ${JSON.stringify(withCommentCount([], it.comments, now) ?? [])}::jsonb, clock_timestamp(), clock_timestamp())
     on conflict (workspace_id, channel, native_id) do update set last_seen_at = now()
-    returning i.id, i.text, i.text_rev, (i.xmax = 0) as inserted,
+    returning i.id, i.text, i.text_rev, i.comment_counts, (i.xmax = 0) as inserted,
       ${linkedTo} as linked`);
   const row = result.rows[0]!;
   const stored: StoredItem = { id: row.id, text: row.text, textRev: Number(row.text_rev), inserted: row.inserted, updated: false };
+  const commentCounts = row.inserted ? null : withCommentCount(row.comment_counts, it.comments, now);
+  if (commentCounts) await tx.update(items).set({ commentCounts }).where(eq(items.id, row.id));
   if (!row.inserted && options.edits && row.linked && isEdit(row.text, it.text)) {
     await tx.insert(itemVersions).values({ workspaceId, itemId: row.id, text: row.text });
     const [edited] = await tx

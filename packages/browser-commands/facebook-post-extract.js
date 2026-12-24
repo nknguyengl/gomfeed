@@ -53,6 +53,20 @@ export function postIdOf(url) {
 }
 
 /**
+ * The words of a post's comment counter ("12 comments", "1,2K bình luận") → the number, or null for any other text.
+ * Serialized into the page script, so it must stay self-contained.
+ */
+export function parseCommentCount(text) {
+  const m = String(text || '').trim().match(/^(\d[\d.,\s]*?)\s*(k|nghìn|m|tr|triệu)?\s+(?:comments?|bình luận)$/i);
+  if (!m) return null;
+  const unit = (m[2] || '').toLowerCase();
+  // Before a unit the separator is a decimal mark in both languages; without one it groups thousands.
+  if (!unit) return /^\d{1,3}(?:[.,\s]\d{3})*$|^\d+$/.test(m[1]) ? Number(m[1].replace(/[.,\s]/g, '')) : null;
+  const n = Number(m[1].replace(',', '.'));
+  return Number.isFinite(n) ? Math.round(n * (unit === 'k' || unit === 'nghìn' ? 1e3 : 1e6)) : null;
+}
+
+/**
  * Runs in the page. Returns { status, rows, pending, diagnostics }. Kept self-contained (serialized into evaluate).
  * opts.home: news feed mode (videos/reels allowed, posts whose timestamp never resolves are treated as Sponsored).
  */
@@ -69,6 +83,7 @@ export function extractScript(limit, now, opts = {}) {
     const parseTooltip = ${parseTooltip.toString()};
     const canonicalPostUrl = ${canonicalPostUrl.toString()};
     const postIdOf = ${postIdOf.toString()};
+    const parseCommentCount = ${parseCommentCount.toString()};
     // Newer layouts append the author: "Actions for this post by <name>".
     const MENU = /^(Actions for this post|Hành động với bài viết này|此帖子的操作|针对此帖子的操作)(\\s|$)/i;
 
@@ -128,6 +143,16 @@ export function extractScript(limit, now, opts = {}) {
         .join('\\n');
     }
 
+    /** The number on the post's comment counter, or null when the page shows none: no counter is not zero comments. */
+    function comments(root) {
+      for (const el of root.querySelectorAll('[role="button"], a, span')) {
+        if (el.closest('[data-ad-preview="message"], [data-ad-comet-preview="message"]')) continue;
+        const n = parseCommentCount(label(el)) ?? parseCommentCount(textOf(el));
+        if (n !== null) return n;
+      }
+      return null;
+    }
+
     // One post = highest ancestor of a post menu that still contains exactly one post menu.
     const containers = [];
     const seenNodes = new Set();
@@ -160,20 +185,26 @@ export function extractScript(limit, now, opts = {}) {
     const rows = [];
     const seenUrls = new Set();
     let sponsored = 0;
+    // Frames without a post link: neither an ad nor a post without words, so the page is not what this script knows.
+    let unread = 0;
     for (const c of containers) {
       // A hovered timestamp that never turns into a permalink is the "Sponsored" label.
       if (home && c.querySelector('[data-sc-unresolved="2"]') && !c.querySelector('[data-sc-time]')) { sponsored++; continue; }
       const url = postUrl(c);
-      if (!url || seenUrls.has(url)) continue;
+      if (!url) { unread++; continue; }
+      if (seenUrls.has(url)) continue;
       seenUrls.add(url);
       const text = content(c);
       if (!text) continue;
-      rows.push({ id: postIdOf(url), url, author: author(c), text, posted_at: postedAt(c) });
+      rows.push({ id: postIdOf(url), url, author: author(c), text, posted_at: postedAt(c), comments: comments(c) });
       if (rows.length >= limit) break;
     }
 
-    const notMember = !home && /Join group|Tham gia nhóm|This group is private|Đây là nhóm riêng tư|Nhóm riêng tư/i.test(body) && !document.querySelector('[role="feed"]');
-    return { status: rows.length ? 'ok' : notMember ? 'not_member' : 'empty', rows, pending, diagnostics: { menus: menus.length, containers: containers.length, sponsored } };
+    // The label "Nhóm Riêng tư" under the group's name is shown to members too, so it proves nothing.
+    const notMember = !home && /Join group|Tham gia nhóm|This group is private|Đây là nhóm riêng tư/i.test(body) && !document.querySelector('[role="feed"]');
+    const loading = Array.from(document.querySelectorAll('[role="main"] [role="progressbar"], [role="main"] [aria-busy="true"], [role="feed"] [role="progressbar"], [role="feed"] [aria-busy="true"], [role="feed"] [data-visualcompletion="loading-state"]')).some(visible);
+    const feed = Boolean(document.querySelector('[role="feed"]'));
+    return { status: rows.length ? 'ok' : notMember ? 'not_member' : 'empty', rows, pending, diagnostics: { menus: menus.length, containers: containers.length, sponsored, unread, loading, feed } };
   })()`;
 }
 
@@ -195,6 +226,14 @@ const stampTooltip = (mark, prev) => `(async () => {
   if (a && (a.getAttribute('href') || '?').startsWith('?')) a.setAttribute('data-sc-unresolved', String(Number(a.getAttribute('data-sc-unresolved') || 0) + 1));
   return null;
 })()`;
+
+/**
+ * Whether a read without posts looks wrong rather than quiet. Running out of time waiting for a post proves
+ * nothing (a group with no posts always does), so it takes a feed that never showed, one still loading its
+ * first frames at the end, or frames that could not be read. Ads and posts without words are explained, hence
+ * not suspicious, also while the feed loads more of them.
+ */
+export const looksWrong = ({ feed, frames, loading, unread }) => !feed || (loading && !frames) || unread > 0;
 
 /** Expand "See more" so posts are not truncated. */
 const expandSeeMore = `(async () => {
@@ -226,7 +265,8 @@ const waitForPosts = `(async () => {
 /**
  * Opens `url`, then scrolls, hovers timestamps and extracts until `limit` posts are merged or the feed stops growing.
  * Facebook unmounts posts scrolled out of view, so posts are collected while on screen and merged by url.
- * Returns { status, rows, diagnostics }; throws AuthRequiredError on login/checkpoint.
+ * Returns { status, rows, diagnostics }; throws AuthRequiredError on login/checkpoint. `status` is `ok`, and
+ * without rows `not_member`, `suspect` (see `looksWrong`) or `empty`.
  */
 // Stay well inside the time the agent gives a command; stop scrolling/hovering before that and return what was read.
 const DEFAULT_BUDGET_MS = 45_000;
@@ -246,7 +286,7 @@ export async function collectPosts(page, { url, limit, home = false, maxRounds =
     for (const r of rows) {
       const old = merged.get(r.url);
       if (!old) merged.set(r.url, r);
-      else merged.set(r.url, { ...old, author: old.author || r.author, posted_at: old.posted_at || r.posted_at, text: r.text.length > old.text.length ? r.text : old.text });
+      else merged.set(r.url, { ...old, author: old.author || r.author, posted_at: old.posted_at || r.posted_at, text: r.text.length > old.text.length ? r.text : old.text, comments: r.comments ?? old.comments });
     }
   };
   let payload = null;
@@ -254,6 +294,10 @@ export async function collectPosts(page, { url, limit, home = false, maxRounds =
   let unchanged = 0;
   let prevTip = null;
   let sponsored = 0;
+  // Frames leave the page once scrolled away: what they were is kept from the last round that had any.
+  let feed = false;
+  let frames = false;
+  let unread = 0;
   for (let i = 0; i < maxRounds; i++) {
     await page.evaluate(expandSeeMore).catch(() => 0);
     payload = await extract();
@@ -269,6 +313,11 @@ export async function collectPosts(page, { url, limit, home = false, maxRounds =
     }
     if (Array.isArray(payload?.rows)) merge(payload.rows);
     sponsored = Math.max(sponsored, Number(payload?.diagnostics?.sponsored) || 0);
+    if (payload?.diagnostics?.containers > 0) {
+      frames = true;
+      unread = payload.diagnostics.unread;
+    }
+    feed ||= frames || Boolean(payload?.diagnostics?.feed);
     if (merged.size >= limit || Date.now() > deadline) break;
     const size = Number(unwrap(await page.evaluate(scrollForMore).catch(() => 0))) || 0;
     unchanged = size === prev ? unchanged + 1 : 0;
@@ -278,5 +327,7 @@ export async function collectPosts(page, { url, limit, home = false, maxRounds =
   if (!payload || !Array.isArray(payload.rows)) throw new CommandExecutionError('facebook extraction returned a malformed payload');
   if (payload.status === 'checkpoint') throw new AuthRequiredError('www.facebook.com', 'Facebook checkpoint: open Chrome and resolve the checkpoint');
   if (payload.status === 'auth') throw new AuthRequiredError('www.facebook.com');
-  return { status: payload.status, rows: [...merged.values()].slice(0, limit), diagnostics: { ...(payload.diagnostics || {}), sponsored } };
+  const diagnostics = { ...(payload.diagnostics || {}), sponsored, unread, feed, frames };
+  const status = merged.size ? 'ok' : payload.status === 'not_member' ? 'not_member' : looksWrong(diagnostics) ? 'suspect' : 'empty';
+  return { status, rows: [...merged.values()].slice(0, limit), diagnostics };
 }

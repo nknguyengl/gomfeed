@@ -90,6 +90,7 @@ Every page under `/w/[ws]` checks the session and the permission on the server (
 | `/w/[ws]/settings/workspace`, `/members` | `workspace:read` | Workspace settings, members and invitations. |
 | `/w/[ws]/settings/topics`, `/outreach` | `lead:read` | Lead settings with the industry picker (`features/settings/industry-picker.tsx`), keywords, exclude keywords and, for each saved exclude keyword, how many recent posts it kept out (`GET /api/w/:ws/topics/exclusions`). Also the outreach settings. |
 | `/w/[ws]/settings/llm` | `llm:manage` | The workspace's own LLM providers and routing; 404, and hidden from the nav, unless the hub runs with `HUB_WORKSPACE_LLM=on`. |
+| `/w/[ws]/settings/api-keys` | `workspace:read` | Keys of AI assistants ([MCP](/docs/developers/ai-assistants)); everyone's keys with `apiKey:manage`. |
 | `/w/[ws]/settings/integrations` | `secret:manage` | Telegram, Discord and Zalo bots. |
 | `/w/[ws]/profile/links` | `workspace:read` | The member's own Telegram, Discord and Zalo links. |
 | `/w/[ws]/audit` | `audit:read` | Audit log. |

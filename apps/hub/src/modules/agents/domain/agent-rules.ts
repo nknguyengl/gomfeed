@@ -1,4 +1,4 @@
-import { isWriteKind, type JobKind, type JobState } from '@gomfeed/contracts';
+import { isWriteKind, stableMinutes, type JobKind, type JobState } from '@gomfeed/contracts';
 
 /** An enrollment token is valid for one hour after it is shown. */
 export const ENROLLMENT_TTL_SECONDS = 60 * 60;
@@ -10,6 +10,34 @@ export const ROTATE_AFTER_DAYS = 90;
 export const OFFLINE_AFTER_SECONDS = 120;
 /** Members are alerted when comments wait on an agent not heard from for this long. */
 export const OFFLINE_ALERT_AFTER_MINUTES = 30;
+/** Checkpoints of this many accounts of one agent within `REST_WINDOW_MINUTES` make the whole machine rest. */
+export const REST_AFTER_ACCOUNTS = 2;
+export const REST_WINDOW_MINUTES = 15;
+export const AGENT_REST_HOURS = 2;
+/** After a rest the accounts of the machine start again up to this many minutes apart. */
+const REST_SPREAD_MINUTES = 20;
+/** A comment held back by a rest is not too old to post until this long after the rest ended. */
+const REST_GRACE_MS = 60 * 60_000;
+/** An ended rest is kept this long: well past the spread and the grace above. */
+export const REST_KEPT_DAYS = 1;
+
+/** A rest of an agent: when it was to end, and when an admin ended it earlier. */
+interface Rest {
+  restUntil: Date;
+  clearedAt: Date | null;
+}
+
+/**
+ * When the account may work again after its agent's rest: a few minutes after the end, fixed per
+ * account, so the accounts of one machine do not all come back in the same minute. At once when an
+ * admin ended the rest.
+ */
+export const restOpensAt = (rest: Rest, accountId: string): Date =>
+  rest.clearedAt ?? new Date(rest.restUntil.getTime() + stableMinutes(`rest:${accountId}`, REST_SPREAD_MINUTES) * 60_000);
+
+/** A comment waiting on this agent is late because of the rest, not stale. */
+export const restExcusesDelay = (rest: Rest, now: Date): boolean => now.getTime() < (rest.clearedAt ?? rest.restUntil).getTime() + REST_GRACE_MS;
+
 /** At most this many artifacts per job (the result lists at most ten). */
 export const MAX_ARTIFACTS_PER_JOB = 10;
 

@@ -22,7 +22,6 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from '@/components/ui/sidebar';
 import { useGettingStartedHidden } from '@/features/dashboard/getting-started-visibility';
-import { setLocale } from '@/i18n/actions';
 import { type AppLocale, LOCALES } from '@/i18n/config';
 import { useDescribeError } from '@/lib/describe-error';
 import { initials } from '@/lib/initials';
@@ -30,6 +29,7 @@ import { supportLinkProps } from '@/lib/support-link';
 import { useErrorToast } from '@/lib/use-error-toast';
 import { useSignOut } from '@/lib/use-sign-out';
 import type { AccountProfile } from '@/lib/workspace-profile';
+import { useAppAdapter } from '@/providers/app-adapter';
 
 const THEMES = [
   { value: 'system', icon: MonitorIcon },
@@ -64,6 +64,7 @@ export function AccountMenu({
   const describe = useDescribeError();
   const errorToast = useErrorToast();
   const signOut = useSignOut();
+  const { setLocale } = useAppAdapter();
   const { isMobile } = useSidebar();
   const { theme, setTheme } = useTheme();
   // The stored theme is unknown on the server, so the menu reads "auto" until hydrated.

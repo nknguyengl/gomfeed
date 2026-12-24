@@ -32,7 +32,12 @@ export const KNOWN_AUDIT_ACTIONS = [
   'agent.revoked',
   'agent.deleted',
   'agent.offline_alerted',
+  'agent.rest_started',
+  'agent.rest_cleared',
   'agent.update_rolled_back',
+  'api_key.created',
+  'api_key.revoked',
+  'api_key.tool_denied',
   'social_account.created',
   'social_account.updated',
   'social_account.deleted',
@@ -88,7 +93,7 @@ export const isKnownAuditAction = (action: string): action is KnownAuditAction =
  * What to call a target the hub could not name (deleted since, or never named), by the action's
  * area: each kind has a phrase under `audit.targets.<kind>`. Chat apps are named by their brand.
  */
-export type AuditTargetKind = 'workspace' | 'member' | 'agent' | 'account' | 'source' | 'lead' | 'provider';
+export type AuditTargetKind = 'workspace' | 'member' | 'agent' | 'account' | 'source' | 'lead' | 'provider' | 'apiKey';
 
 const CHAT_APPS: Record<string, string> = { telegram: 'Telegram', discord: 'Discord', zalo: 'Zalo' };
 
@@ -102,6 +107,7 @@ export function auditTarget(entry: Pick<AuditEntry, 'action' | 'target' | 'targe
   if (!entry.target) return null;
   if (area === 'workspace' || entry.action === 'secret.key_created') return { kind: 'workspace' };
   if (area === 'member' || entry.action === 'invitation.accepted') return { kind: 'member' };
+  if (area === 'api_key') return { kind: 'apiKey' };
   if (area === 'agent') return { kind: 'agent' };
   if (area === 'social_account' || entry.action === 'outreach.write_limits_updated') return { kind: 'account' };
   if (area === 'source' && entry.action !== 'source.suggested_added') return { kind: 'source' };
@@ -128,7 +134,9 @@ export type AuditDetail =
   | { kind: 'role'; role: WorkspaceRole }
   | { kind: 'renamed'; from: string; to: string }
   | { kind: 'timezone'; from: string; to: string }
-  | { kind: 'reason'; reason: string };
+  | { kind: 'reason'; reason: string }
+  /** Done by an AI assistant with a key of the actor, not by the actor themselves. */
+  | { kind: 'assistant' };
 
 export function auditDetails(entry: Pick<AuditEntry, 'action' | 'metadata'>): AuditDetail[] {
   const m = entry.metadata;
@@ -140,5 +148,6 @@ export function auditDetails(entry: Pick<AuditEntry, 'action' | 'metadata'>): Au
     return [...(name ? [{ kind: 'renamed' as const, ...name }] : []), ...(timezone ? [{ kind: 'timezone' as const, ...timezone }] : [])];
   }
   if (entry.action === 'system.write' && typeof m.reason === 'string' && m.reason.trim() !== '') return [{ kind: 'reason', reason: m.reason }];
+  if (entry.action.startsWith('lead.') && m.via === 'mcp') return [{ kind: 'assistant' }];
   return [];
 }

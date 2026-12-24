@@ -21,11 +21,13 @@ import { TENANT_DB } from './db-tokens.ts';
 import { currentRequestContext } from './request-context.ts';
 import {
   AGENT_AUTHENTICATOR,
+  API_KEY_AUTHENTICATOR,
   LOGGER,
   MEMBERSHIP_RESOLVER,
   PERMISSION_CHECKER,
   SESSION_RESOLVER,
   type AgentAuthenticator,
+  type ApiKeyAuthenticator,
   type HubRequestFields,
   type MembershipResolver,
   type PermissionChecker,
@@ -144,6 +146,30 @@ export class AgentAuthGuard implements CanActivate {
     const agent = this.authenticate ? await this.authenticate({ headers: req.headers, ip: clientIp(req) }) : null;
     if (!agent) throw new UnauthorizedException('Agent credential required');
     req.tenant = { workspaceId: agent.workspaceId, source: 'agent', agentId: agent.agentId };
+    return true;
+  }
+}
+
+/**
+ * Binds a request to the workspace and member of its API key. Every refusal answers the same 401,
+ * so a caller cannot tell a wrong key from an expired or revoked one.
+ */
+@Injectable()
+export class ApiKeyGuard implements CanActivate {
+  constructor(@Inject(API_KEY_AUTHENTICATOR) private readonly authenticate: ApiKeyAuthenticator) {}
+
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    const req = context.switchToHttp().getRequest<HubRequest>();
+    const key = await this.authenticate({ headers: req.headers, ip: clientIp(req) });
+    if (!key) throw new UnauthorizedException('A valid API key is required');
+    req.tenant = {
+      workspaceId: key.workspaceId,
+      source: 'api-key',
+      apiKey: { id: key.keyId, scopes: key.scopes },
+      userId: key.userId,
+      memberId: key.memberId,
+      role: key.role,
+    };
     return true;
   }
 }

@@ -88,6 +88,8 @@ export const accountHealth = pgTable(
     lockedUntil: timestamp('locked_until', { withTimezone: true }),
     /** When the latest checkpoint lock began; auto-post avoids accounts locked recently. */
     lockedAt: timestamp('locked_at', { withTimezone: true }),
+    /** The agent whose job hit that checkpoint. No foreign key, for the reason `agent_rests` has none. */
+    lockedOnAgentId: uuid('locked_on_agent_id'),
     strikes: integer('strikes').default(0).notNull(),
     lastErrorCode: text('last_error_code'),
     lastErrorAt: timestamp('last_error_at', { withTimezone: true }),

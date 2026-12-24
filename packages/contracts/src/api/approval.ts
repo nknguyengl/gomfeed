@@ -9,7 +9,8 @@ export const DRAFT_MAX_LENGTH = 5000;
 const noNul = (s: string): boolean => !s.includes('\u0000');
 const NUL_MESSAGE = 'Must not contain NUL characters';
 
-const DraftText = z.string().trim().min(1).max(DRAFT_MAX_LENGTH).refine(noNul, NUL_MESSAGE);
+/** The text of a comment, as a member (or their assistant) may save it. */
+export const DraftText = z.string().trim().min(1).max(DRAFT_MAX_LENGTH).refine(noNul, NUL_MESSAGE);
 
 /**
  * `PATCH /api/w/:ws/leads/:id/draft` (`draft:edit`) → `Lead`. Saves the comment text of a

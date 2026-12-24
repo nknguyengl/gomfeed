@@ -9,7 +9,7 @@ gomfeed.com nói Gomfeed làm gì, tải ứng dụng ở đâu, và chứa hư�
 
 - `next build` xuất mọi trang ra `apps/site/out/`;
 - Cloudflare phục vụ thư mục đó làm static asset của Worker `gomfeed-site`; Worker script nhỏ của nó chỉ chuyển tiếp [thống kê truy cập](#statistics) dưới `/gx/`;
-- không trang nào đọc cookie hay phiên.
+- không trang nào của chính site đọc cookie hay phiên.
 
 Site không có đăng ký, đăng nhập hay trang tài khoản: những thứ đó thuộc về máy chủ mà mỗi người chạy (web app tự cài mở ở `/app`).
 
@@ -26,6 +26,7 @@ Tiếng Việt ở gốc, tiếng Anh dưới `/en`. Ngôn ngữ chỉ lấy t�
 | `/robots.txt`, `/sitemap.xml` | Mọi trang ở cả hai ngôn ngữ, mỗi trang kèm địa chỉ của nó ở ngôn ngữ kia. |
 | `/llms.txt` | Site dành cho mô hình ngôn ngữ ([llmstxt.org](https://llmstxt.org)), bằng tiếng Anh: trang giới thiệu, trang tải về, rồi mọi hướng dẫn tiếng Anh kèm mô tả (`src/app/llms.txt/route.ts`). |
 | `/og/vi.png`, `/og/en.png` | Ảnh chia sẻ của mỗi ngôn ngữ, vẽ lúc build từ messages (`src/features/share/og-card.tsx`). |
+| `/demo/…` | [Bản xem thử](#demo): chính các màn hình của ứng dụng với dữ liệu hư cấu (`apps/demo/`). Một bản xuất cho cả hai ngôn ngữ; `?lang=en` mở bản tiếng Anh. |
 | mọi đường dẫn khác | `out/404.html` với mã 404 (`src/app/global-not-found.tsx`). |
 
 Mọi địa chỉ kết thúc bằng `/` (`trailingSlash`), vì `out/download/index.html` trả lời `/download/`.
@@ -41,6 +42,18 @@ Nút tải về trỏ tới `https://releases.gomfeed.com/latest/download/<file>
 - **Hướng dẫn.** `src/lib/docs-source.ts` biên dịch chính các file MDX của web app (`apps/web/content/docs`), nên máy chủ tự cài và gomfeed.com hiện cùng nội dung. Một hướng dẫn trỏ tới hướng dẫn khác bằng đường dẫn `/docs/...`, cả hai nơi đều phục vụ, và không nêu host nào. Chuẩn viết: [Viết hướng dẫn](/docs/developers/writing-guides).
 - **Web kit.** Thương hiệu, theme, bố cục hướng dẫn và tên file tải về đến từ [`packages/web-kit`](https://github.com/nknguyengl/gomfeed/tree/main/packages/web-kit), cả hai ứng dụng cùng dùng.
 
+## Bản xem thử [#demo]
+
+[`apps/demo/`](https://github.com/nknguyengl/gomfeed/tree/main/apps/demo) là một bản xuất tĩnh riêng với `basePath: '/demo'`. Nó chạy chính các màn hình của web app (Tổng quan, Khách tiềm năng, Nguồn) bằng cách import từ `apps/web/src`, nên sửa một màn hình là bản xem thử đổi theo, không có bản chép nào phải cập nhật.
+
+- **Không có máy chủ.** Các màn hình đọc hub qua một fetcher; bản xem thử đưa cho chúng `createDemoFetcher` (`src/data/demo-fetcher.ts`), trả lời từ bộ nhớ và không bao giờ gọi mạng. Nó dựng trên `apps/web/src/data/fake/data-fetcher.ts`, phần mà test của web app cũng dùng. Đường dẫn nó không biết sẽ bị từ chối và mở hộp thoại "Có trong bản cài đặt".
+- **Dữ liệu hư cấu.** `src/data/` chứa một không gian làm việc mẫu, ngày giờ tính lùi từ lúc xem. Tải lại trang là về ban đầu. Test của nó đọc mọi câu trả lời qua chính schema của ứng dụng và từ chối tên miền, số điện thoại hay email thật, nên đổi contract hoặc lỡ đặt tên thật là CI báo lỗi.
+- **Phần máy chủ vốn đưa cho ứng dụng.** `src/shell/` thay chỗ đó: ngôn ngữ, không gian làm việc, trạng thái "trực tiếp" cố định, đăng xuất và link tới trang bản xem thử không có (`apps/web/src/providers/app-adapter.tsx`, `src/shell/link-guard.ts`).
+- **Chữ riêng** nằm ở `apps/demo/messages/{vi,en}.json`; còn lại dùng messages của web app.
+- **Luật import.** Bản xem thử được import `src/` (trừ `src/test/`) và `messages/` của web app, contracts và web kit. Không gì được import bản xem thử (`pnpm boundaries`).
+
+Khi một màn hình bắt đầu gọi route mới, bản xem thử mở hộp thoại cho route đó tới khi route được thêm vào fetcher của nó.
+
 ## Công cụ tìm kiếm [#search-engines]
 
 Mỗi trang mang những gì công cụ tìm kiếm hay bản xem trước link đọc:
@@ -53,13 +66,16 @@ Mỗi trang mang những gì công cụ tìm kiếm hay bản xem trước link 
 
 `public/_headers` còn gửi header bảo mật ở mọi phản hồi: HSTS, `nosniff`, `Referrer-Policy`, và cấm nhúng site vào khung.
 
-`test:out` kiểm tra các file đã xuất: mọi link đều được phục vụ, dữ liệu có cấu trúc của từng trang đọc được, `llms.txt` có link tới mọi hướng dẫn tiếng Anh, và mỗi ảnh chia sẻ là PNG 1200×630.
+`test:out` kiểm tra các file đã xuất: mọi link đều được phục vụ, dữ liệu có cấu trúc của từng trang đọc được, `llms.txt` có link tới mọi hướng dẫn tiếng Anh, và mỗi ảnh chia sẻ là PNG 1200×630. Các trang của bản xem thử có luật riêng: link được phục vụ và trang nào cũng có `noindex`; chúng không nằm trong sitemap.
 
 ## Chạy trên máy [#run-it]
 
 ```sh
 pnpm --filter site dev        # http://127.0.0.1:3300
 pnpm --filter site build      # xuất ra apps/site/out
+pnpm --filter demo dev        # riêng bản xem thử, http://127.0.0.1:3400/demo
+pnpm --filter demo build      # xuất ra apps/demo/out
+pnpm --filter site add-demo   # chép vào apps/site/out/demo
 pnpm --filter site test:out   # link, dữ liệu có cấu trúc, llms.txt và ảnh chia sẻ trong out/
 ```
 
@@ -67,7 +83,7 @@ pnpm --filter site test:out   # link, dữ liệu có cấu trúc, llms.txt và 
 
 [`.github/workflows/deploy-site.yml`](https://github.com/nknguyengl/gomfeed/blob/main/.github/workflows/deploy-site.yml) chạy khi một lần push lên `main` thay đổi một trong những thứ sau:
 
-- site;
+- site, hoặc bản xem thử cùng mã nguồn và messages của web app mà nó chạy;
 - web kit hoặc contracts;
 - hướng dẫn;
 - script cài;
@@ -77,7 +93,7 @@ Cũng có thể chạy tay từ `main`. Nó có hai job:
 
 | Job | Việc nó làm |
 |---|---|
-| `build` | Cài workspace, chạy test, xuất site và kiểm tra link, không dùng secret nào. |
+| `build` | Cài workspace, chạy test, xuất site và bản xem thử rồi kiểm tra link, không dùng secret nào. |
 | `deploy` | Chỉ nhận các file đã xuất và chạy `wrangler deploy` với [`apps/site/wrangler.jsonc`](https://github.com/nknguyengl/gomfeed/blob/main/apps/site/wrangler.jsonc). Nó dùng wrangler được ghim trong [`.github/deploy-site/package-lock.json`](https://github.com/nknguyengl/gomfeed/blob/main/.github/deploy-site/package-lock.json), nên token không bao giờ chạy cạnh các dependency của workspace. |
 
 Job `site` của CI chạy cùng các kiểm tra ở mỗi lần push.
@@ -97,8 +113,8 @@ npx wrangler deploy
 
 gomfeed.com đếm lượt xem trang, nước của người xem và lượt bấm tải, gửi vào cùng project PostHog Cloud EU với [thống kê cài đặt](/docs/developers/releases#install-statistics). Điều người xem được báo nằm ở [Thống kê truy cập gomfeed.com](/docs/account-and-privacy#site-statistics); hai chỗ phải luôn khớp nhau.
 
-- **Khóa.** [`next.config.ts`](https://github.com/nknguyengl/gomfeed/blob/main/apps/site/next.config.ts) đưa `GOMFEED_POSTHOG_KEY` vào các trang dưới tên `NEXT_PUBLIC_STATS_KEY`, sau khi `statsKey()` trong `src/install-scripts.ts` kiểm tra dạng của nó. Không có khóa thì script trên trang không làm gì và mã PostHog không bao giờ được tải, nên bản build tại máy và bản fork không đếm gì.
-- **Script trên trang.** `SiteStats` (`src/features/stats/`) nằm trong layout gốc của site và layout của hướng dẫn. Nó không làm gì khi trình duyệt gửi Do Not Track hoặc Global Privacy Control. Nếu không, khi trang rảnh nó tải `posthog-client.ts`: bản slim của posthog-js, ghim đúng phiên bản, với `cookieless_mode: 'always'`, không có person profile, một page view mỗi lần đổi trang, và tắt autocapture, session replay, survey, heatmap, exception và web vitals. Không có gì được ghi vào cookie hay bộ nhớ trình duyệt.
+- **Khóa.** [`next.config.ts`](https://github.com/nknguyengl/gomfeed/blob/main/apps/site/next.config.ts) đưa `GOMFEED_POSTHOG_KEY` vào các trang dưới tên `NEXT_PUBLIC_STATS_KEY`, sau khi `statsKey()` trong `packages/web-kit/src/stats/stats-key.ts` kiểm tra dạng của nó. Không có khóa thì script trên trang không làm gì và mã PostHog không bao giờ được tải, nên bản build tại máy và bản fork không đếm gì.
+- **Script trên trang.** `SiteStats` (`packages/web-kit/src/stats/`, dùng chung với bản xem thử) nằm trong layout gốc của site, layout của hướng dẫn và layout của bản xem thử. Bản xem thử gửi địa chỉ trang không kèm phần query, vì phần đó chứa bộ lọc và chữ người xem gõ để tìm. Nó không làm gì khi trình duyệt gửi Do Not Track hoặc Global Privacy Control. Nếu không, khi trang rảnh nó tải `posthog-client.ts`: bản slim của posthog-js, ghim đúng phiên bản, với `cookieless_mode: 'always'`, không có person profile, một page view mỗi lần đổi trang, và tắt autocapture, session replay, survey, heatmap, exception và web vitals. Không có gì được ghi vào cookie hay bộ nhớ trình duyệt.
 - **Lượt bấm tải.** Bấm một link phát hành (`releases.gomfeed.com`, file có tên trong `DOWNLOAD_ASSETS`) gửi `download_clicked` với `target` là `mac` hoặc `windows` và `place` lấy từ `data-stats-place` gần nhất (`hero`, `footer`, `download`). Chép lệnh cài ở trang tải gửi `target: 'cli'` kèm `os`. Lượt bấm trước khi PostHog tải xong chờ trong hàng đợi và khiến PostHog tải ngay. Lượt bấm đi bằng `sendBeacon`, nên khi PostHog đã tải thì rời trang cũng không mất; rời trang trước lúc đó thì mất.
 - **Worker script.** [`wrangler.jsonc`](https://github.com/nknguyengl/gomfeed/blob/main/apps/site/wrangler.jsonc) đặt `main` là [`src/edge/worker.ts`](https://github.com/nknguyengl/gomfeed/blob/main/apps/site/src/edge/worker.ts) và `assets.run_worker_first` là `["/gx/*"]`. Mọi đường dẫn khác vẫn được phục vụ như static asset trước; request tới file không có mà không phải lượt mở trang cũng tới script, và script trả nó về cho asset để ra trang 404 như cũ.
 - **Proxy `/gx/`.** Nó chỉ chuyển những lời gọi mà script trên trang dùng: `GET /gx/array/<key>/config` tới `eu-assets.i.posthog.com` (cache ở edge theo đường dẫn, chỉ response 200), `POST /gx/e/` và `/gx/i/v0/e/` (sự kiện), `/gx/flags/` và `/gx/decide/` tới `eu.i.posthog.com`. Mọi thứ khác dưới `/gx/` nhận 404, nên gomfeed.com không bao giờ chuyển tiếp API của PostHog. Worker bỏ cookie và mọi `Authorization`, đặt `X-Forwarded-For` từ `CF-Connecting-IP`, từ chối body trên 1 MB (413), và bỏ `Set-Cookie` khỏi response của PostHog. Trình chặn quảng cáo chặn posthog.com không thấy các request này.

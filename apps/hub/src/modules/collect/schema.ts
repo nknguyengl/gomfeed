@@ -22,6 +22,7 @@ import type { RunWarning, SourceParams } from '@gomfeed/contracts';
 import { organizationRef } from '../../platform/db/organization-ref.ts';
 import { poolPolicy } from '../../platform/db/pool-policy.ts';
 import { tenantPolicy } from '../../platform/db/tenant-policy.ts';
+import type { CommentCount } from './domain/comment-counts.ts';
 
 const tsvector = customType<{ data: string }>({ dataType: () => 'tsvector' });
 
@@ -62,6 +63,8 @@ export const sources = pgTable(
     nextRunAt: timestamp('next_run_at', { withTimezone: true }).defaultNow(),
     failCount: integer('fail_count').default(0).notNull(),
     emptyCount: integer('empty_count').default(0).notNull(),
+    /** Reads in a row that came back empty in a way a working page does not (`SUSPECT_EMPTY`). */
+    suspectCount: integer('suspect_count').default(0).notNull(),
     createdAt: createdAt(),
   },
   (t) => [
@@ -129,6 +132,8 @@ export const items = pgTable(
     textRev: bigint('text_rev', { mode: 'number' })
       .default(sql`nextval('items_rev_seq')`)
       .notNull(),
+    /** Looks of the last hours; writing one moves neither rev, so the post is not labelled or scored again. */
+    commentCounts: jsonb('comment_counts').$type<CommentCount[]>().default([]).notNull(),
     search: tsvector('search').generatedAlwaysAs(
       sql`to_tsvector('simple'::regconfig, public.immutable_unaccent(coalesce(text, '') || ' ' || coalesce(author, '')))`,
     ),
@@ -326,6 +331,8 @@ export const poolItems = pgTable(
     textRev: bigint('text_rev', { mode: 'number' })
       .default(sql`nextval('pool_rev_seq')`)
       .notNull(),
+    /** As `items.comment_counts`: posts already delivered to a workspace are not delivered again, so their looks stay here. */
+    commentCounts: jsonb('comment_counts').$type<CommentCount[]>().default([]).notNull(),
   },
   (t) => [
     uniqueIndex('pool_items_native_key').on(t.channel, t.nativeId),

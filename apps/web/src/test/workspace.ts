@@ -34,6 +34,7 @@ export const OWNER_PERMISSIONS = [
   'draft:edit',
   'draft:approve',
   'draft:publish',
+  'apiKey:manage',
 ];
 
 /** The signed-in member of the fixtures: leads they hold read "Bạn đang nhận". */

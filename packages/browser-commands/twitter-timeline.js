@@ -2,7 +2,7 @@
 //
 // Ported from OpenCLI 2.0.3 (clis/twitter/timeline.js), Copyright jackwener and the OpenCLI contributors,
 // licensed under the Apache License 2.0 (see NOTICE and LICENSE-OPENCLI). Changed: imports point at this package.
-import { AuthRequiredError, CommandExecutionError } from './errors.js';
+import { AuthRequiredError, CommandExecutionError, EmptyFeedError } from './errors.js';
 import { cli, Strategy } from './registry.js';
 import { TWITTER_BEARER_TOKEN, applyTopByEngagement, describeTwitterApiError, extractCard, extractMedia, extractQuotedTweet, resolveTwitterQueryId } from './twitter-helpers.js';
 // ── Twitter GraphQL constants ──────────────────────────────────────────
@@ -88,7 +88,7 @@ function extractTweet(result, seen) {
         text: noteText || l.full_text || '',
         likes: l.favorite_count || 0,
         retweets: l.retweet_count || 0,
-        replies: l.reply_count || 0,
+        replies: l.reply_count ?? null,
         views,
         created_at: l.created_at || '',
         url: `https://x.com/${screenName}/status/${tw.rest_id}`,
@@ -184,6 +184,8 @@ cli({
         const allTweets = [];
         const seen = new Set();
         let cursor = null;
+        // An answer without a timeline is not a quiet feed: X sends one when it will not show it.
+        let answered = false;
         // Runaway guard only; --limit and cursor exhaustion control normal pagination.
         for (let i = 0; i < MAX_PAGINATION_PAGES && allTweets.length < limit; i++) {
             const fetchCount = Math.min(40, limit - allTweets.length + 5); // over-fetch slightly for promoted filtering
@@ -198,12 +200,14 @@ cli({
                     throw new CommandExecutionError(describeTwitterApiError(endpoint, data.error));
                 break;
             }
+            answered ||= Array.isArray(data?.data?.home?.home_timeline_urt?.instructions);
             const { tweets, nextCursor } = parseHomeTimeline(data, seen);
             allTweets.push(...tweets);
             if (!nextCursor || nextCursor === cursor)
                 break;
             cursor = nextCursor;
         }
+        if (!answered) throw new EmptyFeedError('SUSPECT_EMPTY', 'twitter timeline', 'the answer held no timeline');
         const trimmed = allTweets.slice(0, limit);
         return applyTopByEngagement(trimmed, kwargs['top-by-engagement']);
     },

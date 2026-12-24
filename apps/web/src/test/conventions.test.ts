@@ -76,6 +76,7 @@ describe('UI code conventions', () => {
       'features/admin/industries/industry-source-actions.tsx',
       'features/agents/agents-table.tsx',
       'features/outreach/outreach-budgets.tsx',
+      'features/settings/api-keys-settings.tsx',
       'features/settings/llm-providers-table.tsx',
       'features/settings/members-panel.tsx',
       'features/sources/source-actions.tsx',

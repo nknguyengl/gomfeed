@@ -167,6 +167,16 @@ export type ReadFeedInput = z.infer<typeof ReadFeedInput>;
 /** One OpenCLI row, kept verbatim; the hub maps rows to items (so mapping fixes need no agent update). */
 export const FeedRow = z.record(z.string(), z.unknown());
 
+/**
+ * Entries of `ReadFeedOutput.warnings` the hub understands, each alone in its string; any other entry is a
+ * sentence for the log. They come with no rows and say why. `NOT_MEMBER`: the account is not in the group.
+ * `SUSPECT_EMPTY`: the page opened but looked wrong (it never finished loading, or its posts could not be
+ * read), unlike a feed that is simply quiet.
+ */
+export const READ_WARNING_CODES = ['NOT_MEMBER', 'SUSPECT_EMPTY'] as const;
+export type ReadWarningCode = (typeof READ_WARNING_CODES)[number];
+export const isReadWarningCode = (value: unknown): value is ReadWarningCode => (READ_WARNING_CODES as readonly unknown[]).includes(value);
+
 export const ReadFeedOutput = z.strictObject({
   rows: z.array(FeedRow).max(100),
   warnings: z.array(z.string().max(500)).max(100),

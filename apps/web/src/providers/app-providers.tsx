@@ -4,7 +4,9 @@ import type { ReactNode } from 'react';
 
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { getSessionUserId } from '@/data/session';
+import { setLocale } from '@/i18n/actions';
 
+import { AppAdapterProvider } from './app-adapter';
 import { DataProvider } from './data-provider';
 import { ThemeProvider } from './theme-provider';
 
@@ -19,7 +21,9 @@ export async function AppProviders({ children }: { children: ReactNode }) {
       <NextIntlClientProvider>
         <NuqsAdapter>
           <DataProvider now={Date.now()} userId={userId}>
-            <TooltipProvider>{children}</TooltipProvider>
+            <AppAdapterProvider setLocale={setLocale}>
+              <TooltipProvider>{children}</TooltipProvider>
+            </AppAdapterProvider>
           </DataProvider>
         </NuqsAdapter>
       </NextIntlClientProvider>

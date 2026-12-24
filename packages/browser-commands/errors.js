@@ -45,6 +45,16 @@ export class EmptyResultError extends CliError {
   }
 }
 
+/**
+ * A feed page that opened and gave no posts for a reason worth telling the member. `reason` is one of the
+ * agent protocol's read warnings; the exit status stays "no rows", so nothing treats the read as failed.
+ */
+export class EmptyFeedError extends CliError {
+  constructor(reason, command, detail) {
+    super(`SC_${reason}`, `${command} returned no data: ${detail}`, undefined, EXIT_CODES.EMPTY_RESULT);
+  }
+}
+
 export class TimeoutError extends CliError {
   constructor(label, seconds, hint) {
     super('TIMEOUT', `${label} timed out after ${seconds}s`, hint ?? 'Try again later', EXIT_CODES.TEMPFAIL);

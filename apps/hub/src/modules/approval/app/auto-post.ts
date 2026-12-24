@@ -31,7 +31,7 @@ export interface AutoPostSummary {
 
 /**
  * Auto-post (off unless a workspace turned it on): approves drafted leads nobody holds that score
- * at least the threshold, through `LeadApproval.decideAuto` with the platform's auto account,
+ * at least the threshold, never one whose draft an assistant changed and no person looked at since, through `LeadApproval.decideAuto` with the platform's auto account,
  * skipping accounts in ramp-up or locked lately. Each lead is its own transaction, so one refusal
  * leaves the others alone: a duplicate or a draft that cannot be posted (a line break on
  * Facebook or Threads) is remembered for the lead's version (not tried again until it changes); no slot ends the account's turn; the lead stays `drafted`.
@@ -99,6 +99,7 @@ export class AutoPoster {
           eq(leads.status, 'drafted'),
           isNull(leads.assigneeMemberId),
           isNotNull(leads.draftText),
+          eq(leads.draftNeedsReview, false),
           gte(leads.score, settings.autoPostThreshold),
           inArray(items.channel, [...usable.keys()]),
           isNull(autoPostSkips.leadId),

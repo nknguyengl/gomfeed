@@ -1,5 +1,6 @@
 // Feed entries (RSSHub DataItems, OpenCLI rows) → collected items. Pure: ids, text and dates only.
 import type { Channel, RunWarning } from '@gomfeed/contracts';
+import { commentCountOf } from './comment-counts.ts';
 
 /** One RSSHub route item, as the library returns it. */
 export interface DataItem {
@@ -9,6 +10,8 @@ export interface DataItem {
   guid?: string;
   pubDate?: string | number | Date;
   author?: string | { name?: string }[];
+  /** RSSHub's own field for a post's number of comments; only some routes fill it. */
+  comments?: number;
   [key: string]: unknown;
 }
 
@@ -20,6 +23,8 @@ export interface CollectedItem {
   author: string | null;
   text: string;
   postedAt: string | null;
+  /** Comments under the post at this read; null or absent when the feed shows no number, which is not zero. */
+  comments?: number | null;
   raw: unknown;
 }
 
@@ -180,7 +185,7 @@ export function mapRsshubItems(channel: Channel, data: readonly DataItem[]): Map
       skipped++;
       continue;
     }
-    items.push(storable({ channel, nativeId, url: it.link, author: authorOf(it), text: textOf(it), postedAt: isoDate(it.pubDate), raw: it }));
+    items.push(storable({ channel, nativeId, url: it.link, author: authorOf(it), text: textOf(it), postedAt: isoDate(it.pubDate), comments: commentCountOf(it.comments), raw: it }));
   }
   return { items, warnings: skippedItemsWarnings(skipped) };
 }
@@ -210,7 +215,7 @@ export function mapFeedRows(channel: Channel, rows: readonly Record<string, unkn
       continue;
     }
     items.push(
-      storable({ channel, nativeId, url, author: str(r.author), text: String(r.text ?? ''), postedAt: isoOrNull(r.posted_at ?? r.created_at), raw: r }),
+      storable({ channel, nativeId, url, author: str(r.author), text: String(r.text ?? ''), postedAt: isoOrNull(r.posted_at ?? r.created_at), comments: commentCountOf(channel === 'x' ? r.replies : r.comments), raw: r }),
     );
   }
   return { items, warnings: skippedItemsWarnings(skipped) };

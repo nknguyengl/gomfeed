@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { Channel, feedOfSource, isErrorCode, ReadFeedOutput, type ErrorCode, type JobError } from '@gomfeed/contracts';
+import { Channel, feedOfSource, isErrorCode, isReadWarningCode, ReadFeedOutput, type ErrorCode, type JobError } from '@gomfeed/contracts';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import type pg from 'pg';
 import { z } from 'zod';
@@ -16,7 +16,7 @@ import { signal } from '../../../platform/signals.ts';
 import { HUB_CONFIG, JOBS, LOGGER } from '../../../platform/nest/tokens.ts';
 import type { RuntimeConfig } from '../../../platform/config.ts';
 import { SocialAccounts } from '../../accounts/index.ts';
-import { AgentJobsService, type FinishedJob } from '../../agents/index.ts';
+import { AgentJobsService, isResting, type FinishedJob } from '../../agents/index.ts';
 import type { RsshubFetcher } from '../adapters/rsshub-client.ts';
 import { mapFeedRows } from '../domain/item-mapping.ts';
 import { emptyStreakWarning, isSystemOnly, opencliLimit, planNextRun } from '../domain/source-rules.ts';
@@ -399,8 +399,10 @@ export class CollectRunner {
     const hadItemsBefore = await this.store.sourceHasItems(source.id);
     const counts = outcome.ok ? await this.store.upsert(source.id, outcome.feed.items) : { new: 0, updated: 0 };
     const fetched = outcome.ok ? outcome.feed.items.length : 0;
-    const plan = planNextRun(source, { code: outcome.ok ? null : outcome.code, fetched, hadItemsBefore, retryAt: outcome.ok ? null : outcome.retryAt }, new Date());
+    const empty = outcome.ok && fetched === 0 ? (outcome.empty ?? null) : null;
+    const plan = planNextRun(source, { code: outcome.ok ? null : outcome.code, fetched, hadItemsBefore, retryAt: outcome.ok ? null : outcome.retryAt, empty }, new Date());
     const warnings = outcome.ok ? [...outcome.feed.warnings] : [];
+    if (empty) warnings.push({ code: empty });
     if (plan.emptyStreak) warnings.push(emptyStreakWarning(plan.emptyCount));
     await tx
       .update(runs)
@@ -416,7 +418,7 @@ export class CollectRunner {
       .where(eq(runs.id, runId));
     await tx
       .update(sources)
-      .set({ nextRunAt: plan.nextRunAt, failCount: plan.failCount, emptyCount: plan.emptyCount, ...groupLabel(source, outcome) })
+      .set({ nextRunAt: plan.nextRunAt, failCount: plan.failCount, emptyCount: plan.emptyCount, suspectCount: plan.suspectCount, ...groupLabel(source, outcome) })
       .where(eq(sources.id, source.id));
     await notify(tx, { type: 'source.run', workspaceId, sourceId: source.id, runId });
     if (counts.new + counts.updated > 0) await notify(tx, { type: 'items.changed', workspaceId });
@@ -450,7 +452,9 @@ export class CollectRunner {
     }
     const output = ReadFeedOutput.safeParse(job.output);
     if (!output.success) return { ok: false, code: 'UPSTREAM_BROKEN', message: 'The agent job returned no feed rows' };
-    return { ok: true, feed: mapFeedRows(channel, output.data.rows) };
+    // Agents older than these codes send none; other entries are the agent's own words, not for the hub.
+    const empty = output.data.warnings.find(isReadWarningCode);
+    return { ok: true, feed: mapFeedRows(channel, output.data.rows), ...(empty ? { empty } : {}) };
   }
 
   /**
@@ -459,13 +463,15 @@ export class CollectRunner {
    * (cancelled, pruned), and an agent run whose job has waited STALE_QUEUED_READ_MINUTES for an
    * agent that is offline or revoked (the job is cancelled; BROWSER_OFFLINE, as for a closed
    * browser, so the account is not penalised and the source keeps its schedule). Without the last
-   * one a powered-off agent would hold the account's runs open, and its sources, for good.
+   * one a powered-off agent would hold the account's runs open, and its sources, for good. A read
+   * still queued when its agent starts to rest is given up at once, and its source is due again when
+   * its account may read, not a whole period later.
    */
   private async sweep(): Promise<number> {
     const tx = this.tenant.tx;
-    const stale = await tx.execute<{ id: string; job_id: string | null; state: string | null; code: string | null; message: string | null; abandoned: boolean }>(sql`
-      select r.id, r.job_id, j.state, j.error->>'code' as code, j.error->>'message' as message,
-        coalesce(j.state = 'queued', false) as abandoned
+    const stale = await tx.execute<{ id: string; job_id: string | null; account_id: string | null; state: string | null; code: string | null; message: string | null; abandoned: boolean; resting: boolean }>(sql`
+      select r.id, r.job_id, s.social_account_id as account_id, j.state, j.error->>'code' as code, j.error->>'message' as message,
+        coalesce(j.state = 'queued', false) as abandoned, coalesce(${isResting(sql`j.agent_id`)}, false) as resting
       from runs r
       join sources s on s.id = r.source_id
       left join agent_jobs j on j.id = r.job_id
@@ -476,16 +482,22 @@ export class CollectRunner {
             and not exists (
               select 1 from social_accounts a join agents g on g.id = a.agent_id
               where a.id = s.social_account_id and g.id = j.agent_id and g.revoked_at is null and g.online))
+        or (j.state = 'queued' and ${isResting(sql`j.agent_id`)})
       )`);
     let swept = 0;
     for (const row of stale.rows) {
       if (this.inFlight.has(row.id)) continue;
       if (row.abandoned && row.job_id) {
-        const message = `No agent took the read within ${STALE_QUEUED_READ_MINUTES} minutes: the agent is offline or revoked`;
-        const error: JobError = { code: 'BROWSER_OFFLINE', message, retryable: true };
+        const code: ErrorCode = row.resting ? 'AGENT_RESTING' : 'BROWSER_OFFLINE';
+        const message = row.resting
+          ? 'The agent rests: several of its accounts were asked to verify themselves'
+          : `No agent took the read within ${STALE_QUEUED_READ_MINUTES} minutes: the agent is offline or revoked`;
+        const error: JobError = { code, message, retryable: true };
         // An agent leased it meanwhile: the read runs after all, and its result closes the run.
         if (!(await this.agentJobs.cancelQueued(row.job_id, error))) continue;
-        if (await this.finish(row.id, { ok: false, code: 'BROWSER_OFFLINE', message })) swept++;
+        const guard = row.resting && row.account_id ? await this.accounts.readGuard(row.account_id) : null;
+        const retryAt = guard && !guard.ok ? guard.retryAt : null;
+        if (await this.finish(row.id, { ok: false, code, message, ...(retryAt ? { retryAt } : {}) })) swept++;
         continue;
       }
       const code: ErrorCode = row.code && isErrorCode(row.code) ? row.code : 'INTERRUPTED';

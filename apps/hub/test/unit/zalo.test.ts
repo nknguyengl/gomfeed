@@ -19,6 +19,7 @@ const lead = (overrides: Partial<CardLead> = {}): CardLead => ({
   postText: 'Cần tìm đơn vị làm app bán hàng, ngân sách 50 triệu',
   postUrl: 'https://facebook.com/groups/1/posts/2',
   draftText: 'Chào chị, bên em làm app bán hàng trọn gói',
+  draftNeedsReview: false,
   assigneeMemberId: null,
   assigneeName: null,
   ...overrides,

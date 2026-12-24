@@ -7,7 +7,7 @@ import { pageInMemory, timeOf, type InMemorySort } from '../../../platform/pagin
 import { notify } from '../../../platform/nest/notify-hub.ts';
 import { TenantTx } from '../../../platform/nest/tenant-transaction.ts';
 import { accountHealth, socialAccounts } from '../../accounts/system.ts';
-import { agentJobs, AgentJobsService, agents } from '../../agents/index.ts';
+import { agentJobs, AgentJobsService, AgentRests, agents, restOpensAt } from '../../agents/index.ts';
 import { DEFAULT_TIMEZONE } from '../../identity/index.ts';
 import { dispatchTime, findSlot, groupKeyOf, rampedLimits, rampUpUntil } from '../domain/slot-rules.ts';
 import { budgetReservations, outreachSettings, postedComments, writeLimits } from '../schema.ts';
@@ -96,6 +96,7 @@ export class WriteBudget {
   constructor(
     private readonly tenant: TenantTx,
     private readonly jobs: AgentJobsService,
+    private readonly rests: AgentRests,
     @Inject(OUTREACH_CLOCK) private readonly clock: OutreachClock,
   ) {}
 
@@ -175,7 +176,7 @@ export class WriteBudget {
       // Per-group counts span accounts: one lock per group and workspace until the commit.
       await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`outreach-group:${this.tenant.workspaceId}:${groupKey}`}, 0))`);
     }
-    const slotAt = await this.nextSlot(account, now, timeZone, groupKey, Math.random);
+    const slotAt = await this.nextSlot(account, now, timeZone, groupKey, Math.random, await this.opensAfterRest(account));
     if (!slotAt) {
       throw new HubHttpError(409, 'BUDGET_EXHAUSTED', `The account has no free slot in the next ${BUDGET_HORIZON_HOURS} hours`);
     }
@@ -318,18 +319,24 @@ export class WriteBudget {
     return rows.map((r) => r.slotAt);
   }
 
-  /** The earliest free slot of the account from `now` (or from the end of its lock). */
+  /** When the account works again after a rest of its agent; null without one. A comment approved meanwhile waits for it. */
+  private async opensAfterRest(account: Pick<AccountRow, 'id' | 'agentId'>): Promise<Date | null> {
+    const rest = account.agentId ? await this.rests.of(account.agentId) : null;
+    return rest && restOpensAt(rest, account.id);
+  }
+
+  /** The earliest free slot of the account from `now`, or from `notBefore` (the end of its lock or its agent's rest). */
   private async nextSlot(
     account: AccountRow,
     now: Date,
     timeZone: string,
     groupKey: string | null,
     random: () => number,
-    lockedUntil: Date | null = null,
+    notBefore: Date | null = null,
   ): Promise<Date | null> {
     const platform = writePlatformOf(account);
     const limits = await this.effectiveLimits(account, now);
-    const from = lockedUntil && lockedUntil > now ? lockedUntil : now;
+    const from = notBefore && notBefore > now ? notBefore : now;
     const perGroupPerDay = groupKey === null ? null : DEFAULT_WRITE_LIMITS[platform].perGroupPerDay;
     return findSlot({
       now: from,
@@ -489,7 +496,9 @@ export class WriteBudget {
     const slots = await this.liveSlots({ accountId: account.id }, now);
     const day = localDay(timeZone, now);
     const lockedUntil = health?.lockedUntil && health.lockedUntil > now ? health.lockedUntil : null;
-    const nextSlotAt = await this.nextSlot(account, now, timeZone, null, () => 0, lockedUntil);
+    const opensAt = await this.opensAfterRest(account);
+    const notBefore = lockedUntil && opensAt ? (lockedUntil > opensAt ? lockedUntil : opensAt) : (lockedUntil ?? opensAt);
+    const nextSlotAt = await this.nextSlot(account, now, timeZone, null, () => 0, notBefore);
     return {
       accountId: SocialAccountId.parse(account.id),
       platform,

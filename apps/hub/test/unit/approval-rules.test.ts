@@ -12,6 +12,7 @@ const lead = (changes: Partial<ApprovalLead> = {}): ApprovalLead => ({
   version: 3,
   assignee: null,
   draftText: 'Chào bạn',
+  draftNeedsReview: false,
   channel: 'facebook',
   ...changes,
 });
@@ -55,6 +56,12 @@ describe('draft edits', () => {
   it('saving the current draft as it is is no edit', () => {
     expect(planDraftEdit(lead({ assignee: ME.memberId }), ME, 3, 'Chào bạn')).toEqual({ kind: 'apply', status: 'drafted', claim: false, event: null });
     expect(planDraftEdit(lead(), ME, 3, 'Chào bạn')).toEqual({ kind: 'apply', status: 'drafted', claim: true, event: null });
+  });
+
+  it('a person saving an assistant’s text as it is has looked at it; an assistant has not', () => {
+    const flagged = lead({ assignee: ME.memberId, draftNeedsReview: true });
+    expect(planDraftEdit(flagged, ME, 3, 'Chào bạn')).toEqual({ kind: 'apply', status: 'drafted', claim: false, event: 'draft_edited' });
+    expect(planDraftEdit(flagged, { ...ME, assistant: true }, 3, 'Chào bạn')).toEqual({ kind: 'apply', status: 'drafted', claim: false, event: null });
   });
 
   it('lets a member who configures leads edit a lead someone else holds without taking it', () => {
@@ -159,5 +166,13 @@ describe('posted by hand', () => {
     expect(planDecision(lead({ draftText: null }), ME, manual())).toMatchObject({ kind: 'bad_input' });
     expect(planDecision(lead({ draftText: ' ' }), ME, manual())).toMatchObject({ kind: 'bad_input' });
     expect(planDecision(lead({ draftText: null }), ME, manual({ text: 'Đã đăng' }))).toMatchObject({ kind: 'apply', textChanged: true });
+  });
+});
+
+describe('auto-post and an assistant’s draft', () => {
+  it('refuses a draft nobody has looked at, while a member may approve it', () => {
+    expect(planAutoApproval(lead(), 'facebook')).toEqual({ kind: 'apply', text: 'Chào bạn' });
+    expect(planAutoApproval(lead({ draftNeedsReview: true }), 'facebook')).toMatchObject({ kind: 'conflict' });
+    expect(planDecision(lead({ draftNeedsReview: true }), ME, approve())).toMatchObject({ kind: 'apply', status: 'approved', textChanged: false });
   });
 });

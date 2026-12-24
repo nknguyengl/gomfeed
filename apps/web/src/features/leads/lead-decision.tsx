@@ -39,6 +39,7 @@ import { errorDetailsOf, useDescribeError } from '@/lib/describe-error';
 import { useChannelName } from '@/lib/source-display';
 import { useCan } from '@/lib/permissions';
 import { isWebUrl } from '@/lib/web-url';
+import { useAppAdapter } from '@/providers/app-adapter';
 
 import { applyLead } from './lead-cache';
 import { DraftConflictDialog, DraftMeta, useDraftEditor } from './lead-draft-editor';
@@ -121,6 +122,7 @@ export function LeadDecision({ ws, lead, me, members }: LeadDecisionProps) {
   const canEdit = useCan('draft:edit');
   const canApprove = useCan('draft:approve');
   const canConfigure = useCan('lead:configure');
+  const { leave } = useAppAdapter();
   const userId = useQuery(meQuery(fetcher)).data?.user.id ?? null;
   const open = OPEN_STATUSES.has(lead.status);
   const draft = useDraftEditor(lead, userId ? { userId, ws, leadId: lead.id } : null, canEdit && open, !open);
@@ -169,7 +171,7 @@ export function LeadDecision({ ws, lead, me, members }: LeadDecisionProps) {
     setNotALead(false);
     setExcludeWords([]);
   };
-  const openSettings = () => ({ label: t('openSettings'), onClick: () => window.location.assign(`/w/${ws}/settings/topics`) });
+  const openSettings = () => ({ label: t('openSettings'), onClick: () => leave(`/w/${ws}/settings/topics`) });
   // Saved after the skip, never with it: the lead stays skipped when this fails, and Settings can redo it.
   const keepOut = useMutation({
     mutationFn: (words: string[]) => addExcludeKeywords(fetcher, ws, words),
@@ -297,6 +299,17 @@ export function LeadDecision({ ws, lead, me, members }: LeadDecisionProps) {
           <AlertDescription>{t('heldByOther', { name: holderName })}</AlertDescription>
         </Alert>
       ) : null}
+      {draft.replaced ? (
+        <Alert variant="warning" role="status">
+          <InfoIcon aria-hidden />
+          <AlertDescription className="flex w-full flex-col items-start gap-2">
+            {t('replaced')}
+            <Button type="button" variant="outline" onClick={draft.confirmRead}>
+              {t('replacedRead')}
+            </Button>
+          </AlertDescription>
+        </Alert>
+      ) : null}
       {draft.aside !== null ? <AsideText text={draft.aside} onDrop={draft.dropAside} /> : null}
       {editor.restored ? (
         <p className="text-muted-foreground text-xs" role="status">
@@ -371,11 +384,11 @@ export function LeadDecision({ ws, lead, me, members }: LeadDecisionProps) {
           <Button
             type="button"
             variant="outline"
-            disabled={!mayAct || !editor.dirty || trimmed === '' || tooLong}
+            disabled={!mayAct || !(editor.dirty || lead.draft?.needsReview) || trimmed === '' || tooLong}
             loading={save.isPending}
             onClick={() => save.mutate({ version: editor.baseVersion, text: editor.text })}
           >
-            {save.isPending ? t('saving') : t('save')}
+            {save.isPending ? t('saving') : t(lead.draft?.needsReview && !editor.dirty ? 'keepReviewed' : 'save')}
           </Button>
         ) : null}
         {canApprove && manualFirst && !retry ? (
@@ -408,7 +421,7 @@ export function LeadDecision({ ws, lead, me, members }: LeadDecisionProps) {
             {manualFirst && !retry ? null : (
               <Button
                 type="button"
-                disabled={!mayAct || !APPROVABLE_STATUSES.has(lead.status) || !selected || trimmed === '' || tooLong}
+                disabled={!mayAct || draft.replaced || !APPROVABLE_STATUSES.has(lead.status) || !selected || trimmed === '' || tooLong}
                 loading={approving}
                 title={APPROVABLE_STATUSES.has(lead.status) ? undefined : t('saveFirst')}
                 onClick={() =>

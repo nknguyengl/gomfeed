@@ -14,6 +14,7 @@ import { expiredLeaseAction, OFFLINE_AFTER_SECONDS, OFFLINE_ALERT_AFTER_MINUTES,
 import { agentJobs, agents } from '../schema.ts';
 import { AgentAccess } from './agent-access.ts';
 import { AgentJobsService } from './agent-jobs.ts';
+import { AgentRests } from './agent-rests.ts';
 
 export interface ReapSummary {
   requeued: number;
@@ -44,6 +45,7 @@ export class AgentReaper {
     private readonly tenant: TenantTx,
     private readonly jobs: AgentJobsService,
     private readonly access: AgentAccess,
+    private readonly rests: AgentRests,
   ) {}
 
   /** Without a context (tests, manual runs) each workspace gets a short transaction on the app pool. */
@@ -116,6 +118,7 @@ export class AgentReaper {
     summary.offline = gone.length;
     summary.offlineAlerts = await this.alertWaitingWrites();
     summary.expired = await this.jobs.cancelExpiredWrites();
+    await this.rests.prune();
     return summary;
   }
 

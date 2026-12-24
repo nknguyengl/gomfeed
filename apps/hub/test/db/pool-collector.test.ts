@@ -159,6 +159,35 @@ describe('the pool collector', () => {
     expect(again).toEqual(edited);
   });
 
+  it('notes the comments of a post seen again without a new text_rev or label rev', async () => {
+    const tag = randomUUID().slice(0, 8);
+    const group = `counts-${tag}`;
+    const industry = await newIndustry(systemPool, `Pool counts ${tag}`);
+    await addToCatalog(systemPool, industry, groupKey(group));
+    await newWorkspace(hub, systemPool, `pool-counts-${tag}`, industry);
+    const id = `${tag}-1`;
+    const stored = async () =>
+      (
+        await systemPool.query(
+          `select i.id, i.text_rev, i.comment_counts, (select l.rev from pool_item_labels l where l.pool_item_id = i.id) as label_rev from pool_items i where i.native_id = $1`,
+          [id],
+        )
+      ).rows[0];
+    rsshub.answers.set(group, [{ ...post(id, 'Cần làm web'), comments: 2 }]);
+    await drain();
+    const { id: itemId } = await stored();
+    await systemPool.query(`insert into pool_item_labels (pool_item_id, industry_id, text_rev, topics, industry_match, model, rev) select id, $2, text_rev, '[]', true, 'fake', nextval('pool_rev_seq') from pool_items where id = $1`, [itemId, industry]);
+    await systemPool.query(`update pool_items set comment_counts = jsonb_build_array(jsonb_build_array(2, now() - interval '2 hours')) where id = $1`, [itemId]);
+    const before = await stored();
+
+    rsshub.answers.set(group, [{ ...post(id, 'Cần làm web'), comments: 8 }]);
+    await due(group);
+    await drain();
+    const after = await stored();
+    expect(after.comment_counts.map((c: [number, string]) => c[0])).toEqual([2, 8]);
+    expect([after.text_rev, after.label_rev]).toEqual([before.text_rev, before.label_rev]);
+  });
+
   it('drops the result of a read whose claim expired and was taken again', async () => {
     const tag = randomUUID().slice(0, 8);
     const group = `lease-${tag}`;

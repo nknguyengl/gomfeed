@@ -19,6 +19,8 @@ export * from './approval.ts';
 export * from './outreach.ts';
 export * from './integrations.ts';
 export * from './links.ts';
+export * from './api-keys.ts';
+export * from './mcp.ts';
 export * from './replies.ts';
 export * from './public-config.ts';
 export * from './system/index.ts';

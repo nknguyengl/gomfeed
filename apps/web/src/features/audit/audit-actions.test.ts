@@ -40,6 +40,11 @@ describe('auditDetails', () => {
     expect(auditDetails({ action: 'system.write', metadata: { reason: 'fix import' } })).toEqual([{ kind: 'reason', reason: 'fix import' }]);
   });
 
+  it('tells what an AI assistant did for a member from what they did themselves', () => {
+    expect(auditDetails({ action: 'lead.draft_edited', metadata: { via: 'mcp', apiKeyId: ID } })).toEqual([{ kind: 'assistant' }]);
+    expect(auditDetails({ action: 'lead.approved', metadata: { via: 'own' } })).toEqual([]);
+  });
+
   it('skips old or unexpected shapes instead of showing them raw', () => {
     expect(auditDetails({ action: 'member.role_changed', metadata: { from: 'viewer', to: 'member' } })).toEqual([]);
     expect(auditDetails({ action: 'workspace.settings_updated', metadata: { fields: ['timezone'] } })).toEqual([]);

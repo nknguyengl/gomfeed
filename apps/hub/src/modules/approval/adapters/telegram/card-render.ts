@@ -34,7 +34,7 @@ function bodyText(body: CardBody): string {
   lines.push(`<b>[${body.statusLabel}]</b>${score}`);
   lines.push(`${body.author !== null ? `<b>${escapeHtml(body.author)}</b> on ` : ''}${escapeHtml(body.platform)}`);
   if (body.excerpt !== null) lines.push(`<i>${escapeHtml(body.excerpt)}</i>`);
-  if (body.draft !== null) lines.push('', 'Draft:', `<blockquote>${escapeHtml(body.draft)}</blockquote>`);
+  if (body.draft !== null) lines.push('', escapeHtml(body.draftLabel), `<blockquote>${escapeHtml(body.draft)}</blockquote>`);
   if (body.holder !== null) lines.push(`Held by ${escapeHtml(body.holder)}`);
   if (body.note !== null) lines.push('', `<i>${escapeHtml(body.note)}</i>`);
   // Telegram refuses buttons with http:// URLs (localhost in development): those go in the text.
@@ -54,8 +54,8 @@ export function renderPlan(plan: CardPlan, sign: SignButton): RenderedCard {
   }
   const body = plan.body!;
   const rows = plan.rows.map((row) => row.map((button: ButtonSpec): InlineButton => ({ text: button.label, callback_data: sign(button.action) })));
-  const keyboard = rows.length === 0 ? null : [...rows, ...(plan.webLink ? webButton(body.webUrl) : [])];
-  return { text: fit(bodyText(body)), keyboard };
+  const keyboard = [...rows, ...(plan.webLink ? webButton(body.webUrl) : [])];
+  return { text: fit(bodyText(body)), keyboard: keyboard.length === 0 ? null : keyboard };
 }
 
 /** The card of `lead` for `recipient` (see `planCard`). */
