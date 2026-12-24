@@ -133,7 +133,8 @@ describe('the demo', () => {
   it('speaks the link’s language and keeps it when chosen', async () => {
     await visit(`${DEMO_HOME}/leads`, <LeadsPage />, '?lang=en');
     expect(screen.getByRole('heading', { level: 1, name: 'Leads' })).toBeTruthy();
-    expect(document.documentElement.lang).toBe('en');
+    // Set by an effect, which can run after the first paint of the screen.
+    await waitFor(() => expect(document.documentElement.lang).toBe('en'));
     expect(screen.getByRole('link', { name: 'Download the app' }).getAttribute('href')).toBe('/en/download/');
   });
 
