@@ -189,7 +189,8 @@ jobs:
       - run: pnpm --filter web test
       - run: pnpm --filter web build
 
-  # gomfeed.com: the static site exported to apps/site/out, whose links must all be files it serves.
+  # gomfeed.com: the static site exported to apps/site/out with the demo (apps/demo) under it at /demo,
+  # whose links must all be files it serves.
   site:
     runs-on: ubuntu-latest
     steps:
@@ -204,6 +205,11 @@ jobs:
       - run: pnpm --filter site lint
       - run: pnpm --filter site test
       - run: pnpm --filter site build
+      - run: pnpm --filter demo typecheck
+      - run: pnpm --filter demo lint
+      - run: pnpm --filter demo test
+      - run: pnpm --filter demo build
+      - run: pnpm --filter site add-demo
       - run: pnpm --filter site test:out
 
   compose-smoke:

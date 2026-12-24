@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "license": "Apache-2.0",
-  "description": "What the web app and the gomfeed.com site share: the brand marks, theme and fonts, the desktop download links and the guides' UI pieces",
+  "description": "What the web app and the gomfeed.com site share: the brand marks, theme and fonts, the desktop download links, the visit counts of gomfeed.com and the guides' UI pieces",
   "type": "module",
   "exports": {
     "./cn": "./src/cn.ts",
@@ -14,6 +14,9 @@
     "./fonts": "./src/styles/fonts.ts",
     "./styles/theme.css": "./src/styles/theme.css",
     "./styles/tokens.css": "./src/styles/tokens.css",
+    "./stats": "./src/stats/site-stats.tsx",
+    "./stats/download-target": "./src/stats/download-target.ts",
+    "./stats/key": "./src/stats/stats-key.ts",
     "./docs/i18n": "./src/docs/docs-i18n.ts",
     "./docs/translations": "./src/docs/docs-translations.ts",
     "./docs/mdx-components": "./src/docs/mdx-components.tsx",
@@ -30,7 +33,8 @@
     "@gomfeed/contracts": "workspace:*",
     "cn": "0.5.2",
     "fumadocs-core": "16.19.9",
-    "fumadocs-ui": "npm:@fumadocs/base-ui@16.19.9"
+    "fumadocs-ui": "npm:@fumadocs/base-ui@16.19.9",
+    "posthog-js": "1.458.9"
   },
   "peerDependencies": {
     "next": "16.4.6",

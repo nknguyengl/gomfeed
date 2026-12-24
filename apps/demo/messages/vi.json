@@ -1,0 +1,27 @@
+{
+  "meta": {
+    "title": "Xem thử Gomfeed",
+    "description": "Bấm thử các màn hình của Gomfeed với dữ liệu mẫu, không cần cài đặt hay đăng nhập."
+  },
+  "bar": {
+    "label": "Bản xem thử",
+    "badge": "Dữ liệu mẫu",
+    "text": "Tên, bài viết và link đều là hư cấu. Tải lại trang là về ban đầu.",
+    "home": "Về gomfeed.com",
+    "download": "Tải ứng dụng"
+  },
+  "loading": "Đang mở bản xem thử…",
+  "loadFailed": "Chưa mở được bản xem thử. Hãy tải lại trang.",
+  "approved": "Đây là bản xem thử, không có bình luận nào được đăng.",
+  "appOnly": {
+    "title": "Có trong bản cài đặt",
+    "description": "Phần này có trong ứng dụng Gomfeed cài trên máy của bạn. Bản xem thử chỉ có Tổng quan, Khách tiềm năng và Nguồn.",
+    "download": "Tải ứng dụng",
+    "close": "Xem tiếp",
+    "overview": "Về Tổng quan"
+  },
+  "sampleLink": {
+    "title": "Đây là link mẫu",
+    "description": "Bài viết này là hư cấu nên không có trang gốc. Trong ứng dụng, nút này mở bài viết thật."
+  }
+}

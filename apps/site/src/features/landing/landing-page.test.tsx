@@ -38,6 +38,14 @@ describe('the landing page', () => {
     for (const href of all) expect(href, href).not.toMatch(/^\/(app|login|sign-up)\b/);
   });
 
+  it('offers the demo beside the download, in the page\'s language', () => {
+    const { unmount } = renderWithSite(<LandingPage />);
+    expect(hrefs('Xem thử')).toEqual(['/demo/']);
+    unmount();
+    renderWithSite(<LandingPage />, { locale: 'en' });
+    expect(hrefs('Try the demo')).toEqual(['/demo/?lang=en']);
+  });
+
   it('links to the guides, the privacy guide, the source code and its license, and never to a plan, a blog or a legal page', () => {
     const { container } = renderWithSite(<LandingPage />);
     expect(new Set(hrefs('Hướng dẫn'))).toEqual(new Set(['/docs/']));

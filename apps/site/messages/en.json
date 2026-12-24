@@ -356,5 +356,9 @@
       "repo": "Source on GitHub",
       "compose": "Run with Docker Compose"
     }
+  },
+  "demo": {
+    "open": "Try the demo",
+    "lead": "Not ready to install? Click through the app's screens with sample data, right in your browser."
   }
 }

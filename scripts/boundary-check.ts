@@ -33,6 +33,9 @@ const FIXTURES: Record<string, string> = {
   [`apps/hub/src/modules/collect/app/${TAG}-pool.ts`]: `import '../../../platform/db/with-pool.ts';\n`,
   [`apps/web/${TAG}/web.ts`]: `import '../../hub/src/platform/logger.ts';\n`,
   [`apps/site/${TAG}/site.ts`]: `import '../../web/src/lib/utils.ts';\n`,
+  // The app's test fixtures are its own; the demo has made-up data that is checked for real names.
+  [`apps/demo/${TAG}/demo.ts`]: `import '../../web/src/test/fixtures/workspace.ts';\n`,
+  [`packages/web-kit/${TAG}/kit.ts`]: `import '../../../apps/demo/src/routes.ts';\n`,
   [`apps/hub/src/${TAG}-cli.ts`]: `import './platform/${TAG}-cli-dep.ts';\n`,
   [`apps/hub/src/platform/${TAG}-cli-dep.ts`]: `import '@nestjs/common';\n`,
   [`apps/hub/src/modules/identity/adapters/http/${TAG}-controller.ts`]: `import '../../../../platform/nest/db-tokens.ts';\nimport '../../../../platform/db/pool.ts';\n`,
@@ -53,6 +56,8 @@ const RULES = [
   'with-pool-allow-list',
   'web-only-contracts',
   'site-only-web-kit',
+  'demo-only-web',
+  'demo-is-a-leaf',
   'cli-without-nest',
   'controller-no-db',
   'banned-packages',

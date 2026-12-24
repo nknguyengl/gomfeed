@@ -356,5 +356,9 @@
       "repo": "Kho mã trên GitHub",
       "compose": "Chạy bằng Docker Compose"
     }
+  },
+  "demo": {
+    "open": "Xem thử",
+    "lead": "Chưa muốn cài? Bấm thử các màn hình của app với dữ liệu mẫu, ngay trong trình duyệt."
   }
 }

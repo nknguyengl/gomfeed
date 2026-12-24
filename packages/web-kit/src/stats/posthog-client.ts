@@ -4,11 +4,16 @@
 import posthog from 'posthog-js/dist/module.slim';
 import { AnalyticsExtensions } from 'posthog-js/dist/extension-bundles';
 
+import { withoutQuery } from './without-query';
+
 /** Sends one event; `sendBeacon` still gets out when the click leaves the page. */
 export type Capture = (event: string, properties: Record<string, unknown>, options: { transport: 'sendBeacon' }) => void;
 
-/** Starts cookieless counting through gomfeed.com/gx and gives back the way to send an event. */
-export function startPostHog(key: string): Capture {
+/**
+ * Starts cookieless counting through gomfeed.com/gx and gives back the way to send an event.
+ * With `hideQuery` the page's own addresses are sent without their query.
+ */
+export function startPostHog(key: string, hideQuery = false): Capture {
   posthog.init(key, {
     api_host: '/gx',
     ui_host: 'https://eu.posthog.com',
@@ -28,6 +33,7 @@ export function startPostHog(key: string): Capture {
     // Plain JSON, so the Worker can add the visitor's country.
     disable_compression: true,
     respect_dnt: true,
+    ...(hideQuery && { before_send: (event) => event && withoutQuery(event, window.location.origin) }),
     __extensionClasses: { ...AnalyticsExtensions },
   });
   return (event, properties, options) => void posthog.capture(event, properties, options);

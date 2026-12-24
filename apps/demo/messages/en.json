@@ -1,0 +1,27 @@
+{
+  "meta": {
+    "title": "Try Gomfeed",
+    "description": "Click through Gomfeed's screens with sample data, with nothing to install and no sign-in."
+  },
+  "bar": {
+    "label": "Demo",
+    "badge": "Sample data",
+    "text": "Every name, post and link is made up. Reload the page to start over.",
+    "home": "Back to gomfeed.com",
+    "download": "Download the app"
+  },
+  "loading": "Opening the demo…",
+  "loadFailed": "The demo could not open. Reload the page to try again.",
+  "approved": "This is a demo: no comment is posted.",
+  "appOnly": {
+    "title": "Available in the installed app",
+    "description": "This part comes with the Gomfeed app on your own computer. The demo only has Dashboard, Leads and Sources.",
+    "download": "Download the app",
+    "close": "Keep looking",
+    "overview": "Back to Dashboard"
+  },
+  "sampleLink": {
+    "title": "This is a sample link",
+    "description": "The post is made up, so it has no original page. In the app, this button opens the real post."
+  }
+}

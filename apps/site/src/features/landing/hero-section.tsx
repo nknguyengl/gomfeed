@@ -1,7 +1,8 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { Fragment } from 'react';
 
-import { downloadHref } from '../../site-links';
+import { LinkButton } from '../../components/link-button';
+import { demoHref, downloadHref } from '../../site-links';
 import { DownloadButton, OtherSystemsLink } from '../download/download-button';
 import { HeroEntrance } from './hero-entrance';
 import { HeroFlow } from './hero-flow';
@@ -31,6 +32,7 @@ function MaskedWords({ text }: { text: string }) {
 
 export function HeroSection() {
   const t = useTranslations('landing');
+  const demo = useTranslations('demo');
   const locale = useLocale();
   const title = t('hero.title');
   const download = downloadHref(locale);
@@ -50,6 +52,9 @@ export function HeroSection() {
           <p className="lp-hero__lead">{t('hero.lead')}</p>
           <div className="lp-btn-row" data-stats-place="hero">
             <DownloadButton size="lg" labels={downloadLabels(t)} allHref={download} />
+            <LinkButton variant="outline" size="lg" href={demoHref(locale)}>
+              {demo('open')}
+            </LinkButton>
             <a className="lp-text-action" href="#cach-lam">
               {t('hero.secondary')}
             </a>

@@ -215,6 +215,7 @@ computer, or only the agent to connect to a server that runs elsewhere.
 | Desktop app (`apps/desktop`) | Tauri 2 with React |
 | Sharing (`apps/tunnel`) | Go, Tailscale Funnel through `tsnet` |
 | Site (`apps/site`) | Static Next.js export on Cloudflare, at gomfeed.com |
+| Demo (`apps/demo`) | The web app's screens over made-up data, at gomfeed.com/demo |
 
 How the pieces fit and why: [Architecture](https://gomfeed.com/en/docs/developers/architecture).
 

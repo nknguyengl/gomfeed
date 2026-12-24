@@ -25,6 +25,14 @@ describe('the download page', () => {
     expect(windows.textContent).toContain('Vẫn chạy');
   });
 
+  it('offers the demo to a visitor not ready to install', () => {
+    const { unmount } = renderWithSite(<DownloadPage />);
+    expect(screen.getByRole('link', { name: 'Xem thử' }).getAttribute('href')).toBe('/demo/');
+    unmount();
+    renderWithSite(<DownloadPage />, { locale: 'en' });
+    expect(screen.getByRole('link', { name: 'Try the demo' }).getAttribute('href')).toBe('/demo/?lang=en');
+  });
+
   it('marks the card of the visitor\'s system', () => {
     browseAs({ userAgent: WINDOWS_EDGE });
     renderWithSite(<DownloadPage />);

@@ -119,6 +119,20 @@ module.exports = {
       to: { path: '^(apps|packages)/', pathNot: ['^apps/site/', '^packages/web-kit/'] },
     },
     {
+      name: 'demo-only-web',
+      comment: "The demo runs the web app's own screens over made-up data: of the workspace it may import the app's source and messages (never its test helpers and fixtures), the contracts and the web kit.",
+      severity: 'error',
+      from: { path: '^apps/demo/' },
+      to: { path: '^(apps|packages)/', pathNot: ['^apps/demo/', '^apps/web/src/(?!test/)', '^apps/web/messages/', '^packages/contracts/', '^packages/web-kit/'] },
+    },
+    {
+      name: 'demo-is-a-leaf',
+      comment: 'Nothing is built on the demo; the site only copies its exported files.',
+      severity: 'error',
+      from: { path: '^(apps|packages)/', pathNot: '^apps/demo/' },
+      to: { path: '^apps/demo/' },
+    },
+    {
       name: 'cli-without-nest',
       comment: 'The hub CLI runs from source without a build, so nothing it reaches may load Nest (decorators).',
       severity: 'error',

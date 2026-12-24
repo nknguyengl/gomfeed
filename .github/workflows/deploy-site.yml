@@ -1,10 +1,11 @@
-# Deploys gomfeed.com: builds the static site (apps/site) and uploads apps/site/out as the
+# Deploys gomfeed.com: builds the static site (apps/site) with the demo (apps/demo, the web app's own
+# screens over sample data) under it at /demo, and uploads apps/site/out as the
 # `gomfeed-site` Worker's assets (apps/site/wrangler.jsonc), which answer at gomfeed.com, with the
 # Worker script in apps/site/src/edge that passes the site statistics on /gx/* to PostHog EU.
 #
 # Runs on a push to main that changes what the site is built from: the site, the web kit and what it
-# imports, the guides it shares with the web app, the install scripts it serves, or the workspace's
-# own setup. Run it by hand, from main, to deploy again.
+# imports, the guides it shares with the web app, the demo and the web app's screens it runs, the
+# install scripts it serves, or the workspace's own setup. Run it by hand, from main, to deploy again.
 #
 # Two jobs, so the Cloudflare token never shares a runner with the workspace's dependencies: `build`
 # installs the workspace, tests and exports the site with no secret; `deploy` gets only the exported
@@ -22,9 +23,12 @@ on:
     branches: [main]
     paths:
       - apps/site/**
+      - apps/demo/**
       - packages/web-kit/**
       - packages/contracts/**
       - apps/web/content/docs/**
+      - apps/web/src/**
+      - apps/web/messages/**
       - packaging/install/**
       - package.json
       - pnpm-lock.yaml
@@ -59,6 +63,7 @@ jobs:
       # The site compiles the web app's guides (apps/web/content/docs), so the whole workspace is installed.
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter site test
+      - run: pnpm --filter demo test
       - run: |
           if [ -z "$GOMFEED_POSTHOG_KEY" ]; then
             echo "::warning::GOMFEED_POSTHOG_KEY is not set: the install scripts send no install counts and the pages count no visits"
@@ -66,6 +71,11 @@ jobs:
           pnpm --filter site build
         env:
           GOMFEED_POSTHOG_KEY: ${{ vars.GOMFEED_POSTHOG_KEY }}
+      # The demo counts its visits under the same key.
+      - run: pnpm --filter demo build
+        env:
+          GOMFEED_POSTHOG_KEY: ${{ vars.GOMFEED_POSTHOG_KEY }}
+      - run: pnpm --filter site add-demo
       - run: pnpm --filter site test:out
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

@@ -6,14 +6,21 @@
 // English guide, and each share image is a 1200×630 PNG. Each page names its address in both
 // languages and x-default (the Vietnamese page), in its HTML and in the sitemap, shares its own
 // language's image, and no two pages of a language share a title. Run after `next build`.
+//
+// The demo's pages (out/demo, from apps/demo) are one app over sample data, kept out of search: each
+// asks not to be indexed and its links are served like the site's, and none of the rest applies.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, sep } from 'node:path';
 
 import { SITE_URL } from '../src/site-config.ts';
 
 const OUT = join(import.meta.dirname, '..', 'out');
+const DEMO = 'demo';
+const NOINDEX = '<meta name="robots" content="noindex, nofollow"/>';
 const APP_ONLY = /^\/(?:app|api|login|sign-up)(?:[/?#]|$)/;
 const ATTR = /\s(href|src|content)="([^"]*)"/g;
+
+const inDemo = (page: string) => page.split(sep)[0] === DEMO;
 
 function* htmlFiles(dir: string): Generator<string> {
   for (const name of readdirSync(dir)) {
@@ -68,7 +75,9 @@ for (const file of htmlFiles(OUT)) {
       problems.push(`${page}: structured data is not JSON`);
     }
   }
-  if (!/^(?:404|_not-found)[/.]/.test(page)) {
+  if (inDemo(page)) {
+    if (!html.includes(NOINDEX)) problems.push(`${page}: may be indexed`);
+  } else if (!/^(?:404|_not-found)[/.]/.test(page)) {
     if (!JSON_LD.test(html)) problems.push(`${page}: has no structured data`);
     checkLanguages(page, html);
   }
@@ -120,6 +129,7 @@ for (const locale of ['vi', 'en']) {
 
 if (problems.length) {
   console.error([...new Set(problems)].join('\n'));
+  if (!existsSync(join(OUT, DEMO))) console.error('out/demo is missing: run `pnpm --filter demo build` and `pnpm --filter site add-demo`');
   process.exit(1);
 }
 console.log(`out/: ${checked} site links, all served`);

@@ -3,6 +3,7 @@
 .lp-dl > .lp-dl-section:first-child { padding-top: calc(var(--lp-nav) + var(--lp-s8)); }
 .lp-dl h1 { font-size: var(--lp-t-h2); line-height: 1.1; }
 .lp-dl-lead { font-size: var(--lp-t-lead); max-width: 56ch; }
+.lp-dl-demo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--lp-s2) var(--lp-s3); }
 .lp-dl-sr {
   position: absolute;
   width: 1px;

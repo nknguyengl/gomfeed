@@ -3,7 +3,7 @@ import { DESKTOP_OSES, DOWNLOAD_ASSETS, installCommand, latestAssetUrl } from '@
 
 import { LinkButton } from '../../components/link-button';
 import { localePath, SITE_URL } from '../../site-config';
-import { RELEASES_URL, SOURCE_URL } from '../../site-links';
+import { demoHref, RELEASES_URL, SOURCE_URL } from '../../site-links';
 import { JsonLd, softwareApplication } from '../../structured-data';
 import { ActionArrow } from '../landing/landing-icons';
 import { LandingFooter } from '../landing/landing-footer';
@@ -25,6 +25,7 @@ export function DownloadPage() {
   const t = useTranslations('download');
   const locale = useLocale();
   const app = useTranslations('landing.meta');
+  const demo = useTranslations('demo');
   const copy = { copyLabel: t('cli.copy'), copiedLabel: t('cli.copied') };
   return (
     <div className="landing">
@@ -36,6 +37,12 @@ export function DownloadPage() {
             <div className="lp-section-head">
               <h1 id="download-h">{t('title')}</h1>
               <p className="lp-dl-lead lp-muted">{t('lead')}</p>
+              <p className="lp-dl-demo">
+                <span className="lp-muted">{demo('lead')}</span>
+                <LinkButton variant="outline" href={demoHref(locale)}>
+                  {demo('open')}
+                </LinkButton>
+              </p>
             </div>
             <h2 className="lp-dl-sr">{t('desktop')}</h2>
             <div className="lp-grid" data-stats-place="download">
