@@ -661,6 +661,8 @@ describe('discord cards', () => {
     expect(new Date(/at (\S+)\)$/.exec(waiting.lastError!)![1]!).getTime()).toBeGreaterThan(Date.now() - 1000);
 
     // Saving the bot again connects at once, with the wait back at its start.
+    // The last refused session is open for a moment after READY; `configure` would take it for the new one.
+    await until(() => fake.sessions(bot.token).open === 0);
     fake.closeAfterReady(bot.token, null);
     const identifies = fake.sessions(bot.token).identifies;
     await configure(ws, bot);
