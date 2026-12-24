@@ -232,6 +232,7 @@ pub fn explain_server(code: &str) -> (&'static str, Action) {
         "PATH_NOT_ASCII" => ("serverPath", Action::CopyDetails),
         "TRANSLOCATED" => ("serverTranslocated", Action::CopyDetails),
         "DATA_DIR" | "SECRETS" | "IO" => ("serverFiles", Action::CopyDetails),
+        "DIAGNOSTICS" => ("diagnosticsSave", Action::Retry),
         "BUSY" => ("busy", Action::Retry),
         "APP_TOO_OLD" => ("serverAppTooOld", Action::CopyDetails),
         "NO_UPDATE" => ("serverNoUpdate", Action::Retry),
@@ -277,6 +278,7 @@ pub fn explain_server(code: &str) -> (&'static str, Action) {
 /// Every code the server's start and upkeep can fail with, for the test that each one has its words.
 #[cfg(test)]
 pub const SERVER_CODES: &[&str] = &[
+    "DIAGNOSTICS",
     "NO_UPDATE",
     "DOWNLOAD",
     "BAD_ARCHIVE",

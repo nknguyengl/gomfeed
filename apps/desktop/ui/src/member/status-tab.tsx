@@ -179,7 +179,15 @@ export function StatusTab(props: {
       {tray === 'needNetworkLogin' && <NoticeBar title={m.notice} body={m.noticeBody} action={m.noticeAction} onAction={props.onProfiles} />}
 
       <div className="grid items-start gap-4 min-[1081px]:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <LogsCard read={readLogs} lang={props.lang} pollMs={props.pollMs} body={m.logsBody} open={logsOpen} onOpenChange={setLogsOpen} />
+        <LogsCard
+          read={readLogs}
+          lang={props.lang}
+          pollMs={props.pollMs}
+          body={m.logsBody}
+          open={logsOpen}
+          onOpenChange={setLogsOpen}
+          diagnostics={{ save: bridge.saveAgentDiagnostics, reveal: bridge.revealDiagnostics }}
+        />
 
         <section aria-labelledby={`${id}-machine`} className={CARD}>
           <div className="px-4 pt-3.5 pb-3">

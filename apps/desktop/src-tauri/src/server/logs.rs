@@ -12,7 +12,7 @@
 use super::Paths;
 use super::integrations::Integrations;
 use super::secrets::Secrets;
-use regex::Regex;
+use regex::{NoExpand, Regex};
 use serde::{Deserialize, Serialize};
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
@@ -89,6 +89,30 @@ pub fn read(paths: &Paths, sources: &[Source], min: Level, limit: usize) -> Vec<
             l
         })
         .collect()
+}
+
+/// The ends of a log's files, oldest first, each with its last write in ms since the epoch: the lines
+/// as written, nothing masked.
+#[derive(Debug, Default)]
+pub(crate) struct Tails {
+    pub texts: Vec<(String, i64)>,
+    /// A file is there but could not be read.
+    pub unreadable: bool,
+}
+
+pub(crate) fn tails(dir: &Path, source: Source) -> Tails {
+    tails_of(&files(dir, source))
+}
+
+pub(crate) fn tails_of(files: &[PathBuf]) -> Tails {
+    let mut out = Tails::default();
+    for file in files {
+        match tail_text(file) {
+            Some(text) => out.texts.push((text, modified_ms(file))),
+            None => out.unreadable = true,
+        }
+    }
+    out
 }
 
 /// A source's files, oldest first: the rolled-over file before the live one, or the two newest
@@ -178,7 +202,7 @@ enum Stamp {
 
 /// Lines of one file. `modified` is the file's last write, in ms since the epoch: it fixes the
 /// offset of a Postgres zone abbreviation, and is the time of a file with no times in it at all.
-fn parse_text(text: &str, source: Source, modified: i64) -> Vec<Line> {
+pub(crate) fn parse_text(text: &str, source: Source, modified: i64) -> Vec<Line> {
     let mut parsed: Vec<Parsed> = Vec::new();
     for raw in text.lines() {
         let raw = raw.trim_end_matches('\r');
@@ -262,7 +286,7 @@ fn local_offset(parsed: &[Parsed], modified: i64) -> i64 {
 }
 
 /// Plain output (Next.js, a stack trace): an error or warning marker at the start, info otherwise.
-fn plain_level(text: &str) -> Level {
+pub(crate) fn plain_level(text: &str) -> Level {
     let t = text.trim_start();
     let lower = t.to_ascii_lowercase();
     if t.starts_with('⨯') || lower.starts_with("error") || lower.starts_with("uncaught") {
@@ -483,9 +507,9 @@ const HIDDEN: &str = "••••";
 
 static SHAPED: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(concat!(
-        // Provider keys by their prefix: OpenAI and Anthropic, Resend, Firecrawl, Google, GitHub,
-        // Slack, Stripe, Tailscale.
-        r"\b(sk-|sk_|re_|fc-|AIza|ghp_|gho_|github_pat_|xox[abposr]-|pk_live_|rk_live_|tskey-)",
+        // Gomfeed's own API keys (`gfk_<id>_<secret>`), then provider keys by their prefix: OpenAI and
+        // Anthropic, Resend, Firecrawl, Google, GitHub, Slack, Stripe, Tailscale.
+        r"\b(gfk_|sk-|sk_|re_|fc-|AIza|ghp_|gho_|github_pat_|xox[abposr]-|pk_live_|rk_live_|tskey-)",
         r"[A-Za-z0-9_\-]{8,}",
     ))
     .expect("key pattern compiles")
@@ -539,6 +563,128 @@ impl Mask {
         let out = SETTING.replace_all(&out, format!("${{1}}{HIDDEN}"));
         out.into_owned()
     }
+}
+
+/// Hides what may name a person or a place in a text written to a file its owner passes on: all that
+/// [`Mask`] hides, then cookies, email addresses, everything of an address but its host, the home
+/// folder, and the names given. The window's logs keep to `Mask`: they never leave the computer.
+pub struct BundleMask {
+    keys: Mask,
+    home: Option<Regex>,
+    names: Vec<(Regex, String)>,
+}
+
+/// The shortest name hidden: a single letter would hide ordinary text.
+const MIN_NAME: usize = 2;
+/// Names per pattern, so that a server with many members never makes one too large to compile.
+const NAMES_PER_PATTERN: usize = 200;
+
+/// The keys only this app and its bots use: a sign-up or device secret, a Telegram bot's token.
+static OWN_KEYS: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"\b(?:(?:enr|dev)_[A-Za-z0-9_\-]{32,}|(?:bot)?[0-9]{6,}:[A-Za-z0-9_\-]{30,})")
+        .unwrap()
+});
+/// A cookie header to the end of its line: its values hold spaces and any separator.
+static COOKIE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r#"(?i)\b((?:set-)?cookie2?)"?\s*[:=][^\r\n]*"#).unwrap());
+static EMAIL: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"[\w.%+\-]+(?:@|%40)[\w\-]+(?:\.[\w\-]+)+").unwrap());
+/// An address: its scheme, who it signs in as, its host, and the rest. The slashes may be escaped.
+static ADDRESS: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(concat!(
+        r#"\b([A-Za-z][A-Za-z0-9+.\-]*):(?:\\?/){2}(?:[^\s"'<>`/@]*@)?"#,
+        r#"(\[[0-9A-Fa-f:.]+\]|[\w.\-]*)[^\s"'<>`]*"#,
+    ))
+    .unwrap()
+});
+/// The same without a scheme (`facebook.com/groups/1`), not inside a file path.
+static BARE_ADDRESS: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r#"(^|[^\w./\\@~\-])((?:[\w\-]+\.)+[A-Za-z]{2,})(?::[0-9]+)?\\?[/?#][^\s"'<>`]*"#)
+        .unwrap()
+});
+/// Anybody's home folder on macOS, Linux or Windows, the slashes of the last escaped or turned. A
+/// Windows name may hold spaces, so it ends only at the next separator.
+static ANY_HOME: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(concat!(
+        r#"[A-Za-z]:(?:\\{1,2}|/)(?i:Users)(?:\\{1,2}|/)[^\\/:*?"<>|\r\n]+"#,
+        r#"|/(?:Users|home)/[^/\s"'`:;,)]+"#,
+    ))
+    .unwrap()
+});
+
+impl BundleMask {
+    /// `home` is this user's home folder; `names` are hidden as whole words, whatever their case.
+    pub fn new(keys: Mask, home: Option<&Path>, names: impl IntoIterator<Item = String>) -> Self {
+        let home = home
+            .map(|h| h.to_string_lossy().into_owned())
+            .filter(|h| h.len() > 1)
+            .and_then(|h| {
+                let forms = [h.clone(), h.replace('\\', r"\\"), h.replace('\\', "/")];
+                word_pattern(forms.iter().map(String::as_str)).ok()
+            });
+        Self {
+            keys,
+            home,
+            names: Vec::new(),
+        }
+        .with_names(names.into_iter().map(|n| (n, HIDDEN.to_string())))
+    }
+
+    /// Puts each name's stand-in where the name is, before the names already given.
+    pub fn with_names(mut self, names: impl IntoIterator<Item = (String, String)>) -> Self {
+        let mut names: Vec<(String, String)> = names
+            .into_iter()
+            // A handle is hidden with its `@` or without.
+            .map(|(name, shown)| (name.trim().trim_start_matches('@').to_string(), shown))
+            .filter(|(name, _)| name.chars().count() >= MIN_NAME)
+            .collect();
+        // Longest first, so a name that contains another is hidden whole.
+        names.sort_by(|a, b| b.0.len().cmp(&a.0.len()).then(a.cmp(b)));
+        names.dedup();
+        let mut added = Vec::new();
+        for same in names.chunk_by(|a, b| a.1 == b.1) {
+            for chunk in same.chunks(NAMES_PER_PATTERN) {
+                if let Ok(pattern) = word_pattern(chunk.iter().map(|(name, _)| name.as_str())) {
+                    added.push((pattern, chunk[0].1.clone()));
+                }
+            }
+        }
+        added.append(&mut self.names);
+        self.names = added;
+        self
+    }
+
+    pub fn apply(&self, text: &str) -> String {
+        let out = self.shapes(text);
+        self.names.iter().fold(out, |out, (pattern, shown)| {
+            pattern.replace_all(&out, NoExpand(shown)).into_owned()
+        })
+    }
+
+    /// Everything but the names: for a text put together from known words, where a member called
+    /// "Job" would hide the word itself.
+    pub fn shapes(&self, text: &str) -> String {
+        let out = self.keys.apply(text);
+        let out = OWN_KEYS.replace_all(&out, HIDDEN);
+        let out = COOKIE.replace_all(&out, format!("${{1}}: {HIDDEN}"));
+        let out = EMAIL.replace_all(&out, HIDDEN);
+        let out = ADDRESS.replace_all(&out, "${1}://${2}");
+        let out = BARE_ADDRESS.replace_all(&out, "${1}${2}");
+        let out = match &self.home {
+            Some(home) => home.replace_all(&out, "~"),
+            None => out,
+        };
+        ANY_HOME.replace_all(&out, "~").into_owned()
+    }
+}
+
+/// Any of `words` between word boundaries, whatever the case.
+fn word_pattern<'a>(words: impl Iterator<Item = &'a str>) -> Result<Regex, regex::Error> {
+    let any: Vec<String> = words.map(regex::escape).collect();
+    Regex::new(&format!(
+        r"(?i)\b{{start-half}}(?:{})\b{{end-half}}",
+        any.join("|")
+    ))
 }
 
 #[cfg(test)]
@@ -703,6 +849,10 @@ mod tests {
                 "0123456789abcdefdeadbeef",
             ),
             ("auth password=hunter2hunter2 ok", "hunter2hunter2"),
+            (
+                "refused key gfk_a1B2c3D4_Zz9-yX8_wV7uT6sR5 of a script",
+                "a1B2c3D4_Zz9-yX8_wV7uT6sR5",
+            ),
         ];
         for (line, secret) in cases {
             let out = mask.apply(line);
@@ -712,6 +862,138 @@ mod tests {
         let plain = "short words and task-runner_job stay as they are";
         assert_eq!(mask.apply(plain), plain);
         assert_eq!(mask.apply("re_try later"), "re_try later");
+    }
+
+    fn bundle_mask(home: &str, names: &[&str]) -> BundleMask {
+        BundleMask::new(
+            Mask::new([]),
+            Some(Path::new(home)),
+            names.iter().map(|n| n.to_string()),
+        )
+    }
+
+    #[test]
+    fn a_bundle_hides_who_and_where_too() {
+        let mask = bundle_mask("/Users/lan.tester", &[]);
+        for (line, want) in [
+            (
+                "key gfk_a1B2c3D4_Zz9-yX8_wV7uT6sR5 refused",
+                "key gfk_•••• refused",
+            ),
+            (
+                "secret dev_0123456789abcdefghijABCDEFGHIJ0123456789xyz used",
+                "secret •••• used",
+            ),
+            (
+                "bot123456789:AAE0123456789abcdefghijABCDEFGHIJ12 said no",
+                "•••• said no",
+            ),
+            (
+                "Set-Cookie: c_user=100012345678; path=/; xs=ab cd",
+                "Set-Cookie: ••••",
+            ),
+            (r#"{"cookie":"sessionid=77; a=b"}"#, r#"{"cookie: ••••"#),
+            (
+                "mail to lan.tester+x@shop.example.vn failed",
+                "mail to •••• failed",
+            ),
+            (
+                "mail to lan%40shop.example.vn failed",
+                "mail to •••• failed",
+            ),
+            (
+                "open https://www.facebook.com/groups/123/posts/456/?comment_id=7 now",
+                "open https://www.facebook.com now",
+            ),
+            ("at (http://127.0.0.1:64786)", "at (http://127.0.0.1"),
+            (
+                "db postgres://app:s3cretPassw0rd@127.0.0.1:5432/hub",
+                "db postgres://127.0.0.1",
+            ),
+            (
+                r"see https:\/\/m.facebook.com\/lan.shop",
+                "see https://m.facebook.com",
+            ),
+            ("see facebook.com/lan.shop?x=1 now", "see facebook.com now"),
+        ] {
+            assert_eq!(mask.apply(line), want, "{line}");
+        }
+        let plain = "job 1 failed TIMEOUT at 2026-12-12T09:31:27Z, version 0.1.12, exit 70";
+        assert_eq!(mask.apply(plain), plain);
+    }
+
+    #[test]
+    fn a_bundle_writes_no_home_folder_of_either_system() {
+        let mac = bundle_mask("/Users/lan.tester", &[]);
+        let windows = bundle_mask(r"D:\Profiles\Lan Tester", &[]);
+        for (mask, line, want) in [
+            (
+                &mac,
+                "from /Users/lan.tester/Library/Application Support/gomfeed-agent/app",
+                "from ~/Library/Application Support/gomfeed-agent/app",
+            ),
+            (&mac, "someone else's /Users/minh/x", "someone else's ~/x"),
+            (&mac, "/home/minh", "~"),
+            (
+                &windows,
+                r"from D:\Profiles\Lan Tester\AppData\Local",
+                r"from ~\AppData\Local",
+            ),
+            (
+                &windows,
+                r#"{"dir":"d:\\profiles\\lan tester\\AppData"}"#,
+                r#"{"dir":"~\\AppData"}"#,
+            ),
+            (&windows, "D:/Profiles/Lan Tester/x", "~/x"),
+            (
+                &windows,
+                r"from C:\Users\Nguyễn Văn Minh\AppData\Local",
+                r"from ~\AppData\Local",
+            ),
+        ] {
+            assert_eq!(mask.apply(line), want, "{line}");
+        }
+    }
+
+    #[test]
+    fn a_bundle_hides_names_as_whole_words_however_short() {
+        // Two, four, seven and eight bytes, then one with accents and one of several words.
+        let names = ["An", "Minh", "lanshop", "@shop.vn1", "Đào", "Trần Thị Ổi"];
+        let mask = bundle_mask("", &names);
+        for name in names {
+            let bare = name.trim_start_matches('@');
+            for line in [
+                format!("read as {name}, stopped"),
+                format!("\"{}\"", bare.to_lowercase()),
+            ] {
+                let out = mask.apply(&line);
+                assert!(out.contains(HIDDEN), "{line} -> {out}");
+                assert!(
+                    !out.to_lowercase().contains(&bare.to_lowercase()),
+                    "{line} -> {out}"
+                );
+            }
+        }
+        // A name inside a longer word or a code is not that name.
+        for plain in ["cannot scan the plan", "MINH_TAM", "lanshops"] {
+            assert_eq!(mask.apply(plain), plain);
+        }
+        assert_eq!(mask.shapes("read as Minh"), "read as Minh");
+        assert_eq!(bundle_mask("", &["x"]).apply("x y"), "x y");
+        let many = BundleMask::new(Mask::new([]), None, (0..5000).map(|i| format!("người {i}")));
+        assert_eq!(many.apply("của người 4999 đó"), "của •••• đó");
+    }
+
+    #[test]
+    fn a_bundle_can_put_a_stand_in_for_a_name() {
+        let mask = bundle_mask("/Users/sales", &["sales"]).with_names([
+            ("Sales".to_string(), "profile-1".to_string()),
+            ("Sales 2".to_string(), "profile-2".to_string()),
+        ]);
+        assert_eq!(
+            mask.apply("/Users/sales/browsers/Sales 2; `open Sales`"),
+            "~/browsers/profile-2; `open profile-1`"
+        );
     }
 
     #[test]

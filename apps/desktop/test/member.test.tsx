@@ -84,6 +84,9 @@ function fakeBridge(steps: WizardState[], states: MemberState[], over: Partial<B
     showAppRemoval: vi.fn(async () => {}),
     openAgentLogs: vi.fn(async () => {}),
     agentLogs: vi.fn(async () => []),
+    saveServerDiagnostics: vi.fn(async () => ({ missing: [] })),
+    saveAgentDiagnostics: vi.fn(async () => ({ missing: [] })),
+    revealDiagnostics: vi.fn(async () => {}),
     installEngine: vi.fn(async () => {}),
     login: vi.fn(async () => {}),
     reopenLoginPage: vi.fn(async () => true),
@@ -237,6 +240,17 @@ describe('status tab', () => {
     expect(await within(log).findByText(/hub unreachable/)).toBeTruthy();
     expect(within(log).getByText(/\[Launcher\] started agent/)).toBeTruthy();
     expect(bridge.agentLogs).toHaveBeenCalledWith('info', expect.any(Number));
+  });
+
+  it('saves the diagnostic bundle of the agent, not of a server', async () => {
+    const { bridge } = fakeBridge([wizard({})], [member()], { saveAgentDiagnostics: vi.fn(async () => ({ missing: ['doctor' as const] })) });
+    show(bridge);
+    const B = en.server.status.logsBundle;
+    fireEvent.click(await screen.findByRole('button', { name: B.save }));
+    expect(await screen.findByText(fill(B.missing, { parts: B.parts.doctor }))).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: B.openFolder }));
+    await waitFor(() => expect(bridge.revealDiagnostics).toHaveBeenCalledTimes(1));
+    expect(bridge.saveServerDiagnostics).not.toHaveBeenCalled();
   });
 
   it('opens the logs folder from the head of the tab', async () => {

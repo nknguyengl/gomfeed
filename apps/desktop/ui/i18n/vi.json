@@ -203,6 +203,7 @@
     "serverStart": "Gomfeed chưa khởi động được. Bấm Thử lại.",
     "serverPath": "Nơi Gomfeed lưu dữ liệu có ký tự lạ nên Gomfeed chưa dùng được. Bấm Sao chép thông tin lỗi rồi báo trên GitHub Issues của Gomfeed.",
     "serverTranslocated": "Hãy kéo Gomfeed vào thư mục Applications rồi mở lại.",
+    "diagnosticsSave": "Gomfeed không lưu được gói chẩn đoán vào chỗ đã chọn. Hãy chọn thư mục khác hoặc dọn bớt ổ đĩa rồi thử lại.",
     "serverFiles": "Gomfeed không lưu được dữ liệu vào máy. Kiểm tra máy còn chỗ trống rồi thử lại; nếu vẫn lỗi, bấm Sao chép thông tin lỗi rồi báo trên GitHub Issues của Gomfeed.",
     "badAddress": "Đây không phải địa chỉ Gomfeed. Hãy chép nguyên địa chỉ người quản trị gửi, bắt đầu bằng https://.",
     "serverUnreachable": "Không có Gomfeed nào trả lời ở địa chỉ này. Hãy kiểm tra lại địa chỉ, và máy đang chạy Gomfeed có bật không.",
@@ -562,6 +563,25 @@
       "logsAllParts": "Xem mọi thành phần",
       "logsLabel": "Nhật ký Gomfeed",
       "logsCopy": "Sao chép các dòng này",
+      "logsBundle": {
+        "save": "Lưu gói chẩn đoán",
+        "saving": "Đang tạo gói…",
+        "saved": "Đã lưu",
+        "openFolder": "Mở thư mục",
+        "note": "Gói gồm log và trạng thái, đã che khóa, email và tên tài khoản. Gomfeed không tự gửi gói đi đâu.",
+        "missing": "Gói này chưa có: {parts}. Bạn vẫn gửi được cho người hỗ trợ.",
+        "parts": {
+          "agentStatus": "trạng thái phần đọc mạng xã hội",
+          "doctor": "kết quả tự kiểm tra",
+          "agentLog": "log đọc mạng xã hội",
+          "hubLog": "log gom bài",
+          "webLog": "log trang web",
+          "postgresLog": "log kho dữ liệu",
+          "supervisorLog": "log ứng dụng",
+          "accounts": "tình trạng các tài khoản mạng xã hội",
+          "failedReads": "các lượt đọc lỗi"
+        }
+      },
       "sources": {
         "postgres": "Kho dữ liệu",
         "hub": "Gom bài",

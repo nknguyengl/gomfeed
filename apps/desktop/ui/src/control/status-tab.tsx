@@ -483,6 +483,7 @@ export function StatusTab(props: {
           body={source ? fill(st.logsOnly, { name: inSentence(s.server.services[source]) }) : st.logsBody}
           open={logsOpen}
           onOpenChange={setLogsOpen}
+          diagnostics={{ save: bridge.saveServerDiagnostics, reveal: bridge.revealDiagnostics }}
           boxRef={box}
           tools={
             source && (

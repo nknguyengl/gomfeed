@@ -1294,7 +1294,7 @@ impl Drop for Starting<'_> {
 }
 
 /// Why this computer has no server, as the supervisor's setup said.
-fn unavailable(app: &App) -> ServerError {
+pub(crate) fn unavailable(app: &App) -> ServerError {
     app.server_unavailable.clone().unwrap_or_else(|| {
         ServerError::new("NO_PAYLOAD", "this computer cannot run the Gomfeed server")
     })

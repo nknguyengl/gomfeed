@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils';
 import { asUiError, type Lang, type LogLevel, type LogLine, type UiError } from '../lib/bridge';
 import { errorText, useStrings } from '../lib/i18n';
 import { DetailsDisclosure } from '../steps';
+import { type DiagnosticActions, DiagnosticBundle } from './diagnostic-bundle';
 
 const CARD = 'rounded-xl bg-card ring-1 ring-border ring-inset';
 const LEVELS: readonly LogLevel[] = ['info', 'warn', 'error'];
@@ -26,6 +27,8 @@ export function LogsCard(props: {
   body: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Saves these logs and the state of things as a file for whoever helps. */
+  diagnostics: DiagnosticActions;
   /** Buttons before the level filter, such as going back to every part. */
   tools?: ReactNode;
   /** The box of lines, to move the focus into it. */
@@ -102,6 +105,7 @@ export function LogsCard(props: {
           {st.logsTitle}
         </h2>
         <p className="mt-0.5 text-sm text-muted-foreground">{props.body}</p>
+        <DiagnosticBundle {...props.diagnostics} lang={props.lang} />
       </div>
       <DetailsDisclosure detail={text} copyLabel={st.logsCopy} open={open} onOpenChange={props.onOpenChange} className="px-4 pb-3">
         <div className="flex flex-col gap-2">

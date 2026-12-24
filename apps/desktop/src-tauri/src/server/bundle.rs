@@ -361,7 +361,7 @@ pub fn sweep_partials(dir: &Path, older_than: Option<std::time::Duration>) {
 }
 
 /// A new file only this user can read, named `.<what>.<random>.partial` in `dir`.
-fn private_file(dir: &Path, what: &str) -> io::Result<(File, TempFile)> {
+pub(crate) fn private_file(dir: &Path, what: &str) -> io::Result<(File, TempFile)> {
     let mut random = [0u8; 4];
     getrandom::fill(&mut random).map_err(|e| io::Error::other(e.to_string()))?;
     let name = format!(

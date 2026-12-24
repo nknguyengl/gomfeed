@@ -203,6 +203,7 @@
     "serverStart": "Gomfeed did not start. Try again.",
     "serverPath": "The place Gomfeed keeps its data has characters Gomfeed cannot use. Click Copy error details, then report it on Gomfeed's GitHub Issues.",
     "serverTranslocated": "Drag Gomfeed into the Applications folder, then open it again.",
+    "diagnosticsSave": "Gomfeed could not save the diagnostic bundle where you chose. Pick another folder or free some disk space, then try again.",
     "serverFiles": "Gomfeed cannot save its data on this computer. Check there is free space, then try again; if it keeps failing, click Copy error details and report it on Gomfeed's GitHub Issues.",
     "badAddress": "This is not a Gomfeed address. Copy the whole address your admin gave you, starting with https://.",
     "serverUnreachable": "No Gomfeed answered at this address. Check the address, and that the computer running Gomfeed is on.",
@@ -562,6 +563,25 @@
       "logsAllParts": "Show every part",
       "logsLabel": "Gomfeed logs",
       "logsCopy": "Copy these lines",
+      "logsBundle": {
+        "save": "Save diagnostic bundle",
+        "saving": "Creating the bundle…",
+        "saved": "Saved",
+        "openFolder": "Open the folder",
+        "note": "The bundle holds logs and states, with keys, emails and account names hidden. Gomfeed never sends it anywhere.",
+        "missing": "This bundle does not have: {parts}. You can still pass it on to support.",
+        "parts": {
+          "agentStatus": "the state of social reading",
+          "doctor": "the self-check results",
+          "agentLog": "the social reading log",
+          "hubLog": "the collecting log",
+          "webLog": "the website log",
+          "postgresLog": "the data store log",
+          "supervisorLog": "the app log",
+          "accounts": "the state of the social accounts",
+          "failedReads": "the failed reads"
+        }
+      },
       "sources": {
         "postgres": "Data",
         "hub": "Collector",

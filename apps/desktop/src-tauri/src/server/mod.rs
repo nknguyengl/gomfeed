@@ -3,6 +3,7 @@
 pub mod backup;
 pub mod bundle;
 pub mod check;
+pub mod diagnostic_facts;
 pub mod docker_import;
 pub mod health;
 pub mod history;

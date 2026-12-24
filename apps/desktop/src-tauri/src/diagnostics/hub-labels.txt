@@ -1,0 +1,158 @@
+# What the hub calls its own log lines, one per line: the fixed words of its logger calls (apps/hub/src),
+# never the parts filled in at run time. A line under any other name is written without its name.
+HUB_OLLAMA_URL and HUB_CLASSIFY_MODEL are deprecated: set HUB_LLM_KIND=ollama, HUB_LLM_BASE_URL and HUB_LLM_MODEL_CLASSIFY
+HUB_SYSTEM_ADMINS is set without HUB_ACCESS_TEAM_DOMAIN/HUB_ACCESS_AUD: the back office is not behind Cloudflare Access
+MCP tool failed
+YouTube posts past their 30 days deleted
+after-commit work failed
+agent reaper failed for a workspace
+applying custom sql
+applying migrations
+auth handler failed
+auto-post failed for a workspace
+auto-post left a lead drafted
+backup complete
+classify tick failed for a workspace
+collect tick failed for a workspace
+collect: could not deliver from the pool
+collect: could not start an agent read
+collect: storing an rsshub read failed
+collect: the run was closed during the read; its result is dropped
+collect: the run was closed while it waited for RSSHub; not read
+command failed
+could not record a refused request in the audit log
+could not record a revoked API key in the audit log
+could not remove a file of a deleted agent
+could not remove the file of a failed artifact upload
+could not revoke the API keys of a user whose password changed
+database created
+database is up to date; nothing to migrate
+deleted old backups
+deleted workspace purged
+deleted workspaces purge run
+discord card send failed
+discord guild check failed
+discord token check failed
+discord: a reconcile did not finish within the grace period
+discord: answering an interaction failed
+discord: closing the gateway failed
+discord: commands removed from the former guild
+discord: editing an interaction answer failed
+discord: gateway error
+discord: gateway ready
+discord: gateway stopped
+discord: guild commands registered
+discord: handling an event failed
+discord: listing the workspaces with a bot failed
+discord: reconciling the bot failed
+discord: recording the bot status failed
+discord: registering the guild commands failed
+discord: removing the commands from the former guild failed
+discord: sending an interaction follow-up failed
+discord: slow interaction answer
+discord: sweep failed
+discord: the bot did not stop within its grace period
+discord: the bot token was rejected
+discord: unblocking a member failed
+discovery: find run failed
+discovery: group reviewed
+discovery: groups from account feeds
+discovery: industry searched
+discovery: manual find run failed
+discovery: no search queries from the model
+discovery: probe
+discovery: probe claim failed
+discovery: probe failed
+discovery: probes paused after failed reads in a row
+discovery: probes paused, the model is unavailable
+discovery: review stopped; reviewed on the next tick
+discovery: review tick failed
+discovery: sample not judged
+discovery: search failed
+error reporting
+hub event listener lost its connection
+hub event listener reconnect failed
+hub event listener reconnected
+hub event payload ignored: not JSON
+hub event payload ignored: unknown shape
+hub failed to start
+hub listening
+idle postgres client error
+job dropped: workspace deleted
+job failed
+job target not found in its workspace; dropped
+leads pipeline failed for a workspace
+leads.maintain failed for a workspace
+mail failed
+mail sent
+mail skipped: one of this kind went to the address recently
+member.removed handler failed
+migration complete
+nothing to migrate
+operator notice not recorded
+operator notice not sent
+page read
+page read failed
+pg-boss error
+pool: feed read
+pool: feed read failed
+pool: storing a feed read failed
+pool: the read outlived its claim; its result is dropped
+pre-workspace industry suggestions reached the daily cap
+purging a deleted workspace failed
+request
+request failed
+request failed before routing
+request refused: busy
+roles ready
+schedule run failed
+session lookup for the auth actor failed
+shutdown failed
+shutting down
+signal alerts changed
+signal dropped: not in the contract
+signal dropped: payload too large
+signal dropped: the log refused it
+signal feed: could not read a workspace name
+signal log pruned
+signal payload ignored: not JSON
+signal payload ignored: unknown shape
+site read
+site read failed
+suggestion stream closed before its end
+system route refused
+taking backup
+taking pre-migration backup
+telegram card send failed
+telegram token check failed
+telegram: a reconcile did not finish within the grace period
+telegram: another poll holds this bot
+telegram: bot polling
+telegram: handling an update failed
+telegram: listing the workspaces with a bot failed
+telegram: polling stopped
+telegram: reconciling the bot failed
+telegram: recording the bot status failed
+telegram: stopping the bot failed
+telegram: sweep failed
+telegram: the bot did not stop within its grace period
+telegram: the bot token was rejected
+tracking tick failed for a workspace
+tracking: a reply check returned output that does not parse
+tracking: could not start a reply check
+tracking: the comment cannot be checked (its URLs or text do not fit a reply check)
+workspace.created handler failed
+zalo notice send failed
+zalo token check failed
+zalo: a reconcile did not finish within the grace period
+zalo: bot polling
+zalo: handling a message failed
+zalo: listing the workspaces with a bot failed
+zalo: over the bot quota, sending again in an hour
+zalo: polling failed
+zalo: reading the workspace language failed
+zalo: reconciling the bot failed
+zalo: recording the bot status failed
+zalo: sweep failed
+zalo: the bot did not stop within its grace period
+zalo: the bot token was rejected

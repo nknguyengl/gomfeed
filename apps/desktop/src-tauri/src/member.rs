@@ -513,7 +513,7 @@ pub fn show_app_removal() {
     app::open_url("ms-settings:appsfeatures");
 }
 
-fn home_dir() -> Option<PathBuf> {
+pub(crate) fn home_dir() -> Option<PathBuf> {
     let var = if cfg!(windows) { "USERPROFILE" } else { "HOME" };
     std::env::var_os(var)
         .filter(|h| !h.is_empty())

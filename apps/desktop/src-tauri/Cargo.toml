@@ -44,6 +44,8 @@ regex = { version = "1", default-features = false, features = ["std", "perf", "u
 age = { version = "0.11", default-features = false }
 # The backup schedule, in the computer's own time zone.
 jiff = "0.2"
+# The diagnostic bundle: a zip opens on both systems without another app.
+zip = { version = "4.6", default-features = false, features = ["deflate"] }
 # The app's own updates, checked against the key in tauri.conf.json; only finished releases count.
 tauri-plugin-updater = "2.12"
 semver = "1"

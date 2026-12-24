@@ -12,7 +12,7 @@
 //! The agent writes sentences, not levels: what it prints to its error output is an error, a retry,
 //! a crash or a refused update a warning, the rest information.
 use crate::app::{self, App, UiError};
-use crate::server::logs::{Level, Line, MAX_LINES, Mask, Source, modified_ms, naive_ms, tail_text};
+use crate::server::logs::{Level, Line, MAX_LINES, Mask, Source, naive_ms, tails_of};
 use crate::wizard::blocking;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -43,17 +43,7 @@ pub async fn agent_logs(
 /// The last `limit` lines at `min` or worse, oldest first, masked.
 pub fn read(dir: &Path, min: Level, limit: usize) -> Vec<Line> {
     let mask = Mask::new([]);
-    let mut lines: Vec<Line> = Vec::new();
-    for (name, errors) in [(OUT, false), (ERR, true)] {
-        for file in files(dir, name) {
-            let Some(text) = tail_text(&file) else {
-                continue;
-            };
-            lines.extend(parse_text(&text, errors, modified_ms(&file)));
-        }
-    }
-    // Stable: lines of one file keep their order when they share a time.
-    lines.sort_by_key(|l| l.at);
+    let (mut lines, _) = unmasked(dir);
     lines.retain(|l| l.level >= min);
     let skip = lines.len().saturating_sub(limit.min(MAX_LINES));
     lines
@@ -64,6 +54,23 @@ pub fn read(dir: &Path, min: Level, limit: usize) -> Vec<Line> {
             l
         })
         .collect()
+}
+
+/// Every line of the ends of both files, oldest first, as written, and whether a file is there that
+/// could not be read. Not for the window: nothing is masked.
+pub(crate) fn unmasked(dir: &Path) -> (Vec<Line>, bool) {
+    let mut lines: Vec<Line> = Vec::new();
+    let mut unreadable = false;
+    for (name, errors) in [(OUT, false), (ERR, true)] {
+        let tails = tails_of(&files(dir, name));
+        unreadable |= tails.unreadable;
+        for (text, modified) in &tails.texts {
+            lines.extend(parse_text(text, errors, *modified));
+        }
+    }
+    // Stable: lines of one file keep their order when they share a time.
+    lines.sort_by_key(|l| l.at);
+    (lines, unreadable)
 }
 
 /// The file rolled over on Windows (`<name>.1`) before the live one, those that exist.

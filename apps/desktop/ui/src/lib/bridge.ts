@@ -151,6 +151,23 @@ export interface ServiceUse {
 export type LogSource = 'postgres' | 'hub' | 'web' | 'supervisor' | 'agent' | 'launcher';
 export type LogLevel = 'info' | 'warn' | 'error';
 
+/** What a diagnostic bundle can lack (`diagnostics::Part`). */
+export type DiagnosticPart =
+  | 'agentStatus'
+  | 'doctor'
+  | 'agentLog'
+  | 'hubLog'
+  | 'webLog'
+  | 'postgresLog'
+  | 'supervisorLog'
+  | 'accounts'
+  | 'failedReads';
+
+/** A bundle that was saved, with the parts it could not read. */
+export interface SavedDiagnostics {
+  missing: DiagnosticPart[];
+}
+
 export interface LogLine {
   /** Milliseconds since the Unix epoch. */
   at: number;
@@ -589,6 +606,12 @@ export const bridge = {
   openAgentLogs: () => invoke<void>('open_agent_logs'),
   /** The newest `limit` lines of this computer's agent logs at `level` or worse, oldest first, keys masked. */
   agentLogs: (level: LogLevel, limit: number) => invoke<LogLine[]>('agent_logs', { level, limit }),
+  /** Asks where to save the server's diagnostic bundle and writes it; null when the dialog was closed. */
+  saveServerDiagnostics: () => invoke<SavedDiagnostics | null>('save_server_diagnostics'),
+  /** The same for this computer's agent. */
+  saveAgentDiagnostics: () => invoke<SavedDiagnostics | null>('save_agent_diagnostics'),
+  /** Shows the bundle this window saved last in Finder or Explorer. */
+  revealDiagnostics: () => invoke<void>('reveal_diagnostics'),
   /** The server's computer: opens the window of its own agent, or brings it forward. */
   openAgentWindow: () => invoke<void>('open_agent_window'),
   serverPrefs: () => invoke<ServerPrefs>('server_prefs'),

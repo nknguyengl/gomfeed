@@ -15,6 +15,7 @@ import type {
   LangPref,
   LogLevel,
   LogLine,
+  SavedDiagnostics,
   LogSource,
   ServerData,
   ServerPrefs,
@@ -185,6 +186,9 @@ function fakeBridge(window: Partial<WindowState>, states: ServerState[], over: P
     restartService: vi.fn(async () => {}),
     serverLogs: vi.fn(async () => []),
     agentLogs: vi.fn(async () => []),
+    saveServerDiagnostics: vi.fn(async () => ({ missing: [] })),
+    saveAgentDiagnostics: vi.fn(async () => ({ missing: [] })),
+    revealDiagnostics: vi.fn(async () => {}),
     openLogsFolder: vi.fn(async () => {}),
     openAgentWindow: vi.fn(async () => {}),
     serverPrefs: vi.fn(async () => PREFS),
@@ -1177,6 +1181,62 @@ describe('the status tab', () => {
     await copiesDetails(within(card), null, 'password authentication failed', ST.logsCopy);
     fireEvent.click(within(card).getByRole('button', { name: en.app.hideLog }));
     await waitFor(() => expect(within(card).queryByRole('log')).toBeNull());
+  });
+
+  describe('the diagnostic bundle', () => {
+    const B = ST.logsBundle;
+    /** The log card's own part: its button is there while the lines stay folded. */
+    const card = async () => within(await screen.findByRole('region', { name: ST.logsTitle }));
+
+    it('is saved once at a time, then shown in its folder', async () => {
+      let done: (saved: SavedDiagnostics) => void = () => {};
+      const saveServerDiagnostics = vi.fn(() => new Promise<SavedDiagnostics>((resolve) => (done = resolve)));
+      const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING], { saveServerDiagnostics });
+      render(<Root bridge={bridge} />);
+      const logs = await card();
+      expect(logs.getByText(B.note)).toBeTruthy();
+      expect(logs.queryByRole('button', { name: B.openFolder })).toBeNull();
+      fireEvent.click(logs.getByRole('button', { name: B.save }));
+      const saving = (await logs.findByRole('button', { name: B.saving })) as HTMLButtonElement;
+      expect(saving.disabled).toBe(true);
+      fireEvent.click(saving);
+      expect(saveServerDiagnostics).toHaveBeenCalledTimes(1);
+      await act(async () => done({ missing: [] }));
+      expect(logs.getByText(B.saved)).toBeTruthy();
+      expect((logs.getByRole('button', { name: B.save }) as HTMLButtonElement).disabled).toBe(false);
+      fireEvent.click(logs.getByRole('button', { name: B.openFolder }));
+      await waitFor(() => expect(bridge.revealDiagnostics).toHaveBeenCalledTimes(1));
+      expect(bridge.saveAgentDiagnostics).not.toHaveBeenCalled();
+    });
+
+    it('names the parts it lacks in plain words', async () => {
+      const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING], {
+        saveServerDiagnostics: vi.fn(async (): Promise<SavedDiagnostics> => ({ missing: ['accounts', 'failedReads'] })),
+      });
+      render(<Root bridge={bridge} />);
+      const logs = await card();
+      fireEvent.click(logs.getByRole('button', { name: B.save }));
+      expect(await logs.findByText(fill(B.missing, { parts: `${B.parts.accounts} and ${B.parts.failedReads}` }))).toBeTruthy();
+      expect(logs.getByText(B.saved)).toBeTruthy();
+    });
+
+    it('says nothing when the dialog is closed, and why when it could not be written', async () => {
+      const full: UiError = { code: 'DIAGNOSTICS', key: 'diagnosticsSave', action: 'retry', detail: 'Permission denied (os error 13)' };
+      const saveServerDiagnostics = vi.fn<Bridge['saveServerDiagnostics']>(async () => null);
+      const { bridge } = fakeBridge({ screen: 'server' }, [RUNNING], { saveServerDiagnostics });
+      render(<Root bridge={bridge} />);
+      const logs = await card();
+      fireEvent.click(logs.getByRole('button', { name: B.save }));
+      await waitFor(() => expect((logs.getByRole('button', { name: B.save }) as HTMLButtonElement).disabled).toBe(false));
+      expect(logs.queryByText(B.saved)).toBeNull();
+      expect(screen.queryByText(en.errors.diagnosticsSave)).toBeNull();
+
+      saveServerDiagnostics.mockRejectedValue(full);
+      fireEvent.click(logs.getByRole('button', { name: B.save }));
+      expect(await screen.findByText(en.errors.diagnosticsSave)).toBeTruthy();
+      expect(logs.queryByText(B.saved)).toBeNull();
+      expect((logs.getByRole('button', { name: B.save }) as HTMLButtonElement).disabled).toBe(false);
+    });
   });
 
   it('filters the logs by level and by part, and reads them again while the tab is open', async () => {

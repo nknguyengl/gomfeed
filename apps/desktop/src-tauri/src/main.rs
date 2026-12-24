@@ -9,6 +9,7 @@ mod app;
 mod app_update;
 mod chrome;
 mod cli;
+mod diagnostics;
 mod engine;
 mod host;
 mod i18n;
@@ -96,6 +97,9 @@ fn main() {
             member::show_app_removal,
             member::open_agent_logs,
             agent_logs::agent_logs,
+            diagnostics::save_agent_diagnostics,
+            diagnostics::save_server_diagnostics,
+            diagnostics::reveal_diagnostics,
             member::open_agent_window,
             host::app_state,
             host::choose_role,
