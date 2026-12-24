@@ -529,6 +529,11 @@ describe('approvals and the write budget', () => {
     const refused = await call(ws, 'PUT', '/settings/outreach', settings);
     expect(refused.status).toBe(400);
     expect((await call(ws, 'PUT', '/settings/outreach', { ...settings, acceptTos: true })).status).toBe(200);
+    // Saved again with auto-post on, the acceptance on record stands and is not asked for again.
+    const again = await call(ws, 'PUT', '/settings/outreach', { ...settings, activeHours: [1, 23] });
+    expect(again.status).toBe(200);
+    expect(await again.json()).toMatchObject({ activeHours: [1, 23], autoPost: { enabled: true }, tosAcceptedBy: ws.owner.memberId });
+    expect((await call(ws, 'PUT', '/settings/outreach', settings)).status).toBe(200);
     expect(await audits(ws, 'outreach.tos_accepted')).toEqual([expect.objectContaining({ actor_id: ws.owner.userId })]);
 
     await autoPost.run();

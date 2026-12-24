@@ -66,6 +66,9 @@ export class OutreachSettingsStore {
       throw new HubHttpError(400, 'BAD_INPUT', 'Turning auto-post on needs the ToS risk accepted');
     }
     const tos = acceptsNow ? { tosAcceptedBy: actor.memberId, tosAcceptedAt: sql`now()` } : {};
+    // Postgres checks the proposed row before it looks for the conflict, so it has to carry the
+    // acceptance on record too: auto-post without one breaks the table's check.
+    const onRecord = before ? { tosAcceptedBy: before.tosAcceptedBy, tosAcceptedAt: before.tosAcceptedAt } : {};
     const values = {
       activeHoursStart: input.activeHours[0],
       activeHoursEnd: input.activeHours[1],
@@ -75,7 +78,7 @@ export class OutreachSettingsStore {
     };
     await tx
       .insert(outreachSettings)
-      .values({ workspaceId, ...values, ...tos })
+      .values({ workspaceId, ...values, ...onRecord, ...tos })
       .onConflictDoUpdate({ target: outreachSettings.workspaceId, set: { ...values, ...tos } });
     await tx.delete(outreachAutoAccounts);
     if (accounts.length > 0) {
